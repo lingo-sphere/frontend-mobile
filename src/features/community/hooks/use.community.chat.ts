@@ -120,7 +120,7 @@ export function useCommunityChat() {
       const token = await storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN)
       if (!token || !isSubscribed) return
 
-      let socketUrl = 'http://localhost:8080'
+      let socketUrl = API_CONFIG.BASE_URL
       try {
         if (API_CONFIG.BASE_URL) {
           socketUrl = new URL(API_CONFIG.BASE_URL).origin
