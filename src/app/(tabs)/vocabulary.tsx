@@ -5,7 +5,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native'
@@ -29,65 +28,65 @@ export default function VocabularyScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView className="flex-1 bg-background">
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerClassName="px-6 pt-4 pb-12"
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
         }
       >
-        <View style={styles.header}>
-          <Text style={styles.pageTitle}>Sổ Từ Vựng & Flashcards</Text>
-          <Text style={styles.pageSubtitle}>
+        <View className="mb-4">
+          <Text className="text-[22px] font-bold text-textPrimary">Sổ Từ Vựng & Flashcards</Text>
+          <Text className="text-[13px] text-textSecondary mt-0.5 leading-[18px]">
             Ghi nhớ từ vựng sâu với thuật toán lặp lại ngắt quãng Spaced Repetition (SRS)
           </Text>
         </View>
 
-        <View style={styles.quickToolsRow}>
+        <View className="flex-row gap-2.5 mb-6">
           <TouchableOpacity
-            style={styles.quickToolCard}
+            className="flex-1 bg-card rounded-lg py-3 items-center border border-border"
             onPress={() => router.push('/vocabulary/notebook')}
             activeOpacity={0.8}
           >
-            <View style={[styles.quickToolIcon, { backgroundColor: theme.colors.primaryLight }]}>
+            <View className="w-[38px] h-[38px] rounded-full items-center justify-center mb-1.5 bg-primaryLight">
               <Bookmark size={20} color={theme.colors.primary} />
             </View>
-            <Text style={styles.quickToolText}>Sổ tay từ</Text>
+            <Text className="text-xs font-bold text-textPrimary">Sổ tay từ</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.quickToolCard}
+            className="flex-1 bg-card rounded-lg py-3 items-center border border-border"
             onPress={() => router.push('/vocabulary/lookup')}
             activeOpacity={0.8}
           >
-            <View style={[styles.quickToolIcon, { backgroundColor: '#fef3c7' }]}>
+            <View className="w-[38px] h-[38px] rounded-full items-center justify-center mb-1.5 bg-[#fef3c7]">
               <BookA size={20} color="#d97706" />
             </View>
-            <Text style={styles.quickToolText}>Tra từ điển</Text>
+            <Text className="text-xs font-bold text-textPrimary">Tra từ điển</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.quickToolCard}
+            className="flex-1 bg-card rounded-lg py-3 items-center border border-border"
             onPress={() => router.push('/vocabulary/ipa')}
             activeOpacity={0.8}
           >
-            <View style={[styles.quickToolIcon, { backgroundColor: '#e0e7ff' }]}>
+            <View className="w-[38px] h-[38px] rounded-full items-center justify-center mb-1.5 bg-[#e0e7ff]">
               <Sparkles size={20} color="#4f46e5" />
             </View>
-            <Text style={styles.quickToolText}>Bảng IPA</Text>
+            <Text className="text-xs font-bold text-textPrimary">Bảng IPA</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.srsBanner}>
-          <View style={styles.srsBadge}>
+        <View className="flex-row items-center bg-streakSoft rounded-xl p-4 border border-[#fed7aa] mb-6">
+          <View className="w-12 h-12 rounded-lg bg-[#ffedd5] items-center justify-center mr-2.5">
             <Flame size={28} color={theme.colors.streak} />
           </View>
-          <View style={styles.srsTextContainer}>
-            <Text style={styles.srsTitle}>Ôn tập ngắt quãng hôm nay</Text>
-            <Text style={styles.srsSubtitle}>Luyện tập thẻ nhớ giúp chuyển từ vựng vào trí nhớ dài hạn</Text>
+          <View className="flex-1">
+            <Text className="text-[15px] font-bold text-streak">Ôn tập ngắt quãng hôm nay</Text>
+            <Text className="text-[11px] text-textSecondary mt-0.5 leading-[15px]">Luyện tập thẻ nhớ giúp chuyển từ vựng vào trí nhớ dài hạn</Text>
           </View>
           <TouchableOpacity
-            style={styles.srsButton}
+            className="bg-streak px-3 py-1.5 rounded-lg ml-1.5"
             activeOpacity={0.85}
             onPress={() => {
               if (decks.length > 0 && decks[0]?._id) {
@@ -98,36 +97,36 @@ export default function VocabularyScreen() {
               }
             }}
           >
-            <Text style={styles.srsButtonText}>Bắt đầu</Text>
+            <Text className="text-white text-xs font-bold">Bắt đầu</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Chủ đề từ vựng (Topics)</Text>
+        <View className="mt-2 mb-2">
+          <Text className="text-[17px] font-bold text-textPrimary">Chủ đề từ vựng (Topics)</Text>
         </View>
 
         {topicsLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 20 }} />
         ) : topics.length > 0 ? (
-          <View style={styles.topicGrid}>
+          <View className="flex-row flex-wrap gap-2 mb-4">
             {topics.slice(0, 6).map((topic) => (
-              <View key={topic._id} style={styles.topicCard}>
-                <View style={styles.topicIconCircle}>
+              <View key={topic._id} className="w-[48.5%] bg-surface p-4 rounded-lg border border-border items-center">
+                <View className="w-10 h-10 rounded-full bg-primarySoft items-center justify-center mb-1.5">
                   <BookA size={20} color={theme.colors.primary} />
                 </View>
-                <Text style={styles.topicName} numberOfLines={1}>
+                <Text className="text-sm font-semibold text-textPrimary text-center" numberOfLines={1}>
                   {topic.name_vi || topic.name_en}
                 </Text>
-                <Text style={styles.topicCount}>{topic.lexical_count} từ vựng</Text>
+                <Text className="text-[11px] text-textTertiary mt-0.5">{topic.lexical_count} từ vựng</Text>
               </View>
             ))}
           </View>
         ) : (
-          <Text style={styles.emptyText}>Chưa có chủ đề từ vựng</Text>
+          <Text className="text-[13px] text-textTertiary text-center my-3">Chưa có chủ đề từ vựng</Text>
         )}
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Bộ thẻ Flashcards cộng đồng</Text>
+        <View className="mt-2 mb-2">
+          <Text className="text-[17px] font-bold text-textPrimary">Bộ thẻ Flashcards cộng đồng</Text>
         </View>
 
         {decksLoading ? (
@@ -136,7 +135,7 @@ export default function VocabularyScreen() {
           decks.slice(0, 5).map((deck) => (
             <TouchableOpacity
               key={deck._id}
-              style={styles.deckItem}
+              className="flex-row items-center bg-surface p-4 rounded-lg border border-border mb-2"
               activeOpacity={0.8}
               onPress={() =>
                 router.push({
@@ -145,36 +144,36 @@ export default function VocabularyScreen() {
                 })
               }
             >
-              <View style={styles.deckIcon}>
+              <View className="w-10 h-10 rounded-sm bg-streakSoft items-center justify-center mr-2.5">
                 <Layers size={22} color={theme.colors.streak} />
               </View>
-              <View style={styles.deckContent}>
-                <Text style={styles.deckName} numberOfLines={1}>
+              <View className="flex-1">
+                <Text className="text-sm font-bold text-textPrimary" numberOfLines={1}>
                   {deck.name || deck.name_vi || 'Bộ từ vựng'}
                 </Text>
-                <Text style={styles.deckMeta}>
+                <Text className="text-xs text-textTertiary mt-0.5">
                   {deck.card_count || deck.total_cards || 0} thẻ • Trình độ {deck.cefr_level || 'A2-B1'}
                 </Text>
               </View>
-              <View style={styles.learnDeckButton}>
+              <View className="p-2 bg-surfaceSubtle rounded-sm">
                 <Bookmark size={16} color={theme.colors.primary} />
               </View>
             </TouchableOpacity>
           ))
         ) : (
-          <Text style={styles.emptyText}>Chưa có bộ thẻ flashcard</Text>
+          <Text className="text-[13px] text-textTertiary text-center my-3">Chưa có bộ thẻ flashcard</Text>
         )}
 
-        <View style={styles.extraSection}>
+        <View className="mt-4">
           <TouchableOpacity
-            style={styles.extraCard}
+            className="flex-row items-center bg-surface p-4 rounded-xl border border-border"
             onPress={() => router.push('/vocabulary/ipa')}
             activeOpacity={0.8}
           >
             <Sparkles size={24} color={theme.colors.ai} />
-            <View style={styles.extraText}>
-              <Text style={styles.extraTitle}>Bảng Phiên Âm IPA Chuẩn</Text>
-              <Text style={styles.extraDesc}>44 âm tiết nguyên âm & phụ âm kèm phát âm mẫu US/UK</Text>
+            <View className="flex-1 ml-3 mr-2">
+              <Text className="text-sm font-bold text-textPrimary">Bảng Phiên Âm IPA Chuẩn</Text>
+              <Text className="text-[11px] text-textSecondary mt-0.5">44 âm tiết nguyên âm & phụ âm kèm phát âm mẫu US/UK</Text>
             </View>
             <ChevronRight size={20} color={theme.colors.textTertiary} />
           </TouchableOpacity>
@@ -183,217 +182,3 @@ export default function VocabularyScreen() {
     </SafeAreaView>
   )
 }
-
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.xxl,
-  },
-  header: {
-    marginBottom: theme.spacing.md,
-  },
-  pageTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  pageSubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-    lineHeight: 18,
-  },
-  quickToolsRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: theme.spacing.lg,
-  },
-  quickToolCard: {
-    flex: 1,
-    backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.md,
-    paddingVertical: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  quickToolIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  quickToolText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  srsBanner: {
-
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.streakSoft,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: '#fed7aa',
-    marginBottom: theme.spacing.lg,
-  },
-  srsBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: theme.radius.md,
-    backgroundColor: '#ffedd5',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  srsTextContainer: {
-    flex: 1,
-  },
-  srsTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.streak,
-  },
-  srsSubtitle: {
-    fontSize: 11,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-    lineHeight: 15,
-  },
-  srsButton: {
-    backgroundColor: theme.colors.streak,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: theme.radius.md,
-    marginLeft: 6,
-  },
-  srsButtonText: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  sectionHeader: {
-    marginTop: theme.spacing.sm,
-    marginBottom: theme.spacing.sm,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  topicGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: theme.spacing.md,
-  },
-  topicCard: {
-    width: '48.5%',
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-  },
-  topicIconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  topicName: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    textAlign: 'center',
-  },
-  topicCount: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  deckItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: 8,
-  },
-  deckIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.streakSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  deckContent: {
-    flex: 1,
-  },
-  deckName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  deckMeta: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  learnDeckButton: {
-    padding: 8,
-    backgroundColor: theme.colors.surfaceSubtle,
-    borderRadius: theme.radius.sm,
-  },
-  extraSection: {
-    marginTop: theme.spacing.md,
-  },
-  extraCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  extraText: {
-    flex: 1,
-    marginLeft: 12,
-    marginRight: 8,
-  },
-  extraTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  extraDesc: {
-    fontSize: 11,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  emptyText: {
-    fontSize: 13,
-    color: theme.colors.textTertiary,
-    textAlign: 'center',
-    marginVertical: 12,
-  },
-})

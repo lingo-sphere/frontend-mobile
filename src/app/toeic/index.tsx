@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -52,40 +51,40 @@ export default function ToeicExamListScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.centerContainer}>
+      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
         <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text style={styles.loadingText}>Đang tải danh sách đề thi TOEIC...</Text>
+        <Text className="mt-3 text-sm text-[#64748b]">Đang tải danh sách đề thi TOEIC...</Text>
       </SafeAreaView>
     )
   }
 
   if (isError) {
     return (
-      <SafeAreaView style={styles.centerContainer}>
+      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
         <AlertCircle size={44} color={theme.colors.error} />
-        <Text style={styles.errorTitle}>Không thể tải danh sách đề thi</Text>
-        <Text style={styles.errorSubtitle}>Vui lòng kiểm tra kết nối mạng và thử lại</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={() => refetch()} activeOpacity={0.8}>
-          <RefreshCw size={18} color="#ffffff" style={{ marginRight: 6 }} />
-          <Text style={styles.retryButtonText}>Thử lại</Text>
+        <Text className="text-lg font-bold text-[#0f172a] mt-3">Không thể tải danh sách đề thi</Text>
+        <Text className="text-[13px] text-[#64748b] text-center mt-1.5 mb-4">Vui lòng kiểm tra kết nối mạng và thử lại</Text>
+        <TouchableOpacity className="flex-row items-center bg-[#059669] px-5 py-2.5 rounded-lg" onPress={() => refetch()} activeOpacity={0.8}>
+          <RefreshCw size={18} color="#ffffff" className="mr-1.5" />
+          <Text className="text-sm font-semibold text-white">Thử lại</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.topHeader}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerIconButton} activeOpacity={0.7}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]">
+      <View className="flex-row items-center justify-between px-4 py-2 bg-white border-b border-[#e2e8f0]">
+        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Phòng thi TOEIC Online</Text>
-          <Text style={styles.headerSubtitle}>Chuẩn cấu trúc ETS 200 câu • 120 phút</Text>
+        <View className="flex-1 items-center mx-2">
+          <Text className="text-base font-bold text-[#0f172a]">Phòng thi TOEIC Online</Text>
+          <Text className="text-[11px] text-[#64748b] mt-0.5">Chuẩn cấu trúc ETS 200 câu • 120 phút</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/toeic/history')}
-          style={styles.headerIconButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <History size={20} color={theme.colors.primary} />
@@ -95,13 +94,13 @@ export default function ToeicExamListScreen() {
       <FlatList
         data={filteredExams}
         keyExtractor={(item) => item._id}
-        contentContainerStyle={styles.listContent}
+        contentContainerClassName="p-4 pb-12"
         ListHeaderComponent={
           <View>
-            <View style={styles.searchBar}>
+            <View className="flex-row items-center bg-white rounded-lg px-3 h-11 border border-[#e2e8f0] mb-4">
               <Search size={18} color={theme.colors.textTertiary} />
               <TextInput
-                style={styles.searchInput}
+                className="flex-1 text-sm text-[#0f172a] ml-2"
                 placeholder="Tìm đề thi theo tên, mã đề (ETS 2024, Test 1...)"
                 placeholderTextColor={theme.colors.textTertiary}
                 value={searchQuery}
@@ -109,31 +108,31 @@ export default function ToeicExamListScreen() {
               />
             </View>
 
-            <View style={styles.filterPillsRow}>
+            <View className="flex-row gap-2 mb-4">
               <TouchableOpacity
-                style={[styles.filterPill, selectedType === 'ALL' && styles.filterPillActive]}
+                className={`px-3 py-1.5 rounded-full border ${selectedType === 'ALL' ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'}`}
                 onPress={() => setSelectedType('ALL')}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.filterPillText, selectedType === 'ALL' && styles.filterPillTextActive]}>
+                <Text className={`text-xs font-semibold ${selectedType === 'ALL' ? 'text-white' : 'text-[#64748b]'}`}>
                   Tất cả ({exams?.length || 0})
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.filterPill, selectedType === 'FULL_TEST' && styles.filterPillActive]}
+                className={`px-3 py-1.5 rounded-full border ${selectedType === 'FULL_TEST' ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'}`}
                 onPress={() => setSelectedType('FULL_TEST')}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.filterPillText, selectedType === 'FULL_TEST' && styles.filterPillTextActive]}>
+                <Text className={`text-xs font-semibold ${selectedType === 'FULL_TEST' ? 'text-white' : 'text-[#64748b]'}`}>
                   Full Test (120 phút)
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={[styles.filterPill, selectedType === 'MINI_TEST' && styles.filterPillActive]}
+                className={`px-3 py-1.5 rounded-full border ${selectedType === 'MINI_TEST' ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'}`}
                 onPress={() => setSelectedType('MINI_TEST')}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.filterPillText, selectedType === 'MINI_TEST' && styles.filterPillTextActive]}>
+                <Text className={`text-xs font-semibold ${selectedType === 'MINI_TEST' ? 'text-white' : 'text-[#64748b]'}`}>
                   Mini Test & Rút gọn
                 </Text>
               </TouchableOpacity>
@@ -142,50 +141,50 @@ export default function ToeicExamListScreen() {
         }
         renderItem={({ item }) => (
           <TouchableOpacity
-            style={styles.examCard}
+            className="bg-white rounded-xl p-4 border border-[#e2e8f0] mb-4"
             onPress={() => handleStartExam(item)}
             activeOpacity={0.85}
           >
-            <View style={styles.cardTopRow}>
-              <View style={styles.examBadge}>
+            <View className="flex-row items-center justify-between mb-2">
+              <View className="flex-row items-center gap-1 bg-[#ecfdf5] px-2 py-0.5 rounded">
                 <FileText size={12} color={theme.colors.primary} />
-                <Text style={styles.examBadgeText}>{item.code || 'TOEIC ETS'}</Text>
+                <Text className="text-[11px] font-bold text-[#059669]">{item.code || 'TOEIC ETS'}</Text>
               </View>
-              <View style={styles.typeBadge}>
-                <Text style={styles.typeBadgeText}>
+              <View className="bg-[#fffbeb] px-2 py-0.5 rounded">
+                <Text className="text-[10px] font-bold text-[#d97706]">
                   {item.exam_type === 'FULL_TEST' ? '200 CÂU' : `${item.total_questions} CÂU`}
                 </Text>
               </View>
             </View>
 
-            <Text style={styles.examTitle}>{item.title}</Text>
+            <Text className="text-base font-bold text-[#0f172a] leading-5 mb-1">{item.title}</Text>
             {item.description ? (
-              <Text style={styles.examDescription} numberOfLines={2}>
+              <Text className="text-[13px] text-[#64748b] leading-[18px] mb-2.5" numberOfLines={2}>
                 {item.description}
               </Text>
             ) : null}
 
-            <View style={styles.cardFooter}>
-              <View style={styles.metaRow}>
+            <View className="flex-row items-center justify-between pt-2.5 border-t border-[#e2e8f0]">
+              <View className="flex-row items-center gap-1.5">
                 <Clock size={14} color={theme.colors.textSecondary} />
-                <Text style={styles.metaText}>{item.duration_minutes} phút</Text>
-                <Text style={styles.metaDivider}>•</Text>
+                <Text className="text-xs text-[#64748b] font-medium">{item.duration_minutes} phút</Text>
+                <Text className="text-xs text-[#94a3b8]">•</Text>
                 <Award size={14} color={theme.colors.streak} />
-                <Text style={styles.metaText}>{item.attempts_count ?? 0} lượt thi</Text>
+                <Text className="text-xs text-[#64748b] font-medium">{item.attempts_count ?? 0} lượt thi</Text>
               </View>
 
-              <View style={styles.startActionBtn}>
-                <Text style={styles.startActionBtnText}>Vào thi</Text>
+              <View className="flex-row items-center gap-1 bg-[#059669] px-3 py-1.5 rounded-md">
+                <Text className="text-xs font-bold text-white">Vào thi</Text>
                 <ChevronRight size={14} color="#ffffff" />
               </View>
             </View>
           </TouchableOpacity>
         )}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
+          <View className="p-8 items-center justify-center">
             <HelpCircle size={44} color={theme.colors.textTertiary} />
-            <Text style={styles.emptyTitle}>Không tìm thấy đề thi phù hợp</Text>
-            <Text style={styles.emptySubtitle}>
+            <Text className="text-base font-bold text-[#0f172a] mt-3">Không tìm thấy đề thi phù hợp</Text>
+            <Text className="text-[13px] text-[#64748b] text-center mt-1 leading-[18px]">
               Thử tìm kiếm với từ khóa khác hoặc chuyển sang danh mục khác.
             </Text>
           </View>
@@ -194,232 +193,3 @@ export default function ToeicExamListScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  centerContainer: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: theme.spacing.xl,
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-  },
-  errorTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginTop: 12,
-  },
-  errorSubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 6,
-    marginBottom: 16,
-  },
-  retryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: theme.radius.md,
-  },
-  retryButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-  topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    backgroundColor: theme.colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  headerIconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCenter: {
-    flex: 1,
-    alignItems: 'center',
-    marginHorizontal: 8,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 11,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  listContent: {
-    padding: theme.spacing.md,
-    paddingBottom: theme.spacing.xxl,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: 12,
-    height: 44,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: theme.spacing.md,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-    marginLeft: 8,
-  },
-  filterPillsRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: theme.spacing.md,
-  },
-  filterPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  filterPillActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  filterPillText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  filterPillTextActive: {
-    color: '#ffffff',
-  },
-  examCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: theme.spacing.md,
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  examBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: theme.colors.primarySoft,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: theme.radius.xs,
-  },
-  examBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  typeBadge: {
-    backgroundColor: theme.colors.streakSoft,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: theme.radius.xs,
-  },
-  typeBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: theme.colors.streak,
-  },
-  examTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    lineHeight: 22,
-    marginBottom: 4,
-  },
-  examDescription: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    lineHeight: 18,
-    marginBottom: 10,
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  metaText: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    fontWeight: '500',
-  },
-  metaDivider: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-  },
-  startActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: theme.radius.sm,
-  },
-  startActionBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  emptyContainer: {
-    padding: theme.spacing.xxl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginTop: 12,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 4,
-    lineHeight: 18,
-  },
-})

@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
@@ -44,27 +43,27 @@ function QuestionReviewCard({
   onPlayAudio: (url?: string) => void
 }) {
   return (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.questionNumBadge}>
-          <Text style={styles.questionNumText}>Câu {item.question_number}</Text>
+    <View className="bg-white rounded-2xl p-4 border border-[#e2e8f0]">
+      <View className="flex-row justify-between items-center mb-2.5">
+        <View className="bg-[#ecfdf5] px-2 py-0.5 rounded-md">
+          <Text className="text-xs font-bold text-[#059669]">Câu {item.question_number}</Text>
         </View>
 
-        <View style={styles.statusBadge}>
+        <View>
           {item.is_correct ? (
-            <View style={[styles.badgePill, { backgroundColor: theme.colors.successLight }]}>
+            <View className="flex-row items-center px-2 py-0.5 rounded-md gap-1 bg-[#dcfce7]">
               <CheckCircle2 size={14} color={theme.colors.success} />
-              <Text style={[styles.badgePillText, { color: theme.colors.success }]}>Chính xác</Text>
+              <Text className="text-[11px] font-bold text-[#15803d]">Chính xác</Text>
             </View>
           ) : item.is_skipped ? (
-            <View style={[styles.badgePill, { backgroundColor: '#f3f4f6' }]}>
+            <View className="flex-row items-center px-2 py-0.5 rounded-md gap-1 bg-[#f3f4f6]">
               <HelpCircle size={14} color={theme.colors.textTertiary} />
-              <Text style={[styles.badgePillText, { color: theme.colors.textTertiary }]}>Chưa làm</Text>
+              <Text className="text-[11px] font-bold text-[#94a3b8]">Chưa làm</Text>
             </View>
           ) : (
-            <View style={[styles.badgePill, { backgroundColor: theme.colors.errorLight }]}>
+            <View className="flex-row items-center px-2 py-0.5 rounded-md gap-1 bg-[#fee2e2]">
               <XCircle size={14} color={theme.colors.error} />
-              <Text style={[styles.badgePillText, { color: theme.colors.error }]}>Chưa đúng</Text>
+              <Text className="text-[11px] font-bold text-[#b91c1c]">Chưa đúng</Text>
             </View>
           )}
         </View>
@@ -72,20 +71,20 @@ function QuestionReviewCard({
 
       {item.audio_url ? (
         <TouchableOpacity
-          style={styles.audioBtn}
+          className="flex-row items-center bg-[#ecfdf5] px-2.5 py-1.5 rounded-lg gap-1.5 self-start mb-2.5"
           onPress={() => onPlayAudio(item.audio_url)}
           activeOpacity={0.7}
         >
           <Volume2 size={16} color={theme.colors.primary} />
-          <Text style={styles.audioBtnText}>Nghe âm thanh câu hỏi</Text>
+          <Text className="text-xs font-semibold text-[#059669]">Nghe âm thanh câu hỏi</Text>
         </TouchableOpacity>
       ) : null}
 
       {item.question_text ? (
-        <Text style={styles.questionPrompt}>{item.question_text}</Text>
+        <Text className="text-sm text-[#0f172a] leading-5 mb-2.5">{item.question_text}</Text>
       ) : null}
 
-      <View style={styles.optionsWrap}>
+      <View className="gap-2">
         {(item.options || [
           { key: 'A', text: 'Đáp án A' },
           { key: 'B', text: 'Đáp án B' },
@@ -99,27 +98,33 @@ function QuestionReviewCard({
           return (
             <View
               key={opt.key}
-              style={[
-                styles.optionItem,
-                isCorrect ? styles.optionCorrect : null,
-                isWrongSelection ? styles.optionWrong : null,
-              ]}
+              className={`flex-row items-center rounded-xl p-2.5 border ${
+                isCorrect
+                  ? 'bg-[#ecfdf5] border-[#10b981]'
+                  : isWrongSelection
+                    ? 'bg-[#fef2f2] border-[#ef4444]'
+                    : 'bg-[#f8fafc] border-[#f1f5f9]'
+              }`}
             >
               <Text
-                style={[
-                  styles.optionKey,
-                  isCorrect ? styles.optionKeyCorrect : null,
-                  isWrongSelection ? styles.optionKeyWrong : null,
-                ]}
+                className={`w-6 h-6 rounded-full text-center leading-6 text-xs font-bold mr-2.5 ${
+                  isCorrect
+                    ? 'bg-[#10b981] text-white'
+                    : isWrongSelection
+                      ? 'bg-[#ef4444] text-white'
+                      : 'bg-[#f1f5f9] text-[#64748b]'
+                }`}
               >
                 {opt.key}
               </Text>
               <Text
-                style={[
-                  styles.optionText,
-                  isCorrect ? styles.optionTextCorrect : null,
-                  isWrongSelection ? styles.optionTextWrong : null,
-                ]}
+                className={`flex-1 text-[13px] ${
+                  isCorrect
+                    ? 'text-[#059669] font-semibold'
+                    : isWrongSelection
+                      ? 'text-[#dc2626] font-semibold'
+                      : 'text-[#0f172a]'
+                }`}
               >
                 {opt.text}
               </Text>
@@ -129,12 +134,12 @@ function QuestionReviewCard({
       </View>
 
       {item.explanation ? (
-        <View style={styles.explanationBox}>
-          <View style={styles.explanationHeader}>
+        <View className="mt-3 bg-[#ecfdf5] rounded-xl p-3 border border-[#e2e8f0]">
+          <View className="flex-row items-center gap-1.5 mb-1">
             <Lightbulb size={16} color={theme.colors.primary} />
-            <Text style={styles.explanationTitle}>Giải thích chi tiết</Text>
+            <Text className="text-[13px] font-bold text-[#059669]">Giải thích chi tiết</Text>
           </View>
-          <Text style={styles.explanationText}>{item.explanation}</Text>
+          <Text className="text-xs text-[#64748b] leading-[18px]">{item.explanation}</Text>
         </View>
       ) : null}
     </View>
@@ -198,81 +203,81 @@ export default function ExamAttemptDetailScreen() {
   })
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Chi tiết bài làm TOEIC</Text>
-          <Text style={styles.headerSubtitle}>
+        <View className="flex-1 ml-2">
+          <Text className="text-lg font-bold text-[#0f172a]">Chi tiết bài làm TOEIC</Text>
+          <Text className="text-xs text-[#94a3b8] mt-0.5">
             {totalQuestions} câu hỏi • Điểm {totalScore}/990
           </Text>
         </View>
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       </View>
 
       {isLoading ? (
-        <View style={styles.loadingBox}>
+        <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Đang tải kết quả và đáp án...</Text>
+          <Text className="mt-3 text-sm text-[#64748b]">Đang tải kết quả và đáp án...</Text>
         </View>
       ) : (
         <FlatList
           data={filteredAnswers}
           keyExtractor={(item) => String(item.question_number)}
-          contentContainerStyle={styles.listContent}
+          contentContainerClassName="p-4 gap-3"
           ListHeaderComponent={
             <>
-              <View style={styles.scoreCard}>
-                <View style={styles.scoreRow}>
-                  <View style={styles.mainScoreWrap}>
-                    <Text style={styles.mainScoreNumber}>{totalScore}</Text>
-                    <Text style={styles.mainScoreScale}>/990</Text>
+              <View className="bg-white rounded-2xl p-4 border border-[#e2e8f0] mb-3">
+                <View className="flex-row justify-between items-center">
+                  <View className="flex-row items-baseline">
+                    <Text className="text-4xl font-extrabold text-[#059669]">{totalScore}</Text>
+                    <Text className="text-base font-semibold text-[#94a3b8] ml-1">/990</Text>
                   </View>
-                  <View style={styles.subScoresContainer}>
-                    <View style={styles.subScorePill}>
+                  <View className="gap-1.5">
+                    <View className="flex-row items-center bg-[#f8fafc] px-2.5 py-1 rounded-lg gap-1">
                       <Headphones size={14} color="#4f46e5" />
-                      <Text style={styles.subScoreLabel}>LC:</Text>
-                      <Text style={styles.subScoreValue}>{listeningScore}/495</Text>
+                      <Text className="text-xs font-bold text-[#64748b]">LC:</Text>
+                      <Text className="text-xs font-extrabold text-[#0f172a]">{listeningScore}/495</Text>
                     </View>
-                    <View style={styles.subScorePill}>
+                    <View className="flex-row items-center bg-[#f8fafc] px-2.5 py-1 rounded-lg gap-1">
                       <BookOpen size={14} color="#d97706" />
-                      <Text style={styles.subScoreLabel}>RC:</Text>
-                      <Text style={styles.subScoreValue}>{readingScore}/495</Text>
+                      <Text className="text-xs font-bold text-[#64748b]">RC:</Text>
+                      <Text className="text-xs font-extrabold text-[#0f172a]">{readingScore}/495</Text>
                     </View>
                   </View>
                 </View>
 
-                <View style={styles.divider} />
+                <View className="h-[1px] bg-[#f1f5f9] my-3" />
 
-                <View style={styles.statsSummaryRow}>
-                  <View style={styles.summaryItem}>
-                    <Text style={[styles.summaryNum, { color: theme.colors.success }]}>
+                <View className="flex-row justify-around">
+                  <View className="items-center">
+                    <Text className="text-lg font-extrabold text-[#15803d]">
                       {correctCount}
                     </Text>
-                    <Text style={styles.summaryLabel}>Đúng</Text>
+                    <Text className="text-[11px] text-[#94a3b8] mt-0.5">Đúng</Text>
                   </View>
-                  <View style={styles.summaryItem}>
-                    <Text style={[styles.summaryNum, { color: theme.colors.error }]}>
+                  <View className="items-center">
+                    <Text className="text-lg font-extrabold text-[#b91c1c]">
                       {incorrectCount}
                     </Text>
-                    <Text style={styles.summaryLabel}>Sai</Text>
+                    <Text className="text-[11px] text-[#94a3b8] mt-0.5">Sai</Text>
                   </View>
-                  <View style={styles.summaryItem}>
-                    <Text style={[styles.summaryNum, { color: theme.colors.textTertiary }]}>
+                  <View className="items-center">
+                    <Text className="text-lg font-extrabold text-[#94a3b8]">
                       {skippedCount}
                     </Text>
-                    <Text style={styles.summaryLabel}>Bỏ qua</Text>
+                    <Text className="text-[11px] text-[#94a3b8] mt-0.5">Bỏ qua</Text>
                   </View>
                 </View>
               </View>
 
-              <View style={styles.filterTabs}>
+              <View className="flex-row flex-wrap gap-2 mb-3">
                 {[
                   { key: 'ALL', label: `Tất cả (${totalQuestions})` },
                   { key: 'CORRECT', label: `Đúng (${correctCount})` },
@@ -281,18 +286,16 @@ export default function ExamAttemptDetailScreen() {
                 ].map((t) => (
                   <TouchableOpacity
                     key={t.key}
-                    style={[
-                      styles.filterTabItem,
-                      filter === t.key && styles.filterTabItemActive,
-                    ]}
+                    className={`px-3 py-1.5 rounded-2xl border ${
+                      filter === t.key ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'
+                    }`}
                     onPress={() => setFilter(t.key as typeof filter)}
                     activeOpacity={0.7}
                   >
                     <Text
-                      style={[
-                        styles.filterTabItemText,
-                        filter === t.key && styles.filterTabItemTextActive,
-                      ]}
+                      className={`text-xs font-semibold ${
+                        filter === t.key ? 'text-white' : 'text-[#64748b]'
+                      }`}
                     >
                       {t.label}
                     </Text>
@@ -309,287 +312,3 @@ export default function ExamAttemptDetailScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleWrap: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  loadingBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-  },
-  listContent: {
-    padding: 16,
-    gap: 12,
-  },
-  scoreCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: 12,
-  },
-  scoreRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  mainScoreWrap: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-  },
-  mainScoreNumber: {
-    fontSize: 36,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  mainScoreScale: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: theme.colors.textTertiary,
-    marginLeft: 4,
-  },
-  subScoresContainer: {
-    gap: 6,
-  },
-  subScorePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    gap: 4,
-  },
-  subScoreLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.textSecondary,
-  },
-  subScoreValue: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: theme.colors.textPrimary,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: theme.colors.borderLight,
-    marginVertical: 12,
-  },
-  statsSummaryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-  },
-  summaryItem: {
-    alignItems: 'center',
-  },
-  summaryNum: {
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  summaryLabel: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  filterTabs: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 12,
-  },
-  filterTabItem: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  filterTabItemActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  filterTabItemText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  filterTabItemTextActive: {
-    color: '#FFF',
-  },
-  card: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  questionNumBadge: {
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  questionNumText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  statusBadge: {},
-  badgePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    gap: 4,
-  },
-  badgePillText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  audioBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    gap: 6,
-    alignSelf: 'flex-start',
-    marginBottom: 10,
-  },
-  audioBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.primary,
-  },
-  questionPrompt: {
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-    lineHeight: 20,
-    marginBottom: 10,
-  },
-  optionsWrap: {
-    gap: 8,
-  },
-  optionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-    borderRadius: 10,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-  },
-  optionCorrect: {
-    backgroundColor: '#ecfdf5',
-    borderColor: '#10b981',
-  },
-  optionWrong: {
-    backgroundColor: '#fef2f2',
-    borderColor: '#ef4444',
-  },
-  optionKey: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: theme.colors.borderLight,
-    textAlign: 'center',
-    lineHeight: 24,
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.textSecondary,
-    marginRight: 10,
-  },
-  optionKeyCorrect: {
-    backgroundColor: '#10b981',
-    color: '#ffffff',
-  },
-  optionKeyWrong: {
-    backgroundColor: '#ef4444',
-    color: '#ffffff',
-  },
-  optionText: {
-    flex: 1,
-    fontSize: 13,
-    color: theme.colors.textPrimary,
-  },
-  optionTextCorrect: {
-    color: '#059669',
-    fontWeight: '600',
-  },
-  optionTextWrong: {
-    color: '#dc2626',
-    fontWeight: '600',
-  },
-  explanationBox: {
-    marginTop: 12,
-    backgroundColor: theme.colors.primaryLight,
-    borderRadius: 10,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  explanationHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
-  explanationTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  explanationText: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    lineHeight: 18,
-  },
-})

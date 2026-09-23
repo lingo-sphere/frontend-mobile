@@ -5,7 +5,6 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -76,17 +75,17 @@ export default function ForgotPasswordScreen() {
   const activeError = clientError || error
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
+        className="flex-1"
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerClassName="flex-grow px-6 py-4"
           keyboardShouldPersistTaps="handled"
         >
           <TouchableOpacity
-            style={styles.backButton}
+            className="flex-row items-center mb-4"
             onPress={() => {
               if (isSent && !isResetSuccess) {
                 setIsSent(false)
@@ -97,11 +96,11 @@ export default function ForgotPasswordScreen() {
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             <ArrowLeft size={22} color={theme.colors.textPrimary} />
-            <Text style={styles.backButtonText}>Quay lại</Text>
+            <Text className="text-sm font-semibold text-textPrimary ml-1.5">Quay lại</Text>
           </TouchableOpacity>
 
-          <View style={styles.formContainer}>
-            <View style={styles.iconCircle}>
+          <View className="bg-surface rounded-2xl p-6 border border-border items-center">
+            <View className="w-[68px] h-[68px] rounded-full bg-primarySoft items-center justify-center mb-4">
               {isResetSuccess ? (
                 <CheckCircle2 size={36} color={theme.colors.success} />
               ) : isSent ? (
@@ -111,14 +110,14 @@ export default function ForgotPasswordScreen() {
               )}
             </View>
 
-            <Text style={styles.formTitle}>
+            <Text className="text-xl font-bold text-textPrimary mb-1 text-center">
               {isResetSuccess
                 ? 'Đặt lại thành công!'
                 : isSent
                   ? 'Nhập mã xác thực & mật khẩu mới'
                   : 'Quên mật khẩu?'}
             </Text>
-            <Text style={styles.formSubtitle}>
+            <Text className="text-[13px] text-textSecondary text-center leading-[18px] mb-6">
               {isResetSuccess
                 ? 'Mật khẩu tài khoản của bạn đã được cập nhật thành công. Hãy đăng nhập lại.'
                 : isSent
@@ -127,28 +126,28 @@ export default function ForgotPasswordScreen() {
             </Text>
 
             {activeError && (
-              <View style={styles.errorBox}>
+              <View className="flex-row items-center bg-errorSoft border border-error rounded-md px-4 py-2 mb-4 w-full">
                 <AlertCircle size={18} color={theme.colors.error} />
-                <Text style={styles.errorText}>{activeError}</Text>
+                <Text className="text-error text-[13px] ml-2 flex-1">{activeError}</Text>
               </View>
             )}
 
             {isResetSuccess ? (
               <TouchableOpacity
-                style={styles.submitButton}
+                className="w-full bg-primary rounded-lg h-12 items-center justify-center mt-2"
                 onPress={() => router.replace('/(auth)/login')}
                 activeOpacity={0.8}
               >
-                <Text style={styles.submitButtonText}>Đăng nhập ngay</Text>
+                <Text className="text-primaryForeground text-[15px] font-semibold">Đăng nhập ngay</Text>
               </TouchableOpacity>
             ) : isSent ? (
               <>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Mã xác thực OTP (6 chữ số)</Text>
-                  <View style={styles.inputWrapper}>
-                    <ShieldCheck size={20} color={theme.colors.textTertiary} style={styles.inputIcon} />
+                <View className="w-full mb-4">
+                  <Text className="text-[13px] font-semibold text-textPrimary mb-1.5">Mã xác thực OTP (6 chữ số)</Text>
+                  <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-lg px-4 h-12">
+                    <ShieldCheck size={20} color={theme.colors.textTertiary} className="mr-2.5" />
                     <TextInput
-                      style={styles.input}
+                      className="flex-1 text-sm text-textPrimary"
                       placeholder="123456"
                       placeholderTextColor={theme.colors.textDisabled}
                       keyboardType="number-pad"
@@ -162,12 +161,12 @@ export default function ForgotPasswordScreen() {
                   </View>
                 </View>
 
-                <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Mật khẩu mới</Text>
-                  <View style={styles.inputWrapper}>
-                    <Lock size={20} color={theme.colors.textTertiary} style={styles.inputIcon} />
+                <View className="w-full mb-4">
+                  <Text className="text-[13px] font-semibold text-textPrimary mb-1.5">Mật khẩu mới</Text>
+                  <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-lg px-4 h-12">
+                    <Lock size={20} color={theme.colors.textTertiary} className="mr-2.5" />
                     <TextInput
-                      style={styles.input}
+                      className="flex-1 text-sm text-textPrimary"
                       placeholder="Ít nhất 6 ký tự"
                       placeholderTextColor={theme.colors.textDisabled}
                       secureTextEntry={!showPassword}
@@ -178,7 +177,7 @@ export default function ForgotPasswordScreen() {
                       }}
                     />
                     <TouchableOpacity
-                      style={styles.eyeButton}
+                      className="p-1.5"
                       onPress={() => setShowPassword(!showPassword)}
                     >
                       {showPassword ? (
@@ -190,12 +189,12 @@ export default function ForgotPasswordScreen() {
                   </View>
                 </View>
 
-                <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Xác nhận mật khẩu mới</Text>
-                  <View style={styles.inputWrapper}>
-                    <Lock size={20} color={theme.colors.textTertiary} style={styles.inputIcon} />
+                <View className="w-full mb-4">
+                  <Text className="text-[13px] font-semibold text-textPrimary mb-1.5">Xác nhận mật khẩu mới</Text>
+                  <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-lg px-4 h-12">
+                    <Lock size={20} color={theme.colors.textTertiary} className="mr-2.5" />
                     <TextInput
-                      style={styles.input}
+                      className="flex-1 text-sm text-textPrimary"
                       placeholder="Nhập lại mật khẩu mới"
                       placeholderTextColor={theme.colors.textDisabled}
                       secureTextEntry={!showConfirmPassword}
@@ -206,7 +205,7 @@ export default function ForgotPasswordScreen() {
                       }}
                     />
                     <TouchableOpacity
-                      style={styles.eyeButton}
+                      className="p-1.5"
                       onPress={() => setShowConfirmPassword(!showConfirmPassword)}
                     >
                       {showConfirmPassword ? (
@@ -219,7 +218,9 @@ export default function ForgotPasswordScreen() {
                 </View>
 
                 <TouchableOpacity
-                  style={[styles.submitButton, isLoading && styles.submitButtonDisabled]}
+                  className={`w-full bg-primary rounded-lg h-12 items-center justify-center mt-2 ${
+                    isLoading ? 'opacity-60' : ''
+                  }`}
                   onPress={handleResetPassword}
                   disabled={isLoading}
                   activeOpacity={0.8}
@@ -227,26 +228,26 @@ export default function ForgotPasswordScreen() {
                   {isLoading ? (
                     <ActivityIndicator color={theme.colors.primaryForeground} />
                   ) : (
-                    <Text style={styles.submitButtonText}>Xác nhận đổi mật khẩu</Text>
+                    <Text className="text-primaryForeground text-[15px] font-semibold">Xác nhận đổi mật khẩu</Text>
                   )}
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.resendLink}
+                  className="mt-4 py-1"
                   onPress={handleSendOtp}
                   disabled={isLoading}
                 >
-                  <Text style={styles.resendLinkText}>Chưa nhận được mã? Gửi lại OTP</Text>
+                  <Text className="text-primary text-[13px] font-semibold">Chưa nhận được mã? Gửi lại OTP</Text>
                 </TouchableOpacity>
               </>
             ) : (
               <>
-                <View style={styles.inputGroup}>
-                  <Text style={styles.inputLabel}>Địa chỉ Email</Text>
-                  <View style={styles.inputWrapper}>
-                    <Mail size={20} color={theme.colors.textTertiary} style={styles.inputIcon} />
+                <View className="w-full mb-4">
+                  <Text className="text-[13px] font-semibold text-textPrimary mb-1.5">Địa chỉ Email</Text>
+                  <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-lg px-4 h-12">
+                    <Mail size={20} color={theme.colors.textTertiary} className="mr-2.5" />
                     <TextInput
-                      style={styles.input}
+                      className="flex-1 text-sm text-textPrimary"
                       placeholder="name@example.com"
                       placeholderTextColor={theme.colors.textDisabled}
                       keyboardType="email-address"
@@ -262,7 +263,9 @@ export default function ForgotPasswordScreen() {
                 </View>
 
                 <TouchableOpacity
-                  style={[styles.submitButton, isLoading && styles.submitButtonDisabled]}
+                  className={`w-full bg-primary rounded-lg h-12 items-center justify-center mt-2 ${
+                    isLoading ? 'opacity-60' : ''
+                  }`}
                   onPress={handleSendOtp}
                   disabled={isLoading}
                   activeOpacity={0.8}
@@ -270,7 +273,7 @@ export default function ForgotPasswordScreen() {
                   {isLoading ? (
                     <ActivityIndicator color={theme.colors.primaryForeground} />
                   ) : (
-                    <Text style={styles.submitButtonText}>Gửi mã OTP xác thực</Text>
+                    <Text className="text-primaryForeground text-[15px] font-semibold">Gửi mã OTP xác thực</Text>
                   )}
                 </TouchableOpacity>
               </>
@@ -281,135 +284,3 @@ export default function ForgotPasswordScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  backButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    marginLeft: 6,
-  },
-  formContainer: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
-    padding: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-  },
-  iconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  formTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginBottom: theme.spacing.xs,
-    textAlign: 'center',
-  },
-  formSubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginBottom: theme.spacing.lg,
-  },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.errorSoft,
-    borderWidth: 1,
-    borderColor: theme.colors.error,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
-    width: '100%',
-  },
-  errorText: {
-    color: theme.colors.error,
-    fontSize: 13,
-    marginLeft: 8,
-    flex: 1,
-  },
-  inputGroup: {
-    width: '100%',
-    marginBottom: theme.spacing.md,
-  },
-  inputLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    marginBottom: 6,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing.md,
-    height: 48,
-  },
-  inputIcon: {
-    marginRight: 10,
-  },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-  },
-  eyeButton: {
-    padding: 6,
-  },
-  submitButton: {
-    width: '100%',
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.md,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: theme.spacing.sm,
-  },
-  submitButtonDisabled: {
-    opacity: 0.6,
-  },
-  submitButtonText: {
-    color: theme.colors.primaryForeground,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  resendLink: {
-    marginTop: theme.spacing.md,
-    paddingVertical: 4,
-  },
-  resendLinkText: {
-    color: theme.colors.primary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-})

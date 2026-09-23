@@ -7,7 +7,6 @@ import {
   FlatList,
   ActivityIndicator,
   RefreshControl,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -51,20 +50,20 @@ export default function ToeicHistoryScreen() {
   })
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Lịch sử thi TOEIC</Text>
-          <Text style={styles.headerSubtitle}>{totalAttempts} lượt làm bài</Text>
+        <View className="flex-1 ml-2">
+          <Text className="text-lg font-bold text-[#0f172a]">Lịch sử thi TOEIC</Text>
+          <Text className="text-xs text-[#94a3b8] mt-0.5">{totalAttempts} lượt làm bài</Text>
         </View>
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       </View>
 
       <FlatList
@@ -77,36 +76,36 @@ export default function ToeicHistoryScreen() {
             colors={[theme.colors.primary]}
           />
         }
-        contentContainerStyle={styles.listContent}
+        contentContainerClassName="p-4 gap-3"
         ListHeaderComponent={
           <>
-            <View style={styles.kpiContainer}>
-              <View style={styles.kpiCard}>
-                <View style={styles.kpiIconWrap}>
+            <View className="flex-row gap-2.5 mb-4">
+              <View className="flex-1 bg-white rounded-xl p-3 items-center border border-[#e2e8f0]">
+                <View className="w-9 h-9 rounded-full bg-[#ecfdf5] items-center justify-center mb-1.5">
                   <Award size={20} color={theme.colors.primary} />
                 </View>
-                <Text style={styles.kpiValue}>{highestScore || 0}</Text>
-                <Text style={styles.kpiLabel}>Điểm cao nhất</Text>
+                <Text className="text-lg font-extrabold text-[#0f172a]">{highestScore || 0}</Text>
+                <Text className="text-[11px] text-[#94a3b8] mt-0.5">Điểm cao nhất</Text>
               </View>
 
-              <View style={styles.kpiCard}>
-                <View style={[styles.kpiIconWrap, { backgroundColor: '#e0e7ff' }]}>
+              <View className="flex-1 bg-white rounded-xl p-3 items-center border border-[#e2e8f0]">
+                <View className="w-9 h-9 rounded-full bg-[#e0e7ff] items-center justify-center mb-1.5">
                   <Headphones size={20} color="#4f46e5" />
                 </View>
-                <Text style={styles.kpiValue}>{highestListening || 0}</Text>
-                <Text style={styles.kpiLabel}>Listening max</Text>
+                <Text className="text-lg font-extrabold text-[#0f172a]">{highestListening || 0}</Text>
+                <Text className="text-[11px] text-[#94a3b8] mt-0.5">Listening max</Text>
               </View>
 
-              <View style={styles.kpiCard}>
-                <View style={[styles.kpiIconWrap, { backgroundColor: '#fef3c7' }]}>
+              <View className="flex-1 bg-white rounded-xl p-3 items-center border border-[#e2e8f0]">
+                <View className="w-9 h-9 rounded-full bg-[#fef3c7] items-center justify-center mb-1.5">
                   <BookOpen size={20} color="#d97706" />
                 </View>
-                <Text style={styles.kpiValue}>{highestReading || 0}</Text>
-                <Text style={styles.kpiLabel}>Reading max</Text>
+                <Text className="text-lg font-extrabold text-[#0f172a]">{highestReading || 0}</Text>
+                <Text className="text-[11px] text-[#94a3b8] mt-0.5">Reading max</Text>
               </View>
             </View>
 
-            <View style={styles.filterRow}>
+            <View className="flex-row gap-2 mb-3.5">
               {[
                 { key: 'ALL', label: 'Tất cả' },
                 { key: 'FULL_TEST', label: 'Full Test' },
@@ -114,18 +113,12 @@ export default function ToeicHistoryScreen() {
               ].map((tab) => (
                 <TouchableOpacity
                   key={tab.key}
-                  style={[
-                    styles.filterTab,
-                    filterType === tab.key && styles.filterTabActive,
-                  ]}
+                  className={`px-3.5 py-1.5 rounded-full border ${filterType === tab.key ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'}`}
                   onPress={() => setFilterType(tab.key)}
                   activeOpacity={0.7}
                 >
                   <Text
-                    style={[
-                      styles.filterTabText,
-                      filterType === tab.key && styles.filterTabTextActive,
-                    ]}
+                    className={`text-[13px] font-semibold ${filterType === tab.key ? 'text-white' : 'text-[#64748b]'}`}
                   >
                     {tab.label}
                   </Text>
@@ -136,34 +129,34 @@ export default function ToeicHistoryScreen() {
         }
         ListEmptyComponent={
           isLoading ? (
-            <View style={styles.centerBox}>
+            <View className="items-center py-10">
               <ActivityIndicator size="large" color={theme.colors.primary} />
-              <Text style={styles.centerText}>Đang tải lịch sử thi...</Text>
+              <Text className="mt-2.5 text-sm text-[#64748b]">Đang tải lịch sử thi...</Text>
             </View>
           ) : isError ? (
-            <View style={styles.centerBox}>
-              <Text style={styles.errorText}>Không thể tải lịch sử thi</Text>
+            <View className="items-center py-10">
+              <Text className="text-[15px] text-[#ef4444] font-semibold">Không thể tải lịch sử thi</Text>
               <TouchableOpacity
-                style={styles.retryBtn}
+                className="mt-3 px-4 py-2 rounded-lg bg-[#059669]"
                 onPress={() => refetch()}
                 activeOpacity={0.8}
               >
-                <Text style={styles.retryBtnText}>Thử lại</Text>
+                <Text className="text-white text-sm font-semibold">Thử lại</Text>
               </TouchableOpacity>
             </View>
           ) : (
-            <View style={styles.emptyBox}>
+            <View className="items-center px-8 py-12">
               <FileQuestion size={48} color={theme.colors.textTertiary} />
-              <Text style={styles.emptyTitle}>Chưa có bài thi nào</Text>
-              <Text style={styles.emptyDesc}>
+              <Text className="text-[17px] font-bold text-[#0f172a] mt-4">Chưa có bài thi nào</Text>
+              <Text className="text-[13px] text-[#64748b] text-center mt-1.5 leading-[18px]">
                 Bạn chưa hoàn thành bài thi TOEIC nào. Hãy bắt đầu làm bài để theo dõi tiến độ điểm số.
               </Text>
               <TouchableOpacity
-                style={styles.startBtn}
+                className="mt-5 bg-[#059669] px-5 py-3 rounded-xl"
                 onPress={() => router.push('/toeic')}
                 activeOpacity={0.8}
               >
-                <Text style={styles.startBtnText}>Làm đề thi ngay</Text>
+                <Text className="text-white text-[15px] font-bold">Làm đề thi ngay</Text>
               </TouchableOpacity>
             </View>
           )
@@ -184,50 +177,50 @@ export default function ToeicHistoryScreen() {
 
           return (
             <TouchableOpacity
-              style={styles.attemptCard}
+              className="bg-white rounded-2xl p-4 border border-[#e2e8f0]"
               onPress={() => router.push(`/toeic/attempt/${item._id}`)}
               activeOpacity={0.8}
             >
-              <View style={styles.cardHeader}>
-                <View style={styles.cardHeaderInfo}>
-                  <Text style={styles.examTitle}>{item.exam_title || item.exam_code}</Text>
-                  <Text style={styles.examDate}>{formattedDate}</Text>
+              <View className="flex-row justify-between items-start">
+                <View className="flex-1 mr-2.5">
+                  <Text className="text-base font-bold text-[#0f172a]">{item.exam_title || item.exam_code}</Text>
+                  <Text className="text-xs text-[#94a3b8] mt-1">{formattedDate}</Text>
                 </View>
-                <View style={styles.totalScoreBadge}>
-                  <Text style={styles.totalScoreText}>
+                <View className="flex-row items-baseline bg-[#ecfdf5] px-2.5 py-1 rounded-xl">
+                  <Text className="text-xl font-extrabold text-[#059669]">
                     {item.total_scaled_score || 0}
                   </Text>
-                  <Text style={styles.totalScoreMax}>/990</Text>
+                  <Text className="text-[11px] text-[#059669] ml-0.5">/990</Text>
                 </View>
               </View>
 
-              <View style={styles.statsRow}>
-                <View style={styles.subScore}>
+              <View className="flex-row flex-wrap gap-3 mt-3 pt-2.5 border-t border-[#f1f5f9]">
+                <View className="flex-row items-center gap-1">
                   <Headphones size={13} color="#4f46e5" />
-                  <Text style={styles.subScoreText}>
+                  <Text className="text-xs font-semibold text-[#64748b]">
                     LC: {item.listening_scaled_score || 0}
                   </Text>
                 </View>
-                <View style={styles.subScore}>
+                <View className="flex-row items-center gap-1">
                   <BookOpen size={13} color="#d97706" />
-                  <Text style={styles.subScoreText}>
+                  <Text className="text-xs font-semibold text-[#64748b]">
                     RC: {item.reading_scaled_score || 0}
                   </Text>
                 </View>
-                <View style={styles.subScore}>
+                <View className="flex-row items-center gap-1">
                   <CheckCircle2 size={13} color={theme.colors.success} />
-                  <Text style={styles.subScoreText}>
+                  <Text className="text-xs font-semibold text-[#64748b]">
                     {item.correct_questions || 0}/{item.total_questions || 200}
                   </Text>
                 </View>
-                <View style={styles.subScore}>
+                <View className="flex-row items-center gap-1">
                   <Clock size={13} color={theme.colors.textTertiary} />
-                  <Text style={styles.subScoreText}>{durationMins}p</Text>
+                  <Text className="text-xs font-semibold text-[#64748b]">{durationMins}p</Text>
                 </View>
               </View>
 
-              <View style={styles.cardFooter}>
-                <Text style={styles.viewDetailText}>Xem chi tiết bài làm & giải thích</Text>
+              <View className="flex-row justify-between items-center mt-3 pt-2.5 border-t border-[#f1f5f9]">
+                <Text className="text-[13px] font-bold text-[#059669]">Xem chi tiết bài làm & giải thích</Text>
                 <ChevronRight size={16} color={theme.colors.primary} />
               </View>
             </TouchableOpacity>
@@ -237,235 +230,3 @@ export default function ToeicHistoryScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleWrap: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  listContent: {
-    padding: 16,
-    gap: 12,
-  },
-  kpiContainer: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 16,
-  },
-  kpiCard: {
-    flex: 1,
-    backgroundColor: theme.colors.card,
-    borderRadius: 12,
-    padding: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  kpiIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: theme.colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  kpiValue: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: theme.colors.textPrimary,
-  },
-  kpiLabel: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 14,
-  },
-  filterTab: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  filterTabActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  filterTabText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  filterTabTextActive: {
-    color: '#FFF',
-  },
-  attemptCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  cardHeaderInfo: {
-    flex: 1,
-    marginRight: 10,
-  },
-  examTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  examDate: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 4,
-  },
-  totalScoreBadge: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-  },
-  totalScoreText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  totalScoreMax: {
-    fontSize: 11,
-    color: theme.colors.primary,
-    marginLeft: 2,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.borderLight,
-  },
-  subScore: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  subScoreText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.borderLight,
-  },
-  viewDetailText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  centerBox: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  centerText: {
-    marginTop: 10,
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-  },
-  errorText: {
-    fontSize: 15,
-    color: theme.colors.error,
-    fontWeight: '600',
-  },
-  retryBtn: {
-    marginTop: 12,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: theme.colors.primary,
-  },
-  retryBtnText: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  emptyBox: {
-    alignItems: 'center',
-    paddingHorizontal: 32,
-    paddingVertical: 50,
-  },
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginTop: 16,
-  },
-  emptyDesc: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 18,
-  },
-  startBtn: {
-    marginTop: 20,
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  startBtnText: {
-    color: '#FFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-})

@@ -1,4 +1,5 @@
 // Cấu hình layout gốc và các provider hạ tầng cho toàn bộ ứng dụng di động
+import '@/global.css'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import { Stack } from 'expo-router'

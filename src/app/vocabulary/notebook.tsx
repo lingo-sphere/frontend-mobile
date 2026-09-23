@@ -8,7 +8,6 @@ import {
   FlatList,
   ActivityIndicator,
   Alert,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -51,20 +50,20 @@ function SavedItemCard({
   }
 
   return (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.wordInfo}>
-          <Text style={styles.wordText}>{item.word}</Text>
-          {item.ipa ? <Text style={styles.ipaText}>/{item.ipa}/</Text> : null}
-          <View style={styles.tagRow}>
+    <View className="bg-card rounded-xl p-4 border border-border">
+      <View className="flex-row justify-between items-start">
+        <View className="flex-1">
+          <Text className="text-xl font-extrabold text-primary">{item.word}</Text>
+          {item.ipa ? <Text className="text-[13px] text-textTertiary font-mono mt-0.5">/{item.ipa}/</Text> : null}
+          <View className="flex-row gap-1.5 mt-1.5">
             {item.part_of_speech ? (
-              <View style={styles.posBadge}>
-                <Text style={styles.posBadgeText}>{item.part_of_speech}</Text>
+              <View className="bg-primaryLight px-2 py-0.5 rounded-md">
+                <Text className="text-[11px] font-semibold text-primary">{item.part_of_speech}</Text>
               </View>
             ) : null}
             {item.cefr ? (
-              <View style={styles.cefrBadge}>
-                <Text style={styles.cefrBadgeText}>{item.cefr}</Text>
+              <View className="bg-successLight px-2 py-0.5 rounded-md">
+                <Text className="text-[11px] font-bold text-success">{item.cefr}</Text>
               </View>
             ) : null}
           </View>
@@ -73,7 +72,7 @@ function SavedItemCard({
         <TouchableOpacity
           onPress={() => onUnsave(item)}
           disabled={isUnsaving}
-          style={styles.deleteButton}
+          className="w-9 h-9 rounded-full bg-errorLight items-center justify-center"
           activeOpacity={0.7}
         >
           {isUnsaving ? (
@@ -84,43 +83,43 @@ function SavedItemCard({
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.meaningText}>{item.meaning}</Text>
+      <Text className="text-[15px] font-semibold text-textPrimary mt-2.5 leading-[22px]">{item.meaning}</Text>
 
       {item.examples && item.examples.length > 0 ? (
-        <View style={styles.exampleContainer}>
+        <View className="mt-2.5 bg-background rounded-lg p-2.5 gap-1.5">
           {item.examples.slice(0, 2).map((ex, idx) => (
-            <View key={idx} style={styles.exampleItem}>
-              <Text style={styles.exampleEn}>"{ex.en}"</Text>
-              {ex.vi ? <Text style={styles.exampleVi}>{ex.vi}</Text> : null}
+            <View key={idx} className="gap-0.5">
+              <Text className="text-[13px] italic text-textSecondary">"{ex.en}"</Text>
+              {ex.vi ? <Text className="text-xs text-textTertiary">{ex.vi}</Text> : null}
             </View>
           ))}
         </View>
       ) : null}
 
-      <View style={styles.cardFooter}>
-        <View style={styles.audioRow}>
+      <View className="flex-row justify-between items-center mt-3 pt-2.5 border-t border-borderLight">
+        <View className="flex-row gap-2">
           {item.audio_us ? (
             <TouchableOpacity
-              style={styles.audioButton}
+              className="flex-row items-center bg-primaryLight px-2.5 py-1 rounded-lg gap-1"
               onPress={() => handlePlay(item.audio_us)}
               activeOpacity={0.7}
             >
               <Volume2 size={16} color={theme.colors.primary} />
-              <Text style={styles.audioButtonText}>US</Text>
+              <Text className="text-xs font-bold text-primary">US</Text>
             </TouchableOpacity>
           ) : null}
           {item.audio_uk ? (
             <TouchableOpacity
-              style={styles.audioButton}
+              className="flex-row items-center bg-primaryLight px-2.5 py-1 rounded-lg gap-1"
               onPress={() => handlePlay(item.audio_uk)}
               activeOpacity={0.7}
             >
               <Volume2 size={16} color={theme.colors.primary} />
-              <Text style={styles.audioButtonText}>UK</Text>
+              <Text className="text-xs font-bold text-primary">UK</Text>
             </TouchableOpacity>
           ) : null}
         </View>
-        <Text style={styles.dateText}>
+        <Text className="text-[11px] text-textTertiary">
           {new Date(item.saved_at).toLocaleDateString('vi-VN')}
         </Text>
       </View>
@@ -211,33 +210,33 @@ export default function VocabularyNotebookScreen() {
     : savedItems
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-border bg-card">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Sổ tay từ vựng</Text>
-          <Text style={styles.headerSubtitle}>{totalItems} từ đã lưu</Text>
+        <View className="flex-1 ml-2">
+          <Text className="text-lg font-bold text-textPrimary">Sổ tay từ vựng</Text>
+          <Text className="text-xs text-textTertiary mt-0.5">{totalItems} từ đã lưu</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/vocabulary/lookup')}
-          style={styles.headerActionButton}
+          className="w-10 h-10 rounded-full bg-primaryLight items-center justify-center"
           activeOpacity={0.7}
         >
           <Search size={20} color={theme.colors.primary} />
         </TouchableOpacity>
       </View>
 
-      <View style={styles.searchBarContainer}>
-        <View style={styles.searchInputWrap}>
+      <View className="px-4 py-3 bg-card">
+        <View className="flex-row items-center bg-background border border-border rounded-xl px-3 h-11">
           <Search size={18} color={theme.colors.textTertiary} />
           <TextInput
-            style={styles.searchInput}
+            className="flex-1 ml-2 text-[15px] text-textPrimary"
             placeholder="Tìm kiếm từ đã lưu..."
             placeholderTextColor={theme.colors.textTertiary}
             value={searchQuery}
@@ -248,48 +247,48 @@ export default function VocabularyNotebookScreen() {
       </View>
 
       {!isAuthenticated ? (
-        <View style={styles.emptyContainer}>
+        <View className="flex-1 items-center justify-center px-8">
           <Bookmark size={54} color={theme.colors.textTertiary} />
-          <Text style={styles.emptyTitle}>Chưa đăng nhập</Text>
-          <Text style={styles.emptyDesc}>
+          <Text className="text-lg font-bold text-textPrimary mt-4">Chưa đăng nhập</Text>
+          <Text className="text-sm text-textSecondary text-center mt-2 leading-5">
             Vui lòng đăng nhập để xem và quản lý sổ tay từ vựng cá nhân của bạn.
           </Text>
           <TouchableOpacity
-            style={styles.primaryBtn}
+            className="flex-row items-center bg-primary px-5 py-3 rounded-xl mt-5"
             onPress={() => router.push('/(auth)/login')}
             activeOpacity={0.8}
           >
-            <Text style={styles.primaryBtnText}>Đăng nhập ngay</Text>
+            <Text className="text-white text-[15px] font-bold">Đăng nhập ngay</Text>
           </TouchableOpacity>
         </View>
       ) : isLoading ? (
-        <View style={styles.loadingContainer}>
+        <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Đang tải sổ tay từ vựng...</Text>
+          <Text className="mt-3 text-sm text-textSecondary">Đang tải sổ tay từ vựng...</Text>
         </View>
       ) : filteredItems.length === 0 ? (
-        <View style={styles.emptyContainer}>
+        <View className="flex-1 items-center justify-center px-8">
           <BookOpen size={54} color={theme.colors.textTertiary} />
-          <Text style={styles.emptyTitle}>Chưa có từ vựng nào</Text>
-          <Text style={styles.emptyDesc}>
+          <Text className="text-lg font-bold text-textPrimary mt-4">Chưa có từ vựng nào</Text>
+          <Text className="text-sm text-textSecondary text-center mt-2 leading-5">
             {searchQuery
               ? 'Không tìm thấy từ phù hợp với từ khóa.'
               : 'Hãy lưu các từ mới khi học bài để dễ dàng ôn tập lại sau này.'}
           </Text>
           <TouchableOpacity
-            style={styles.primaryBtn}
+            className="flex-row items-center bg-primary px-5 py-3 rounded-xl mt-5"
             onPress={() => router.push('/vocabulary/lookup')}
             activeOpacity={0.8}
           >
             <Sparkles size={16} color="#FFF" style={{ marginRight: 6 }} />
-            <Text style={styles.primaryBtnText}>Tra từ điển ngay</Text>
+            <Text className="text-white text-[15px] font-bold">Tra từ điển ngay</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <FlatList
           data={filteredItems}
           keyExtractor={(item) => item.saved_id}
-          contentContainerStyle={styles.listContent}
+          contentContainerClassName="p-4 gap-3"
           renderItem={({ item }) => (
             <SavedItemCard
               item={item}
@@ -302,234 +301,3 @@ export default function VocabularyNotebookScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleWrap: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  headerActionButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchBarContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: theme.colors.card,
-  },
-  searchInputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 44,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 15,
-    color: theme.colors.textPrimary,
-  },
-  listContent: {
-    padding: 16,
-    gap: 12,
-  },
-  card: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  wordInfo: {
-    flex: 1,
-  },
-  wordText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  ipaText: {
-    fontSize: 13,
-    color: theme.colors.textTertiary,
-    fontFamily: 'monospace',
-    marginTop: 2,
-  },
-  tagRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 6,
-  },
-  posBadge: {
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  posBadgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: theme.colors.primary,
-  },
-  cefrBadge: {
-    backgroundColor: theme.colors.successLight,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  cefrBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.success,
-  },
-  deleteButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: theme.colors.errorLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  meaningText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    marginTop: 10,
-    lineHeight: 22,
-  },
-  exampleContainer: {
-    marginTop: 10,
-    backgroundColor: theme.colors.background,
-    borderRadius: 8,
-    padding: 10,
-    gap: 6,
-  },
-  exampleItem: {
-    gap: 2,
-  },
-  exampleEn: {
-    fontSize: 13,
-    fontStyle: 'italic',
-    color: theme.colors.textSecondary,
-  },
-  exampleVi: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 12,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.borderLight,
-  },
-  audioRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  audioButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    gap: 4,
-  },
-  audioButtonText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  dateText: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginTop: 16,
-  },
-  emptyDesc: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 20,
-  },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 12,
-    marginTop: 20,
-  },
-  primaryBtnText: {
-    color: '#FFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-})

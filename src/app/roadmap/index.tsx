@@ -1,11 +1,9 @@
 // Màn hình lộ trình học tập và chinh phục mục tiêu điểm số TOEIC cá nhân hóa
-import { useState } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -14,10 +12,6 @@ import {
   Compass,
   CheckCircle2,
   Lock,
-  ChevronRight,
-  BookOpen,
-  Headphones,
-  Award,
   Sparkles,
   Target,
   ArrowRight,
@@ -102,63 +96,63 @@ const ROADMAP_CHECKPOINTS: RoadmapCheckpoint[] = [
 
 export default function RoadmapScreen() {
   const user = useAuthStore((state) => state.user)
-  const [selectedStage, setSelectedStage] = useState<string>('stage-2')
 
   const targetScore = user?.target_toeic_score || 750
   const currentScore = user?.current_estimated_score || 450
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backBtn}
+          className="p-1.5 mr-2"
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerTitleContainer}>
-          <Text style={styles.headerTitle}>Lộ trình học tập</Text>
-          <Text style={styles.headerSubtitle}>Kế hoạch chinh phục TOEIC {targetScore}+</Text>
+        <View className="flex-1">
+          <Text className="text-lg font-bold text-[#0f172a]">Lộ trình học tập</Text>
+          <Text className="text-xs text-[#94a3b8] mt-0.5">Kế hoạch chinh phục TOEIC {targetScore}+</Text>
         </View>
-        <View style={styles.badge}>
+        <View className="p-1.5">
           <Compass size={18} color={theme.colors.primary} />
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.bannerCard}>
-          <View style={styles.bannerRow}>
-            <View style={styles.targetBadge}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="p-4 gap-4">
+        <View className="bg-white rounded-2xl border border-[#e2e8f0] p-4">
+          <View className="flex-row justify-between items-center mb-2.5">
+            <View className="flex-row items-center gap-1.5 bg-[#0284c7] px-2.5 py-1 rounded-xl">
               <Target size={16} color={theme.colors.white} />
-              <Text style={styles.targetBadgeText}>Mục tiêu {targetScore} TOEIC</Text>
+              <Text className="text-xs font-bold text-white">Mục tiêu {targetScore} TOEIC</Text>
             </View>
-            <Text style={styles.currentScoreText}>Ước tính: {currentScore} điểm</Text>
+            <Text className="text-xs font-semibold text-[#475569]">Ước tính: {currentScore} điểm</Text>
           </View>
-          <Text style={styles.bannerTitle}>Lộ trình chuẩn ETS 5 Chặng bứt phá</Text>
-          <Text style={styles.bannerDesc}>
+          <Text className="text-base font-extrabold text-[#0f172a] mb-1.5">Lộ trình chuẩn ETS 5 Chặng bứt phá</Text>
+          <Text className="text-[13px] text-[#475569] leading-[18px]">
             Lộ trình được tinh chỉnh tự động theo trình độ đầu vào giúp bạn tối ưu thời gian học và đạt mục tiêu nhanh nhất.
           </Text>
         </View>
 
-        <Text style={styles.sectionHeading}>Các chặng mục tiêu</Text>
+        <Text className="text-[15px] font-bold text-[#0f172a]">Các chặng mục tiêu</Text>
 
-        <View style={styles.checkpointList}>
+        <View className="gap-4">
           {ROADMAP_CHECKPOINTS.map((checkpoint, index) => {
             const isCompleted = checkpoint.status === 'COMPLETED'
             const isInProgress = checkpoint.status === 'IN_PROGRESS'
             const isLocked = checkpoint.status === 'LOCKED'
 
             return (
-              <View key={checkpoint.id} style={styles.checkpointWrapper}>
-                <View style={styles.timelineCol}>
+              <View key={checkpoint.id} className="flex-row">
+                <View className="items-center mr-3 w-8">
                   <View
-                    style={[
-                      styles.iconCircle,
-                      isCompleted && styles.iconCircleCompleted,
-                      isInProgress && styles.iconCircleInProgress,
-                      isLocked && styles.iconCircleLocked,
-                    ]}
+                    className={`w-8 h-8 rounded-full items-center justify-center border ${
+                      isCompleted
+                        ? 'bg-[#10b981] border-[#10b981]'
+                        : isInProgress
+                        ? 'bg-[#0284c7] border-[#0284c7]'
+                        : 'bg-[#f8fafc] border-[#e2e8f0]'
+                    }`}
                   >
                     {isCompleted ? (
                       <CheckCircle2 size={18} color={theme.colors.white} />
@@ -170,53 +164,51 @@ export default function RoadmapScreen() {
                   </View>
                   {index < ROADMAP_CHECKPOINTS.length - 1 ? (
                     <View
-                      style={[
-                        styles.timelineBar,
-                        isCompleted ? styles.timelineBarActive : null,
-                      ]}
+                      className={`w-[2px] flex-1 my-1 ${
+                        isCompleted ? 'bg-[#10b981]' : 'bg-[#e2e8f0]'
+                      }`}
                     />
                   ) : null}
                 </View>
 
                 <View
-                  style={[
-                    styles.checkpointCard,
-                    isInProgress && styles.checkpointCardActive,
-                  ]}
+                  className={`flex-1 bg-white rounded-2xl p-3.5 border ${
+                    isInProgress ? 'border-[#0284c7] border-[1.5px]' : 'border-[#e2e8f0]'
+                  }`}
                 >
-                  <View style={styles.cardHeader}>
-                    <View style={styles.stageTag}>
-                      <Text style={styles.stageTagText}>{checkpoint.targetScore}</Text>
+                  <View className="flex-row justify-between items-center mb-2">
+                    <View className="bg-[#f0f9ff] px-2 py-0.5 rounded-md">
+                      <Text className="text-[11px] font-bold text-[#0284c7]">{checkpoint.targetScore}</Text>
                     </View>
-                    <Text style={styles.durationText}>{checkpoint.duration}</Text>
+                    <Text className="text-[11px] text-[#94a3b8]">{checkpoint.duration}</Text>
                   </View>
 
-                  <Text style={styles.checkpointTitle}>{checkpoint.title}</Text>
-                  <Text style={styles.checkpointDesc}>{checkpoint.description}</Text>
+                  <Text className="text-sm font-bold text-[#0f172a] mb-1.5">{checkpoint.title}</Text>
+                  <Text className="text-xs leading-[18px] text-[#475569] mb-2.5">{checkpoint.description}</Text>
 
-                  <View style={styles.skillChips}>
+                  <View className="flex-row flex-wrap gap-1.5 mb-3">
                     {checkpoint.skills.map((skill) => (
-                      <View key={skill} style={styles.skillChip}>
-                        <Text style={styles.skillChipText}>{skill}</Text>
+                      <View key={skill} className="bg-[#f8fafc] rounded-md px-2 py-1 border border-[#e2e8f0]">
+                        <Text className="text-[11px] text-[#475569]">{skill}</Text>
                       </View>
                     ))}
                   </View>
 
                   <TouchableOpacity
                     onPress={() => router.push(checkpoint.actionRoute as never)}
-                    style={[
-                      styles.actionBtn,
-                      isCompleted && styles.actionBtnCompleted,
-                      isInProgress && styles.actionBtnActive,
-                      isLocked && styles.actionBtnLocked,
-                    ]}
+                    className={`flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl border ${
+                      isCompleted
+                        ? 'bg-[#10b981] border-[#10b981]'
+                        : isInProgress
+                        ? 'bg-[#0284c7] border-[#0284c7]'
+                        : 'bg-[#f8fafc] border-[#e2e8f0] opacity-60'
+                    }`}
                     disabled={isLocked}
                   >
                     <Text
-                      style={[
-                        styles.actionBtnText,
-                        (isCompleted || isInProgress) && styles.actionBtnTextActive,
-                      ]}
+                      className={`text-[13px] font-bold ${
+                        isCompleted || isInProgress ? 'text-white' : 'text-[#94a3b8]'
+                      }`}
                     >
                       {checkpoint.actionLabel}
                     </Text>
@@ -224,7 +216,7 @@ export default function RoadmapScreen() {
                       size={16}
                       color={
                         isCompleted || isInProgress
-                          ? theme.colors.white
+                          ? '#ffffff'
                           : theme.colors.textMuted
                       }
                     />
@@ -238,226 +230,3 @@ export default function RoadmapScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  backBtn: {
-    padding: 6,
-    marginRight: 8,
-  },
-  headerTitleContainer: {
-    flex: 1,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textMuted,
-    marginTop: 2,
-  },
-  badge: {
-    padding: 6,
-  },
-  scrollContent: {
-    padding: 16,
-    gap: 16,
-  },
-  bannerCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: 16,
-  },
-  bannerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  targetBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  targetBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.white,
-  },
-  currentScoreText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  bannerTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: theme.colors.textPrimary,
-    marginBottom: 6,
-  },
-  bannerDesc: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    lineHeight: 18,
-  },
-  sectionHeading: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  checkpointList: {
-    gap: 16,
-  },
-  checkpointWrapper: {
-    flexDirection: 'row',
-  },
-  timelineCol: {
-    alignItems: 'center',
-    marginRight: 12,
-    width: 32,
-  },
-  iconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  iconCircleCompleted: {
-    backgroundColor: theme.colors.success,
-    borderColor: theme.colors.success,
-  },
-  iconCircleInProgress: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  iconCircleLocked: {
-    backgroundColor: theme.colors.background,
-    borderColor: theme.colors.border,
-  },
-  timelineBar: {
-    width: 2,
-    flex: 1,
-    backgroundColor: theme.colors.border,
-    marginVertical: 4,
-  },
-  timelineBarActive: {
-    backgroundColor: theme.colors.success,
-  },
-  checkpointCard: {
-    flex: 1,
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: 14,
-  },
-  checkpointCardActive: {
-    borderColor: theme.colors.primary,
-    borderWidth: 1.5,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  stageTag: {
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  stageTagText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  durationText: {
-    fontSize: 11,
-    color: theme.colors.textMuted,
-  },
-  checkpointTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginBottom: 6,
-  },
-  checkpointDesc: {
-    fontSize: 12,
-    lineHeight: 18,
-    color: theme.colors.textSecondary,
-    marginBottom: 10,
-  },
-  skillChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 12,
-  },
-  skillChip: {
-    backgroundColor: theme.colors.background,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  skillChipText: {
-    fontSize: 11,
-    color: theme.colors.textSecondary,
-  },
-  actionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  actionBtnCompleted: {
-    backgroundColor: theme.colors.success,
-    borderColor: theme.colors.success,
-  },
-  actionBtnActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  actionBtnLocked: {
-    backgroundColor: theme.colors.background,
-    opacity: 0.6,
-  },
-  actionBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: theme.colors.textMuted,
-  },
-  actionBtnTextActive: {
-    color: theme.colors.white,
-  },
-})

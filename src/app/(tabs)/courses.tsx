@@ -6,7 +6,6 @@ import {
   TextInput,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
   RefreshControl,
   FlatList,
@@ -64,59 +63,59 @@ export default function CoursesScreen() {
 
     return (
       <TouchableOpacity
-        style={styles.cardContainer}
+        className="bg-surface rounded-xl p-4 border border-border mb-4"
         activeOpacity={0.85}
         onPress={handleNavigate}
       >
-        <View style={styles.cardHeader}>
-          <View style={styles.categoryBadge}>
-            <Text style={styles.categoryBadgeText}>{item.category || 'TOEIC'}</Text>
+        <View className="flex-row justify-between items-center mb-2">
+          <View className="bg-primarySoft px-2 py-0.5 rounded-sm">
+            <Text className="text-[11px] font-bold text-primary">{item.category || 'TOEIC'}</Text>
           </View>
           {item.target_score ? (
-            <View style={styles.scoreBadge}>
+            <View className="flex-row items-center gap-1">
               <Award size={12} color={theme.colors.primary} />
-              <Text style={styles.scoreBadgeText}>Mục tiêu {item.target_score}+</Text>
+              <Text className="text-[11px] font-semibold text-primary">Mục tiêu {item.target_score}+</Text>
             </View>
           ) : null}
         </View>
 
-        <Text style={styles.cardTitle} numberOfLines={2}>
+        <Text className="text-base font-bold text-textPrimary leading-[22px] mb-1" numberOfLines={2}>
           {item.title}
         </Text>
-        <Text style={styles.cardDesc} numberOfLines={2}>
+        <Text className="text-[13px] text-textSecondary leading-[18px] mb-2.5" numberOfLines={2}>
           {item.description || 'Chương trình học bám sát cấu trúc đề thi thực tế'}
         </Text>
 
-        <View style={styles.cardMetaRow}>
-          <View style={styles.metaItem}>
+        <View className="flex-row items-center gap-4 mb-3">
+          <View className="flex-row items-center gap-1">
             <BookOpen size={14} color={theme.colors.textTertiary} />
-            <Text style={styles.metaText}>{item.total_lessons} bài học</Text>
+            <Text className="text-xs text-textTertiary">{item.total_lessons} bài học</Text>
           </View>
-          <View style={styles.metaItem}>
+          <View className="flex-row items-center gap-1">
             <Star size={14} color="#f59e0b" />
-            <Text style={styles.metaText}>{item.rating_avg || 5} ({item.rating_count || 0})</Text>
+            <Text className="text-xs text-textTertiary">{item.rating_avg || 5} ({item.rating_count || 0})</Text>
           </View>
-          <View style={styles.metaItem}>
+          <View className="flex-row items-center gap-1">
             <Users size={14} color={theme.colors.textTertiary} />
-            <Text style={styles.metaText}>{item.students_count || 0}</Text>
+            <Text className="text-xs text-textTertiary">{item.students_count || 0}</Text>
           </View>
         </View>
 
-        <View style={styles.cardFooter}>
-          <View style={styles.priceContainer}>
-            <Text style={[styles.priceText, isFree && styles.freePriceText]}>
+        <View className="flex-row justify-between items-center border-t border-surfaceSubtle pt-2.5">
+          <View className="flex-row items-baseline gap-1.5">
+            <Text className={`text-base font-bold ${isFree ? 'text-success' : 'text-primary'}`}>
               {formattedDiscount || formattedPrice}
             </Text>
             {formattedDiscount && (
-              <Text style={styles.originalPriceText}>{formattedPrice}</Text>
+              <Text className="text-xs text-textTertiary line-through">{formattedPrice}</Text>
             )}
           </View>
           <TouchableOpacity
-            style={styles.enrollButton}
+            className="bg-primary px-3.5 py-1.5 rounded-lg"
             activeOpacity={0.8}
             onPress={handleNavigate}
           >
-            <Text style={styles.enrollButtonText}>{isFree ? 'Học ngay' : 'Xem chi tiết'}</Text>
+            <Text className="text-[13px] font-semibold text-primaryForeground">{isFree ? 'Học ngay' : 'Xem chi tiết'}</Text>
           </TouchableOpacity>
         </View>
       </TouchableOpacity>
@@ -124,15 +123,15 @@ export default function CoursesScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <Text style={styles.pageTitle}>Khóa học LingoSphere</Text>
-        <Text style={styles.pageSubtitle}>Lộ trình bài giảng chuẩn hóa từ cơ bản đến 900+ TOEIC</Text>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="px-6 pt-4 bg-surface border-b border-border">
+        <Text className="text-[22px] font-bold text-textPrimary">Khóa học LingoSphere</Text>
+        <Text className="text-[13px] text-textSecondary mt-0.5 mb-4">Lộ trình bài giảng chuẩn hóa từ cơ bản đến 900+ TOEIC</Text>
 
-        <View style={styles.searchWrapper}>
-          <Search size={18} color={theme.colors.textTertiary} style={styles.searchIcon} />
+        <View className="flex-row items-center bg-surfaceSubtle rounded-lg border border-border px-4 h-11 mb-2">
+          <Search size={18} color={theme.colors.textTertiary} className="mr-2" />
           <TextInput
-            style={styles.searchInput}
+            className="flex-1 text-sm text-textPrimary"
             placeholder="Tìm tên khóa học, kỹ năng..."
             placeholderTextColor={theme.colors.textDisabled}
             value={searchQuery}
@@ -145,16 +144,22 @@ export default function CoursesScreen() {
           ) : null}
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryScroll}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="py-1 gap-2">
           {CATEGORIES.map((cat) => {
             const isSelected = selectedCategory === cat.id
             return (
               <TouchableOpacity
                 key={cat.id}
-                style={[styles.categoryPill, isSelected && styles.categoryPillActive]}
+                className={`px-3.5 py-1.5 rounded-full border ${
+                  isSelected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border'
+                }`}
                 onPress={() => setSelectedCategory(cat.id)}
               >
-                <Text style={[styles.categoryPillText, isSelected && styles.categoryPillTextActive]}>
+                <Text
+                  className={`text-[13px] font-semibold ${
+                    isSelected ? 'text-primaryForeground' : 'text-textSecondary'
+                  }`}
+                >
                   {cat.label}
                 </Text>
               </TouchableOpacity>
@@ -164,16 +169,16 @@ export default function CoursesScreen() {
       </View>
 
       {isLoading ? (
-        <View style={styles.centerContainer}>
+        <View className="flex-1 items-center justify-center p-8">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Đang tải danh sách khóa học...</Text>
+          <Text className="text-sm text-textSecondary mt-2.5">Đang tải danh sách khóa học...</Text>
         </View>
       ) : isError ? (
-        <View style={styles.centerContainer}>
+        <View className="flex-1 items-center justify-center p-8">
           <AlertCircle size={36} color={theme.colors.error} />
-          <Text style={styles.errorTitle}>Không thể tải khóa học</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
-            <Text style={styles.retryButtonText}>Thử lại</Text>
+          <Text className="text-base font-semibold text-error mt-2 mb-3">Không thể tải khóa học</Text>
+          <TouchableOpacity className="bg-primary px-4 py-2 rounded-lg" onPress={() => refetch()}>
+            <Text className="text-[13px] font-semibold text-primaryForeground">Thử lại</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -181,15 +186,15 @@ export default function CoursesScreen() {
           data={courses}
           renderItem={renderCourseCard}
           keyExtractor={(item) => item._id || item.id || Math.random().toString()}
-          contentContainerStyle={styles.listContent}
+          contentContainerClassName="p-6 pb-12"
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
           }
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
+            <View className="items-center justify-center py-10">
               <BookOpen size={48} color={theme.colors.border} />
-              <Text style={styles.emptyTitle}>Không tìm thấy khóa học phù hợp</Text>
-              <Text style={styles.emptySubtitle}>Hãy thử tìm kiếm với từ khóa khác hoặc danh mục khác</Text>
+              <Text className="text-base font-semibold text-textSecondary mt-3">Không tìm thấy khóa học phù hợp</Text>
+              <Text className="text-[13px] text-textTertiary text-center mt-1">Hãy thử tìm kiếm với từ khóa khác hoặc danh mục khác</Text>
             </View>
           }
         />
@@ -197,221 +202,3 @@ export default function CoursesScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
-    backgroundColor: theme.colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  pageTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  pageSubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-    marginBottom: theme.spacing.md,
-  },
-  searchWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surfaceSubtle,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    paddingHorizontal: theme.spacing.md,
-    height: 44,
-    marginBottom: theme.spacing.sm,
-  },
-  searchIcon: {
-    marginRight: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-  },
-  categoryScroll: {
-    paddingVertical: theme.spacing.xs,
-    gap: 8,
-  },
-  categoryPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  categoryPillActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  categoryPillText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  categoryPillTextActive: {
-    color: theme.colors.primaryForeground,
-  },
-  listContent: {
-    padding: theme.spacing.lg,
-    paddingBottom: theme.spacing.xxl,
-  },
-  cardContainer: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: theme.spacing.md,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  categoryBadge: {
-    backgroundColor: theme.colors.primarySoft,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: theme.radius.xs,
-  },
-  categoryBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  scoreBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  scoreBadgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: theme.colors.primary,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    lineHeight: 22,
-    marginBottom: 4,
-  },
-  cardDesc: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    lineHeight: 18,
-    marginBottom: 10,
-  },
-  cardMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
-    marginBottom: 12,
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  metaText: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-  },
-  cardFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.surfaceSubtle,
-    paddingTop: 10,
-  },
-  priceContainer: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 6,
-  },
-  priceText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  freePriceText: {
-    color: theme.colors.success,
-  },
-  originalPriceText: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    textDecorationLine: 'line-through',
-  },
-  enrollButton: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: theme.radius.md,
-  },
-  enrollButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.primaryForeground,
-  },
-  centerContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: theme.spacing.xl,
-  },
-  loadingText: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    marginTop: 10,
-  },
-  errorTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: theme.colors.error,
-    marginTop: 8,
-    marginBottom: 12,
-  },
-  retryButton: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: theme.radius.md,
-  },
-  retryButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.primaryForeground,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 40,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-    marginTop: 12,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: theme.colors.textTertiary,
-    textAlign: 'center',
-    marginTop: 4,
-  },
-})

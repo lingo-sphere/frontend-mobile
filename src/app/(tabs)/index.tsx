@@ -5,7 +5,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
   RefreshControl,
 } from 'react-native'
@@ -70,189 +69,194 @@ export default function DashboardScreen() {
   const isPremium = Boolean(user?.is_premium)
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView className="flex-1 bg-background">
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerClassName="px-6 pt-4 pb-12"
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
         }
       >
-        <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.greetingSubtitle}>Hôm nay bạn muốn học gì?</Text>
-            <Text style={styles.greetingTitle}>
+        <View className="flex-row justify-between items-center mb-6">
+          <View className="flex-1">
+            <Text className="text-[13px] text-textSecondary">Hôm nay bạn muốn học gì?</Text>
+            <Text className="text-[22px] font-bold text-textPrimary tracking-tight">
               {user?.full_name ? `Chào, ${user.full_name}` : 'Chào mừng bạn'}
             </Text>
           </View>
-          <View style={styles.headerRightActions}>
+          <View className="flex-row items-center gap-2">
             <TouchableOpacity
               onPress={() => router.push('/notifications')}
-              style={styles.headerIconBtn}
+              className="w-[38px] h-[38px] rounded-full bg-card border border-border items-center justify-center"
             >
               <Bell size={20} color={theme.colors.textPrimary} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.push('/cart')}
-              style={styles.headerIconBtn}
+              className="w-[38px] h-[38px] rounded-full bg-card border border-border items-center justify-center"
             >
               <ShoppingCart size={20} color={theme.colors.textPrimary} />
             </TouchableOpacity>
             {isPremium && (
-              <View style={styles.vipBadge}>
+              <View className="flex-row items-center bg-[#eab308] px-2.5 py-1 rounded-full">
                 <Crown size={14} color="#ffffff" />
-                <Text style={styles.vipBadgeText}>VIP PRO</Text>
+                <Text className="text-[11px] font-bold text-white ml-1">VIP PRO</Text>
               </View>
             )}
           </View>
         </View>
 
-        <View style={styles.statsCard}>
-          <View style={styles.statCol}>
-            <View style={[styles.statIconBadge, { backgroundColor: theme.colors.streakSoft }]}>
+        <View className="flex-row bg-surface rounded-xl p-4 border border-border items-center justify-around mb-4">
+          <View className="items-center">
+            <View className="w-11 h-11 rounded-lg items-center justify-center mb-1.5 bg-streakSoft">
               <Flame size={24} color={theme.colors.streak} />
             </View>
-            <Text style={styles.statValue}>{streakCount}</Text>
-            <Text style={styles.statLabel}>Chuỗi ngày 🔥</Text>
+            <Text className="text-[17px] font-bold text-textPrimary">{streakCount}</Text>
+            <Text className="text-[11px] text-textSecondary mt-0.5">Chuỗi ngày 🔥</Text>
           </View>
 
-          <View style={styles.statDivider} />
+          <View className="w-[1px] h-10 bg-border" />
 
-          <View style={styles.statCol}>
-            <View style={[styles.statIconBadge, { backgroundColor: theme.colors.warningSoft }]}>
+          <View className="items-center">
+            <View className="w-11 h-11 rounded-lg items-center justify-center mb-1.5 bg-warningSoft">
               <Zap size={24} color={theme.colors.warning} />
             </View>
-            <Text style={styles.statValue}>{xpCount}</Text>
-            <Text style={styles.statLabel}>Điểm kinh nghiệm</Text>
+            <Text className="text-[17px] font-bold text-textPrimary">{xpCount}</Text>
+            <Text className="text-[11px] text-textSecondary mt-0.5">Điểm kinh nghiệm</Text>
           </View>
 
-          <View style={styles.statDivider} />
+          <View className="w-[1px] h-10 bg-border" />
 
-          <View style={styles.statCol}>
-            <View style={[styles.statIconBadge, { backgroundColor: theme.colors.primarySoft }]}>
+          <View className="items-center">
+            <View className="w-11 h-11 rounded-lg items-center justify-center mb-1.5 bg-primarySoft">
               <Award size={24} color={theme.colors.primary} />
             </View>
-            <Text style={styles.statValue}>{user?.level || 'A1'}</Text>
-            <Text style={styles.statLabel}>Trình độ</Text>
+            <Text className="text-[17px] font-bold text-textPrimary">{user?.level || 'A1'}</Text>
+            <Text className="text-[11px] text-textSecondary mt-0.5">Trình độ</Text>
           </View>
         </View>
 
-        <View style={styles.freezeCard}>
-          <View style={styles.freezeInfo}>
+        <View className="flex-row items-center justify-between bg-infoSoft rounded-lg px-4 py-2.5 mb-6 border border-[#d0e1f9]">
+          <View className="flex-row items-center flex-1">
             <ShieldCheck size={20} color={theme.colors.info} />
-            <Text style={styles.freezeText}>Bảo vệ chuỗi Streak khi bận rộn</Text>
+            <Text className="text-xs text-info font-semibold ml-2">Bảo vệ chuỗi Streak khi bận rộn</Text>
           </View>
           <TouchableOpacity
-            style={styles.freezeButton}
+            className="bg-surface px-2.5 py-1.5 rounded border border-[#b9d5f7]"
             onPress={handleStreakFreeze}
             disabled={freezeLoading}
           >
             {freezeLoading ? (
               <ActivityIndicator size="small" color={theme.colors.primary} />
             ) : (
-              <Text style={styles.freezeButtonText}>Đóng băng chuỗi</Text>
+              <Text className="text-xs font-bold text-info">Đóng băng chuỗi</Text>
             )}
           </TouchableOpacity>
         </View>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Lộ trình & Tiện ích</Text>
+
+        {freezeSuccess && (
+          <Text className="text-xs text-success text-center -mt-2 mb-3">{freezeSuccess}</Text>
+        )}
+
+        <View className="flex-row justify-between items-center mt-4 mb-2">
+          <Text className="text-[17px] font-bold text-textPrimary">Lộ trình & Tiện ích</Text>
         </View>
 
-        <View style={styles.utilitiesRow}>
+        <View className="flex-row justify-between mb-6">
           <TouchableOpacity
-            style={styles.utilityItem}
+            className="flex-1 items-center bg-surface py-3 mx-[3px] rounded-xl border border-border"
             onPress={() => router.push('/progress')}
             activeOpacity={0.8}
           >
-            <View style={[styles.utilityIcon, { backgroundColor: theme.colors.primaryLight }]}>
+            <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-primaryLight">
               <TrendingUp size={20} color={theme.colors.primary} />
             </View>
-            <Text style={styles.utilityText}>Tiến độ</Text>
+            <Text className="text-xs font-bold text-textPrimary">Tiến độ</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.utilityItem}
+            className="flex-1 items-center bg-surface py-3 mx-[3px] rounded-xl border border-border"
             onPress={() => router.push('/roadmap')}
             activeOpacity={0.8}
           >
-            <View style={[styles.utilityIcon, { backgroundColor: '#ecfdf5' }]}>
+            <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-[#ecfdf5]">
               <Compass size={20} color="#059669" />
             </View>
-            <Text style={styles.utilityText}>Lộ trình</Text>
+            <Text className="text-xs font-bold text-textPrimary">Lộ trình</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.utilityItem}
+            className="flex-1 items-center bg-surface py-3 mx-[3px] rounded-xl border border-border"
             onPress={() => router.push('/notes')}
             activeOpacity={0.8}
           >
-            <View style={[styles.utilityIcon, { backgroundColor: '#fff7ed' }]}>
+            <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-[#fff7ed]">
               <FileEdit size={20} color="#ea580c" />
             </View>
-            <Text style={styles.utilityText}>Ghi chú</Text>
+            <Text className="text-xs font-bold text-textPrimary">Ghi chú</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.utilityItem}
+            className="flex-1 items-center bg-surface py-3 mx-[3px] rounded-xl border border-border"
             onPress={() => router.push('/ai/translate')}
             activeOpacity={0.8}
           >
-            <View style={[styles.utilityIcon, { backgroundColor: '#f5f3ff' }]}>
+            <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-[#f5f3ff]">
               <Languages size={20} color="#7c3aed" />
             </View>
-            <Text style={styles.utilityText}>Dịch AI</Text>
+            <Text className="text-xs font-bold text-textPrimary">Dịch AI</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Luyện tập thông minh</Text>
+        <View className="flex-row justify-between items-center mt-4 mb-2">
+          <Text className="text-[17px] font-bold text-textPrimary">Luyện tập thông minh</Text>
         </View>
 
-        <View style={styles.quickGrid}>
+        <View className="gap-2.5 mb-4">
           <TouchableOpacity
-            style={[styles.quickCard, { backgroundColor: theme.colors.streakSoft }]}
+            className="p-4 rounded-xl border border-border bg-streakSoft"
             onPress={() => router.push('/(tabs)/vocabulary')}
             activeOpacity={0.8}
           >
             <Layers size={28} color={theme.colors.streak} />
-            <Text style={styles.quickCardTitle}>Học Từ vựng</Text>
-            <Text style={styles.quickCardSubtitle}>Flashcard SRS lặp lại ngắt quãng</Text>
+            <Text className="text-base font-bold text-textPrimary mt-1.5">Học Từ vựng</Text>
+            <Text className="text-xs text-textSecondary mt-0.5">Flashcard SRS lặp lại ngắt quãng</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.quickCard, { backgroundColor: theme.colors.primarySoft }]}
+            className="p-4 rounded-xl border border-border bg-primarySoft"
             onPress={() => router.push('/(tabs)/courses')}
             activeOpacity={0.8}
           >
             <BookOpen size={28} color={theme.colors.primary} />
-            <Text style={styles.quickCardTitle}>Khóa học TOEIC</Text>
-            <Text style={styles.quickCardSubtitle}>Bài giảng & Đề kiểm tra chuẩn</Text>
+            <Text className="text-base font-bold text-textPrimary mt-1.5">Khóa học TOEIC</Text>
+            <Text className="text-xs text-textSecondary mt-0.5">Bài giảng & Đề kiểm tra chuẩn</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.quickCard, { backgroundColor: theme.colors.aiSoft }]}
+            className="p-4 rounded-xl border border-border bg-aiSoft"
             onPress={() => router.push('/(tabs)/practice')}
             activeOpacity={0.8}
           >
             <Sparkles size={28} color={theme.colors.ai} />
-            <Text style={styles.quickCardTitle}>Luyện 4 Kỹ năng</Text>
-            <Text style={styles.quickCardSubtitle}>Nghe, Nói, Viết & Chấm AI</Text>
+            <Text className="text-base font-bold text-textPrimary mt-1.5">Luyện 4 Kỹ năng</Text>
+            <Text className="text-xs text-textSecondary mt-0.5">Nghe, Nói, Viết & Chấm AI</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.quickCard, { backgroundColor: theme.colors.warningSoft }]}
+            className="p-4 rounded-xl border border-border bg-warningSoft"
             onPress={() => router.push('/toeic/index')}
             activeOpacity={0.8}
           >
             <FileText size={28} color={theme.colors.warning} />
-            <Text style={styles.quickCardTitle}>Thi thử TOEIC</Text>
-            <Text style={styles.quickCardSubtitle}>Đề thi ETS 200 câu • 120 phút</Text>
+            <Text className="text-base font-bold text-textPrimary mt-1.5">Thi thử TOEIC</Text>
+            <Text className="text-xs text-textSecondary mt-0.5">Đề thi ETS 200 câu • 120 phút</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Khóa học đề xuất</Text>
+        <View className="flex-row justify-between items-center mt-4 mb-2">
+          <Text className="text-[17px] font-bold text-textPrimary">Khóa học đề xuất</Text>
           <TouchableOpacity onPress={() => router.push('/(tabs)/courses')}>
-            <Text style={styles.seeAllText}>Xem tất cả</Text>
+            <Text className="text-[13px] font-semibold text-primary">Xem tất cả</Text>
           </TouchableOpacity>
         </View>
 
@@ -262,7 +266,7 @@ export default function DashboardScreen() {
           courses.slice(0, 3).map((item) => (
             <TouchableOpacity
               key={item._id || item.id}
-              style={styles.courseItem}
+              className="flex-row items-center bg-surface p-4 rounded-lg border border-border mb-2"
               activeOpacity={0.7}
               onPress={() => {
                 const cId = item._id || item.id
@@ -274,12 +278,12 @@ export default function DashboardScreen() {
                 }
               }}
             >
-              <View style={styles.courseContent}>
-                <Text style={styles.courseCategory}>{item.category || 'TOEIC'}</Text>
-                <Text style={styles.courseTitle} numberOfLines={2}>
+              <View className="flex-1 mr-2">
+                <Text className="text-[11px] font-bold text-primary mb-0.5">{item.category || 'TOEIC'}</Text>
+                <Text className="text-sm font-semibold text-textPrimary leading-[18px]" numberOfLines={2}>
                   {item.title}
                 </Text>
-                <Text style={styles.courseMeta}>
+                <Text className="text-xs text-textTertiary mt-1">
                   {item.total_lessons} bài học • {item.rating_avg || 5} ★ ({item.students_count || 0} học viên)
                 </Text>
               </View>
@@ -287,13 +291,13 @@ export default function DashboardScreen() {
             </TouchableOpacity>
           ))
         ) : (
-          <Text style={styles.emptyText}>Chưa có khóa học nào hiển thị</Text>
+          <Text className="text-[13px] text-textTertiary text-center my-3">Chưa có khóa học nào hiển thị</Text>
         )}
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Bảng xếp hạng tuần</Text>
+        <View className="flex-row justify-between items-center mt-4 mb-2">
+          <Text className="text-[17px] font-bold text-textPrimary">Bảng xếp hạng tuần</Text>
           <TouchableOpacity onPress={() => router.push('/leaderboard')}>
-            <Text style={styles.seeAllText}>Xem tất cả</Text>
+            <Text className="text-[13px] font-semibold text-primary">Xem tất cả</Text>
           </TouchableOpacity>
         </View>
 
@@ -303,305 +307,27 @@ export default function DashboardScreen() {
           leaderboard.slice(0, 3).map((entry, idx) => (
             <TouchableOpacity
               key={entry.user_id || `lb-${idx}`}
-              style={styles.leaderboardItem}
+              className="flex-row items-center bg-surface p-4 rounded-lg border border-border mb-1.5"
               activeOpacity={0.8}
               onPress={() => router.push('/leaderboard')}
             >
               <View
-                style={[
-                  styles.rankCircle,
-                  idx === 0 && { backgroundColor: '#facc15' },
-                  idx === 1 && { backgroundColor: '#cbd5e1' },
-                  idx === 2 && { backgroundColor: '#f97316' },
-                ]}
+                className={`w-[26px] h-[26px] rounded-full items-center justify-center mr-2.5 ${
+                  idx === 0 ? 'bg-[#facc15]' : idx === 1 ? 'bg-[#cbd5e1]' : idx === 2 ? 'bg-[#f97316]' : 'bg-surfaceSubtle'
+                }`}
               >
-                <Text style={styles.rankText}>{idx + 1}</Text>
+                <Text className="text-xs font-bold text-textPrimary">{idx + 1}</Text>
               </View>
-              <Text style={styles.leaderboardName} numberOfLines={1}>
+              <Text className="flex-1 text-sm font-semibold text-textPrimary" numberOfLines={1}>
                 {entry.full_name}
               </Text>
-              <Text style={styles.leaderboardXp}>{entry.xp} XP</Text>
+              <Text className="text-[13px] font-bold text-warning">{entry.xp} XP</Text>
             </TouchableOpacity>
           ))
         ) : (
-          <Text style={styles.emptyText}>Chưa có dữ liệu bảng xếp hạng</Text>
+          <Text className="text-[13px] text-textTertiary text-center my-3">Chưa có dữ liệu bảng xếp hạng</Text>
         )}
       </ScrollView>
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.xxl,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: theme.spacing.lg,
-  },
-  headerRightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  headerIconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  greetingSubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-  },
-  greetingTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    letterSpacing: -0.5,
-  },
-  vipBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#eab308',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: theme.radius.full,
-  },
-  vipBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#ffffff',
-    marginLeft: 4,
-  },
-  utilitiesRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: theme.spacing.lg,
-  },
-  utilityItem: {
-    flex: 1,
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    paddingVertical: 12,
-    marginHorizontal: 3,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  utilityIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  utilityText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  statsCard: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    marginBottom: theme.spacing.md,
-  },
-  statCol: {
-    alignItems: 'center',
-  },
-  statIconBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: theme.radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 6,
-  },
-  statValue: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  statLabel: {
-    fontSize: 11,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  statDivider: {
-    width: 1,
-    height: 40,
-    backgroundColor: theme.colors.border,
-  },
-  freezeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: theme.colors.infoSoft,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 10,
-    marginBottom: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: '#d0e1f9',
-  },
-  freezeInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  freezeText: {
-    fontSize: 12,
-    color: theme.colors.info,
-    fontWeight: '600',
-    marginLeft: 8,
-  },
-  freezeButton: {
-    backgroundColor: theme.colors.surface,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: theme.radius.sm,
-    borderWidth: 1,
-    borderColor: '#b9d5f7',
-  },
-  freezeButtonText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.info,
-  },
-  freezeSuccessText: {
-    fontSize: 12,
-    color: theme.colors.success,
-    textAlign: 'center',
-    marginTop: -8,
-    marginBottom: 12,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  seeAllText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.primary,
-  },
-  quickGrid: {
-    gap: 10,
-    marginBottom: theme.spacing.md,
-  },
-  quickCard: {
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  quickCardTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginTop: 6,
-  },
-  quickCardSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  courseItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: 8,
-  },
-  courseContent: {
-    flex: 1,
-    marginRight: 8,
-  },
-  courseCategory: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.primary,
-    marginBottom: 2,
-  },
-  courseTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    lineHeight: 18,
-  },
-  courseMeta: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 4,
-  },
-  leaderboardItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: 6,
-  },
-  rankCircle: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: theme.colors.surfaceSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  rankText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  leaderboardName: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  leaderboardXp: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: theme.colors.warning,
-  },
-  emptyText: {
-    fontSize: 13,
-    color: theme.colors.textTertiary,
-    textAlign: 'center',
-    marginVertical: 12,
-  },
-})

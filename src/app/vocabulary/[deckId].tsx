@@ -1,10 +1,10 @@
 // Màn hình chi tiết bộ thẻ flashcard hiển thị danh sách từ vựng và nút bắt đầu ôn tập trên ứng dụng di động
 import { useState } from 'react'
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAudioPlayer } from 'expo-audio'
-import { ArrowLeft, Play, Layers, Star, Volume2, AlertCircle } from 'lucide-react-native'
+import { ArrowLeft, Play, Layers, Volume2, AlertCircle } from 'lucide-react-native'
 import { useDeckDetailQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import type { LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { theme } from '@/styles/theme'
@@ -29,28 +29,28 @@ export default function DeckDetailScreen() {
   }
 
   const renderCardItem = ({ item, index }: { item: LexicalItem; index: number }) => (
-    <View style={styles.cardItem}>
-      <View style={styles.cardIndexCircle}>
-        <Text style={styles.cardIndexText}>{index + 1}</Text>
+    <View className="flex-row items-center bg-surface p-4 rounded-lg border border-border mb-2">
+      <View className="w-6 h-6 rounded-full bg-surfaceSubtle items-center justify-center mr-2.5">
+        <Text className="text-[11px] font-bold text-textTertiary">{index + 1}</Text>
       </View>
-      <View style={styles.cardInfo}>
-        <View style={styles.wordRow}>
-          <Text style={styles.cardWord}>{item.word}</Text>
+      <View className="flex-1">
+        <View className="flex-row items-center flex-wrap gap-1.5 mb-0.5">
+          <Text className="text-[15px] font-bold text-textPrimary">{item.word}</Text>
           {item.pronunciation ? (
-            <Text style={styles.cardIpa}>/{item.pronunciation}/</Text>
+            <Text className="text-xs text-textTertiary">/{item.pronunciation}/</Text>
           ) : null}
           {item.cefr_level ? (
-            <View style={styles.cefrBadge}>
-              <Text style={styles.cefrText}>{item.cefr_level}</Text>
+            <View className="bg-primarySoft px-1.5 py-0.5 rounded">
+              <Text className="text-[10px] font-bold text-primary">{item.cefr_level}</Text>
             </View>
           ) : null}
         </View>
-        <Text style={styles.cardMeaning}>
+        <Text className="text-[13px] text-textSecondary">
           {item.primary_meaning?.sm || item.primary_meaning?.d || 'Đang cập nhật nghĩa'}
         </Text>
       </View>
       <TouchableOpacity
-        style={styles.audioButton}
+        className="p-2 rounded-sm bg-surfaceSubtle ml-2"
         onPress={() => handlePlayWord(item.word)}
         activeOpacity={0.7}
       >
@@ -59,54 +59,53 @@ export default function DeckDetailScreen() {
     </View>
   )
 
-
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-6 py-4 bg-surface border-b border-border">
         <TouchableOpacity
-          style={styles.backButton}
+          className="p-1"
           onPress={() => router.back()}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
+        <Text className="text-base font-bold text-textPrimary" numberOfLines={1}>
           {deck?.name || deck?.name_vi || 'Chi tiết bộ thẻ'}
         </Text>
         <View style={{ width: 22 }} />
       </View>
 
       {isLoading ? (
-        <View style={styles.centerContainer}>
+        <View className="flex-1 items-center justify-center p-8">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Đang tải nội dung bộ thẻ...</Text>
+          <Text className="text-sm text-textSecondary mt-2">Đang tải nội dung bộ thẻ...</Text>
         </View>
       ) : isError || !deck ? (
-        <View style={styles.centerContainer}>
+        <View className="flex-1 items-center justify-center p-8">
           <AlertCircle size={36} color={theme.colors.error} />
-          <Text style={styles.errorText}>Không thể tải thông tin bộ thẻ</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={() => refetch()}>
-            <Text style={styles.retryButtonText}>Thử lại</Text>
+          <Text className="text-[15px] font-semibold text-error mt-2 mb-3">Không thể tải thông tin bộ thẻ</Text>
+          <TouchableOpacity className="bg-primary px-4 py-2 rounded-lg" onPress={() => refetch()}>
+            <Text className="text-white font-semibold">Thử lại</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <>
-          <View style={styles.deckBanner}>
-            <View style={styles.deckBadge}>
+          <View className="flex-row bg-surface p-4 mx-6 mt-4 rounded-xl border border-border">
+            <View className="w-[52px] h-[52px] rounded-lg bg-streakSoft items-center justify-center mr-3">
               <Layers size={28} color={theme.colors.streak} />
             </View>
-            <View style={styles.deckMetaCol}>
-              <Text style={styles.deckTitle}>{deck.name || deck.name_vi}</Text>
-              <Text style={styles.deckDesc}>
+            <View className="flex-1">
+              <Text className="text-[17px] font-bold text-textPrimary">{deck.name || deck.name_vi}</Text>
+              <Text className="text-xs text-textSecondary mt-0.5 leading-4">
                 {deck.description || deck.description_vi || 'Bộ từ vựng phục vụ luyện thi và giao tiếp'}
               </Text>
-              <View style={styles.tagRow}>
-                <View style={styles.tag}>
-                  <Text style={styles.tagText}>{cards.length} thẻ từ vựng</Text>
+              <View className="flex-row gap-1.5 mt-2">
+                <View className="bg-surfaceSubtle px-2 py-0.5 rounded-sm">
+                  <Text className="text-[11px] font-semibold text-textSecondary">{cards.length} thẻ từ vựng</Text>
                 </View>
                 {deck.cefr_level ? (
-                  <View style={[styles.tag, { backgroundColor: theme.colors.primarySoft }]}>
-                    <Text style={[styles.tagText, { color: theme.colors.primary }]}>
+                  <View className="bg-primarySoft px-2 py-0.5 rounded-sm">
+                    <Text className="text-[11px] font-semibold text-primary">
                       {deck.cefr_level}
                     </Text>
                   </View>
@@ -115,23 +114,25 @@ export default function DeckDetailScreen() {
             </View>
           </View>
 
-          <View style={styles.listHeader}>
-            <Text style={styles.listTitle}>Danh sách từ ({cards.length})</Text>
+          <View className="px-6 pt-4 pb-1">
+            <Text className="text-[15px] font-bold text-textPrimary">Danh sách từ ({cards.length})</Text>
           </View>
 
           <FlatList
             data={cards}
             renderItem={renderCardItem}
             keyExtractor={(item, index) => item._id || item.id || `card-${index}`}
-            contentContainerStyle={styles.listContent}
+            contentContainerClassName="px-6 pb-[90px]"
             ListEmptyComponent={
-              <Text style={styles.emptyText}>Chưa có thẻ từ vựng nào trong bộ này</Text>
+              <Text className="text-[13px] text-textTertiary text-center mt-5">Chưa có thẻ từ vựng nào trong bộ này</Text>
             }
           />
 
-          <View style={styles.bottomBar}>
+          <View className="absolute bottom-0 left-0 right-0 bg-surface px-6 py-4 border-t border-border">
             <TouchableOpacity
-              style={[styles.startButton, cards.length === 0 && styles.startButtonDisabled]}
+              className={`bg-primary h-12 rounded-lg flex-row items-center justify-center ${
+                cards.length === 0 ? 'opacity-50' : ''
+              }`}
               disabled={cards.length === 0}
               onPress={() =>
                 router.push({
@@ -142,7 +143,7 @@ export default function DeckDetailScreen() {
               activeOpacity={0.85}
             >
               <Play size={18} color="#ffffff" fill="#ffffff" style={{ marginRight: 8 }} />
-              <Text style={styles.startButtonText}>Bắt đầu học thẻ nhớ</Text>
+              <Text className="text-[15px] font-bold text-white">Bắt đầu học thẻ nhớ</Text>
             </TouchableOpacity>
           </View>
         </>
@@ -150,216 +151,3 @@ export default function DeckDetailScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    backgroundColor: theme.colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  backButton: {
-    padding: 4,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  deckBanner: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    marginHorizontal: theme.spacing.lg,
-    marginTop: theme.spacing.md,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  deckBadge: {
-    width: 52,
-    height: 52,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.streakSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  deckMetaCol: {
-    flex: 1,
-  },
-  deckTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  deckDesc: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  tagRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 8,
-  },
-  tag: {
-    backgroundColor: theme.colors.surfaceSubtle,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: theme.radius.xs,
-  },
-  tagText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  listHeader: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.xs,
-  },
-  listTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  listContent: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: 90,
-  },
-  cardItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: 8,
-  },
-  cardIndexCircle: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: theme.colors.surfaceSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  cardIndexText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.textTertiary,
-  },
-  cardInfo: {
-    flex: 1,
-  },
-  wordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 2,
-  },
-  cardWord: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  cardIpa: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-  },
-  cefrBadge: {
-    backgroundColor: theme.colors.primarySoft,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 4,
-  },
-  cefrText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  cardMeaning: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-  },
-  audioButton: {
-    padding: 8,
-    borderRadius: theme.radius.sm,
-    backgroundColor: theme.colors.surfaceSubtle,
-    marginLeft: 8,
-  },
-  bottomBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: theme.colors.surface,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-  },
-  startButton: {
-    backgroundColor: theme.colors.primary,
-    height: 48,
-    borderRadius: theme.radius.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  startButtonDisabled: {
-    opacity: 0.5,
-  },
-  startButtonText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  centerContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: theme.spacing.xl,
-  },
-  loadingText: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    marginTop: 8,
-  },
-  errorText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: theme.colors.error,
-    marginTop: 8,
-    marginBottom: 12,
-  },
-  retryButton: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: theme.radius.md,
-  },
-  retryButtonText: {
-    color: '#ffffff',
-    fontWeight: '600',
-  },
-  emptyText: {
-    fontSize: 13,
-    color: theme.colors.textTertiary,
-    textAlign: 'center',
-    marginTop: 20,
-  },
-})

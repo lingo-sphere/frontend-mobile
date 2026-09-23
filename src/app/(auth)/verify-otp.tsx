@@ -5,7 +5,6 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -71,59 +70,59 @@ export default function VerifyOtpScreen() {
   const activeError = clientError || error
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView className="flex-1 bg-background">
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
+        className="flex-1"
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          contentContainerClassName="flex-grow px-6 py-4"
           keyboardShouldPersistTaps="handled"
         >
           <TouchableOpacity
-            style={styles.backButton}
+            className="flex-row items-center mb-4"
             onPress={() => router.replace('/(auth)/login')}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             <ArrowLeft size={22} color={theme.colors.textPrimary} />
-            <Text style={styles.backButtonText}>Quay lại Đăng nhập</Text>
+            <Text className="text-sm font-semibold text-textPrimary ml-1.5">Quay lại Đăng nhập</Text>
           </TouchableOpacity>
 
-          <View style={styles.formContainer}>
-            <View style={styles.iconCircle}>
+          <View className="bg-surface rounded-2xl p-6 border border-border items-center">
+            <View className="w-[68px] h-[68px] rounded-full bg-primarySoft items-center justify-center mb-4">
               <ShieldCheck size={36} color={theme.colors.primary} />
             </View>
 
-            <Text style={styles.formTitle}>Xác thực mã OTP</Text>
-            <Text style={styles.formSubtitle}>
+            <Text className="text-[22px] font-bold text-textPrimary text-center">Xác thực mã OTP</Text>
+            <Text className="text-[13px] text-textSecondary text-center mt-1 mb-4 leading-[18px]">
               Mã xác nhận gồm 6 chữ số đã được gửi tới địa chỉ email của bạn
             </Text>
 
             {targetEmail ? (
-              <View style={styles.emailBadge}>
+              <View className="flex-row items-center bg-surfaceSubtle rounded-full px-3 py-1.5 mb-4">
                 <Mail size={16} color={theme.colors.primary} />
-                <Text style={styles.emailBadgeText}>{targetEmail}</Text>
+                <Text className="text-[13px] font-semibold text-primary ml-1.5">{targetEmail}</Text>
               </View>
             ) : null}
 
             {activeError && (
-              <View style={styles.errorBox}>
+              <View className="w-full flex-row items-center bg-errorSoft rounded-md p-2 mb-4 border border-error">
                 <AlertCircle size={18} color={theme.colors.error} />
-                <Text style={styles.errorText}>{activeError}</Text>
+                <Text className="flex-1 text-[13px] text-error ml-2">{activeError}</Text>
               </View>
             )}
 
             {resendSuccess && (
-              <View style={styles.successBox}>
+              <View className="w-full flex-row items-center bg-successSoft rounded-md p-2 mb-4 border border-success">
                 <CheckCircle2 size={18} color={theme.colors.success} />
-                <Text style={styles.successText}>Đã gửi lại mã OTP thành công!</Text>
+                <Text className="flex-1 text-[13px] text-success ml-2">Đã gửi lại mã OTP thành công!</Text>
               </View>
             )}
 
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>Mã xác nhận 6 chữ số</Text>
+            <View className="w-full mb-4">
+              <Text className="text-[13px] font-semibold text-textSecondary mb-1.5 text-center">Mã xác nhận 6 chữ số</Text>
               <TextInput
-                style={styles.otpInput}
+                className="w-full h-[52px] bg-surfaceSubtle rounded-lg border-[1.5px] border-primary text-2xl font-bold text-textPrimary text-center tracking-[8px]"
                 placeholder="123456"
                 placeholderTextColor={theme.colors.textDisabled}
                 keyboardType="number-pad"
@@ -137,7 +136,9 @@ export default function VerifyOtpScreen() {
             </View>
 
             <TouchableOpacity
-              style={[styles.submitButton, (isLoading || otp.length < 6) && styles.submitButtonDisabled]}
+              className={`w-full bg-primary rounded-lg h-12 items-center justify-center mt-1 ${
+                isLoading || otp.length < 6 ? 'opacity-60' : ''
+              }`}
               onPress={handleVerify}
               disabled={isLoading || otp.length < 6}
               activeOpacity={0.8}
@@ -145,23 +146,23 @@ export default function VerifyOtpScreen() {
               {isLoading ? (
                 <ActivityIndicator color={theme.colors.primaryForeground} />
               ) : (
-                <Text style={styles.submitButtonText}>Xác nhận & Kích hoạt</Text>
+                <Text className="text-primaryForeground text-[15px] font-semibold">Xác nhận & Kích hoạt</Text>
               )}
             </TouchableOpacity>
 
-            <View style={styles.resendContainer}>
+            <View className="mt-6">
               {canResend ? (
                 <TouchableOpacity
-                  style={styles.resendButton}
+                  className="flex-row items-center"
                   onPress={handleResend}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <RefreshCw size={16} color={theme.colors.primary} />
-                  <Text style={styles.resendButtonText}>Gửi lại mã OTP</Text>
+                  <Text className="text-sm font-semibold text-primary ml-1.5">Gửi lại mã OTP</Text>
                 </TouchableOpacity>
               ) : (
-                <Text style={styles.countdownText}>
-                  Gửi lại mã sau <Text style={styles.countdownHighlight}>{countdown}s</Text>
+                <Text className="text-[13px] text-textTertiary">
+                  Gửi lại mã sau <Text className="font-bold text-textPrimary">{countdown}s</Text>
                 </Text>
               )}
             </View>
@@ -171,171 +172,3 @@ export default function VerifyOtpScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  backButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    marginLeft: 6,
-  },
-  formContainer: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
-    padding: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-  },
-  iconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  formTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    textAlign: 'center',
-  },
-  formSubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 4,
-    marginBottom: theme.spacing.md,
-    lineHeight: 18,
-  },
-  emailBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surfaceSubtle,
-    borderRadius: theme.radius.full,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginBottom: theme.spacing.md,
-  },
-  emailBadgeText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.primary,
-    marginLeft: 6,
-  },
-  errorBox: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.errorSoft,
-    borderRadius: theme.radius.sm,
-    padding: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.error,
-  },
-  errorText: {
-    flex: 1,
-    fontSize: 13,
-    color: theme.colors.error,
-    marginLeft: 8,
-  },
-  successBox: {
-    width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.successSoft,
-    borderRadius: theme.radius.sm,
-    padding: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.success,
-  },
-  successText: {
-    flex: 1,
-    fontSize: 13,
-    color: theme.colors.success,
-    marginLeft: 8,
-  },
-  inputGroup: {
-    width: '100%',
-    marginBottom: theme.spacing.md,
-  },
-  inputLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-    marginBottom: 6,
-    textAlign: 'center',
-  },
-  otpInput: {
-    width: '100%',
-    height: 52,
-    backgroundColor: theme.colors.surfaceSubtle,
-    borderRadius: theme.radius.md,
-    borderWidth: 1.5,
-    borderColor: theme.colors.primary,
-    fontSize: 24,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    textAlign: 'center',
-    letterSpacing: 8,
-  },
-  submitButton: {
-    width: '100%',
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.md,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: theme.spacing.xs,
-  },
-  submitButtonDisabled: {
-    opacity: 0.6,
-  },
-  submitButtonText: {
-    color: theme.colors.primaryForeground,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  resendContainer: {
-    marginTop: theme.spacing.lg,
-  },
-  resendButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  resendButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.primary,
-    marginLeft: 6,
-  },
-  countdownText: {
-    fontSize: 13,
-    color: theme.colors.textTertiary,
-  },
-  countdownHighlight: {
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-})

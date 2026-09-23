@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -87,33 +86,33 @@ export default function AiTutorChatScreen() {
   const remainingQuota = quotaData?.chat.remaining ?? 20
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.topHeader}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerIconButton} activeOpacity={0.7}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]">
+      <View className="flex-row items-center justify-between px-4 py-2 bg-white border-b border-[#e2e8f0]">
+        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
 
-        <View style={styles.headerCenter}>
-          <View style={styles.titleRow}>
+        <View className="flex-1 items-center mx-2">
+          <View className="flex-row items-center gap-1.5">
             <Sparkles size={16} color={theme.colors.ai} />
-            <Text style={styles.headerTitle}>Gia sư AI Gemini</Text>
+            <Text className="text-base font-bold text-[#0f172a]">Gia sư AI Gemini</Text>
           </View>
-          <Text style={styles.headerSubtitle}>Trợ lý ngôn ngữ thông minh 24/7</Text>
+          <Text className="text-[11px] text-[#64748b] mt-0.5">Trợ lý ngôn ngữ thông minh 24/7</Text>
         </View>
 
-        <View style={styles.quotaPill}>
+        <View className="flex-row items-center gap-1 bg-[#f5f3ff] px-2 py-1 rounded-full border border-[#e9d5ff]">
           <Zap size={12} color={theme.colors.ai} />
-          <Text style={styles.quotaText}>{remainingQuota} câu</Text>
+          <Text className="text-[11px] font-bold text-[#8b5cf6]">{remainingQuota} câu</Text>
         </View>
       </View>
 
       <KeyboardAvoidingView
-        style={styles.keyboardView}
+        className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <ScrollView
           ref={scrollViewRef}
-          contentContainerStyle={styles.messagesContainer}
+          contentContainerClassName="p-4 pb-6 gap-3"
           keyboardShouldPersistTaps="handled"
         >
           {messages.map((msg, index) => {
@@ -121,35 +120,34 @@ export default function AiTutorChatScreen() {
             return (
               <View
                 key={index}
-                style={[
-                  styles.messageWrapper,
-                  isAssistant ? styles.messageWrapperAssistant : styles.messageWrapperUser,
-                ]}
+                className={`flex-row items-end gap-2 ${
+                  isAssistant ? 'justify-start' : 'justify-end'
+                }`}
               >
                 {isAssistant && (
-                  <View style={styles.assistantAvatar}>
+                  <View className="w-7 h-7 rounded-full bg-[#8b5cf6] items-center justify-center">
                     <Bot size={16} color="#ffffff" />
                   </View>
                 )}
 
                 <View
-                  style={[
-                    styles.messageBubble,
-                    isAssistant ? styles.messageBubbleAssistant : styles.messageBubbleUser,
-                  ]}
+                  className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl ${
+                    isAssistant
+                      ? 'bg-white border border-[#e2e8f0] rounded-bl'
+                      : 'bg-[#059669] rounded-br'
+                  }`}
                 >
                   <Text
-                    style={[
-                      styles.messageText,
-                      isAssistant ? styles.messageTextAssistant : styles.messageTextUser,
-                    ]}
+                    className={`text-sm leading-5 ${
+                      isAssistant ? 'text-[#0f172a]' : 'text-white'
+                    }`}
                   >
                     {msg.content}
                   </Text>
                 </View>
 
                 {!isAssistant && (
-                  <View style={styles.userAvatar}>
+                  <View className="w-7 h-7 rounded-full bg-[#059669] items-center justify-center">
                     <User size={16} color="#ffffff" />
                   </View>
                 )}
@@ -158,43 +156,43 @@ export default function AiTutorChatScreen() {
           })}
 
           {chatMutation.isPending && (
-            <View style={[styles.messageWrapper, styles.messageWrapperAssistant]}>
-              <View style={styles.assistantAvatar}>
+            <View className="flex-row items-end gap-2 justify-start">
+              <View className="w-7 h-7 rounded-full bg-[#8b5cf6] items-center justify-center">
                 <Bot size={16} color="#ffffff" />
               </View>
-              <View style={[styles.messageBubble, styles.messageBubbleAssistant, styles.typingBubble]}>
+              <View className="max-w-[80%] px-3.5 py-2.5 rounded-2xl bg-white border border-[#e2e8f0] rounded-bl flex-row items-center gap-2">
                 <ActivityIndicator size="small" color={theme.colors.ai} />
-                <Text style={styles.typingText}>Gemini AI đang soạn câu trả lời...</Text>
+                <Text className="text-xs text-[#64748b] italic">Gemini AI đang soạn câu trả lời...</Text>
               </View>
             </View>
           )}
 
           {errorMessage && (
-            <View style={styles.errorBanner}>
+            <View className="flex-row items-center gap-2 bg-[#fef2f2] p-2.5 rounded-lg border border-[#fecaca]">
               <AlertCircle size={16} color={theme.colors.error} />
-              <Text style={styles.errorText}>{errorMessage}</Text>
+              <Text className="flex-1 text-xs text-[#ef4444]">{errorMessage}</Text>
               <TouchableOpacity
                 onPress={() => handleSendMessage(messages[messages.length - 1]?.content)}
-                style={styles.retryBtn}
+                className="flex-row items-center gap-1 px-2 py-1 rounded bg-[#fee2e2]"
               >
                 <RefreshCw size={12} color={theme.colors.error} />
-                <Text style={styles.retryText}>Thử lại</Text>
+                <Text className="text-[11px] font-bold text-[#ef4444]">Thử lại</Text>
               </TouchableOpacity>
             </View>
           )}
 
           {messages.length <= 1 && (
-            <View style={styles.suggestionsContainer}>
-              <Text style={styles.suggestionsTitle}>Gợi ý câu hỏi bắt đầu:</Text>
-              <View style={styles.suggestionsList}>
+            <View className="mt-5 p-4 bg-white rounded-2xl border border-[#e2e8f0]">
+              <Text className="text-[13px] font-bold text-[#0f172a] mb-2.5">Gợi ý câu hỏi bắt đầu:</Text>
+              <View className="flex-row flex-wrap gap-2">
                 {SUGGESTED_PROMPTS.map((prompt, idx) => (
                   <TouchableOpacity
                     key={idx}
-                    style={styles.suggestionChip}
+                    className="bg-[#f5f3ff] px-3 py-2 rounded-full border border-[#e9d5ff]"
                     onPress={() => handleSendMessage(prompt)}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.suggestionChipText}>{prompt}</Text>
+                    <Text className="text-xs text-[#8b5cf6] font-semibold">{prompt}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -202,9 +200,9 @@ export default function AiTutorChatScreen() {
           )}
         </ScrollView>
 
-        <View style={styles.inputContainer}>
+        <View className="flex-row items-center px-4 py-2.5 bg-white border-t border-[#e2e8f0] gap-2">
           <TextInput
-            style={styles.textInput}
+            className="flex-1 min-h-[40px] max-h-[100px] bg-[#f8fafc] rounded-full px-4 py-2 text-sm text-[#0f172a] border border-[#e2e8f0]"
             multiline
             placeholder="Hỏi Gia sư AI bất cứ điều gì về tiếng Anh..."
             placeholderTextColor={theme.colors.textTertiary}
@@ -212,10 +210,9 @@ export default function AiTutorChatScreen() {
             onChangeText={setInputText}
           />
           <TouchableOpacity
-            style={[
-              styles.sendButton,
-              (!inputText.trim() || chatMutation.isPending) && styles.sendButtonDisabled,
-            ]}
+            className={`w-10 h-10 rounded-full bg-[#8b5cf6] items-center justify-center ${
+              (!inputText.trim() || chatMutation.isPending) ? 'opacity-40' : ''
+            }`}
             onPress={() => handleSendMessage()}
             disabled={!inputText.trim() || chatMutation.isPending}
             activeOpacity={0.85}
@@ -227,230 +224,3 @@ export default function AiTutorChatScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    backgroundColor: theme.colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  headerIconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCenter: {
-    flex: 1,
-    alignItems: 'center',
-    marginHorizontal: 8,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 11,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  quotaPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: theme.colors.aiSoft,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: theme.radius.full,
-    borderWidth: 1,
-    borderColor: '#e9d5ff',
-  },
-  quotaText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.ai,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  messagesContainer: {
-    padding: theme.spacing.md,
-    paddingBottom: theme.spacing.xl,
-    gap: 12,
-  },
-  messageWrapper: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 8,
-  },
-  messageWrapperAssistant: {
-    justifyContent: 'flex-start',
-  },
-  messageWrapperUser: {
-    justifyContent: 'flex-end',
-  },
-  assistantAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: theme.colors.ai,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  userAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  messageBubble: {
-    maxWidth: '80%',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: theme.radius.lg,
-  },
-  messageBubbleAssistant: {
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderBottomLeftRadius: 4,
-  },
-  messageBubbleUser: {
-    backgroundColor: theme.colors.primary,
-    borderBottomRightRadius: 4,
-  },
-  messageText: {
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  messageTextAssistant: {
-    color: theme.colors.textPrimary,
-  },
-  messageTextUser: {
-    color: '#ffffff',
-  },
-  typingBubble: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 10,
-  },
-  typingText: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    fontStyle: 'italic',
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: theme.colors.errorSoft,
-    padding: 10,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: '#fecaca',
-  },
-  errorText: {
-    flex: 1,
-    fontSize: 12,
-    color: theme.colors.error,
-  },
-  retryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: theme.radius.xs,
-    backgroundColor: '#fee2e2',
-  },
-  retryText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.error,
-  },
-  suggestionsContainer: {
-    marginTop: 20,
-    padding: theme.spacing.md,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  suggestionsTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginBottom: 10,
-  },
-  suggestionsList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  suggestionChip: {
-    backgroundColor: theme.colors.aiSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: theme.radius.full,
-    borderWidth: 1,
-    borderColor: '#e9d5ff',
-  },
-  suggestionChipText: {
-    fontSize: 12,
-    color: theme.colors.ai,
-    fontWeight: '600',
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 10,
-    backgroundColor: theme.colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    gap: 8,
-  },
-  textInput: {
-    flex: 1,
-    minHeight: 40,
-    maxHeight: 100,
-    backgroundColor: theme.colors.background,
-    borderRadius: theme.radius.full,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  sendButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.ai,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendButtonDisabled: {
-    opacity: 0.4,
-  },
-})

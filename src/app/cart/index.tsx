@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   Modal,
   Alert,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -19,14 +18,11 @@ import {
   Trash2,
   QrCode,
   CheckCircle2,
-  Clock,
-  Copy,
   X,
-  ShieldCheck,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { cartService } from '@/features/cart/services/cart.service'
-import type { Cart, CartItem } from '@/features/cart/types/cart.types'
+import type { Cart } from '@/features/cart/types/cart.types'
 import {
   subscriptionService,
   type PaymentOrderResponse,
@@ -133,78 +129,78 @@ export default function CartScreen() {
   const totalAmount = cart?.total_amount || 0
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Giỏ hàng của bạn</Text>
-          <Text style={styles.headerSubtitle}>{items.length} khóa học</Text>
+        <View className="flex-1 ml-2">
+          <Text className="text-lg font-bold text-[#0f172a]">Giỏ hàng của bạn</Text>
+          <Text className="text-xs text-[#94a3b8] mt-0.5">{items.length} khóa học</Text>
         </View>
         {items.length > 0 ? (
-          <TouchableOpacity onPress={handleClearCart} style={styles.clearBtn} activeOpacity={0.7}>
+          <TouchableOpacity onPress={handleClearCart} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
             <Trash2 size={18} color={theme.colors.error} />
           </TouchableOpacity>
         ) : (
-          <View style={{ width: 40 }} />
+          <View className="w-10" />
         )}
       </View>
 
       {isLoading ? (
-        <View style={styles.centerBox}>
+        <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.centerText}>Đang tải giỏ hàng...</Text>
+          <Text className="mt-3 text-sm text-[#64748b]">Đang tải giỏ hàng...</Text>
         </View>
       ) : items.length === 0 ? (
-        <View style={styles.emptyBox}>
+        <View className="flex-1 items-center justify-center px-8">
           <ShoppingCart size={54} color={theme.colors.textTertiary} />
-          <Text style={styles.emptyTitle}>Giỏ hàng đang trống</Text>
-          <Text style={styles.emptyDesc}>
+          <Text className="text-lg font-bold text-[#0f172a] mt-4">Giỏ hàng đang trống</Text>
+          <Text className="text-sm text-[#64748b] text-center mt-2 leading-5">
             Hãy khám phá các khóa học TOEIC chất lượng cao để bắt đầu hành trình học tập.
           </Text>
           <TouchableOpacity
-            style={styles.exploreBtn}
+            className="mt-5 bg-[#059669] px-5 py-3 rounded-xl"
             onPress={() => router.push('/(tabs)/courses')}
             activeOpacity={0.8}
           >
-            <Text style={styles.exploreBtnText}>Xem danh sách khóa học</Text>
+            <Text className="text-white text-sm font-bold">Xem danh sách khóa học</Text>
           </TouchableOpacity>
         </View>
       ) : (
-        <View style={styles.mainLayout}>
+        <View className="flex-1">
           <FlatList
             data={items}
             keyExtractor={(item) => item.course_id}
-            contentContainerStyle={styles.listContent}
+            contentContainerClassName="p-4 gap-3"
             renderItem={({ item }) => (
-              <View style={styles.cartCard}>
+              <View className="flex-row items-center bg-white rounded-2xl p-3 border border-[#e2e8f0] gap-3">
                 {item.thumbnail_url ? (
-                  <Image source={{ uri: item.thumbnail_url }} style={styles.thumbnail} />
+                  <Image source={{ uri: item.thumbnail_url }} className="w-20 h-[60px] rounded-lg" />
                 ) : (
-                  <View style={styles.thumbPlaceholder}>
+                  <View className="w-20 h-[60px] rounded-lg bg-[#ecfdf5] items-center justify-center">
                     <ShoppingCart size={24} color={theme.colors.primary} />
                   </View>
                 )}
 
-                <View style={styles.cardInfo}>
-                  <Text style={styles.cardTitle} numberOfLines={2}>
+                <View className="flex-1 gap-1">
+                  <Text className="text-sm font-bold text-[#0f172a]" numberOfLines={2}>
                     {item.title}
                   </Text>
                   {item.instructor_name ? (
-                    <Text style={styles.instructorText}>Giảng viên: {item.instructor_name}</Text>
+                    <Text className="text-xs text-[#94a3b8]">Giảng viên: {item.instructor_name}</Text>
                   ) : null}
-                  <Text style={styles.priceText}>
+                  <Text className="text-sm font-extrabold text-[#059669]">
                     {item.price.toLocaleString('vi-VN')} đ
                   </Text>
                 </View>
 
                 <TouchableOpacity
-                  style={styles.removeBtn}
+                  className="p-2"
                   onPress={() => handleRemoveItem(item.course_id)}
                   activeOpacity={0.7}
                 >
@@ -214,16 +210,16 @@ export default function CartScreen() {
             )}
           />
 
-          <View style={styles.summaryBar}>
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Tổng thanh toán:</Text>
-              <Text style={styles.totalValue}>
+          <View className="bg-white border-t border-[#e2e8f0] px-5 py-4 gap-3">
+            <View className="flex-row justify-between items-center">
+              <Text className="text-sm text-[#64748b] font-semibold">Tổng thanh toán:</Text>
+              <Text className="text-xl font-extrabold text-[#059669]">
                 {totalAmount.toLocaleString('vi-VN')} đ
               </Text>
             </View>
 
             <TouchableOpacity
-              style={[styles.checkoutBtn, isProcessing && styles.btnDisabled]}
+              className={`flex-row items-center justify-center bg-[#059669] py-3.5 rounded-xl ${isProcessing ? 'opacity-60' : ''}`}
               onPress={handleCheckout}
               disabled={isProcessing}
               activeOpacity={0.8}
@@ -232,8 +228,8 @@ export default function CartScreen() {
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
                 <>
-                  <QrCode size={18} color="#FFF" style={{ marginRight: 8 }} />
-                  <Text style={styles.checkoutBtnText}>Thanh toán VietQR</Text>
+                  <QrCode size={18} color="#FFF" className="mr-2" />
+                  <Text className="text-white text-base font-bold">Thanh toán VietQR</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -243,76 +239,76 @@ export default function CartScreen() {
 
       {order ? (
         <Modal visible transparent animationType="fade" onRequestClose={closeQrModal}>
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
-              <View style={styles.modalHeader}>
-                <View style={styles.qrTitleWrap}>
+          <View className="flex-1 bg-black/60 justify-center items-center p-5">
+            <View className="w-full max-w-[420px] bg-white rounded-3xl p-5 border border-[#e2e8f0]">
+              <View className="flex-row justify-between items-center mb-3">
+                <View className="flex-row items-center gap-2">
                   <QrCode size={20} color={theme.colors.primary} />
-                  <Text style={styles.modalTitle}>Quét mã VietQR 24/7</Text>
+                  <Text className="text-base font-bold text-[#0f172a]">Quét mã VietQR 24/7</Text>
                 </View>
-                <TouchableOpacity onPress={closeQrModal} style={styles.closeBtn} activeOpacity={0.7}>
+                <TouchableOpacity onPress={closeQrModal} className="p-1" activeOpacity={0.7}>
                   <X size={20} color={theme.colors.textTertiary} />
                 </TouchableOpacity>
               </View>
 
               {isPaid ? (
-                <View style={styles.paidSuccessBox}>
+                <View className="items-center py-5 gap-2.5">
                   <CheckCircle2 size={54} color={theme.colors.success} />
-                  <Text style={styles.paidTitle}>Thanh toán thành công!</Text>
-                  <Text style={styles.paidSub}>
+                  <Text className="text-lg font-extrabold text-[#16a34a]">Thanh toán thành công!</Text>
+                  <Text className="text-[13px] text-[#64748b] text-center">
                     Khóa học đã được kích hoạt tự động vào tài khoản của bạn.
                   </Text>
                   <TouchableOpacity
-                    style={styles.exploreBtn}
+                    className="mt-5 bg-[#059669] px-5 py-3 rounded-xl"
                     onPress={() => {
                       closeQrModal()
                       router.push('/(tabs)/courses')
                     }}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.exploreBtnText}>Vào học ngay</Text>
+                    <Text className="text-white text-sm font-bold">Vào học ngay</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
-                <View style={styles.qrContent}>
-                  <Text style={styles.qrGuideText}>
+                <View className="items-center gap-3">
+                  <Text className="text-xs text-[#64748b] text-center">
                     Mở ứng dụng Ngân hàng bất kỳ và quét mã bên dưới để thanh toán tự động:
                   </Text>
 
                   {order.qr_url ? (
-                    <Image source={{ uri: order.qr_url }} style={styles.qrImage} />
+                    <Image source={{ uri: order.qr_url }} className="w-[220px] h-[220px] rounded-xl" />
                   ) : (
                     <ActivityIndicator size="large" color={theme.colors.primary} />
                   )}
 
-                  <View style={styles.bankInfoBox}>
-                    <View style={styles.bankInfoRow}>
-                      <Text style={styles.bankLabel}>Ngân hàng:</Text>
-                      <Text style={styles.bankVal}>{order.bank_info?.bank_name}</Text>
+                  <View className="w-full bg-[#f8fafc] rounded-xl p-3 gap-1.5 border border-[#f1f5f9]">
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#94a3b8]">Ngân hàng:</Text>
+                      <Text className="text-xs font-semibold text-[#0f172a]">{order.bank_info?.bank_name}</Text>
                     </View>
-                    <View style={styles.bankInfoRow}>
-                      <Text style={styles.bankLabel}>Số tài khoản:</Text>
-                      <Text style={styles.bankValBold}>{order.bank_info?.account_number}</Text>
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#94a3b8]">Số tài khoản:</Text>
+                      <Text className="text-[13px] font-extrabold text-[#0f172a] font-mono">{order.bank_info?.account_number}</Text>
                     </View>
-                    <View style={styles.bankInfoRow}>
-                      <Text style={styles.bankLabel}>Chủ tài khoản:</Text>
-                      <Text style={styles.bankVal}>{order.bank_info?.account_name}</Text>
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#94a3b8]">Chủ tài khoản:</Text>
+                      <Text className="text-xs font-semibold text-[#0f172a]">{order.bank_info?.account_name}</Text>
                     </View>
-                    <View style={styles.bankInfoRow}>
-                      <Text style={styles.bankLabel}>Số tiền:</Text>
-                      <Text style={styles.bankValPrice}>
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#94a3b8]">Số tiền:</Text>
+                      <Text className="text-[13px] font-extrabold text-[#059669]">
                         {order.amount?.toLocaleString('vi-VN')} đ
                       </Text>
                     </View>
-                    <View style={styles.bankInfoRow}>
-                      <Text style={styles.bankLabel}>Nội dung CK:</Text>
-                      <Text style={styles.bankValCode}>{order.order_code}</Text>
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#94a3b8]">Nội dung CK:</Text>
+                      <Text className="text-[13px] font-extrabold text-[#ea580c] font-mono">{order.order_code}</Text>
                     </View>
                   </View>
 
-                  <View style={styles.pollingNotice}>
+                  <View className="flex-row items-center gap-2 mt-1.5">
                     <ActivityIndicator size="small" color={theme.colors.primary} />
-                    <Text style={styles.pollingText}>
+                    <Text className="text-[11px] text-[#94a3b8] flex-1">
                       Hệ thống tự động kích hoạt sau khi nhận được chuyển khoản...
                     </Text>
                   </View>
@@ -325,292 +321,3 @@ export default function CartScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleWrap: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  clearBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mainLayout: {
-    flex: 1,
-  },
-  listContent: {
-    padding: 16,
-    gap: 12,
-  },
-  cartCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 12,
-  },
-  thumbnail: {
-    width: 80,
-    height: 60,
-    borderRadius: 8,
-  },
-  thumbPlaceholder: {
-    width: 80,
-    height: 60,
-    borderRadius: 8,
-    backgroundColor: theme.colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardInfo: {
-    flex: 1,
-    gap: 4,
-  },
-  cardTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  instructorText: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-  },
-  priceText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  removeBtn: {
-    padding: 8,
-  },
-  summaryBar: {
-    backgroundColor: theme.colors.card,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    gap: 12,
-  },
-  totalRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  totalLabel: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    fontWeight: '600',
-  },
-  totalValue: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  checkoutBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 14,
-    borderRadius: 12,
-  },
-  checkoutBtnText: {
-    color: '#FFF',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  btnDisabled: {
-    opacity: 0.6,
-  },
-  centerBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-  },
-  emptyBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginTop: 16,
-  },
-  emptyDesc: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 20,
-  },
-  exploreBtn: {
-    marginTop: 20,
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  exploreBtnText: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: theme.colors.card,
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  qrTitleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  qrContent: {
-    alignItems: 'center',
-    gap: 12,
-  },
-  qrGuideText: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-  },
-  qrImage: {
-    width: 220,
-    height: 220,
-    borderRadius: 12,
-  },
-  bankInfoBox: {
-    width: '100%',
-    backgroundColor: theme.colors.background,
-    borderRadius: 12,
-    padding: 12,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-  },
-  bankInfoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  bankLabel: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-  },
-  bankVal: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  bankValBold: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: theme.colors.textPrimary,
-    fontFamily: 'monospace',
-  },
-  bankValPrice: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  bankValCode: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: theme.colors.streak,
-    fontFamily: 'monospace',
-  },
-  pollingNotice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 6,
-  },
-  pollingText: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-    flex: 1,
-  },
-  paidSuccessBox: {
-    alignItems: 'center',
-    paddingVertical: 20,
-    gap: 10,
-  },
-  paidTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: theme.colors.success,
-  },
-  paidSub: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-  },
-})

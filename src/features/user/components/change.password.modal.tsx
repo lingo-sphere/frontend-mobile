@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   Modal,
-  StyleSheet,
   ActivityIndicator,
   Alert,
 } from 'react-native'
@@ -66,28 +65,28 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.card}>
-          <View style={styles.header}>
-            <Text style={styles.title}>Đổi mật khẩu</Text>
+      <View className="flex-1 bg-black/50 justify-center items-center p-6">
+        <View className="w-full bg-surface rounded-2xl p-6 border border-border">
+          <View className="flex-row justify-between items-center mb-4">
+            <Text className="text-lg font-bold text-textPrimary">Đổi mật khẩu</Text>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <X size={20} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
           {errorMessage && (
-            <View style={styles.errorBox}>
+            <View className="flex-row items-center bg-errorSoft rounded-md p-3 mb-4">
               <AlertCircle size={16} color={theme.colors.error} />
-              <Text style={styles.errorText}>{errorMessage}</Text>
+              <Text className="text-xs text-error ml-1.5 flex-1">{errorMessage}</Text>
             </View>
           )}
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Mật khẩu hiện tại</Text>
-            <View style={styles.inputWrapper}>
-              <Lock size={18} color={theme.colors.textTertiary} style={styles.icon} />
+          <View className="mb-4">
+            <Text className="text-[13px] font-semibold text-textPrimary mb-1">Mật khẩu hiện tại</Text>
+            <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-md px-4 h-11">
+              <Lock size={18} color={theme.colors.textTertiary} className="mr-2" />
               <TextInput
-                style={styles.input}
+                className="flex-1 text-sm text-textPrimary"
                 placeholder="Nhập mật khẩu hiện tại"
                 placeholderTextColor={theme.colors.textDisabled}
                 secureTextEntry={!showOld}
@@ -100,12 +99,12 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
             </View>
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Mật khẩu mới</Text>
-            <View style={styles.inputWrapper}>
-              <Lock size={18} color={theme.colors.textTertiary} style={styles.icon} />
+          <View className="mb-4">
+            <Text className="text-[13px] font-semibold text-textPrimary mb-1">Mật khẩu mới</Text>
+            <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-md px-4 h-11">
+              <Lock size={18} color={theme.colors.textTertiary} className="mr-2" />
               <TextInput
-                style={styles.input}
+                className="flex-1 text-sm text-textPrimary"
                 placeholder="Tối thiểu 6 ký tự"
                 placeholderTextColor={theme.colors.textDisabled}
                 secureTextEntry={!showNew}
@@ -118,12 +117,12 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
             </View>
           </View>
 
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Xác nhận mật khẩu mới</Text>
-            <View style={styles.inputWrapper}>
-              <Lock size={18} color={theme.colors.textTertiary} style={styles.icon} />
+          <View className="mb-4">
+            <Text className="text-[13px] font-semibold text-textPrimary mb-1">Xác nhận mật khẩu mới</Text>
+            <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-md px-4 h-11">
+              <Lock size={18} color={theme.colors.textTertiary} className="mr-2" />
               <TextInput
-                style={styles.input}
+                className="flex-1 text-sm text-textPrimary"
                 placeholder="Nhập lại mật khẩu mới"
                 placeholderTextColor={theme.colors.textDisabled}
                 secureTextEntry={!showConfirm}
@@ -136,15 +135,15 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
             </View>
           </View>
 
-          <View style={styles.buttonRow}>
-            <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={loading}>
-              <Text style={styles.cancelText}>Hủy</Text>
+          <View className="flex-row justify-end gap-2.5 mt-2">
+            <TouchableOpacity className="px-4 py-2.5 rounded-md bg-surfaceSubtle" onPress={onClose} disabled={loading}>
+              <Text className="text-sm text-textSecondary font-semibold">Hủy</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.submitBtn} onPress={handleSubmit} disabled={loading}>
+            <TouchableOpacity className="px-6 py-2.5 rounded-md bg-primary" onPress={handleSubmit} disabled={loading}>
               {loading ? (
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
-                <Text style={styles.submitText}>Lưu thay đổi</Text>
+                <Text className="text-sm text-primaryForeground font-semibold">Lưu thay đổi</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -153,101 +152,3 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
     </Modal>
   )
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: theme.spacing.lg,
-  },
-  card: {
-    width: '100%',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
-    padding: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.errorSoft,
-    borderRadius: theme.radius.md,
-    padding: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
-  },
-  errorText: {
-    fontSize: 12,
-    color: theme.colors.error,
-    marginLeft: 6,
-    flex: 1,
-  },
-  inputGroup: {
-    marginBottom: theme.spacing.md,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    marginBottom: 4,
-  },
-  inputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surfaceSubtle,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    paddingHorizontal: theme.spacing.md,
-    height: 44,
-  },
-  icon: {
-    marginRight: 8,
-  },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: 10,
-    marginTop: theme.spacing.sm,
-  },
-  cancelBtn: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 10,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.surfaceSubtle,
-  },
-  cancelText: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    fontWeight: '600',
-  },
-  submitBtn: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: 10,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.primary,
-  },
-  submitText: {
-    fontSize: 14,
-    color: theme.colors.primaryForeground,
-    fontWeight: '600',
-  },
-})

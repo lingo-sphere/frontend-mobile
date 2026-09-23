@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  StyleSheet,
   Alert,
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -16,8 +15,6 @@ import {
   Clock,
   CheckCircle2,
   XCircle,
-  Award,
-  AlertCircle,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react-native'
@@ -193,10 +190,10 @@ export default function CourseExamScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.centerContainer}>
+      <SafeAreaView className="flex-1 bg-background">
+        <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Đang tải đề thi khóa học...</Text>
+          <Text className="text-sm text-textSecondary mt-2.5">Đang tải đề thi khóa học...</Text>
         </View>
       </SafeAreaView>
     )
@@ -204,14 +201,13 @@ export default function CourseExamScreen() {
 
   if (examResult) {
     return (
-      <SafeAreaView style={styles.safeArea}>
-        <ScrollView contentContainerStyle={styles.resultContent}>
-          <View style={styles.resultCard}>
+      <SafeAreaView className="flex-1 bg-background">
+        <ScrollView contentContainerClassName="p-6 flex-grow justify-center">
+          <View className="bg-surface rounded-2xl p-8 items-center border border-border">
             <View
-              style={[
-                styles.iconCircle,
-                { backgroundColor: examResult.passed ? theme.colors.successSoft : theme.colors.errorSoft },
-              ]}
+              className={`w-20 h-20 rounded-full items-center justify-center mb-4 ${
+                examResult.passed ? 'bg-successSoft' : 'bg-errorSoft'
+              }`}
             >
               {examResult.passed ? (
                 <CheckCircle2 size={44} color={theme.colors.success} />
@@ -220,35 +216,35 @@ export default function CourseExamScreen() {
               )}
             </View>
 
-            <Text style={styles.resultTitle}>
+            <Text className="text-xl font-bold text-textPrimary mb-1">
               {examResult.passed ? 'Chúc mừng bạn đã vượt qua!' : 'Chưa đạt điểm yêu cầu'}
             </Text>
-            <Text style={styles.resultSubtitle}>
+            <Text className="text-[13px] text-textSecondary mb-6">
               {examType === 'challenge'
                 ? 'Bài kiểm tra thử thách vượt cấp chương'
                 : 'Bài thi tốt nghiệp kết khóa học'}
             </Text>
 
-            <View style={styles.scoreRow}>
-              <View style={styles.scoreCol}>
-                <Text style={styles.scoreNumber}>{examResult.score}%</Text>
-                <Text style={styles.scoreLabel}>Điểm số</Text>
+            <View className="flex-row w-full bg-surfaceSubtle rounded-xl py-4 mb-8">
+              <View className="flex-1 items-center">
+                <Text className="text-[22px] font-bold text-primary">{examResult.score}%</Text>
+                <Text className="text-xs text-textSecondary mt-0.5">Điểm số</Text>
               </View>
-              <View style={styles.statDivider} />
-              <View style={styles.scoreCol}>
-                <Text style={styles.scoreNumber}>
+              <View className="w-[1px] bg-border" />
+              <View className="flex-1 items-center">
+                <Text className="text-[22px] font-bold text-primary">
                   {examResult.correctCount}/{examResult.totalQuestions}
                 </Text>
-                <Text style={styles.scoreLabel}>Số câu đúng</Text>
+                <Text className="text-xs text-textSecondary mt-0.5">Số câu đúng</Text>
               </View>
             </View>
 
             <TouchableOpacity
-              style={styles.doneButton}
+              className="bg-primary px-6 py-3 rounded-lg w-full items-center"
               onPress={() => router.back()}
               activeOpacity={0.8}
             >
-              <Text style={styles.doneButtonText}>Quay lại khóa học</Text>
+              <Text className="text-primaryForeground text-[15px] font-semibold">Quay lại khóa học</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -257,22 +253,22 @@ export default function CourseExamScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-6 py-2 bg-surface border-b border-border">
+        <TouchableOpacity onPress={() => router.back()} className="p-1.5">
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
+        <View className="items-center">
+          <Text className="text-base font-bold text-textPrimary" numberOfLines={1}>
             {examType === 'challenge' ? 'Kiểm tra vượt cấp' : 'Thi kết khóa'}
           </Text>
-          <View style={styles.timerRow}>
+          <View className="flex-row items-center mt-0.5 gap-1">
             <Clock size={13} color={theme.colors.warning} />
-            <Text style={styles.timerText}>{formatTimer(timeLeft)}</Text>
+            <Text className="text-xs font-semibold text-warning">{formatTimer(timeLeft)}</Text>
           </View>
         </View>
         <TouchableOpacity
-          style={styles.submitTopBtn}
+          className="bg-primary px-3 py-1.5 rounded-lg"
           onPress={() => {
             Alert.alert('Nộp bài thi', 'Bạn có chắc chắn muốn nộp bài thi ngay?', [
               { text: 'Làm tiếp', style: 'cancel' },
@@ -284,41 +280,55 @@ export default function CourseExamScreen() {
           {isSubmitting ? (
             <ActivityIndicator size="small" color="#ffffff" />
           ) : (
-            <Text style={styles.submitTopText}>Nộp bài</Text>
+            <Text className="text-primaryForeground text-[13px] font-semibold">Nộp bài</Text>
           )}
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.progressRow}>
-          <Text style={styles.progressText}>
+      <ScrollView contentContainerClassName="p-6">
+        <View className="flex-row justify-between mb-4">
+          <Text className="text-sm font-semibold text-textPrimary">
             Câu {currentIndex + 1} / {questions.length}
           </Text>
-          <Text style={styles.answeredText}>
+          <Text className="text-[13px] text-textSecondary">
             Đã làm: {Object.keys(answers).length}
           </Text>
         </View>
 
         {currentQuestion && (
-          <View style={styles.questionCard}>
-            <Text style={styles.questionText}>{currentQuestion.questionText}</Text>
+          <View className="bg-surface rounded-2xl p-6 border border-border mb-6">
+            <Text className="text-[15px] leading-[22px] text-textPrimary font-semibold mb-6">{currentQuestion.questionText}</Text>
 
-            <View style={styles.optionsList}>
+            <View className="gap-2.5">
               {currentQuestion.options.map((opt) => {
                 const isSelected = answers[currentQuestion.questionNumber] === opt.key
                 return (
                   <TouchableOpacity
                     key={opt.key}
-                    style={[styles.optionRow, isSelected && styles.optionRowSelected]}
+                    className={`flex-row items-center border rounded-lg p-3 ${
+                      isSelected ? 'border-primary bg-primarySoft' : 'border-border bg-surfaceSubtle'
+                    }`}
                     onPress={() => handleSelect(opt.key)}
                     activeOpacity={0.8}
                   >
-                    <View style={[styles.optionKeyCircle, isSelected && styles.optionKeySelected]}>
-                      <Text style={[styles.optionKeyText, isSelected && styles.optionKeyTextSelected]}>
+                    <View
+                      className={`w-7 h-7 rounded-full items-center justify-center mr-2.5 ${
+                        isSelected ? 'bg-primary' : 'bg-border'
+                      }`}
+                    >
+                      <Text
+                        className={`text-xs font-bold ${
+                          isSelected ? 'text-primaryForeground' : 'text-textPrimary'
+                        }`}
+                      >
                         {opt.key}
                       </Text>
                     </View>
-                    <Text style={[styles.optionText, isSelected && styles.optionTextSelected]}>
+                    <Text
+                      className={`text-sm flex-1 ${
+                        isSelected ? 'font-semibold text-primary' : 'text-textPrimary'
+                      }`}
+                    >
                       {opt.text}
                     </Text>
                   </TouchableOpacity>
@@ -328,22 +338,26 @@ export default function CourseExamScreen() {
           </View>
         )}
 
-        <View style={styles.navRow}>
+        <View className="flex-row justify-between">
           <TouchableOpacity
-            style={[styles.navBtn, currentIndex === 0 && styles.navBtnDisabled]}
+            className={`flex-row items-center bg-surface px-4 py-2.5 rounded-lg border border-border gap-1 ${
+              currentIndex === 0 ? 'opacity-40' : ''
+            }`}
             onPress={() => setCurrentIndex((idx) => Math.max(0, idx - 1))}
             disabled={currentIndex === 0}
           >
             <ChevronLeft size={18} color={theme.colors.textPrimary} />
-            <Text style={styles.navBtnText}>Câu trước</Text>
+            <Text className="text-[13px] font-semibold text-textPrimary">Câu trước</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.navBtn, currentIndex === questions.length - 1 && styles.navBtnDisabled]}
+            className={`flex-row items-center bg-surface px-4 py-2.5 rounded-lg border border-border gap-1 ${
+              currentIndex === questions.length - 1 ? 'opacity-40' : ''
+            }`}
             onPress={() => setCurrentIndex((idx) => Math.min(questions.length - 1, idx + 1))}
             disabled={currentIndex === questions.length - 1}
           >
-            <Text style={styles.navBtnText}>Câu tiếp</Text>
+            <Text className="text-[13px] font-semibold text-textPrimary">Câu tiếp</Text>
             <ChevronRight size={18} color={theme.colors.textPrimary} />
           </TouchableOpacity>
         </View>
@@ -351,234 +365,3 @@ export default function CourseExamScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.sm,
-    backgroundColor: theme.colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  backBtn: {
-    padding: 6,
-  },
-  headerCenter: {
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  timerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 2,
-    gap: 4,
-  },
-  timerText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.warning,
-  },
-  submitTopBtn: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: theme.radius.md,
-  },
-  submitTopText: {
-    color: theme.colors.primaryForeground,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  scrollContent: {
-    padding: theme.spacing.lg,
-  },
-  progressRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: theme.spacing.md,
-  },
-  progressText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  answeredText: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-  },
-  questionCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
-    padding: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: theme.spacing.lg,
-  },
-  questionText: {
-    fontSize: 15,
-    lineHeight: 22,
-    color: theme.colors.textPrimary,
-    fontWeight: '600',
-    marginBottom: theme.spacing.lg,
-  },
-  optionsList: {
-    gap: 10,
-  },
-  optionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    padding: 12,
-    backgroundColor: theme.colors.surfaceSubtle,
-  },
-  optionRowSelected: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primarySoft,
-  },
-  optionKeyCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  optionKeySelected: {
-    backgroundColor: theme.colors.primary,
-  },
-  optionKeyText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  optionKeyTextSelected: {
-    color: theme.colors.primaryForeground,
-  },
-  optionText: {
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-    flex: 1,
-  },
-  optionTextSelected: {
-    fontWeight: '600',
-    color: theme.colors.primary,
-  },
-  navRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  navBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 4,
-  },
-  navBtnDisabled: {
-    opacity: 0.4,
-  },
-  navBtnText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  centerContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: {
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-    marginTop: 10,
-  },
-  resultContent: {
-    padding: theme.spacing.lg,
-    flexGrow: 1,
-    justifyContent: 'center',
-  },
-  resultCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
-    padding: theme.spacing.xl,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  iconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: theme.radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  resultTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginBottom: 4,
-  },
-  resultSubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.lg,
-  },
-  scoreRow: {
-    flexDirection: 'row',
-    width: '100%',
-    backgroundColor: theme.colors.surfaceSubtle,
-    borderRadius: theme.radius.lg,
-    paddingVertical: theme.spacing.md,
-    marginBottom: theme.spacing.xl,
-  },
-  scoreCol: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  statDivider: {
-    width: 1,
-    backgroundColor: theme.colors.border,
-  },
-  scoreNumber: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  scoreLabel: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  doneButton: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: theme.radius.md,
-    width: '100%',
-    alignItems: 'center',
-  },
-  doneButtonText: {
-    color: theme.colors.primaryForeground,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-})

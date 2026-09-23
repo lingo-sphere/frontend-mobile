@@ -8,7 +8,6 @@ import {
   FlatList,
   ActivityIndicator,
   Alert,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -117,19 +116,19 @@ export default function DictionaryLookupScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-border bg-card gap-2.5">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.searchInputWrap}>
+        <View className="flex-1 flex-row items-center bg-background border border-border rounded-xl px-3 h-[42px]">
           <Search size={18} color={theme.colors.textTertiary} />
           <TextInput
-            style={styles.searchInput}
+            className="flex-1 ml-2 text-[15px] text-textPrimary"
             placeholder="Tra cứu từ vựng tiếng Anh..."
             placeholderTextColor={theme.colors.textTertiary}
             value={query}
@@ -140,7 +139,7 @@ export default function DictionaryLookupScreen() {
         </View>
         <TouchableOpacity
           onPress={() => router.push('/vocabulary/notebook')}
-          style={styles.headerActionButton}
+          className="w-10 h-10 rounded-full bg-primaryLight items-center justify-center"
           activeOpacity={0.7}
         >
           <Bookmark size={20} color={theme.colors.primary} />
@@ -148,12 +147,12 @@ export default function DictionaryLookupScreen() {
       </View>
 
       {!query.trim() ? (
-        <View style={styles.historyContainer}>
+        <View className="p-4 flex-1">
           {history.length > 0 ? (
-            <View style={styles.historyHeader}>
-              <View style={styles.historyTitleWrap}>
+            <View className="flex-row justify-between items-center mb-3">
+              <View className="flex-row items-center gap-1.5">
                 <Clock size={16} color={theme.colors.textTertiary} />
-                <Text style={styles.historyTitle}>Tìm kiếm gần đây</Text>
+                <Text className="text-[13px] font-semibold text-textSecondary">Tìm kiếm gần đây</Text>
               </View>
               <TouchableOpacity onPress={handleClearHistory} activeOpacity={0.7}>
                 <Trash2 size={15} color={theme.colors.textTertiary} />
@@ -161,36 +160,36 @@ export default function DictionaryLookupScreen() {
             </View>
           ) : null}
 
-          <View style={styles.historyChips}>
+          <View className="flex-row flex-wrap gap-2">
             {history.map((word, idx) => (
               <TouchableOpacity
                 key={idx}
-                style={styles.chip}
+                className="bg-card border border-border px-3 py-1.5 rounded-full"
                 onPress={() => setQuery(word)}
                 activeOpacity={0.7}
               >
-                <Text style={styles.chipText}>{word}</Text>
+                <Text className="text-[13px] text-textPrimary">{word}</Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          <View style={styles.emptyGuide}>
+          <View className="mt-[60px] items-center px-8">
             <BookOpen size={48} color={theme.colors.textTertiary} />
-            <Text style={styles.emptyGuideTitle}>Tra cứu tức thì</Text>
-            <Text style={styles.emptyGuideDesc}>
+            <Text className="text-base font-bold text-textPrimary mt-3">Tra cứu tức thì</Text>
+            <Text className="text-[13px] text-textSecondary text-center mt-1.5 leading-[18px]">
               Nhập từ cần tra để xem phiên âm IPA, nghĩa tiếng Việt, phân loại từ và lưu ngay vào sổ tay.
             </Text>
           </View>
         </View>
       ) : isLoading ? (
-        <View style={styles.loadingContainer}>
+        <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.loadingText}>Đang tra cứu từ điển...</Text>
+          <Text className="mt-3 text-sm text-textSecondary">Đang tra cứu từ điển...</Text>
         </View>
       ) : results.length === 0 ? (
-        <View style={styles.emptyResults}>
-          <Text style={styles.emptyResultsTitle}>Không tìm thấy kết quả</Text>
-          <Text style={styles.emptyResultsDesc}>
+        <View className="flex-1 items-center justify-center px-8">
+          <Text className="text-base font-bold text-textPrimary">Không tìm thấy kết quả</Text>
+          <Text className="text-[13px] text-textSecondary text-center mt-1.5">
             Không tìm thấy từ "{query}". Thử kiểm tra chính tả hoặc tìm từ khóa khác.
           </Text>
         </View>
@@ -198,35 +197,37 @@ export default function DictionaryLookupScreen() {
         <FlatList
           data={results}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerClassName="p-4 gap-3"
           renderItem={({ item }) => {
             const isSaved = savedIds.has(item.id)
             const isItemSaving = savingId === item.id
 
             return (
-              <View style={styles.resultCard}>
-                <View style={styles.resultHeader}>
-                  <View style={styles.resultWordInfo}>
-                    <Text style={styles.resultWord}>{item.word}</Text>
+              <View className="bg-card rounded-xl p-3.5 border border-border">
+                <View className="flex-row justify-between items-start">
+                  <View className="flex-1">
+                    <Text className="text-lg font-extrabold text-primary">{item.word}</Text>
                     {item.ipa ? (
-                      <Text style={styles.resultIpa}>/{item.ipa}/</Text>
+                      <Text className="text-[13px] text-textTertiary font-mono mt-0.5">/{item.ipa}/</Text>
                     ) : null}
-                    <View style={styles.tagRow}>
+                    <View className="flex-row gap-1.5 mt-1.5">
                       {item.pos?.map((p: string, idx: number) => (
-                        <View key={idx} style={styles.posBadge}>
-                          <Text style={styles.posBadgeText}>{p}</Text>
+                        <View key={idx} className="bg-primaryLight px-2 py-0.5 rounded-md">
+                          <Text className="text-[11px] font-semibold text-primary">{p}</Text>
                         </View>
                       ))}
                       {item.cefr ? (
-                        <View style={styles.cefrBadge}>
-                          <Text style={styles.cefrBadgeText}>{item.cefr}</Text>
+                        <View className="bg-successLight px-2 py-0.5 rounded-md">
+                          <Text className="text-[11px] font-bold text-success">{item.cefr}</Text>
                         </View>
                       ) : null}
                     </View>
                   </View>
 
                   <TouchableOpacity
-                    style={[styles.saveBtn, isSaved && styles.saveBtnActive]}
+                    className={`w-[38px] h-[38px] rounded-full items-center justify-center ${
+                      isSaved ? 'bg-primary' : 'bg-primaryLight'
+                    }`}
                     onPress={() => handleToggleSave(item)}
                     disabled={isItemSaving}
                     activeOpacity={0.7}
@@ -247,7 +248,7 @@ export default function DictionaryLookupScreen() {
                 </View>
 
                 {item.meaning ? (
-                  <Text style={styles.resultMeaning}>{item.meaning}</Text>
+                  <Text className="text-sm font-medium text-textPrimary mt-2.5 leading-5">{item.meaning}</Text>
                 ) : null}
               </View>
             )
@@ -257,209 +258,3 @@ export default function DictionaryLookupScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-    gap: 10,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchInputWrap: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 42,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 15,
-    color: theme.colors.textPrimary,
-  },
-  headerActionButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  historyContainer: {
-    padding: 16,
-    flex: 1,
-  },
-  historyHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  historyTitleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  historyTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  historyChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  chip: {
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  chipText: {
-    fontSize: 13,
-    color: theme.colors.textPrimary,
-  },
-  emptyGuide: {
-    marginTop: 60,
-    alignItems: 'center',
-    paddingHorizontal: 32,
-  },
-  emptyGuideTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginTop: 12,
-  },
-  emptyGuideDesc: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 18,
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-  },
-  emptyResults: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-  },
-  emptyResultsTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  emptyResultsDesc: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 6,
-  },
-  listContent: {
-    padding: 16,
-    gap: 12,
-  },
-  resultCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  resultHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  resultWordInfo: {
-    flex: 1,
-  },
-  resultWord: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  resultIpa: {
-    fontSize: 13,
-    color: theme.colors.textTertiary,
-    fontFamily: 'monospace',
-    marginTop: 2,
-  },
-  tagRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 6,
-  },
-  posBadge: {
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  posBadgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: theme.colors.primary,
-  },
-  cefrBadge: {
-    backgroundColor: theme.colors.successLight,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  cefrBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.success,
-  },
-  saveBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: theme.colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveBtnActive: {
-    backgroundColor: theme.colors.primary,
-  },
-  resultMeaning: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: theme.colors.textPrimary,
-    marginTop: 10,
-    lineHeight: 20,
-  },
-})

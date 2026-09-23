@@ -1,6 +1,6 @@
 // Màn hình xác thực tài khoản học viên qua liên kết token gửi về email
 import { useState, useEffect } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { CheckCircle2, AlertCircle, ArrowRight } from 'lucide-react-native'
@@ -50,47 +50,47 @@ export default function VerifyEmailScreen() {
   }, [token, email, setUser])
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-1 px-6 justify-center items-center">
         {status === 'LOADING' && (
-          <View style={styles.card}>
-            <ActivityIndicator size="large" color={theme.colors.primary} style={{ marginBottom: theme.spacing.md }} />
-            <Text style={styles.title}>Đang kích hoạt tài khoản...</Text>
-            <Text style={styles.subtitle}>Vui lòng chờ trong giây lát trong khi hệ thống xác thực email của bạn.</Text>
+          <View className="w-full bg-surface rounded-2xl p-8 border border-border items-center">
+            <ActivityIndicator size="large" color={theme.colors.primary} className="mb-4" />
+            <Text className="text-xl font-bold text-textPrimary mb-1 text-center">Đang kích hoạt tài khoản...</Text>
+            <Text className="text-[13px] text-textSecondary text-center leading-[18px] mb-6">Vui lòng chờ trong giây lát trong khi hệ thống xác thực email của bạn.</Text>
           </View>
         )}
 
         {status === 'SUCCESS' && (
-          <View style={styles.card}>
-            <View style={[styles.iconCircle, { backgroundColor: theme.colors.successSoft }]}>
+          <View className="w-full bg-surface rounded-2xl p-8 border border-border items-center">
+            <View className="w-[68px] h-[68px] rounded-full items-center justify-center mb-4 bg-successSoft">
               <CheckCircle2 size={36} color={theme.colors.success} />
             </View>
-            <Text style={styles.title}>Kích hoạt thành công!</Text>
-            <Text style={styles.subtitle}>Email của bạn đã được xác nhận. Tài khoản LingoSphere đã sẵn sàng sử dụng.</Text>
+            <Text className="text-xl font-bold text-textPrimary mb-1 text-center">Kích hoạt thành công!</Text>
+            <Text className="text-[13px] text-textSecondary text-center leading-[18px] mb-6">Email của bạn đã được xác nhận. Tài khoản LingoSphere đã sẵn sàng sử dụng.</Text>
             <TouchableOpacity
-              style={styles.primaryButton}
+              className="flex-row items-center justify-center bg-primary rounded-lg h-12 w-full"
               onPress={() => router.replace('/(tabs)')}
               activeOpacity={0.8}
             >
-              <Text style={styles.buttonText}>Bắt đầu học ngay</Text>
+              <Text className="text-primaryForeground text-[15px] font-semibold">Bắt đầu học ngay</Text>
               <ArrowRight size={18} color="#ffffff" style={{ marginLeft: 6 }} />
             </TouchableOpacity>
           </View>
         )}
 
         {status === 'ERROR' && (
-          <View style={styles.card}>
-            <View style={[styles.iconCircle, { backgroundColor: theme.colors.errorSoft }]}>
+          <View className="w-full bg-surface rounded-2xl p-8 border border-border items-center">
+            <View className="w-[68px] h-[68px] rounded-full items-center justify-center mb-4 bg-errorSoft">
               <AlertCircle size={36} color={theme.colors.error} />
             </View>
-            <Text style={styles.title}>Kích hoạt không thành công</Text>
-            <Text style={styles.errorText}>{errorMessage || 'Đã có lỗi xảy ra'}</Text>
+            <Text className="text-xl font-bold text-textPrimary mb-1 text-center">Kích hoạt không thành công</Text>
+            <Text className="text-[13px] text-error text-center mb-6">{errorMessage || 'Đã có lỗi xảy ra'}</Text>
             <TouchableOpacity
-              style={styles.primaryButton}
+              className="flex-row items-center justify-center bg-primary rounded-lg h-12 w-full"
               onPress={() => router.replace('/(auth)/login')}
               activeOpacity={0.8}
             >
-              <Text style={styles.buttonText}>Về trang đăng nhập</Text>
+              <Text className="text-primaryForeground text-[15px] font-semibold">Về trang đăng nhập</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -98,67 +98,3 @@ export default function VerifyEmailScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  container: {
-    flex: 1,
-    paddingHorizontal: theme.spacing.lg,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  card: {
-    width: '100%',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.xl,
-    padding: theme.spacing.xl,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-  },
-  iconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: theme.radius.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginBottom: theme.spacing.xs,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginBottom: theme.spacing.lg,
-  },
-  errorText: {
-    fontSize: 13,
-    color: theme.colors.error,
-    textAlign: 'center',
-    marginBottom: theme.spacing.lg,
-  },
-  primaryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.colors.primary,
-    borderRadius: theme.radius.md,
-    height: 48,
-    width: '100%',
-  },
-  buttonText: {
-    color: theme.colors.primaryForeground,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-})

@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   Modal,
   Alert,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -17,7 +16,6 @@ import {
   ArrowLeft,
   Crown,
   Sparkles,
-  Check,
   QrCode,
   CheckCircle2,
   X,
@@ -141,46 +139,46 @@ export default function UpgradeVipScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>LingoSphere VIP PRO</Text>
-          <Text style={styles.headerSubtitle}>Mở khóa toàn bộ tính năng cao cấp</Text>
+        <View className="flex-1 ml-2">
+          <Text className="text-lg font-bold text-[#0f172a]">LingoSphere VIP PRO</Text>
+          <Text className="text-xs text-[#94a3b8] mt-0.5">Mở khóa toàn bộ tính năng cao cấp</Text>
         </View>
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.bannerHero}>
-          <View style={styles.crownCircle}>
+      <ScrollView contentContainerClassName="p-4 gap-5 pb-10">
+        <View className="bg-white rounded-2xl p-5 items-center border border-[#fef08a]">
+          <View className="w-[60px] h-[60px] rounded-full bg-[#eab308] items-center justify-center mb-3">
             <Crown size={32} color="#ffffff" />
           </View>
-          <Text style={styles.bannerTitle}>Học tiếng Anh bứt phá cùng VIP</Text>
-          <Text style={styles.bannerDesc}>
+          <Text className="text-lg font-extrabold text-[#0f172a] text-center">Học tiếng Anh bứt phá cùng VIP</Text>
+          <Text className="text-[13px] text-[#64748b] text-center mt-1.5 leading-[18px]">
             Trải nghiệm học tập cá nhân hóa với sức mạnh của trí tuệ nhân tạo và lộ trình chuyên sâu.
           </Text>
         </View>
 
-        <View style={styles.perksSection}>
-          <Text style={styles.sectionHeaderTitle}>Quyền lợi đặc quyền của gói VIP</Text>
-          <View style={styles.perksList}>
+        <View className="gap-3">
+          <Text className="text-[15px] font-bold text-[#0f172a]">Quyền lợi đặc quyền của gói VIP</Text>
+          <View className="gap-2.5">
             {PERKS.map((perk, idx) => {
               const IconComp = perk.icon
               return (
-                <View key={idx} style={styles.perkCard}>
-                  <View style={styles.perkIconWrap}>
+                <View key={idx} className="flex-row items-center bg-white rounded-xl p-3 border border-[#e2e8f0] gap-3">
+                  <View className="w-[38px] h-[38px] rounded-full bg-[#ecfdf5] items-center justify-center">
                     <IconComp size={20} color={theme.colors.primary} />
                   </View>
-                  <View style={styles.perkTextWrap}>
-                    <Text style={styles.perkTitle}>{perk.title}</Text>
-                    <Text style={styles.perkDesc}>{perk.desc}</Text>
+                  <View className="flex-1">
+                    <Text className="text-sm font-bold text-[#0f172a]">{perk.title}</Text>
+                    <Text className="text-xs text-[#94a3b8] mt-0.5">{perk.desc}</Text>
                   </View>
                 </View>
               )
@@ -188,39 +186,41 @@ export default function UpgradeVipScreen() {
           </View>
         </View>
 
-        <View style={styles.plansSection}>
-          <Text style={styles.sectionHeaderTitle}>Chọn gói đăng ký phù hợp</Text>
-          <View style={styles.plansList}>
+        <View className="gap-3">
+          <Text className="text-[15px] font-bold text-[#0f172a]">Chọn gói đăng ký phù hợp</Text>
+          <View className="gap-2.5">
             {PLANS.map((plan) => {
               const isSelected = selectedPlan.slug === plan.slug
 
               return (
                 <TouchableOpacity
                   key={plan.slug}
-                  style={[
-                    styles.planCard,
-                    isSelected && styles.planCardSelected,
-                    plan.isPopular && styles.planCardPopular,
-                  ]}
+                  className={`bg-white rounded-2xl p-4 border-2 relative ${
+                    isSelected
+                      ? 'border-[#059669] bg-[#ecfdf5]'
+                      : plan.isPopular
+                        ? 'border-[#eab308]'
+                        : 'border-[#e2e8f0]'
+                  }`}
                   onPress={() => setSelectedPlan(plan)}
                   activeOpacity={0.8}
                 >
                   {plan.badge ? (
-                    <View style={styles.planBadge}>
-                      <Text style={styles.planBadgeText}>{plan.badge}</Text>
+                    <View className="absolute -top-2.5 right-3.5 bg-[#eab308] px-2 py-0.5 rounded-md">
+                      <Text className="text-[10px] font-extrabold text-white">{plan.badge}</Text>
                     </View>
                   ) : null}
 
-                  <View style={styles.planHeader}>
-                    <Text style={styles.planTitle}>{plan.title}</Text>
-                    <View style={styles.planRadio}>
-                      {isSelected ? <View style={styles.planRadioInner} /> : null}
+                  <View className="flex-row justify-between items-center">
+                    <Text className="text-[15px] font-bold text-[#0f172a]">{plan.title}</Text>
+                    <View className="w-5 h-5 rounded-full border-2 border-[#e2e8f0] items-center justify-center">
+                      {isSelected ? <View className="w-2.5 h-2.5 rounded-full bg-[#059669]" /> : null}
                     </View>
                   </View>
 
-                  <View style={styles.planPriceRow}>
-                    <Text style={styles.planPriceText}>{plan.priceLabel}</Text>
-                    <Text style={styles.planPeriodText}> {plan.period}</Text>
+                  <View className="flex-row items-baseline mt-2">
+                    <Text className="text-xl font-extrabold text-[#059669]">{plan.priceLabel}</Text>
+                    <Text className="text-[13px] text-[#94a3b8]"> {plan.period}</Text>
                   </View>
                 </TouchableOpacity>
               )
@@ -229,7 +229,7 @@ export default function UpgradeVipScreen() {
         </View>
 
         <TouchableOpacity
-          style={[styles.upgradeBtn, isProcessing && styles.btnDisabled]}
+          className={`flex-row items-center justify-center bg-[#059669] py-3.5 rounded-2xl ${isProcessing ? 'opacity-60' : ''}`}
           onPress={handleCreateOrder}
           disabled={isProcessing}
           activeOpacity={0.8}
@@ -238,8 +238,8 @@ export default function UpgradeVipScreen() {
             <ActivityIndicator size="small" color="#FFF" />
           ) : (
             <>
-              <QrCode size={18} color="#FFF" style={{ marginRight: 8 }} />
-              <Text style={styles.upgradeBtnText}>Nâng cấp qua VietQR ({selectedPlan.priceLabel})</Text>
+              <QrCode size={18} color="#FFF" className="mr-2" />
+              <Text className="text-white text-[15px] font-bold">Nâng cấp qua VietQR ({selectedPlan.priceLabel})</Text>
             </>
           )}
         </TouchableOpacity>
@@ -247,76 +247,76 @@ export default function UpgradeVipScreen() {
 
       {order ? (
         <Modal visible transparent animationType="fade" onRequestClose={closeQrModal}>
-          <View style={styles.modalOverlay}>
-            <View style={styles.modalCard}>
-              <View style={styles.modalHeader}>
-                <View style={styles.qrTitleWrap}>
+          <View className="flex-1 bg-black/60 justify-center items-center p-5">
+            <View className="w-full max-w-[420px] bg-white rounded-3xl p-5 border border-[#e2e8f0]">
+              <View className="flex-row justify-between items-center mb-3">
+                <View className="flex-row items-center gap-2">
                   <QrCode size={20} color={theme.colors.primary} />
-                  <Text style={styles.modalTitle}>Thanh toán VietQR VIP</Text>
+                  <Text className="text-base font-bold text-[#0f172a]">Thanh toán VietQR VIP</Text>
                 </View>
-                <TouchableOpacity onPress={closeQrModal} style={styles.closeBtn} activeOpacity={0.7}>
+                <TouchableOpacity onPress={closeQrModal} className="p-1" activeOpacity={0.7}>
                   <X size={20} color={theme.colors.textTertiary} />
                 </TouchableOpacity>
               </View>
 
               {isPaid ? (
-                <View style={styles.paidSuccessBox}>
+                <View className="items-center py-5 gap-2.5">
                   <CheckCircle2 size={54} color={theme.colors.success} />
-                  <Text style={styles.paidTitle}>Chào mừng bạn đến với VIP!</Text>
-                  <Text style={styles.paidSub}>
+                  <Text className="text-lg font-extrabold text-[#16a34a]">Chào mừng bạn đến với VIP!</Text>
+                  <Text className="text-[13px] text-[#64748b] text-center">
                     Gói tài khoản VIP PRO đã được kích hoạt thành công trên ứng dụng.
                   </Text>
                   <TouchableOpacity
-                    style={styles.exploreBtn}
+                    className="mt-2.5 bg-[#059669] px-5 py-3 rounded-xl"
                     onPress={() => {
                       closeQrModal()
                       router.replace('/(tabs)/profile')
                     }}
                     activeOpacity={0.8}
                   >
-                    <Text style={styles.exploreBtnText}>Bắt đầu trải nghiệm</Text>
+                    <Text className="text-white text-sm font-bold">Bắt đầu trải nghiệm</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
-                <View style={styles.qrContent}>
-                  <Text style={styles.qrGuideText}>
+                <View className="items-center gap-3">
+                  <Text className="text-xs text-[#64748b] text-center">
                     Quét mã VietQR bằng ứng dụng ngân hàng để kích hoạt tài khoản tự động:
                   </Text>
 
                   {order.qr_url ? (
-                    <Image source={{ uri: order.qr_url }} style={styles.qrImage} />
+                    <Image source={{ uri: order.qr_url }} className="w-[220px] h-[220px] rounded-xl" />
                   ) : (
                     <ActivityIndicator size="large" color={theme.colors.primary} />
                   )}
 
-                  <View style={styles.bankInfoBox}>
-                    <View style={styles.bankInfoRow}>
-                      <Text style={styles.bankLabel}>Ngân hàng:</Text>
-                      <Text style={styles.bankVal}>{order.bank_info?.bank_name}</Text>
+                  <View className="w-full bg-[#f8fafc] rounded-xl p-3 gap-1.5 border border-[#f1f5f9]">
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#94a3b8]">Ngân hàng:</Text>
+                      <Text className="text-xs font-semibold text-[#0f172a]">{order.bank_info?.bank_name}</Text>
                     </View>
-                    <View style={styles.bankInfoRow}>
-                      <Text style={styles.bankLabel}>Số tài khoản:</Text>
-                      <Text style={styles.bankValBold}>{order.bank_info?.account_number}</Text>
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#94a3b8]">Số tài khoản:</Text>
+                      <Text className="text-[13px] font-extrabold text-[#0f172a] font-mono">{order.bank_info?.account_number}</Text>
                     </View>
-                    <View style={styles.bankInfoRow}>
-                      <Text style={styles.bankLabel}>Chủ tài khoản:</Text>
-                      <Text style={styles.bankVal}>{order.bank_info?.account_name}</Text>
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#94a3b8]">Chủ tài khoản:</Text>
+                      <Text className="text-xs font-semibold text-[#0f172a]">{order.bank_info?.account_name}</Text>
                     </View>
-                    <View style={styles.bankInfoRow}>
-                      <Text style={styles.bankLabel}>Số tiền:</Text>
-                      <Text style={styles.bankValPrice}>
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#94a3b8]">Số tiền:</Text>
+                      <Text className="text-[13px] font-extrabold text-[#059669]">
                         {order.amount?.toLocaleString('vi-VN')} đ
                       </Text>
                     </View>
-                    <View style={styles.bankInfoRow}>
-                      <Text style={styles.bankLabel}>Nội dung:</Text>
-                      <Text style={styles.bankValCode}>{order.order_code}</Text>
+                    <View className="flex-row justify-between">
+                      <Text className="text-xs text-[#94a3b8]">Nội dung:</Text>
+                      <Text className="text-[13px] font-extrabold text-[#ea580c] font-mono">{order.order_code}</Text>
                     </View>
                   </View>
 
-                  <View style={styles.pollingNotice}>
+                  <View className="flex-row items-center gap-2 mt-1.5">
                     <ActivityIndicator size="small" color={theme.colors.primary} />
-                    <Text style={styles.pollingText}>
+                    <Text className="text-[11px] text-[#94a3b8] flex-1">
                       Hệ thống tự động kích hoạt ngay sau khi nhận được tiền...
                     </Text>
                   </View>
@@ -329,333 +329,3 @@ export default function UpgradeVipScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleWrap: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  scrollContent: {
-    padding: 16,
-    gap: 20,
-    paddingBottom: 40,
-  },
-  bannerHero: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 18,
-    padding: 20,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#fef08a',
-  },
-  crownCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#eab308',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  bannerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: theme.colors.textPrimary,
-    textAlign: 'center',
-  },
-  bannerDesc: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 18,
-  },
-  perksSection: {
-    gap: 12,
-  },
-  sectionHeaderTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  perksList: {
-    gap: 10,
-  },
-  perkCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.card,
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 12,
-  },
-  perkIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: theme.colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  perkTextWrap: {
-    flex: 1,
-  },
-  perkTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  perkDesc: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  plansSection: {
-    gap: 12,
-  },
-  plansList: {
-    gap: 10,
-  },
-  planCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 2,
-    borderColor: theme.colors.border,
-    position: 'relative',
-  },
-  planCardSelected: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primaryLight,
-  },
-  planCardPopular: {
-    borderColor: '#eab308',
-  },
-  planBadge: {
-    position: 'absolute',
-    top: -10,
-    right: 14,
-    backgroundColor: '#eab308',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  planBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#FFF',
-  },
-  planHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  planTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  planRadio: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  planRadioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: theme.colors.primary,
-  },
-  planPriceRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    marginTop: 8,
-  },
-  planPriceText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  planPeriodText: {
-    fontSize: 13,
-    color: theme.colors.textTertiary,
-  },
-  upgradeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 14,
-    borderRadius: 14,
-  },
-  upgradeBtnText: {
-    color: '#FFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  btnDisabled: {
-    opacity: 0.6,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: theme.colors.card,
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  qrTitleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  closeBtn: {
-    padding: 4,
-  },
-  qrContent: {
-    alignItems: 'center',
-    gap: 12,
-  },
-  qrGuideText: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-  },
-  qrImage: {
-    width: 220,
-    height: 220,
-    borderRadius: 12,
-  },
-  bankInfoBox: {
-    width: '100%',
-    backgroundColor: theme.colors.background,
-    borderRadius: 12,
-    padding: 12,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-  },
-  bankInfoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  bankLabel: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-  },
-  bankVal: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  bankValBold: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: theme.colors.textPrimary,
-    fontFamily: 'monospace',
-  },
-  bankValPrice: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  bankValCode: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: theme.colors.streak,
-    fontFamily: 'monospace',
-  },
-  pollingNotice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 6,
-  },
-  pollingText: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-    flex: 1,
-  },
-  paidSuccessBox: {
-    alignItems: 'center',
-    paddingVertical: 20,
-    gap: 10,
-  },
-  paidTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: theme.colors.success,
-  },
-  paidSub: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-  },
-  exploreBtn: {
-    marginTop: 10,
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  exploreBtnText: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-})

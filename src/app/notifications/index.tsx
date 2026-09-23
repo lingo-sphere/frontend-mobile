@@ -7,7 +7,6 @@ import {
   FlatList,
   ActivityIndicator,
   RefreshControl,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -15,11 +14,6 @@ import {
   ArrowLeft,
   Bell,
   CheckCheck,
-  BookOpen,
-  Award,
-  Sparkles,
-  Shield,
-  Info,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { notificationService } from '@/features/notifications/services/notification.service'
@@ -89,48 +83,48 @@ export default function NotificationsScreen() {
   const unreadCount = notifications.filter((n) => !n.is_read).length
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Thông báo</Text>
-          <Text style={styles.headerSubtitle}>{unreadCount} thông báo mới</Text>
+        <View className="flex-1 ml-2">
+          <Text className="text-lg font-bold text-[#0f172a]">Thông báo</Text>
+          <Text className="text-xs text-[#94a3b8] mt-0.5">{unreadCount} thông báo mới</Text>
         </View>
         {unreadCount > 0 ? (
           <TouchableOpacity
             onPress={handleMarkAllRead}
-            style={styles.markAllBtn}
+            className="w-10 h-10 rounded-full bg-[#ecfdf5] items-center justify-center"
             activeOpacity={0.7}
           >
             <CheckCheck size={18} color={theme.colors.primary} />
           </TouchableOpacity>
         ) : (
-          <View style={{ width: 40 }} />
+          <View className="w-10" />
         )}
       </View>
 
-      <View style={styles.tabsRow}>
+      <View className="flex-row px-4 py-2.5 bg-white gap-2 border-b border-[#f1f5f9]">
         {CATEGORY_TABS.map((tab) => (
           <TouchableOpacity
             key={tab.key}
-            style={[
-              styles.tabChip,
-              selectedTab === tab.key && styles.tabChipActive,
-            ]}
+            className={`px-3 py-1.5 rounded-2xl border ${
+              selectedTab === tab.key
+                ? 'bg-[#059669] border-[#059669]'
+                : 'bg-[#f8fafc] border-[#e2e8f0]'
+            }`}
             onPress={() => setSelectedTab(tab.key)}
             activeOpacity={0.7}
           >
             <Text
-              style={[
-                styles.tabChipText,
-                selectedTab === tab.key && styles.tabChipTextActive,
-              ]}
+              className={`text-xs font-semibold ${
+                selectedTab === tab.key ? 'text-white font-bold' : 'text-[#64748b]'
+              }`}
             >
               {tab.label}
             </Text>
@@ -139,15 +133,15 @@ export default function NotificationsScreen() {
       </View>
 
       {isLoading ? (
-        <View style={styles.centerBox}>
+        <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={styles.centerText}>Đang tải thông báo...</Text>
+          <Text className="mt-3 text-sm text-[#64748b]">Đang tải thông báo...</Text>
         </View>
       ) : filteredNotifications.length === 0 ? (
-        <View style={styles.emptyBox}>
+        <View className="flex-1 items-center justify-center px-8">
           <Bell size={54} color={theme.colors.textTertiary} />
-          <Text style={styles.emptyTitle}>Chưa có thông báo nào</Text>
-          <Text style={styles.emptyDesc}>
+          <Text className="text-lg font-bold text-[#0f172a] mt-4">Chưa có thông báo nào</Text>
+          <Text className="text-[13px] text-[#64748b] text-center mt-1.5 leading-[18px]">
             Các cập nhật bài học, lời nhắc ôn tập và sự kiện thi thử sẽ hiển thị tại đây.
           </Text>
         </View>
@@ -162,7 +156,7 @@ export default function NotificationsScreen() {
               colors={[theme.colors.primary]}
             />
           }
-          contentContainerStyle={styles.listContent}
+          contentContainerClassName="p-4 gap-2.5"
           renderItem={({ item }) => {
             const formattedDate = item.created_at
               ? new Date(item.created_at).toLocaleDateString('vi-VN', {
@@ -175,22 +169,26 @@ export default function NotificationsScreen() {
 
             return (
               <TouchableOpacity
-                style={[styles.card, !item.is_read && styles.cardUnread]}
+                className={`rounded-2xl p-3.5 border gap-1.5 ${
+                  !item.is_read
+                    ? 'border-[#059669] bg-[#ecfdf5]'
+                    : 'bg-white border-[#e2e8f0]'
+                }`}
                 onPress={() => handleMarkAsRead(item)}
                 activeOpacity={0.8}
               >
-                <View style={styles.cardTopRow}>
-                  <View style={styles.catBadge}>
-                    <Text style={styles.catBadgeText}>
+                <View className="flex-row items-center justify-between mb-1">
+                  <View className="bg-[#f8fafc] px-2 py-0.5 rounded-md">
+                    <Text className="text-[11px] font-bold text-[#059669]">
                       {getCategoryLabel(item.notification_category)}
                     </Text>
                   </View>
-                  <Text style={styles.dateText}>{formattedDate}</Text>
-                  {!item.is_read ? <View style={styles.unreadDot} /> : null}
+                  <Text className="text-[11px] text-[#94a3b8] flex-1 text-right mr-1.5">{formattedDate}</Text>
+                  {!item.is_read ? <View className="w-2 h-2 rounded-full bg-[#059669]" /> : null}
                 </View>
 
-                <Text style={styles.titleText}>{item.title_vi || item.title}</Text>
-                <Text style={styles.contentText}>{item.content_vi || item.content}</Text>
+                <Text className="text-sm font-bold text-[#0f172a]">{item.title_vi || item.title}</Text>
+                <Text className="text-[13px] text-[#64748b] leading-[18px]">{item.content_vi || item.content}</Text>
               </TouchableOpacity>
             )
           }}
@@ -199,163 +197,3 @@ export default function NotificationsScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleWrap: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  markAllBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabsRow: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: theme.colors.card,
-    gap: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderLight,
-  },
-  tabChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  tabChipActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  tabChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  tabChipTextActive: {
-    color: '#FFF',
-    fontWeight: '700',
-  },
-  listContent: {
-    padding: 16,
-    gap: 10,
-  },
-  card: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 6,
-  },
-  cardUnread: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primaryLight,
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  catBadge: {
-    backgroundColor: theme.colors.background,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  catBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  dateText: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-    flex: 1,
-    textAlign: 'right',
-    marginRight: 6,
-  },
-  unreadDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: theme.colors.primary,
-  },
-  titleText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  contentText: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    lineHeight: 18,
-  },
-  centerBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  centerText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-  },
-  emptyBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 32,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginTop: 16,
-  },
-  emptyDesc: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 6,
-    lineHeight: 18,
-  },
-})

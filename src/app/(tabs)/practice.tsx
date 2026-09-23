@@ -4,7 +4,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -107,52 +106,55 @@ export default function PracticeScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.header}>
-          <Text style={styles.pageTitle}>Luyện Tập 4 Kỹ Năng</Text>
-          <Text style={styles.pageSubtitle}>
+    <SafeAreaView className="flex-1 bg-background">
+      <ScrollView contentContainerClassName="px-6 pt-4 pb-12">
+        <View className="mb-4">
+          <Text className="text-[22px] font-bold text-textPrimary">Luyện Tập 4 Kỹ Năng</Text>
+          <Text className="text-[13px] text-textSecondary mt-0.5 leading-[18px]">
             Hệ thống bài tập thực hành đa chiều giúp bạn phản xạ tiếng Anh tự nhiên
           </Text>
         </View>
 
         <TouchableOpacity
-          style={styles.aiTutorBanner}
+          className="flex-row items-center bg-aiSoft rounded-xl p-4 border border-[#e9d5ff] mb-6"
           onPress={() => router.push('/ai/chat')}
           activeOpacity={0.85}
         >
           <Sparkles size={24} color={theme.colors.ai} />
-          <View style={styles.aiTutorText}>
-            <Text style={styles.aiTutorTitle}>Gia sư AI Gemini luôn sẵn sàng</Text>
-            <Text style={styles.aiTutorDesc}>
+          <View className="flex-1 ml-2.5">
+            <Text className="text-sm font-bold text-ai">Gia sư AI Gemini luôn sẵn sàng</Text>
+            <Text className="text-xs text-textSecondary mt-0.5 leading-4">
               Nhận phản hồi chi tiết về phát âm, từ vựng và giải thích đáp án
             </Text>
           </View>
           <ChevronRight size={18} color={theme.colors.ai} />
         </TouchableOpacity>
 
-        <View style={styles.moduleList}>
+        <View className="gap-2.5">
           {PRACTICE_MODULES.map((item) => {
             const Icon = item.icon
             return (
               <TouchableOpacity
                 key={item.id}
-                style={styles.moduleCard}
+                className="flex-row items-center bg-surface p-4 rounded-xl border border-border"
                 onPress={() => handlePressModule(item.id)}
                 activeOpacity={0.8}
               >
-                <View style={[styles.iconCircle, { backgroundColor: item.bgColor }]}>
+                <View
+                  style={{ backgroundColor: item.bgColor }}
+                  className="w-12 h-12 rounded-lg items-center justify-center mr-3"
+                >
                   <Icon size={24} color={item.color} />
                 </View>
 
-                <View style={styles.cardContent}>
-                  <View style={styles.titleRow}>
-                    <Text style={styles.cardTitle}>{item.title}</Text>
-                    <View style={[styles.tagBadge, { backgroundColor: item.bgColor }]}>
-                      <Text style={[styles.tagText, { color: item.color }]}>{item.tag}</Text>
+                <View className="flex-1">
+                  <View className="flex-row items-center justify-between mb-1">
+                    <Text className="text-[15px] font-bold text-textPrimary flex-1">{item.title}</Text>
+                    <View style={{ backgroundColor: item.bgColor }} className="px-1.5 py-0.5 rounded-sm ml-1.5">
+                      <Text style={{ color: item.color }} className="text-[10px] font-bold">{item.tag}</Text>
                     </View>
                   </View>
-                  <Text style={styles.cardDesc} numberOfLines={2}>
+                  <Text className="text-xs text-textSecondary leading-4" numberOfLines={2}>
                     {item.desc}
                   </Text>
                 </View>
@@ -166,104 +168,3 @@ export default function PracticeScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  scrollContent: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
-    paddingBottom: theme.spacing.xxl,
-  },
-  header: {
-    marginBottom: theme.spacing.md,
-  },
-  pageTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  pageSubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-    lineHeight: 18,
-  },
-  aiTutorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.aiSoft,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: '#e9d5ff',
-    marginBottom: theme.spacing.lg,
-  },
-  aiTutorText: {
-    flex: 1,
-    marginLeft: 10,
-  },
-  aiTutorTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.ai,
-  },
-  aiTutorDesc: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-    lineHeight: 16,
-  },
-  moduleList: {
-    gap: 10,
-  },
-  moduleCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  iconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: theme.radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  cardContent: {
-    flex: 1,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  cardTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    flex: 1,
-  },
-  tagBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: theme.radius.xs,
-    marginLeft: 6,
-  },
-  tagText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  cardDesc: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    lineHeight: 16,
-  },
-})

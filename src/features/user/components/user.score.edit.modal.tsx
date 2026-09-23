@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  StyleSheet,
 } from 'react-native'
 import { X, Target, Check } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
@@ -67,73 +66,70 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={styles.overlay}>
-        <View style={styles.modalCard}>
-          <View style={styles.modalHeader}>
-            <View style={styles.titleRow}>
+      <View className="flex-1 bg-black/50 justify-center items-center p-5">
+        <View className="w-full max-w-[420px] bg-card rounded-2xl p-5 gap-3.5 border border-border">
+          <View className="flex-row justify-between items-center">
+            <View className="flex-row items-center gap-2">
               <Target size={20} color={theme.colors.primary} />
-              <Text style={styles.modalTitle}>Mục tiêu điểm TOEIC</Text>
+              <Text className="text-[17px] font-bold text-textPrimary">Mục tiêu điểm TOEIC</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
+            <TouchableOpacity onPress={onClose} className="w-8 h-8 rounded-full items-center justify-center" activeOpacity={0.7}>
               <X size={20} color={theme.colors.textTertiary} />
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.modalSubtitle}>
+          <Text className="text-[13px] text-textSecondary leading-[18px]">
             Chọn mức điểm TOEIC bạn muốn hướng tới để hệ thống đề xuất lộ trình phù hợp.
           </Text>
 
-          <View style={styles.milestoneList}>
+          <View className="gap-2">
             {SCORE_MILESTONES.map((item) => {
               const isSelected = selectedScore === item.score
 
               return (
                 <TouchableOpacity
                   key={item.score}
-                  style={[
-                    styles.milestoneCard,
-                    isSelected && styles.milestoneCardSelected,
-                  ]}
+                  className={`flex-row justify-between items-center bg-background border rounded-xl px-3.5 py-2.5 ${
+                    isSelected ? 'border-primary bg-primaryLight' : 'border-border'
+                  }`}
                   onPress={() => setSelectedScore(item.score)}
                   activeOpacity={0.7}
                 >
-                  <View style={styles.milestoneLeft}>
+                  <View className="flex-1">
                     <Text
-                      style={[
-                        styles.milestoneScore,
-                        isSelected && styles.milestoneScoreSelected,
-                      ]}
+                      className={`text-base font-extrabold ${
+                        isSelected ? 'text-primary' : 'text-textPrimary'
+                      }`}
                     >
                       {item.score}+
                     </Text>
-                    <Text style={styles.milestoneDesc}>{item.desc}</Text>
+                    <Text className="text-[11px] text-textTertiary mt-0.5">{item.desc}</Text>
                   </View>
 
                   <View
-                    style={[
-                      styles.radioCircle,
-                      isSelected && styles.radioCircleSelected,
-                    ]}
+                    className={`w-5 h-5 rounded-full border-2 items-center justify-center ${
+                      isSelected ? 'border-primary' : 'border-border'
+                    }`}
                   >
-                    {isSelected ? <View style={styles.radioInner} /> : null}
+                    {isSelected ? <View className="w-2.5 h-2.5 rounded-full bg-primary" /> : null}
                   </View>
                 </TouchableOpacity>
               )
             })}
           </View>
 
-          <View style={styles.buttonRow}>
+          <View className="flex-row gap-2.5 mt-1.5">
             <TouchableOpacity
-              style={styles.cancelBtn}
+              className="flex-1 py-3 rounded-xl bg-background items-center border border-border"
               onPress={onClose}
               disabled={isSubmitting}
               activeOpacity={0.7}
             >
-              <Text style={styles.cancelBtnText}>Hủy</Text>
+              <Text className="text-sm font-semibold text-textSecondary">Hủy</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.saveBtn}
+              className="flex-1 flex-row py-3 rounded-xl bg-primary items-center justify-center"
               onPress={handleSave}
               disabled={isSubmitting}
               activeOpacity={0.8}
@@ -143,7 +139,7 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
               ) : (
                 <>
                   <Check size={16} color="#FFF" style={{ marginRight: 6 }} />
-                  <Text style={styles.saveBtnText}>Lưu mục tiêu</Text>
+                  <Text className="text-sm font-bold text-white">Lưu mục tiêu</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -153,135 +149,3 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
     </Modal>
   )
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: theme.colors.card,
-    borderRadius: 16,
-    padding: 20,
-    gap: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalSubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    lineHeight: 18,
-  },
-  milestoneList: {
-    gap: 8,
-  },
-  milestoneCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  milestoneCardSelected: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primaryLight,
-  },
-  milestoneLeft: {
-    flex: 1,
-  },
-  milestoneScore: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: theme.colors.textPrimary,
-  },
-  milestoneScoreSelected: {
-    color: theme.colors.primary,
-  },
-  milestoneDesc: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  radioCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 2,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  radioCircleSelected: {
-    borderColor: theme.colors.primary,
-  },
-  radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: theme.colors.primary,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
-  },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: theme.colors.background,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  cancelBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  saveBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFF',
-  },
-})

@@ -8,7 +8,6 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -16,7 +15,6 @@ import {
   ArrowLeft,
   Sparkles,
   BookCheck,
-  Send,
   CheckCircle2,
   AlertTriangle,
   Lightbulb,
@@ -47,7 +45,7 @@ const MOODS = [
 
 export default function DailyJournalScreen() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
-  const { data: promptData, isLoading: promptLoading } = useDailyJournalPromptQuery()
+  const { data: promptData } = useDailyJournalPromptQuery()
 
   const [entryText, setEntryText] = useState('')
   const [selectedMood, setSelectedMood] = useState('happy')
@@ -113,22 +111,22 @@ export default function DailyJournalScreen() {
   }, [activeTab])
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Nhật ký tiếng Anh hàng ngày</Text>
-          <Text style={styles.headerSubtitle}>Luyện viết phản xạ cùng Gia sư AI</Text>
+        <View className="flex-1 ml-2">
+          <Text className="text-[17px] font-bold text-[#0f172a]">Nhật ký tiếng Anh hàng ngày</Text>
+          <Text className="text-xs text-[#94a3b8] mt-0.5">Luyện viết phản xạ cùng Gia sư AI</Text>
         </View>
         <TouchableOpacity
           onPress={() => setActiveTab(activeTab === 'WRITE' ? 'HISTORY' : 'WRITE')}
-          style={styles.headerActionBtn}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <History
@@ -138,44 +136,44 @@ export default function DailyJournalScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerClassName="p-4 gap-4">
         {activeTab === 'HISTORY' ? (
-          <View style={styles.historyContainer}>
-            <Text style={styles.sectionHeaderTitle}>Các bài nhật ký đã viết</Text>
+          <View className="gap-3">
+            <Text className="text-base font-bold text-[#0f172a]">Các bài nhật ký đã viết</Text>
             {loadingHistory ? (
-              <ActivityIndicator size="large" color={theme.colors.primary} style={{ marginTop: 30 }} />
+              <ActivityIndicator size="large" color={theme.colors.primary} className="mt-8" />
             ) : historyList.length === 0 ? (
-              <View style={styles.emptyHistory}>
-                <Text style={styles.emptyHistoryTitle}>Chưa có bài nhật ký nào</Text>
-                <Text style={styles.emptyHistoryDesc}>
+              <View className="items-center py-10">
+                <Text className="text-base font-bold text-[#0f172a]">Chưa có bài nhật ký nào</Text>
+                <Text className="text-[13px] text-[#64748b] mt-1.5 text-center">
                   Hãy viết trang nhật ký đầu tiên để theo dõi sự tiến bộ hàng ngày.
                 </Text>
                 <TouchableOpacity
-                  style={styles.writeNowBtn}
+                  className="mt-4 bg-[#059669] px-4.5 py-2.5 rounded-xl"
                   onPress={() => setActiveTab('WRITE')}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.writeNowBtnText}>Viết nhật ký ngay</Text>
+                  <Text className="text-white text-sm font-bold">Viết nhật ký ngay</Text>
                 </TouchableOpacity>
               </View>
             ) : (
               historyList.map((item, idx) => (
-                <View key={idx} style={styles.historyCard}>
-                  <View style={styles.historyCardTop}>
-                    <Text style={styles.historyDate}>
+                <View key={idx} className="bg-white rounded-xl p-3.5 border border-[#e2e8f0] gap-2">
+                  <View className="flex-row justify-between items-center">
+                    <Text className="text-xs text-[#94a3b8]">
                       {item.created_at
                         ? new Date(String(item.created_at)).toLocaleDateString('vi-VN')
                         : 'Mới đây'}
                     </Text>
                     {item.overall_score ? (
-                      <View style={styles.historyScoreBadge}>
-                        <Text style={styles.historyScoreText}>
+                      <View className="bg-[#ecfdf5] px-2 py-0.5 rounded-md">
+                        <Text className="text-[11px] font-bold text-[#059669]">
                           {String(item.overall_score)}/10
                         </Text>
                       </View>
                     ) : null}
                   </View>
-                  <Text style={styles.historyText} numberOfLines={3}>
+                  <Text className="text-[13px] text-[#0f172a] leading-[18px]" numberOfLines={3}>
                     {String(item.entry_text || item.content || '')}
                   </Text>
                 </View>
@@ -184,38 +182,36 @@ export default function DailyJournalScreen() {
           </View>
         ) : (
           <>
-            <View style={styles.promptCard}>
-              <View style={styles.promptBadgeRow}>
+            <View className="bg-white rounded-2xl p-4 border border-[#e2e8f0] gap-2">
+              <View className="flex-row items-center gap-1.5">
                 <BookCheck size={16} color={theme.colors.primary} />
-                <Text style={styles.promptBadgeText}>Chủ đề hôm nay</Text>
+                <Text className="text-xs font-bold text-[#059669] uppercase">Chủ đề hôm nay</Text>
               </View>
-              <Text style={styles.promptTitle}>{promptTitle}</Text>
-              <Text style={styles.promptEn}>"{promptEn}"</Text>
+              <Text className="text-[17px] font-bold text-[#0f172a]">{promptTitle}</Text>
+              <Text className="text-sm italic text-[#64748b] leading-5">"{promptEn}"</Text>
 
-              <View style={styles.hintsWrap}>
-                <Text style={styles.hintTag}>💡 Viết từ 30-100 từ</Text>
-                <Text style={styles.hintTag}>💡 Sử dụng thì quá khứ/hiện tại</Text>
+              <View className="flex-row flex-wrap gap-2 mt-1">
+                <Text className="text-[11px] text-[#94a3b8] bg-[#f8fafc] px-2 py-1 rounded-md">💡 Viết từ 30-100 từ</Text>
+                <Text className="text-[11px] text-[#94a3b8] bg-[#f8fafc] px-2 py-1 rounded-md">💡 Sử dụng thì quá khứ/hiện tại</Text>
               </View>
             </View>
 
-            <View style={styles.moodSection}>
-              <Text style={styles.moodLabel}>Tâm trạng hôm nay của bạn:</Text>
-              <View style={styles.moodRow}>
+            <View className="gap-2">
+              <Text className="text-[13px] font-semibold text-[#64748b]">Tâm trạng hôm nay của bạn:</Text>
+              <View className="flex-row flex-wrap gap-2">
                 {MOODS.map((m) => (
                   <TouchableOpacity
                     key={m.id}
-                    style={[
-                      styles.moodChip,
-                      selectedMood === m.id && styles.moodChipActive,
-                    ]}
+                    className={`border px-3 py-1.5 rounded-full ${
+                      selectedMood === m.id ? 'bg-[#ecfdf5] border-[#059669]' : 'bg-white border-[#e2e8f0]'
+                    }`}
                     onPress={() => setSelectedMood(m.id)}
                     activeOpacity={0.7}
                   >
                     <Text
-                      style={[
-                        styles.moodChipText,
-                        selectedMood === m.id && styles.moodChipTextActive,
-                      ]}
+                      className={`text-xs ${
+                        selectedMood === m.id ? 'text-[#059669] font-bold' : 'text-[#64748b]'
+                      }`}
                     >
                       {m.label}
                     </Text>
@@ -224,21 +220,20 @@ export default function DailyJournalScreen() {
               </View>
             </View>
 
-            <View style={styles.editorCard}>
-              <View style={styles.editorHeader}>
-                <Text style={styles.editorLabel}>Trang viết của bạn</Text>
+            <View className="bg-white rounded-2xl p-4 border border-[#e2e8f0] gap-3">
+              <View className="flex-row justify-between items-center">
+                <Text className="text-sm font-bold text-[#0f172a]">Trang viết của bạn</Text>
                 <Text
-                  style={[
-                    styles.wordCounter,
-                    wordCount >= 10 ? { color: theme.colors.success } : null,
-                  ]}
+                  className={`text-xs font-semibold ${
+                    wordCount >= 10 ? 'text-[#16a34a]' : 'text-[#94a3b8]'
+                  }`}
                 >
                   {wordCount} từ (tối thiểu 10 từ)
                 </Text>
               </View>
 
               <TextInput
-                style={styles.textInput}
+                className="h-[140px] bg-[#f8fafc] rounded-xl p-3 text-sm text-[#0f172a] border border-[#f1f5f9] leading-5"
                 multiline
                 placeholder="Hôm nay bạn trải qua những điều gì? Hãy viết bằng tiếng Anh tại đây..."
                 placeholderTextColor={theme.colors.textTertiary}
@@ -248,10 +243,9 @@ export default function DailyJournalScreen() {
               />
 
               <TouchableOpacity
-                style={[
-                  styles.submitBtn,
-                  (wordCount < 10 || isSubmitting) && styles.submitBtnDisabled,
-                ]}
+                className={`flex-row items-center justify-center bg-[#059669] py-3 rounded-xl ${
+                  (wordCount < 10 || isSubmitting) ? 'opacity-50' : ''
+                }`}
                 onPress={handleSubmit}
                 disabled={wordCount < 10 || isSubmitting}
                 activeOpacity={0.8}
@@ -260,50 +254,50 @@ export default function DailyJournalScreen() {
                   <ActivityIndicator size="small" color="#FFF" />
                 ) : (
                   <>
-                    <Sparkles size={16} color="#FFF" style={{ marginRight: 6 }} />
-                    <Text style={styles.submitBtnText}>Gia sư AI Chấm bài</Text>
+                    <Sparkles size={16} color="#FFF" className="mr-1.5" />
+                    <Text className="text-white text-[15px] font-bold">Gia sư AI Chấm bài</Text>
                   </>
                 )}
               </TouchableOpacity>
             </View>
 
             {evaluation ? (
-              <View style={styles.evaluationCard}>
-                <View style={styles.evalHeader}>
-                  <View style={styles.evalScoreBadge}>
-                    <Text style={styles.evalScoreNum}>
+              <View className="bg-white rounded-2xl p-4 border border-[#e2e8f0] gap-3.5">
+                <View className="flex-row items-center gap-3">
+                  <View className="flex-row items-baseline bg-[#ecfdf5] px-3 py-1.5 rounded-xl">
+                    <Text className="text-2xl font-extrabold text-[#059669]">
                       {evaluation.overall_score || 8.5}
                     </Text>
-                    <Text style={styles.evalScoreMax}>/10</Text>
+                    <Text className="text-xs text-[#059669] ml-0.5">/10</Text>
                   </View>
-                  <View style={styles.evalHeaderInfo}>
-                    <Text style={styles.evalTitle}>Đánh giá từ Gia sư AI</Text>
-                    <Text style={styles.evalSub}>
+                  <View className="flex-1">
+                    <Text className="text-base font-bold text-[#0f172a]">Đánh giá từ Gia sư AI</Text>
+                    <Text className="text-xs text-[#94a3b8] mt-0.5">
                       Đã phân tích {evaluation.word_count || wordCount} từ
                     </Text>
                   </View>
                 </View>
 
                 {evaluation.corrected_text || evaluation.improved_version ? (
-                  <View style={styles.correctedBox}>
-                    <View style={styles.boxHeaderRow}>
+                  <View className="bg-[#ecfdf5] rounded-xl p-3 border border-[#a7f3d0] gap-1.5">
+                    <View className="flex-row items-center gap-1.5">
                       <CheckCircle2 size={16} color={theme.colors.success} />
-                      <Text style={styles.boxTitle}>Bản viết trau chuốt chuẩn xác</Text>
+                      <Text className="text-[13px] font-bold text-[#0f172a]">Bản viết trau chuốt chuẩn xác</Text>
                     </View>
-                    <Text style={styles.correctedText}>
+                    <Text className="text-[13px] text-[#0f172a] leading-[19px]">
                       {evaluation.corrected_text || evaluation.improved_version}
                     </Text>
                   </View>
                 ) : null}
 
                 {evaluation.grammar_feedback && evaluation.grammar_feedback.length > 0 ? (
-                  <View style={styles.feedbackSection}>
-                    <View style={styles.boxHeaderRow}>
+                  <View className="bg-[#fffbeb] rounded-xl p-3 border border-[#fde68a] gap-1.5">
+                    <View className="flex-row items-center gap-1.5">
                       <AlertTriangle size={16} color={theme.colors.warning} />
-                      <Text style={styles.boxTitle}>Nhận xét Ngữ pháp</Text>
+                      <Text className="text-[13px] font-bold text-[#0f172a]">Nhận xét Ngữ pháp</Text>
                     </View>
                     {evaluation.grammar_feedback.map((item, idx) => (
-                      <Text key={idx} style={styles.bulletItem}>
+                      <Text key={idx} className="text-[13px] text-[#64748b] leading-[18px] ml-1.5">
                         • {item}
                       </Text>
                     ))}
@@ -311,25 +305,25 @@ export default function DailyJournalScreen() {
                 ) : null}
 
                 {evaluation.teacher_advice ? (
-                  <View style={styles.adviceBox}>
-                    <View style={styles.boxHeaderRow}>
+                  <View className="bg-[#ecfdf5] rounded-xl p-3 border border-[#e2e8f0] gap-1.5">
+                    <View className="flex-row items-center gap-1.5">
                       <Lightbulb size={16} color={theme.colors.primary} />
-                      <Text style={styles.boxTitle}>Lời khuyên tiến bộ</Text>
+                      <Text className="text-[13px] font-bold text-[#0f172a]">Lời khuyên tiến bộ</Text>
                     </View>
-                    <Text style={styles.adviceText}>{evaluation.teacher_advice}</Text>
+                    <Text className="text-[13px] text-[#0f172a] leading-[18px]">{evaluation.teacher_advice}</Text>
                   </View>
                 ) : null}
 
                 <TouchableOpacity
-                  style={styles.writeAnotherBtn}
+                  className="flex-row items-center justify-center py-2.5 rounded-xl bg-[#ecfdf5]"
                   onPress={() => {
                     setEvaluation(null)
                     setEntryText('')
                   }}
                   activeOpacity={0.8}
                 >
-                  <RotateCcw size={16} color={theme.colors.primary} style={{ marginRight: 6 }} />
-                  <Text style={styles.writeAnotherText}>Viết bài nhật ký mới</Text>
+                  <RotateCcw size={16} color={theme.colors.primary} className="mr-1.5" />
+                  <Text className="text-sm font-bold text-[#059669]">Viết bài nhật ký mới</Text>
                 </TouchableOpacity>
               </View>
             ) : null}
@@ -339,353 +333,3 @@ export default function DailyJournalScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleWrap: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  headerTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  headerActionBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scrollContent: {
-    padding: 16,
-    gap: 16,
-  },
-  promptCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 8,
-  },
-  promptBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  promptBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.primary,
-    textTransform: 'uppercase',
-  },
-  promptTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  promptEn: {
-    fontSize: 14,
-    fontStyle: 'italic',
-    color: theme.colors.textSecondary,
-    lineHeight: 20,
-  },
-  hintsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 4,
-  },
-  hintTag: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-    backgroundColor: theme.colors.background,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  moodSection: {
-    gap: 8,
-  },
-  moodLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  moodRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  moodChip: {
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  moodChipActive: {
-    backgroundColor: theme.colors.primaryLight,
-    borderColor: theme.colors.primary,
-  },
-  moodChipText: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-  },
-  moodChipTextActive: {
-    color: theme.colors.primary,
-    fontWeight: '700',
-  },
-  editorCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 12,
-  },
-  editorHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  editorLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  wordCounter: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    fontWeight: '600',
-  },
-  textInput: {
-    height: 140,
-    backgroundColor: theme.colors.background,
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-    borderWidth: 1,
-    borderColor: theme.colors.borderLight,
-    lineHeight: 20,
-  },
-  submitBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  submitBtnDisabled: {
-    opacity: 0.5,
-  },
-  submitBtnText: {
-    color: '#FFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  evaluationCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 14,
-  },
-  evalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  evalScoreBadge: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-  },
-  evalScoreNum: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  evalScoreMax: {
-    fontSize: 12,
-    color: theme.colors.primary,
-    marginLeft: 2,
-  },
-  evalHeaderInfo: {
-    flex: 1,
-  },
-  evalTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  evalSub: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  correctedBox: {
-    backgroundColor: '#ecfdf5',
-    borderRadius: 10,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#a7f3d0',
-    gap: 6,
-  },
-  boxHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  boxTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  correctedText: {
-    fontSize: 13,
-    color: theme.colors.textPrimary,
-    lineHeight: 19,
-  },
-  feedbackSection: {
-    backgroundColor: '#fffbeb',
-    borderRadius: 10,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#fde68a',
-    gap: 6,
-  },
-  bulletItem: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    lineHeight: 18,
-    marginLeft: 6,
-  },
-  adviceBox: {
-    backgroundColor: theme.colors.primaryLight,
-    borderRadius: 10,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 6,
-  },
-  adviceText: {
-    fontSize: 13,
-    color: theme.colors.textPrimary,
-    lineHeight: 18,
-  },
-  writeAnotherBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 10,
-    borderRadius: 10,
-    backgroundColor: theme.colors.primaryLight,
-  },
-  writeAnotherText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  historyContainer: {
-    gap: 12,
-  },
-  sectionHeaderTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  emptyHistory: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  emptyHistoryTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  emptyHistoryDesc: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    marginTop: 6,
-    textAlign: 'center',
-  },
-  writeNowBtn: {
-    marginTop: 16,
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  writeNowBtnText: {
-    color: '#FFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  historyCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 8,
-  },
-  historyCardTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  historyDate: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-  },
-  historyScoreBadge: {
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  historyScoreText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  historyText: {
-    fontSize: 13,
-    color: theme.colors.textPrimary,
-    lineHeight: 18,
-  },
-})

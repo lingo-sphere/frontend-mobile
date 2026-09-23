@@ -8,7 +8,6 @@ import {
   ScrollView,
   ActivityIndicator,
   Alert,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -20,7 +19,6 @@ import {
   Volume2,
   BookOpen,
   Lightbulb,
-  Copy,
   Crown,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
@@ -96,68 +94,68 @@ export default function AiTranslationScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Dịch Thuật Song Ngữ AI</Text>
-          <Text style={styles.headerSubtitle}>Phân tích ngữ cảnh & trích xuất từ vựng</Text>
+        <View className="flex-1 ml-2">
+          <Text className="text-lg font-bold text-[#0f172a]">Dịch Thuật Song Ngữ AI</Text>
+          <Text className="text-xs text-[#94a3b8] mt-0.5">Phân tích ngữ cảnh & trích xuất từ vựng</Text>
         </View>
         {isPremium ? (
-          <View style={styles.vipBadge}>
+          <View className="flex-row items-center bg-[#eab308] px-2 py-1 rounded-lg gap-1">
             <Crown size={12} color="#ffffff" />
-            <Text style={styles.vipBadgeText}>PRO</Text>
+            <Text className="text-[11px] font-extrabold text-white">PRO</Text>
           </View>
         ) : (
-          <View style={{ width: 40 }} />
+          <View className="w-10" />
         )}
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.langBar}>
-          <View style={styles.langBox}>
-            <Text style={styles.langText}>
+      <ScrollView contentContainerClassName="p-4 gap-3.5">
+        <View className="flex-row items-center bg-white rounded-2xl p-2 border border-[#e2e8f0]">
+          <View className="flex-1 items-center py-2">
+            <Text className="text-sm font-bold text-[#0f172a]">
               {sourceLang === 'en' ? '🇬🇧 Tiếng Anh' : '🇻🇳 Tiếng Việt'}
             </Text>
           </View>
 
           <TouchableOpacity
-            style={styles.swapBtn}
+            className="w-9 h-9 rounded-full bg-[#ecfdf5] items-center justify-center"
             onPress={handleSwapLanguages}
             activeOpacity={0.7}
           >
             <ArrowLeftRight size={18} color={theme.colors.primary} />
           </TouchableOpacity>
 
-          <View style={styles.langBox}>
-            <Text style={styles.langText}>
+          <View className="flex-1 items-center py-2">
+            <Text className="text-sm font-bold text-[#0f172a]">
               {targetLang === 'en' ? '🇬🇧 Tiếng Anh' : '🇻🇳 Tiếng Việt'}
             </Text>
           </View>
         </View>
 
-        <View style={styles.tonesRow}>
+        <View className="flex-row gap-2">
           {TONES.map((t) => (
             <TouchableOpacity
               key={t.id}
-              style={[
-                styles.toneChip,
-                selectedTone === t.id && styles.toneChipActive,
-              ]}
+              className={`flex-1 py-1.5 rounded-lg border items-center ${
+                selectedTone === t.id
+                  ? 'bg-[#059669] border-[#059669]'
+                  : 'bg-white border-[#e2e8f0]'
+              }`}
               onPress={() => setSelectedTone(t.id)}
               activeOpacity={0.7}
             >
               <Text
-                style={[
-                  styles.toneChipText,
-                  selectedTone === t.id && styles.toneChipTextActive,
-                ]}
+                className={`text-xs font-semibold ${
+                  selectedTone === t.id ? 'text-white font-bold' : 'text-[#64748b]'
+                }`}
               >
                 {t.label}
               </Text>
@@ -165,9 +163,9 @@ export default function AiTranslationScreen() {
           ))}
         </View>
 
-        <View style={styles.inputCard}>
+        <View className="bg-white rounded-2xl p-3.5 border border-[#e2e8f0] gap-2.5">
           <TextInput
-            style={styles.textInput}
+            className="h-[120px] text-[15px] text-[#0f172a] leading-[22px]"
             multiline
             placeholder={
               sourceLang === 'en'
@@ -180,13 +178,12 @@ export default function AiTranslationScreen() {
             textAlignVertical="top"
           />
 
-          <View style={styles.inputFooter}>
-            <Text style={styles.charCount}>{sourceText.length} ký tự</Text>
+          <View className="flex-row justify-between items-center pt-2.5 border-t border-[#f1f5f9]">
+            <Text className="text-xs text-[#94a3b8]">{sourceText.length} ký tự</Text>
             <TouchableOpacity
-              style={[
-                styles.translateBtn,
-                (!sourceText.trim() || isLoading) && styles.translateBtnDisabled,
-              ]}
+              className={`flex-row items-center bg-[#059669] px-4 py-2.5 rounded-lg ${
+                (!sourceText.trim() || isLoading) ? 'opacity-50' : ''
+              }`}
               onPress={handleTranslate}
               disabled={!sourceText.trim() || isLoading}
               activeOpacity={0.8}
@@ -195,8 +192,8 @@ export default function AiTranslationScreen() {
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
                 <>
-                  <Sparkles size={16} color="#FFF" style={{ marginRight: 6 }} />
-                  <Text style={styles.translateBtnText}>Dịch bằng AI</Text>
+                  <Sparkles size={16} color="#FFF" className="mr-1.5" />
+                  <Text className="text-white text-[13px] font-bold">Dịch bằng AI</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -204,51 +201,51 @@ export default function AiTranslationScreen() {
         </View>
 
         {result ? (
-          <View style={styles.resultCard}>
-            <View style={styles.resultHeader}>
-              <Text style={styles.resultHeaderTitle}>Bản dịch AI</Text>
+          <View className="bg-white rounded-2xl p-4 border border-[#e2e8f0] gap-3">
+            <View className="flex-row justify-between items-center">
+              <Text className="text-[13px] font-bold text-[#94a3b8] uppercase">Bản dịch AI</Text>
               <TouchableOpacity
-                style={styles.audioBtn}
+                className="flex-row items-center bg-[#ecfdf5] px-2.5 py-1 rounded-lg gap-1"
                 onPress={() => handlePlayAudio(result.translated_text)}
                 activeOpacity={0.7}
               >
                 <Volume2 size={16} color={theme.colors.primary} />
-                <Text style={styles.audioBtnText}>Nghe</Text>
+                <Text className="text-xs font-bold text-[#059669]">Nghe</Text>
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.translatedText}>{result.translated_text}</Text>
+            <Text className="text-base font-semibold text-[#0f172a] leading-6">{result.translated_text}</Text>
 
             {result.context_explanation ? (
-              <View style={styles.contextBox}>
-                <View style={styles.boxHeaderRow}>
+              <View className="bg-[#ecfdf5] rounded-xl p-3 gap-1">
+                <View className="flex-row items-center gap-1.5">
                   <Lightbulb size={16} color={theme.colors.primary} />
-                  <Text style={styles.boxTitle}>Giải thích ngữ cảnh</Text>
+                  <Text className="text-[13px] font-bold text-[#059669]">Giải thích ngữ cảnh</Text>
                 </View>
-                <Text style={styles.boxText}>{result.context_explanation}</Text>
+                <Text className="text-[13px] text-[#64748b] leading-[18px]">{result.context_explanation}</Text>
               </View>
             ) : null}
 
             {result.key_vocabulary && result.key_vocabulary.length > 0 ? (
-              <View style={styles.vocabSection}>
-                <View style={styles.boxHeaderRow}>
+              <View className="bg-[#fffbeb] rounded-xl p-3 gap-2">
+                <View className="flex-row items-center gap-1.5">
                   <BookOpen size={16} color="#d97706" />
-                  <Text style={[styles.boxTitle, { color: '#d97706' }]}>
+                  <Text className="text-[13px] font-bold text-[#d97706]">
                     Từ vựng quan trọng trích xuất
                   </Text>
                 </View>
-                <View style={styles.vocabGrid}>
+                <View className="gap-2">
                   {result.key_vocabulary.map((v, idx) => (
-                    <View key={idx} style={styles.vocabItem}>
-                      <View style={styles.vocabTopRow}>
-                        <Text style={styles.vocabWord}>{v.word}</Text>
+                    <View key={idx} className="bg-white p-2 rounded-lg border border-[#fde68a]">
+                      <View className="flex-row justify-between items-center">
+                        <Text className="text-sm font-bold text-[#0f172a]">{v.word}</Text>
                         {v.part_of_speech ? (
-                          <View style={styles.posBadge}>
-                            <Text style={styles.posBadgeText}>{v.part_of_speech}</Text>
+                          <View className="bg-[#ecfdf5] px-1.5 py-0.5 rounded">
+                            <Text className="text-[10px] font-bold text-[#059669]">{v.part_of_speech}</Text>
                           </View>
                         ) : null}
                       </View>
-                      <Text style={styles.vocabMeaning}>{v.meaning}</Text>
+                      <Text className="text-xs text-[#64748b] mt-0.5">{v.meaning}</Text>
                     </View>
                   ))}
                 </View>
@@ -256,10 +253,10 @@ export default function AiTranslationScreen() {
             ) : null}
 
             {result.grammar_notes && result.grammar_notes.length > 0 ? (
-              <View style={styles.notesSection}>
-                <Text style={styles.notesSectionTitle}>Ghi chú ngữ pháp:</Text>
+              <View className="gap-1">
+                <Text className="text-[13px] font-bold text-[#0f172a]">Ghi chú ngữ pháp:</Text>
                 {result.grammar_notes.map((note, idx) => (
-                  <Text key={idx} style={styles.noteItem}>
+                  <Text key={idx} className="text-xs text-[#64748b] leading-[18px]">
                     • {note}
                   </Text>
                 ))}
@@ -271,268 +268,3 @@ export default function AiTranslationScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleWrap: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  vipBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#eab308',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    gap: 4,
-  },
-  vipBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#FFF',
-  },
-  scrollContent: {
-    padding: 16,
-    gap: 14,
-  },
-  langBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 8,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  langBox: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-  },
-  langText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  swapBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: theme.colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tonesRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  toneChip: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 10,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-  },
-  toneChipActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  toneChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  toneChipTextActive: {
-    color: '#FFF',
-    fontWeight: '700',
-  },
-  inputCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 10,
-  },
-  textInput: {
-    height: 120,
-    fontSize: 15,
-    color: theme.colors.textPrimary,
-    lineHeight: 22,
-  },
-  inputFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.borderLight,
-  },
-  charCount: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-  },
-  translateBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 10,
-  },
-  translateBtnDisabled: {
-    opacity: 0.5,
-  },
-  translateBtnText: {
-    color: '#FFF',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  resultCard: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    gap: 12,
-  },
-  resultHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  resultHeaderTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: theme.colors.textTertiary,
-    textTransform: 'uppercase',
-  },
-  audioBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    gap: 4,
-  },
-  audioBtnText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  translatedText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    lineHeight: 24,
-  },
-  contextBox: {
-    backgroundColor: theme.colors.primaryLight,
-    borderRadius: 10,
-    padding: 12,
-    gap: 4,
-  },
-  boxHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  boxTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  boxText: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    lineHeight: 18,
-  },
-  vocabSection: {
-    backgroundColor: '#fffbeb',
-    borderRadius: 10,
-    padding: 12,
-    gap: 8,
-  },
-  vocabGrid: {
-    gap: 8,
-  },
-  vocabItem: {
-    backgroundColor: theme.colors.card,
-    padding: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#fde68a',
-  },
-  vocabTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  vocabWord: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  posBadge: {
-    backgroundColor: theme.colors.primaryLight,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  posBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  vocabMeaning: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  notesSection: {
-    gap: 4,
-  },
-  notesSectionTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  noteItem: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    lineHeight: 18,
-  },
-})

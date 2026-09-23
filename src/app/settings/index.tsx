@@ -7,7 +7,6 @@ import {
   ScrollView,
   Switch,
   Alert,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -41,44 +40,42 @@ export default function SettingsScreen() {
   const [showEditProfileModal, setShowEditProfileModal] = useState<boolean>(false)
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
         <TouchableOpacity
           onPress={() => router.back()}
-          style={styles.backButton}
+          className="w-10 h-10 rounded-full items-center justify-center"
           activeOpacity={0.7}
         >
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle}>Cài đặt hệ thống</Text>
-          <Text style={styles.headerSubtitle}>Tùy chỉnh trải nghiệm học tập của bạn</Text>
+        <View className="flex-1 ml-2">
+          <Text className="text-lg font-bold text-[#0f172a]">Cài đặt hệ thống</Text>
+          <Text className="text-xs text-[#94a3b8] mt-0.5">Tùy chỉnh trải nghiệm học tập của bạn</Text>
         </View>
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.section}>
-          <View style={styles.sectionTitleRow}>
+      <ScrollView contentContainerClassName="p-4 gap-5">
+        <View className="gap-2.5">
+          <View className="flex-row items-center gap-1.5">
             <Clock size={16} color={theme.colors.primary} />
-            <Text style={styles.sectionTitle}>Mục tiêu học tập hàng ngày</Text>
+            <Text className="text-sm font-bold text-[#0f172a]">Mục tiêu học tập hàng ngày</Text>
           </View>
-          <View style={styles.goalRow}>
+          <View className="flex-row gap-2.5">
             {[10, 20, 30, 45].map((mins) => (
               <TouchableOpacity
                 key={mins}
-                style={[
-                  styles.goalChip,
-                  dailyGoal === mins && styles.goalChipActive,
-                ]}
+                className={`flex-1 py-2.5 rounded-xl border items-center ${
+                  dailyGoal === mins ? 'bg-[#0284c7] border-[#0284c7]' : 'bg-white border-[#e2e8f0]'
+                }`}
                 onPress={() => setDailyGoal(mins)}
                 activeOpacity={0.7}
               >
                 <Text
-                  style={[
-                    styles.goalChipText,
-                    dailyGoal === mins && styles.goalChipTextActive,
-                  ]}
+                  className={`text-[13px] ${
+                    dailyGoal === mins ? 'text-white font-bold' : 'font-semibold text-[#475569]'
+                  }`}
                 >
                   {mins} phút
                 </Text>
@@ -87,16 +84,16 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
-          <View style={styles.sectionTitleRow}>
+        <View className="gap-2.5">
+          <View className="flex-row items-center gap-1.5">
             <Bell size={16} color={theme.colors.primary} />
-            <Text style={styles.sectionTitle}>Thông báo & Nhắc nhở</Text>
+            <Text className="text-sm font-bold text-[#0f172a]">Thông báo & Nhắc nhở</Text>
           </View>
-          <View style={styles.cardGroup}>
-            <View style={styles.settingRow}>
-              <View style={styles.rowTextWrap}>
-                <Text style={styles.rowTitle}>Nhắc nhở học tập hàng ngày</Text>
-                <Text style={styles.rowDesc}>Thông báo duy trì chuỗi Streak mỗi buổi tối</Text>
+          <View className="bg-white rounded-2xl border border-[#e2e8f0] overflow-hidden">
+            <View className="flex-row justify-between items-center px-4 py-3.5 border-b border-[#f1f5f9]">
+              <View className="flex-1 mr-2.5">
+                <Text className="text-sm font-semibold text-[#0f172a]">Nhắc nhở học tập hàng ngày</Text>
+                <Text className="text-[11px] text-[#94a3b8] mt-0.5">Thông báo duy trì chuỗi Streak mỗi buổi tối</Text>
               </View>
               <Switch
                 value={studyReminder}
@@ -105,10 +102,10 @@ export default function SettingsScreen() {
               />
             </View>
 
-            <View style={styles.settingRow}>
-              <View style={styles.rowTextWrap}>
-                <Text style={styles.rowTitle}>Thông báo bài kiểm tra & Sự kiện</Text>
-                <Text style={styles.rowDesc}>Nhận tin tức khi có đề thi TOEIC mới</Text>
+            <View className="flex-row justify-between items-center px-4 py-3.5">
+              <View className="flex-1 mr-2.5">
+                <Text className="text-sm font-semibold text-[#0f172a]">Thông báo bài kiểm tra & Sự kiện</Text>
+                <Text className="text-[11px] text-[#94a3b8] mt-0.5">Nhận tin tức khi có đề thi TOEIC mới</Text>
               </View>
               <Switch
                 value={examNotification}
@@ -119,16 +116,16 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
-          <View style={styles.sectionTitleRow}>
+        <View className="gap-2.5">
+          <View className="flex-row items-center gap-1.5">
             <Volume2 size={16} color={theme.colors.primary} />
-            <Text style={styles.sectionTitle}>Âm thanh & Phát âm</Text>
+            <Text className="text-sm font-bold text-[#0f172a]">Âm thanh & Phát âm</Text>
           </View>
-          <View style={styles.cardGroup}>
-            <View style={styles.settingRow}>
-              <View style={styles.rowTextWrap}>
-                <Text style={styles.rowTitle}>Tự động phát âm từ vựng</Text>
-                <Text style={styles.rowDesc}>Phát âm tiếng Anh ngay khi mở thẻ flashcard</Text>
+          <View className="bg-white rounded-2xl border border-[#e2e8f0] overflow-hidden">
+            <View className="flex-row justify-between items-center px-4 py-3.5 border-b border-[#f1f5f9]">
+              <View className="flex-1 mr-2.5">
+                <Text className="text-sm font-semibold text-[#0f172a]">Tự động phát âm từ vựng</Text>
+                <Text className="text-[11px] text-[#94a3b8] mt-0.5">Phát âm tiếng Anh ngay khi mở thẻ flashcard</Text>
               </View>
               <Switch
                 value={autoPlayAudio}
@@ -137,10 +134,10 @@ export default function SettingsScreen() {
               />
             </View>
 
-            <View style={styles.settingRow}>
-              <View style={styles.rowTextWrap}>
-                <Text style={styles.rowTitle}>Âm thanh hiệu ứng</Text>
-                <Text style={styles.rowDesc}>Âm thanh vui nhộn khi trả lời đúng bài tập</Text>
+            <View className="flex-row justify-between items-center px-4 py-3.5">
+              <View className="flex-1 mr-2.5">
+                <Text className="text-sm font-semibold text-[#0f172a]">Âm thanh hiệu ứng</Text>
+                <Text className="text-[11px] text-[#94a3b8] mt-0.5">Âm thanh vui nhộn khi trả lời đúng bài tập</Text>
               </View>
               <Switch
                 value={soundEffects}
@@ -151,38 +148,38 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
-          <View style={styles.sectionTitleRow}>
+        <View className="gap-2.5">
+          <View className="flex-row items-center gap-1.5">
             <Shield size={16} color={theme.colors.primary} />
-            <Text style={styles.sectionTitle}>Tài khoản & Bảo mật</Text>
+            <Text className="text-sm font-bold text-[#0f172a]">Tài khoản & Bảo mật</Text>
           </View>
-          <View style={styles.cardGroup}>
+          <View className="bg-white rounded-2xl border border-[#e2e8f0] overflow-hidden">
             <TouchableOpacity
-              style={styles.clickableRow}
+              className="flex-row justify-between items-center px-4 py-3.5 border-b border-[#f1f5f9]"
               onPress={() => setShowEditProfileModal(true)}
               activeOpacity={0.7}
             >
-              <View style={styles.rowLeft}>
+              <View className="flex-row items-center gap-2.5">
                 <User size={18} color={theme.colors.textSecondary} />
-                <Text style={styles.clickableRowText}>Chỉnh sửa thông tin cá nhân</Text>
+                <Text className="text-sm font-semibold text-[#0f172a]">Chỉnh sửa thông tin cá nhân</Text>
               </View>
               <ChevronRight size={18} color={theme.colors.textTertiary} />
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.clickableRow}
+              className="flex-row justify-between items-center px-4 py-3.5 border-b border-[#f1f5f9]"
               onPress={() => setShowPasswordModal(true)}
               activeOpacity={0.7}
             >
-              <View style={styles.rowLeft}>
+              <View className="flex-row items-center gap-2.5">
                 <Lock size={18} color={theme.colors.textSecondary} />
-                <Text style={styles.clickableRowText}>Đổi mật khẩu</Text>
+                <Text className="text-sm font-semibold text-[#0f172a]">Đổi mật khẩu</Text>
               </View>
               <ChevronRight size={18} color={theme.colors.textTertiary} />
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.clickableRow, { borderBottomWidth: 0 }]}
+              className="flex-row justify-between items-center px-4 py-3.5"
               onPress={() =>
                 Alert.alert(
                   'Hỗ trợ',
@@ -191,18 +188,18 @@ export default function SettingsScreen() {
               }
               activeOpacity={0.7}
             >
-              <View style={styles.rowLeft}>
+              <View className="flex-row items-center gap-2.5">
                 <HelpCircle size={18} color={theme.colors.textSecondary} />
-                <Text style={styles.clickableRowText}>Trung tâm trợ giúp</Text>
+                <Text className="text-sm font-semibold text-[#0f172a]">Trung tâm trợ giúp</Text>
               </View>
               <ChevronRight size={18} color={theme.colors.textTertiary} />
             </TouchableOpacity>
           </View>
         </View>
 
-        <View style={styles.appInfoSection}>
+        <View className="flex-row items-center justify-center gap-1.5 py-5">
           <Info size={16} color={theme.colors.textTertiary} />
-          <Text style={styles.appInfoText}>
+          <Text className="text-[11px] text-[#94a3b8]">
             LingoSphere Mobile • v1.0.0 • Nền tảng học tiếng Anh chuẩn quốc tế
           </Text>
         </View>
@@ -223,143 +220,3 @@ export default function SettingsScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-    backgroundColor: theme.colors.card,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitleWrap: {
-    flex: 1,
-    marginLeft: 8,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  scrollContent: {
-    padding: 16,
-    gap: 20,
-  },
-  section: {
-    gap: 10,
-  },
-  sectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  goalRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  goalChip: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: theme.colors.card,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: 'center',
-  },
-  goalChipActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  goalChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  goalChipTextActive: {
-    color: '#FFF',
-    fontWeight: '700',
-  },
-  cardGroup: {
-    backgroundColor: theme.colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    overflow: 'hidden',
-  },
-  settingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderLight,
-  },
-  rowTextWrap: {
-    flex: 1,
-    marginRight: 10,
-  },
-  rowTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  rowDesc: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-    marginTop: 2,
-  },
-  clickableRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderLight,
-  },
-  rowLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  clickableRowText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  appInfoSection: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 20,
-  },
-  appInfoText: {
-    fontSize: 11,
-    color: theme.colors.textTertiary,
-  },
-})

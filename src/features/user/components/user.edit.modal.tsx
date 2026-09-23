@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
-  StyleSheet,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native'
@@ -68,23 +67,23 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
       onRequestClose={onClose}
     >
       <KeyboardAvoidingView
-        style={styles.overlay}
+        className="flex-1 bg-black/50 justify-center items-center p-5"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.modalCard}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Chỉnh sửa thông tin</Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
+        <View className="w-full max-w-[400px] bg-card rounded-2xl p-5 gap-4 border border-border">
+          <View className="flex-row justify-between items-center mb-1">
+            <Text className="text-[17px] font-bold text-textPrimary">Chỉnh sửa thông tin</Text>
+            <TouchableOpacity onPress={onClose} className="w-8 h-8 rounded-full items-center justify-center" activeOpacity={0.7}>
               <X size={20} color={theme.colors.textTertiary} />
             </TouchableOpacity>
           </View>
 
-          <View style={styles.formGroup}>
-            <Text style={styles.label}>Họ và tên</Text>
-            <View style={styles.inputWrap}>
+          <View className="gap-1.5">
+            <Text className="text-[13px] font-semibold text-textSecondary">Họ và tên</Text>
+            <View className="flex-row items-center bg-background border border-border rounded-xl px-3 h-11">
               <User size={18} color={theme.colors.textTertiary} />
               <TextInput
-                style={styles.input}
+                className="flex-1 ml-2 text-sm text-textPrimary"
                 value={fullName}
                 onChangeText={setFullName}
                 placeholder="Nhập họ và tên của bạn"
@@ -93,12 +92,12 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
             </View>
           </View>
 
-          <View style={styles.formGroup}>
-            <Text style={styles.label}>Số điện thoại</Text>
-            <View style={styles.inputWrap}>
+          <View className="gap-1.5">
+            <Text className="text-[13px] font-semibold text-textSecondary">Số điện thoại</Text>
+            <View className="flex-row items-center bg-background border border-border rounded-xl px-3 h-11">
               <Phone size={18} color={theme.colors.textTertiary} />
               <TextInput
-                style={styles.input}
+                className="flex-1 ml-2 text-sm text-textPrimary"
                 value={phoneNumber}
                 onChangeText={setPhoneNumber}
                 placeholder="Nhập số điện thoại"
@@ -108,18 +107,18 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
             </View>
           </View>
 
-          <View style={styles.buttonRow}>
+          <View className="flex-row gap-2.5 mt-1.5">
             <TouchableOpacity
-              style={styles.cancelBtn}
+              className="flex-1 py-3 rounded-xl bg-background items-center border border-border"
               onPress={onClose}
               disabled={isSubmitting}
               activeOpacity={0.7}
             >
-              <Text style={styles.cancelBtnText}>Hủy</Text>
+              <Text className="text-sm font-semibold text-textSecondary">Hủy</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.saveBtn}
+              className="flex-1 flex-row py-3 rounded-xl bg-primary items-center justify-center"
               onPress={handleSave}
               disabled={isSubmitting}
               activeOpacity={0.8}
@@ -129,7 +128,7 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
               ) : (
                 <>
                   <Check size={16} color="#FFF" style={{ marginRight: 6 }} />
-                  <Text style={styles.saveBtnText}>Lưu thay đổi</Text>
+                  <Text className="text-sm font-bold text-white">Lưu thay đổi</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -139,98 +138,3 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
     </Modal>
   )
 }
-
-const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 400,
-    backgroundColor: theme.colors.card,
-    borderRadius: 16,
-    padding: 20,
-    gap: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  formGroup: {
-    gap: 6,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  inputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.background,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 44,
-  },
-  input: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 14,
-    color: theme.colors.textPrimary,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginTop: 6,
-  },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: theme.colors.background,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  cancelBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  saveBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    paddingVertical: 12,
-    borderRadius: 10,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveBtnText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#FFF',
-  },
-})

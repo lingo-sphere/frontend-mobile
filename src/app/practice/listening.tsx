@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -134,22 +133,22 @@ export default function ListeningPracticeScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.centerContainer}>
+      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
         <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text style={styles.loadingText}>Đang tải bài nghe chép chính tả...</Text>
+        <Text className="mt-3 text-sm text-[#64748b]">Đang tải bài nghe chép chính tả...</Text>
       </SafeAreaView>
     )
   }
 
   if (isError) {
     return (
-      <SafeAreaView style={styles.centerContainer}>
+      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
         <AlertCircle size={44} color={theme.colors.error} />
-        <Text style={styles.errorTitle}>Không thể tải dữ liệu</Text>
-        <Text style={styles.errorSubtitle}>Vui lòng kiểm tra kết nối mạng và thử lại</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={() => refetch()} activeOpacity={0.8}>
-          <RefreshCw size={18} color="#ffffff" style={{ marginRight: 6 }} />
-          <Text style={styles.retryButtonText}>Thử lại</Text>
+        <Text className="text-lg font-bold text-[#0f172a] mt-3">Không thể tải dữ liệu</Text>
+        <Text className="text-[13px] text-[#64748b] text-center mt-1.5 mb-4">Vui lòng kiểm tra kết nối mạng và thử lại</Text>
+        <TouchableOpacity className="flex-row items-center bg-[#059669] px-5 py-2.5 rounded-lg" onPress={() => refetch()} activeOpacity={0.8}>
+          <RefreshCw size={18} color="#ffffff" className="mr-1.5" />
+          <Text className="text-sm font-semibold text-white">Thử lại</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -157,12 +156,12 @@ export default function ListeningPracticeScreen() {
 
   if (!exercises || exercises.length === 0) {
     return (
-      <SafeAreaView style={styles.centerContainer}>
+      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
         <HelpCircle size={48} color={theme.colors.textTertiary} />
-        <Text style={styles.emptyTitle}>Chưa có bài tập nghe</Text>
-        <Text style={styles.emptySubtitle}>Các bài tập đang được cập nhật, bạn vui lòng quay lại sau.</Text>
-        <TouchableOpacity style={styles.backButton} onPress={() => router.back()} activeOpacity={0.8}>
-          <Text style={styles.backButtonText}>Quay lại</Text>
+        <Text className="text-lg font-bold text-[#0f172a] mt-3">Chưa có bài tập nghe</Text>
+        <Text className="text-[13px] text-[#64748b] text-center mt-1.5 mb-4">Các bài tập đang được cập nhật, bạn vui lòng quay lại sau.</Text>
+        <TouchableOpacity className="bg-white border border-[#e2e8f0] px-5 py-2.5 rounded-lg" onPress={() => router.back()} activeOpacity={0.8}>
+          <Text className="text-sm font-semibold text-[#0f172a]">Quay lại</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -172,35 +171,35 @@ export default function ListeningPracticeScreen() {
   const hintString = rawTarget.slice(0, revealedHints)
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.topHeader}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerIconButton} activeOpacity={0.7}>
+    <SafeAreaView className="flex-1 bg-[#f8fafc]">
+      <View className="flex-row items-center justify-between px-4 py-2 bg-white border-b border-[#e2e8f0]">
+        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
           <ArrowLeft size={22} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
+        <View className="flex-1 items-center mx-2">
+          <Text className="text-base font-bold text-[#0f172a]" numberOfLines={1}>
             {activeExercise?.title || 'Nghe chép chính tả'}
           </Text>
-          <Text style={styles.headerSubtitle}>
+          <Text className="text-[11px] text-[#64748b] mt-0.5">
             CEFR {activeExercise?.cefr_level || 'A2'} • {activeExercise?.difficulty_level || 'EASY'}
           </Text>
         </View>
-        <View style={{ width: 40 }} />
+        <View className="w-10" />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.exerciseSelectorContainer}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.exercisePillsList}>
+      <ScrollView contentContainerClassName="p-4 pb-12">
+        <View className="mb-4">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
             {exercises.map((ex, index) => {
               const isSelected = (activeExercise?._id || '') === ex._id
               return (
                 <TouchableOpacity
                   key={ex._id}
-                  style={[styles.exercisePill, isSelected && styles.exercisePillActive]}
+                  className={`px-3.5 py-2 rounded-full border ${isSelected ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'}`}
                   onPress={() => handleSelectExercise(ex)}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.exercisePillText, isSelected && styles.exercisePillTextActive]}>
+                  <Text className={`text-[13px] font-semibold ${isSelected ? 'text-white' : 'text-[#64748b]'}`}>
                     Bài {index + 1}
                   </Text>
                 </TouchableOpacity>
@@ -209,66 +208,64 @@ export default function ListeningPracticeScreen() {
           </ScrollView>
         </View>
 
-        <View style={styles.playerCard}>
-          <View style={styles.playerMetaRow}>
-            <View style={styles.soundIndicator}>
+        <View className="bg-white rounded-xl p-4 border border-[#e2e8f0] mb-4">
+          <View className="flex-row items-center justify-between mb-2.5">
+            <View className="flex-row items-center gap-1.5">
               <Volume2 size={20} color={theme.colors.primary} />
-              <Text style={styles.soundLabel}>Audio bài nghe</Text>
+              <Text className="text-[13px] font-semibold text-[#0f172a]">Audio bài nghe</Text>
             </View>
-            <Text style={styles.timerText}>
+            <Text className="text-xs font-semibold text-[#64748b]">
               {formatSeconds(playerStatus.currentTime)} / {formatSeconds(playerStatus.duration || (activeExercise?.duration_seconds || 0))}
             </Text>
           </View>
 
-          <View style={styles.progressBarTrack}>
+          <View className="h-1.5 bg-[#e2e8f0] rounded overflow-hidden mb-4">
             <View
-              style={[
-                styles.progressBarFill,
-                {
-                  width: `${playerStatus.duration > 0 ? Math.min(100, (playerStatus.currentTime / playerStatus.duration) * 100) : 0}%`,
-                },
-              ]}
+              className="h-full bg-[#059669] rounded"
+              style={{
+                width: `${playerStatus.duration > 0 ? Math.min(100, (playerStatus.currentTime / playerStatus.duration) * 100) : 0}%`,
+              }}
             />
           </View>
 
-          <View style={styles.playerControlsRow}>
-            <TouchableOpacity style={styles.secondaryPlayerBtn} onPress={replayFiveSeconds} activeOpacity={0.8}>
+          <View className="flex-row items-center justify-center gap-5">
+            <TouchableOpacity className="flex-row items-center gap-1 px-3 py-2 rounded-lg bg-[#f8fafc]" onPress={replayFiveSeconds} activeOpacity={0.8}>
               <RotateCcw size={18} color={theme.colors.textPrimary} />
-              <Text style={styles.secondaryPlayerBtnText}>-5s</Text>
+              <Text className="text-xs font-semibold text-[#0f172a]">-5s</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.playPauseBtn} onPress={togglePlayback} activeOpacity={0.85}>
+            <TouchableOpacity className="w-[54px] h-[54px] rounded-full bg-[#059669] items-center justify-center shadow" onPress={togglePlayback} activeOpacity={0.85}>
               {playerStatus.playing ? (
                 <Pause size={24} color="#ffffff" />
               ) : (
-                <Play size={24} color="#ffffff" style={{ marginLeft: 2 }} />
+                <Play size={24} color="#ffffff" className="ml-0.5" />
               )}
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.secondaryPlayerBtn}
+              className="flex-row items-center gap-1 px-3 py-2 rounded-lg bg-[#f8fafc]"
               onPress={handleHint}
               activeOpacity={0.8}
             >
               <Lightbulb size={18} color={theme.colors.streak} />
-              <Text style={[styles.secondaryPlayerBtnText, { color: theme.colors.streak }]}>Gợi ý</Text>
+              <Text className="text-xs font-semibold text-[#f59e0b]">Gợi ý</Text>
             </TouchableOpacity>
           </View>
         </View>
 
         {revealedHints > 0 && (
-          <View style={styles.hintBox}>
+          <View className="flex-row items-center gap-2 bg-[#fff7ed] p-2.5 rounded-lg mb-4 border border-[#fed7aa]">
             <Sparkles size={16} color={theme.colors.streak} />
-            <Text style={styles.hintBoxText}>
-              Gợi ý: <Text style={styles.hintHighlight}>{hintString}</Text>...
+            <Text className="text-[13px] text-[#ea580c]">
+              Gợi ý: <Text className="font-bold">{hintString}</Text>...
             </Text>
           </View>
         )}
 
-        <View style={styles.inputSection}>
-          <Text style={styles.inputLabel}>Gõ lại những gì bạn nghe được:</Text>
+        <View className="mb-4">
+          <Text className="text-sm font-semibold text-[#0f172a] mb-2">Gõ lại những gì bạn nghe được:</Text>
           <TextInput
-            style={styles.textInputArea}
+            className="bg-white border border-[#e2e8f0] rounded-lg p-4 text-[15px] text-[#0f172a] min-h-[120px]"
             multiline
             placeholder="Gõ các từ nghe được tại đây..."
             placeholderTextColor={theme.colors.textTertiary}
@@ -277,52 +274,50 @@ export default function ListeningPracticeScreen() {
               setUserInput(text)
               if (checkResult) setCheckResult(null)
             }}
+            textAlignVertical="top"
           />
         </View>
 
         {checkResult && (
           <View
-            style={[
-              styles.resultCard,
-              checkResult.isCorrect ? styles.resultCardSuccess : styles.resultCardWarning,
-            ]}
+            className={`p-4 rounded-lg mb-4 border ${checkResult.isCorrect ? 'bg-[#f0fdf4] border-[#bbf7d0]' : 'bg-[#fefce8] border-[#fef08a]'}`}
           >
-            <View style={styles.resultHeaderRow}>
+            <View className="flex-row items-center gap-2 mb-2">
               {checkResult.isCorrect ? (
                 <CheckCircle2 size={24} color={theme.colors.success} />
               ) : (
                 <XCircle size={24} color={theme.colors.warning} />
               )}
-              <Text style={styles.resultTitle}>
+              <Text className="text-[15px] font-bold text-[#0f172a]">
                 {checkResult.isCorrect ? 'Chính xác xuất sắc!' : 'Cần cải thiện'} ({checkResult.accuracy}%)
               </Text>
             </View>
 
-            <Text style={styles.resultLabel}>Đáp án chuẩn của đoạn:</Text>
-            <Text style={styles.correctAnswerText}>{checkResult.correctText}</Text>
+            <Text className="text-xs font-semibold text-[#64748b] mb-1">Đáp án chuẩn của đoạn:</Text>
+            <Text className="text-sm font-semibold text-[#0f172a] leading-5">{checkResult.correctText}</Text>
           </View>
         )}
 
         {submittedSuccess && (
-          <View style={styles.submittedAlert}>
+          <View className="flex-row items-center gap-2 bg-[#f0fdf4] p-3 rounded-lg mb-4">
             <CheckCircle2 size={20} color={theme.colors.success} />
-            <Text style={styles.submittedAlertText}>Đã lưu kết quả bài làm vào hồ sơ học tập!</Text>
+            <Text className="text-[13px] text-[#16a34a] font-semibold">Đã lưu kết quả bài làm vào hồ sơ học tập!</Text>
           </View>
         )}
 
-        <View style={styles.actionButtonGroup}>
+        <View className="mt-1.5">
           {!checkResult ? (
             <TouchableOpacity
-              style={[styles.primaryActionBtn, !userInput.trim() && styles.primaryActionBtnDisabled]}
+              className={`bg-[#059669] py-3.5 rounded-lg items-center justify-center ${!userInput.trim() ? 'opacity-50' : ''}`}
               onPress={handleCheck}
               disabled={!userInput.trim()}
               activeOpacity={0.85}
             >
-              <Text style={styles.primaryActionBtnText}>Kiểm tra đáp án</Text>
+              <Text className="text-[15px] font-bold text-white">Kiểm tra đáp án</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              style={[styles.primaryActionBtn, isSubmitting && styles.primaryActionBtnDisabled]}
+              className={`bg-[#059669] py-3.5 rounded-lg items-center justify-center ${(isSubmitting || submittedSuccess) ? 'opacity-50' : ''}`}
               onPress={handleSubmitAttempt}
               disabled={isSubmitting || submittedSuccess}
               activeOpacity={0.85}
@@ -330,7 +325,7 @@ export default function ListeningPracticeScreen() {
               {isSubmitting ? (
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
-                <Text style={styles.primaryActionBtnText}>
+                <Text className="text-[15px] font-bold text-white">
                   {submittedSuccess ? 'Đã hoàn thành' : 'Lưu kết quả & Tiếp tục'}
                 </Text>
               )}
@@ -341,313 +336,3 @@ export default function ListeningPracticeScreen() {
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  centerContainer: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: theme.spacing.xl,
-  },
-  loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: theme.colors.textSecondary,
-  },
-  errorTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginTop: 12,
-  },
-  errorSubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 6,
-    marginBottom: 16,
-  },
-  retryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: theme.radius.md,
-  },
-  retryButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#ffffff',
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-    marginTop: 12,
-  },
-  emptySubtitle: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 6,
-    marginBottom: 16,
-  },
-  backButton: {
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: theme.radius.md,
-  },
-  backButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    backgroundColor: theme.colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  headerIconButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerCenter: {
-    flex: 1,
-    alignItems: 'center',
-    marginHorizontal: 8,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  headerSubtitle: {
-    fontSize: 11,
-    color: theme.colors.textSecondary,
-    marginTop: 2,
-  },
-  scrollContent: {
-    padding: theme.spacing.md,
-    paddingBottom: theme.spacing.xxl,
-  },
-  exerciseSelectorContainer: {
-    marginBottom: theme.spacing.md,
-  },
-  exercisePillsList: {
-    gap: 8,
-  },
-  exercisePill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  exercisePillActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  exercisePillText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  exercisePillTextActive: {
-    color: '#ffffff',
-  },
-  playerCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    marginBottom: theme.spacing.md,
-  },
-  playerMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  soundIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  soundLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  timerText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-  },
-  progressBarTrack: {
-    height: 6,
-    backgroundColor: theme.colors.border,
-    borderRadius: 3,
-    overflow: 'hidden',
-    marginBottom: 16,
-  },
-  progressBarFill: {
-    height: '100%',
-    backgroundColor: theme.colors.primary,
-    borderRadius: 3,
-  },
-  playerControlsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 20,
-  },
-  secondaryPlayerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.background,
-  },
-  secondaryPlayerBtnText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-  },
-  playPauseBtn: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: theme.colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 3,
-  },
-  hintBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: theme.colors.streakSoft,
-    padding: 10,
-    borderRadius: theme.radius.md,
-    marginBottom: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: '#fed7aa',
-  },
-  hintBoxText: {
-    fontSize: 13,
-    color: theme.colors.streak,
-  },
-  hintHighlight: {
-    fontWeight: '700',
-  },
-  inputSection: {
-    marginBottom: theme.spacing.md,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    marginBottom: 8,
-  },
-  textInputArea: {
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderRadius: theme.radius.md,
-    padding: theme.spacing.md,
-    fontSize: 15,
-    color: theme.colors.textPrimary,
-    minHeight: 120,
-    textAlignVertical: 'top',
-  },
-  resultCard: {
-    padding: theme.spacing.md,
-    borderRadius: theme.radius.md,
-    marginBottom: theme.spacing.md,
-    borderWidth: 1,
-  },
-  resultCardSuccess: {
-    backgroundColor: theme.colors.successSoft,
-    borderColor: '#bbf7d0',
-  },
-  resultCardWarning: {
-    backgroundColor: theme.colors.warningSoft,
-    borderColor: '#fef08a',
-  },
-  resultHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  resultTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: theme.colors.textPrimary,
-  },
-  resultLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.textSecondary,
-    marginBottom: 4,
-  },
-  correctAnswerText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.textPrimary,
-    lineHeight: 20,
-  },
-  submittedAlert: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: theme.colors.successSoft,
-    padding: 12,
-    borderRadius: theme.radius.md,
-    marginBottom: theme.spacing.md,
-  },
-  submittedAlertText: {
-    fontSize: 13,
-    color: theme.colors.success,
-    fontWeight: '600',
-  },
-  actionButtonGroup: {
-    marginTop: 6,
-  },
-  primaryActionBtn: {
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 14,
-    borderRadius: theme.radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryActionBtnDisabled: {
-    opacity: 0.5,
-  },
-  primaryActionBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-})
