@@ -1,5 +1,6 @@
 // Cấu hình layout gốc và các provider hạ tầng cho toàn bộ ứng dụng di động
 import { useEffect } from 'react'
+import { Platform } from 'react-native'
 import { Stack } from 'expo-router'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -8,7 +9,9 @@ import { getQueryClient } from '@/config/query.config'
 import { initMobileLanguage } from '@/i18n/i18n.config'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 
-WebBrowser.maybeCompleteAuthSession()
+if (Platform.OS === 'web') {
+  WebBrowser.maybeCompleteAuthSession()
+}
 
 const queryClient = getQueryClient()
 

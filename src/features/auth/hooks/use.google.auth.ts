@@ -1,12 +1,15 @@
 // Hook quản lý luồng xác thực và lấy ID Token từ Google OAuth cho ứng dụng di động
 import { useState, useEffect, useRef, useCallback } from 'react'
+import { Platform } from 'react-native'
 import * as WebBrowser from 'expo-web-browser'
 import * as Google from 'expo-auth-session/providers/google'
 import { useRouter } from 'expo-router'
 import { API_CONFIG } from '@/config/api.config'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 
-WebBrowser.maybeCompleteAuthSession()
+if (Platform.OS === 'web') {
+  WebBrowser.maybeCompleteAuthSession()
+}
 
 export function useGoogleAuth() {
   const router = useRouter()
