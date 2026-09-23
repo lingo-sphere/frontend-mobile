@@ -10,4 +10,10 @@ export const vocabularyKeys = {
   ipaSymbols: (symbolType?: string) => [...vocabularyKeys.all, 'ipa-symbols', symbolType ?? 'all'] as const,
   grammarPoints: (params?: { grammarType?: string; cefrLevel?: string }) =>
     [...vocabularyKeys.all, 'grammar-points', params ?? {}] as const,
+  savedVocabulary: (params?: { page?: number; limit?: number }) =>
+    [...vocabularyKeys.all, 'saved-vocabulary', params ?? {}] as const,
+  lookup: (query: string) => [...vocabularyKeys.all, 'lookup', query] as const,
+  searchHistory: (userId: string) => [...vocabularyKeys.all, 'search-history', userId] as const,
+  myVocabProgress: () => [...vocabularyKeys.all, 'my-vocab-progress'] as const,
 }
+

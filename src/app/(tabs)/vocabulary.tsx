@@ -43,6 +43,41 @@ export default function VocabularyScreen() {
           </Text>
         </View>
 
+        <View style={styles.quickToolsRow}>
+          <TouchableOpacity
+            style={styles.quickToolCard}
+            onPress={() => router.push('/vocabulary/notebook')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.quickToolIcon, { backgroundColor: theme.colors.primaryLight }]}>
+              <Bookmark size={20} color={theme.colors.primary} />
+            </View>
+            <Text style={styles.quickToolText}>Sổ tay từ</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickToolCard}
+            onPress={() => router.push('/vocabulary/lookup')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.quickToolIcon, { backgroundColor: '#fef3c7' }]}>
+              <BookA size={20} color="#d97706" />
+            </View>
+            <Text style={styles.quickToolText}>Tra từ điển</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.quickToolCard}
+            onPress={() => router.push('/vocabulary/ipa')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.quickToolIcon, { backgroundColor: '#e0e7ff' }]}>
+              <Sparkles size={20} color="#4f46e5" />
+            </View>
+            <Text style={styles.quickToolText}>Bảng IPA</Text>
+          </TouchableOpacity>
+        </View>
+
         <View style={styles.srsBanner}>
           <View style={styles.srsBadge}>
             <Flame size={28} color={theme.colors.streak} />
@@ -131,19 +166,24 @@ export default function VocabularyScreen() {
         )}
 
         <View style={styles.extraSection}>
-          <View style={styles.extraCard}>
+          <TouchableOpacity
+            style={styles.extraCard}
+            onPress={() => router.push('/vocabulary/ipa')}
+            activeOpacity={0.8}
+          >
             <Sparkles size={24} color={theme.colors.ai} />
             <View style={styles.extraText}>
               <Text style={styles.extraTitle}>Bảng Phiên Âm IPA Chuẩn</Text>
               <Text style={styles.extraDesc}>44 âm tiết nguyên âm & phụ âm kèm phát âm mẫu US/UK</Text>
             </View>
             <ChevronRight size={20} color={theme.colors.textTertiary} />
-          </View>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
   )
 }
+
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -169,7 +209,35 @@ const styles = StyleSheet.create({
     marginTop: 2,
     lineHeight: 18,
   },
+  quickToolsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: theme.spacing.lg,
+  },
+  quickToolCard: {
+    flex: 1,
+    backgroundColor: theme.colors.card,
+    borderRadius: theme.radius.md,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  quickToolIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  quickToolText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
+  },
   srsBanner: {
+
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.streakSoft,

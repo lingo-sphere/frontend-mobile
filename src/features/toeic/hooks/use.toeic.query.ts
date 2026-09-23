@@ -40,3 +40,13 @@ export function useToeicProfileQuery(enabled = true) {
     staleTime: 60 * 1000,
   })
 }
+
+export function useToeicExamHistoryQuery(enabled = true) {
+  return useQuery({
+    queryKey: toeicKeys.history(),
+    queryFn: () => examService.getMyExamHistory(),
+    enabled,
+    staleTime: 30 * 1000,
+  })
+}
+

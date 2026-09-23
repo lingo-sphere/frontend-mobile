@@ -90,13 +90,17 @@ const PRACTICE_MODULES = [
 export default function PracticeScreen() {
   const handlePressModule = (id: string) => {
     if (id === 'toeic') {
-      router.push('/toeic/index')
+      router.push('/toeic')
     } else if (id === 'listening') {
       router.push('/practice/listening')
     } else if (id === 'speaking') {
       router.push('/practice/speaking')
-    } else if (id === 'writing' || id === 'journal') {
+    } else if (id === 'writing') {
       router.push('/practice/writing')
+    } else if (id === 'journal') {
+      router.push('/practice/journal')
+    } else if (id === 'grammar') {
+      router.push('/practice/grammar')
     } else if (id === 'mistakes') {
       router.push('/practice/mistakes')
     }

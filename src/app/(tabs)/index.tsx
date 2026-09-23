@@ -11,7 +11,24 @@ import {
 } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Flame, Zap, Award, Sparkles, BookOpen, Layers, ShieldCheck, ChevronRight, Crown, FileText } from 'lucide-react-native'
+import {
+  Flame,
+  Zap,
+  Award,
+  Sparkles,
+  BookOpen,
+  Layers,
+  ShieldCheck,
+  ChevronRight,
+  Crown,
+  FileText,
+  Bell,
+  ShoppingCart,
+  TrendingUp,
+  Compass,
+  FileEdit,
+  Languages,
+} from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAllCoursesQuery } from '@/features/courses/hooks/use.courses.query'
 import { useLeaderboardQuery } from '@/features/leaderboard/hooks/use.leaderboard.query'
@@ -61,18 +78,32 @@ export default function DashboardScreen() {
         }
       >
         <View style={styles.header}>
-          <View>
+          <View style={{ flex: 1 }}>
             <Text style={styles.greetingSubtitle}>Hôm nay bạn muốn học gì?</Text>
             <Text style={styles.greetingTitle}>
               {user?.full_name ? `Chào, ${user.full_name}` : 'Chào mừng bạn'}
             </Text>
           </View>
-          {isPremium && (
-            <View style={styles.vipBadge}>
-              <Crown size={14} color="#ffffff" />
-              <Text style={styles.vipBadgeText}>VIP PRO</Text>
-            </View>
-          )}
+          <View style={styles.headerRightActions}>
+            <TouchableOpacity
+              onPress={() => router.push('/notifications')}
+              style={styles.headerIconBtn}
+            >
+              <Bell size={20} color={theme.colors.textPrimary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => router.push('/cart')}
+              style={styles.headerIconBtn}
+            >
+              <ShoppingCart size={20} color={theme.colors.textPrimary} />
+            </TouchableOpacity>
+            {isPremium && (
+              <View style={styles.vipBadge}>
+                <Crown size={14} color="#ffffff" />
+                <Text style={styles.vipBadgeText}>VIP PRO</Text>
+              </View>
+            )}
+          </View>
         </View>
 
         <View style={styles.statsCard}>
@@ -122,7 +153,55 @@ export default function DashboardScreen() {
             )}
           </TouchableOpacity>
         </View>
-        {freezeSuccess && <Text style={styles.freezeSuccessText}>{freezeSuccess}</Text>}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Lộ trình & Tiện ích</Text>
+        </View>
+
+        <View style={styles.utilitiesRow}>
+          <TouchableOpacity
+            style={styles.utilityItem}
+            onPress={() => router.push('/progress')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.utilityIcon, { backgroundColor: theme.colors.primaryLight }]}>
+              <TrendingUp size={20} color={theme.colors.primary} />
+            </View>
+            <Text style={styles.utilityText}>Tiến độ</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.utilityItem}
+            onPress={() => router.push('/roadmap')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.utilityIcon, { backgroundColor: '#ecfdf5' }]}>
+              <Compass size={20} color="#059669" />
+            </View>
+            <Text style={styles.utilityText}>Lộ trình</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.utilityItem}
+            onPress={() => router.push('/notes')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.utilityIcon, { backgroundColor: '#fff7ed' }]}>
+              <FileEdit size={20} color="#ea580c" />
+            </View>
+            <Text style={styles.utilityText}>Ghi chú</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.utilityItem}
+            onPress={() => router.push('/ai/translate')}
+            activeOpacity={0.8}
+          >
+            <View style={[styles.utilityIcon, { backgroundColor: '#f5f3ff' }]}>
+              <Languages size={20} color="#7c3aed" />
+            </View>
+            <Text style={styles.utilityText}>Dịch AI</Text>
+          </TouchableOpacity>
+        </View>
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Luyện tập thông minh</Text>
@@ -181,7 +260,20 @@ export default function DashboardScreen() {
           <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 20 }} />
         ) : courses.length > 0 ? (
           courses.slice(0, 3).map((item) => (
-            <View key={item._id || item.id} style={styles.courseItem}>
+            <TouchableOpacity
+              key={item._id || item.id}
+              style={styles.courseItem}
+              activeOpacity={0.7}
+              onPress={() => {
+                const cId = item._id || item.id
+                if (cId) {
+                  router.push({
+                    pathname: '/course/[courseId]',
+                    params: { courseId: cId },
+                  })
+                }
+              }}
+            >
               <View style={styles.courseContent}>
                 <Text style={styles.courseCategory}>{item.category || 'TOEIC'}</Text>
                 <Text style={styles.courseTitle} numberOfLines={2}>
@@ -192,7 +284,7 @@ export default function DashboardScreen() {
                 </Text>
               </View>
               <ChevronRight size={20} color={theme.colors.textTertiary} />
-            </View>
+            </TouchableOpacity>
           ))
         ) : (
           <Text style={styles.emptyText}>Chưa có khóa học nào hiển thị</Text>
@@ -200,13 +292,21 @@ export default function DashboardScreen() {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Bảng xếp hạng tuần</Text>
+          <TouchableOpacity onPress={() => router.push('/leaderboard')}>
+            <Text style={styles.seeAllText}>Xem tất cả</Text>
+          </TouchableOpacity>
         </View>
 
         {lbLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 20 }} />
         ) : leaderboard.length > 0 ? (
           leaderboard.slice(0, 3).map((entry, idx) => (
-            <View key={entry.user_id || `lb-${idx}`} style={styles.leaderboardItem}>
+            <TouchableOpacity
+              key={entry.user_id || `lb-${idx}`}
+              style={styles.leaderboardItem}
+              activeOpacity={0.8}
+              onPress={() => router.push('/leaderboard')}
+            >
               <View
                 style={[
                   styles.rankCircle,
@@ -221,7 +321,7 @@ export default function DashboardScreen() {
                 {entry.full_name}
               </Text>
               <Text style={styles.leaderboardXp}>{entry.xp} XP</Text>
-            </View>
+            </TouchableOpacity>
           ))
         ) : (
           <Text style={styles.emptyText}>Chưa có dữ liệu bảng xếp hạng</Text>
@@ -247,6 +347,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: theme.spacing.lg,
   },
+  headerRightActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerIconBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: theme.colors.card,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   greetingSubtitle: {
     fontSize: 13,
     color: theme.colors.textSecondary,
@@ -270,6 +385,34 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#ffffff',
     marginLeft: 4,
+  },
+  utilitiesRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: theme.spacing.lg,
+  },
+  utilityItem: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    paddingVertical: 12,
+    marginHorizontal: 3,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  utilityIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  utilityText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
   },
   statsCard: {
     flexDirection: 'row',

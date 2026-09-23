@@ -11,6 +11,7 @@ import {
   RefreshControl,
   FlatList,
 } from 'react-native'
+import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Search, X, BookOpen, Star, Users, Award, AlertCircle } from 'lucide-react-native'
 import { useAllCoursesQuery } from '@/features/courses/hooks/use.courses.query'
@@ -26,6 +27,7 @@ const CATEGORIES = [
 ]
 
 export default function CoursesScreen() {
+  const router = useRouter()
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
 
@@ -49,9 +51,23 @@ export default function CoursesScreen() {
     const isFree = !item.price || item.price === 0
     const formattedPrice = item.price ? item.price.toLocaleString('vi-VN') + ' đ' : 'Miễn phí'
     const formattedDiscount = item.discount_price ? item.discount_price.toLocaleString('vi-VN') + ' đ' : null
+    const courseId = item._id || item.id
+
+    const handleNavigate = () => {
+      if (courseId) {
+        router.push({
+          pathname: '/course/[courseId]',
+          params: { courseId },
+        })
+      }
+    }
 
     return (
-      <View style={styles.cardContainer}>
+      <TouchableOpacity
+        style={styles.cardContainer}
+        activeOpacity={0.85}
+        onPress={handleNavigate}
+      >
         <View style={styles.cardHeader}>
           <View style={styles.categoryBadge}>
             <Text style={styles.categoryBadgeText}>{item.category || 'TOEIC'}</Text>
@@ -95,11 +111,15 @@ export default function CoursesScreen() {
               <Text style={styles.originalPriceText}>{formattedPrice}</Text>
             )}
           </View>
-          <TouchableOpacity style={styles.enrollButton} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={styles.enrollButton}
+            activeOpacity={0.8}
+            onPress={handleNavigate}
+          >
             <Text style={styles.enrollButtonText}>{isFree ? 'Học ngay' : 'Xem chi tiết'}</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </TouchableOpacity>
     )
   }
 

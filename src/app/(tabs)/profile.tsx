@@ -23,15 +23,31 @@ import {
   ChevronRight,
   Shield,
   HelpCircle,
+  Edit3,
+  Award,
+  Settings,
+  Lock,
+  TrendingUp,
+  Compass,
+  FileEdit,
+  History,
+  Sparkles,
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { changeLanguage, getCurrentLanguage } from '@/i18n/i18n.config'
 import { theme } from '@/styles/theme'
+import { UserEditModal } from '@/features/user/components/user.edit.modal'
+import { UserScoreEditModal } from '@/features/user/components/user.score.edit.modal'
+import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
 
 export default function ProfileScreen() {
   const router = useRouter()
   const { user, logout, isLoading } = useAuthStore()
   const [currentLang, setCurrentLang] = useState<'vi' | 'en'>(getCurrentLanguage())
+  const [showEditModal, setShowEditModal] = useState(false)
+  const [showScoreModal, setShowScoreModal] = useState(false)
+  const [showPasswordModal, setShowPasswordModal] = useState(false)
+
 
   const handleToggleLanguage = async () => {
     const nextLang = currentLang === 'vi' ? 'en' : 'vi'
@@ -80,6 +96,14 @@ export default function ProfileScreen() {
             </View>
             <Text style={styles.userEmail}>{user?.email || 'learner@lingosphere.vn'}</Text>
           </View>
+
+          <TouchableOpacity
+            style={styles.editProfileBtn}
+            onPress={() => setShowEditModal(true)}
+            activeOpacity={0.7}
+          >
+            <Edit3 size={16} color={theme.colors.primary} />
+          </TouchableOpacity>
         </View>
 
         <View style={styles.statsCard}>
@@ -95,11 +119,136 @@ export default function ProfileScreen() {
             <Text style={styles.statLabel}>XP Tích lũy</Text>
           </View>
           <View style={styles.statDivider} />
-          <View style={styles.statCol}>
+          <TouchableOpacity
+            style={styles.statCol}
+            onPress={() => setShowScoreModal(true)}
+            activeOpacity={0.7}
+          >
             <Target size={20} color={theme.colors.primary} />
             <Text style={styles.statValue}>{targetScore}+</Text>
-            <Text style={styles.statLabel}>Mục tiêu</Text>
+            <Text style={styles.statLabel}>Mục tiêu ✎</Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity
+          style={styles.leaderboardBanner}
+          onPress={() => router.push('/leaderboard')}
+          activeOpacity={0.8}
+        >
+          <View style={styles.leaderboardIconWrap}>
+            <Award size={22} color="#eab308" />
           </View>
+          <View style={styles.leaderboardTextWrap}>
+            <Text style={styles.leaderboardTitle}>Bảng Vinh Danh Học Viên</Text>
+            <Text style={styles.leaderboardSub}>Xem thứ hạng và thi đua tích lũy XP cùng cộng đồng</Text>
+          </View>
+          <ChevronRight size={18} color={theme.colors.textTertiary} />
+        </TouchableOpacity>
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Danh hiệu & Huy hiệu</Text>
+        </View>
+
+        <View style={styles.badgesRow}>
+          <View style={styles.badgeItem}>
+            <View style={[styles.badgeIcon, { backgroundColor: '#fef3c7' }]}>
+              <Flame size={20} color={theme.colors.streak} />
+            </View>
+            <Text style={styles.badgeName}>Kiên Trì</Text>
+            <Text style={styles.badgeDesc}>{user?.streak_count || 0} ngày</Text>
+          </View>
+
+          <View style={styles.badgeItem}>
+            <View style={[styles.badgeIcon, { backgroundColor: '#e0e7ff' }]}>
+              <Zap size={20} color="#4f46e5" />
+            </View>
+            <Text style={styles.badgeName}>Tích Cực</Text>
+            <Text style={styles.badgeDesc}>{user?.xp || 0} XP</Text>
+          </View>
+
+          <View style={styles.badgeItem}>
+            <View style={[styles.badgeIcon, { backgroundColor: '#ecfdf5' }]}>
+              <Target size={20} color={theme.colors.success} />
+            </View>
+            <Text style={styles.badgeName}>Mục Tiêu</Text>
+            <Text style={styles.badgeDesc}>{targetScore}+ TOEIC</Text>
+          </View>
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Tiến độ & Học tập</Text>
+        </View>
+
+        <View style={styles.settingsGroup}>
+          <TouchableOpacity
+            style={styles.settingsRow}
+            onPress={() => router.push('/progress')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowLeft}>
+              <View style={[styles.iconWrapper, { backgroundColor: theme.colors.primaryLight }]}>
+                <TrendingUp size={18} color={theme.colors.primary} />
+              </View>
+              <Text style={styles.rowTitle}>Tiến độ & Phân tích năng lực</Text>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textTertiary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.settingsRow}
+            onPress={() => router.push('/roadmap')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowLeft}>
+              <View style={[styles.iconWrapper, { backgroundColor: '#ecfdf5' }]}>
+                <Compass size={18} color="#059669" />
+              </View>
+              <Text style={styles.rowTitle}>Lộ trình mục tiêu TOEIC</Text>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textTertiary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.settingsRow}
+            onPress={() => router.push('/notes')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowLeft}>
+              <View style={[styles.iconWrapper, { backgroundColor: '#fff7ed' }]}>
+                <FileEdit size={18} color="#ea580c" />
+              </View>
+              <Text style={styles.rowTitle}>Sổ tay ghi chú cá nhân</Text>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textTertiary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.settingsRow}
+            onPress={() => router.push('/toeic/history')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowLeft}>
+              <View style={[styles.iconWrapper, { backgroundColor: '#f5f3ff' }]}>
+                <History size={18} color="#7c3aed" />
+              </View>
+              <Text style={styles.rowTitle}>Lịch sử thi TOEIC</Text>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textTertiary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.settingsRow, { borderBottomWidth: 0 }]}
+            onPress={() => router.push('/upgrade')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowLeft}>
+              <View style={[styles.iconWrapper, { backgroundColor: '#fef3c7' }]}>
+                <Crown size={18} color="#eab308" />
+              </View>
+              <Text style={styles.rowTitle}>Nâng cấp tài khoản VIP PRO</Text>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textTertiary} />
+          </TouchableOpacity>
         </View>
 
         <View style={styles.sectionHeader}>
@@ -107,6 +256,34 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.settingsGroup}>
+          <TouchableOpacity
+            style={styles.settingsRow}
+            onPress={() => router.push('/settings')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowLeft}>
+              <View style={[styles.iconWrapper, { backgroundColor: theme.colors.primaryLight }]}>
+                <Settings size={18} color={theme.colors.primary} />
+              </View>
+              <Text style={styles.rowTitle}>Cài đặt hệ thống</Text>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textTertiary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.settingsRow}
+            onPress={() => setShowPasswordModal(true)}
+            activeOpacity={0.7}
+          >
+            <View style={styles.rowLeft}>
+              <View style={[styles.iconWrapper, { backgroundColor: theme.colors.warningSoft }]}>
+                <Lock size={18} color={theme.colors.warning} />
+              </View>
+              <Text style={styles.rowTitle}>Đổi mật khẩu</Text>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textTertiary} />
+          </TouchableOpacity>
+
           <TouchableOpacity style={styles.settingsRow} onPress={handleToggleLanguage}>
             <View style={styles.rowLeft}>
               <View style={[styles.iconWrapper, { backgroundColor: theme.colors.infoSoft }]}>
@@ -120,27 +297,15 @@ export default function ProfileScreen() {
             </View>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.settingsRow}>
-            <View style={styles.rowLeft}>
-              <View style={[styles.iconWrapper, { backgroundColor: theme.colors.streakSoft }]}>
-                <Bell size={18} color={theme.colors.streak} />
-              </View>
-              <Text style={styles.rowTitle}>Thông báo nhắc học</Text>
-            </View>
-            <ChevronRight size={18} color={theme.colors.textTertiary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.settingsRow}>
-            <View style={styles.rowLeft}>
-              <View style={[styles.iconWrapper, { backgroundColor: theme.colors.successSoft }]}>
-                <Shield size={18} color={theme.colors.success} />
-              </View>
-              <Text style={styles.rowTitle}>Bảo mật & Quyền riêng tư</Text>
-            </View>
-            <ChevronRight size={18} color={theme.colors.textTertiary} />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.settingsRow, { borderBottomWidth: 0 }]}>
+          <TouchableOpacity
+            style={[styles.settingsRow, { borderBottomWidth: 0 }]}
+            onPress={() =>
+              Alert.alert(
+                'Hỗ trợ',
+                'Liên hệ đội ngũ hỗ trợ LingoSphere qua email: support@lingosphere.vn',
+              )
+            }
+          >
             <View style={styles.rowLeft}>
               <View style={[styles.iconWrapper, { backgroundColor: theme.colors.surfaceSubtle }]}>
                 <HelpCircle size={18} color={theme.colors.textSecondary} />
@@ -169,9 +334,28 @@ export default function ProfileScreen() {
 
         <Text style={styles.versionText}>LingoSphere Mobile • Phiên bản 1.0.0 (Build 57)</Text>
       </ScrollView>
+
+      {user && (
+        <ChangePasswordModal
+          visible={showPasswordModal}
+          userId={user.user_id}
+          onClose={() => setShowPasswordModal(false)}
+        />
+      )}
+
+      <UserEditModal
+        visible={showEditModal}
+        onClose={() => setShowEditModal(false)}
+      />
+
+      <UserScoreEditModal
+        visible={showScoreModal}
+        onClose={() => setShowScoreModal(false)}
+      />
     </SafeAreaView>
   )
 }
+
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -234,6 +418,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: theme.colors.textSecondary,
   },
+  editProfileBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: theme.colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   statsCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -243,8 +435,74 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
-    marginBottom: theme.spacing.lg,
+    marginBottom: 12,
   },
+  leaderboardBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.card,
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#fef08a',
+    marginBottom: 16,
+  },
+  leaderboardIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#fef9c3',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  leaderboardTextWrap: {
+    flex: 1,
+  },
+  leaderboardTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
+  },
+  leaderboardSub: {
+    fontSize: 11,
+    color: theme.colors.textTertiary,
+    marginTop: 2,
+  },
+  badgesRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginBottom: 16,
+  },
+  badgeItem: {
+    flex: 1,
+    backgroundColor: theme.colors.card,
+    borderRadius: 12,
+    padding: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  badgeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
+  badgeName: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: theme.colors.textPrimary,
+  },
+  badgeDesc: {
+    fontSize: 10,
+    color: theme.colors.textTertiary,
+    marginTop: 2,
+    textAlign: 'center',
+  },
+
   statCol: {
     alignItems: 'center',
   },

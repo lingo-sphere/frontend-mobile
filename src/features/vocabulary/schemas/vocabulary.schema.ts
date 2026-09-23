@@ -116,8 +116,45 @@ export const BackendGrammarPointSchema = z.object({
 
 export const BackendGrammarPointListSchema = z.array(BackendGrammarPointSchema)
 
+export const LookupResultItemSchema = z.object({
+  id: z.string(),
+  word: z.string(),
+  ipa: z.string().optional(),
+  pos: z.array(z.string()),
+  cefr: z.string().optional(),
+  meaning: z.string().optional(),
+  matchType: z.enum(['exact', 'prefix', 'fuzzy']),
+})
+
+export const LookupResponseSchema = z.object({
+  query: z.string(),
+  results: z.array(LookupResultItemSchema),
+  total: z.number(),
+})
+
+export const SearchHistoryItemSchema = z.object({
+  _id: z.string(),
+  vocabularyId: z.string().optional(),
+  clicked_item_id: z.string().optional(),
+  word: z.string().optional(),
+  searchQuery: z.string().optional(),
+  ipa: z.string().optional(),
+  cefr: z.string().optional(),
+  searchType: z.string().optional(),
+  searchedAt: z.date().or(z.string()),
+})
+
+export const SearchHistoryResponseSchema = z.object({
+  results: z.array(SearchHistoryItemSchema),
+  total: z.number(),
+})
+
 export type LexicalItem = z.infer<typeof LexicalItemSchema>
 export type Deck = z.infer<typeof DeckSchema>
 export type BackendTopic = z.infer<typeof BackendTopicSchema>
 export type BackendIpaSymbol = z.infer<typeof BackendIpaSymbolSchema>
 export type BackendGrammarPoint = z.infer<typeof BackendGrammarPointSchema>
+export type LookupResultItem = z.infer<typeof LookupResultItemSchema>
+export type LookupResponse = z.infer<typeof LookupResponseSchema>
+export type SearchHistoryItem = z.infer<typeof SearchHistoryItemSchema>
+export type SearchHistoryResponse = z.infer<typeof SearchHistoryResponseSchema>

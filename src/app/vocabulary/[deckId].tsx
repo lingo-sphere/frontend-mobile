@@ -1,7 +1,9 @@
 // Màn hình chi tiết bộ thẻ flashcard hiển thị danh sách từ vựng và nút bắt đầu ôn tập trên ứng dụng di động
+import { useState } from 'react'
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useAudioPlayer } from 'expo-audio'
 import { ArrowLeft, Play, Layers, Star, Volume2, AlertCircle } from 'lucide-react-native'
 import { useDeckDetailQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import type { LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
@@ -13,8 +15,18 @@ export default function DeckDetailScreen() {
   const deckId = params.deckId || ''
 
   const { data: deck, isLoading, isError, refetch } = useDeckDetailQuery(deckId)
+  const [activeAudio, setActiveAudio] = useState<string | null>(null)
+  const player = useAudioPlayer(activeAudio)
 
   const cards: LexicalItem[] = deck?.cards || []
+
+  const handlePlayWord = (word?: string) => {
+    if (!word) return
+    const audioUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=2`
+    setActiveAudio(audioUrl)
+    player.replace(audioUrl)
+    player.play()
+  }
 
   const renderCardItem = ({ item, index }: { item: LexicalItem; index: number }) => (
     <View style={styles.cardItem}>
@@ -37,11 +49,16 @@ export default function DeckDetailScreen() {
           {item.primary_meaning?.sm || item.primary_meaning?.d || 'Đang cập nhật nghĩa'}
         </Text>
       </View>
-      <TouchableOpacity style={styles.audioButton}>
+      <TouchableOpacity
+        style={styles.audioButton}
+        onPress={() => handlePlayWord(item.word)}
+        activeOpacity={0.7}
+      >
         <Volume2 size={18} color={theme.colors.primary} />
       </TouchableOpacity>
     </View>
   )
+
 
   return (
     <SafeAreaView style={styles.safeArea}>

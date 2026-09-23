@@ -1,4 +1,4 @@
-// Dịch vụ API xử lý dữ liệu từ vựng, chủ đề và thẻ ôn tập SRS cho ứng dụng di động
+// Dịch vụ API xử lý dữ liệu từ vựng, tra cứu, sổ tay từ vựng, chủ đề và thẻ ôn tập SRS cho ứng dụng di động
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
 import {
@@ -9,13 +9,45 @@ import {
   BackendIpaSymbolListSchema,
   BackendGrammarPointSchema,
   BackendGrammarPointListSchema,
+  LookupResponseSchema,
+  SearchHistoryResponseSchema,
   type Deck,
   type BackendTopic,
   type BackendIpaSymbol,
   type BackendGrammarPoint,
+  type LookupResponse,
+  type SearchHistoryResponse,
+  type LookupResultItem,
 } from '@/features/vocabulary/schemas/vocabulary.schema'
 
-export type { Deck, BackendTopic, BackendIpaSymbol, BackendGrammarPoint }
+export type { LookupResultItem }
+
+export interface SavedMeaningItem {
+  saved_id: string
+  lexical_item_id: string
+  word: string
+  ipa?: string
+  part_of_speech: string
+  cefr?: string
+  meaning_index: number
+  meaning: string
+  examples: Array<{ en: string; vi?: string }>
+  audio_us?: string
+  audio_uk?: string
+  saved_at: string
+}
+
+export interface SavedVocabularyResponse {
+  items: SavedMeaningItem[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    total_pages: number
+  }
+}
+
+export type { Deck, BackendTopic, BackendIpaSymbol, BackendGrammarPoint, LookupResponse, SearchHistoryResponse }
 
 export const vocabularyService = {
   async getPublicDecks(params?: { cefr_level?: string; search?: string }): Promise<Deck[]> {
@@ -74,8 +106,55 @@ export const vocabularyService = {
     )
   },
 
+  async lookup(query: string, limit: number = 8): Promise<LookupResponse> {
+    return api.get<LookupResponse>(
+      API_CONFIG.ENDPOINTS.VOCABULARY.LOOKUP,
+      { q: query, limit },
+      LookupResponseSchema,
+    )
+  },
+
+  async getSearchHistory(userId: string, limit: number = 10): Promise<SearchHistoryResponse> {
+    return api.get<SearchHistoryResponse>(
+      API_CONFIG.ENDPOINTS.VOCABULARY.SEARCH_HISTORY,
+      { userId, limit },
+      SearchHistoryResponseSchema,
+    )
+  },
+
+  async saveSearchHistory(
+    userId: string,
+    data: { vocabularyId?: string; searchQuery?: string; searchType?: string },
+  ): Promise<{ success: boolean; id?: string }> {
+    return api.post(`${API_CONFIG.ENDPOINTS.VOCABULARY.SEARCH_HISTORY}?userId=${userId}`, data)
+  },
+
+  async deleteSearchHistory(userId: string, historyId: string): Promise<{ success: boolean }> {
+    return api.delete(`${API_CONFIG.ENDPOINTS.VOCABULARY.SEARCH_HISTORY}/${historyId}?userId=${userId}`)
+  },
+
+  async clearSearchHistory(userId: string): Promise<{ success: boolean }> {
+    return api.delete(`${API_CONFIG.ENDPOINTS.VOCABULARY.SEARCH_HISTORY}/clear?userId=${userId}`)
+  },
+
+  async getMyVocabProgress(): Promise<Record<string, unknown>> {
+    return api.get<Record<string, unknown>>(API_CONFIG.ENDPOINTS.VOCABULARY.MY_PROGRESS)
+  },
+
+  async getMyEnrollments(): Promise<Deck[]> {
+    return api.get<Deck[]>(API_CONFIG.ENDPOINTS.VOCABULARY.MY_ENROLLMENTS, undefined, DeckListSchema)
+  },
+
   async enrollDeck(deckId: string): Promise<{ success: boolean; message?: string }> {
     return api.post<{ success: boolean; message?: string }>(API_CONFIG.ENDPOINTS.VOCABULARY.ENROLL_DECK(deckId))
+  },
+
+  async forkDeck(deckId: string): Promise<{ success: boolean; deck_id?: string }> {
+    return api.post<{ success: boolean; deck_id?: string }>(API_CONFIG.ENDPOINTS.VOCABULARY.FORK_DECK(deckId))
+  },
+
+  async rateDeck(deckId: string, rating: number): Promise<{ success: boolean }> {
+    return api.post<{ success: boolean }>(API_CONFIG.ENDPOINTS.VOCABULARY.RATE_DECK(deckId), { rating })
   },
 
   async startReviewSession(deckId: string): Promise<{ _id: string }> {
@@ -88,7 +167,8 @@ export const vocabularyService = {
       items: Array<{
         card_id?: string
         lexical_item_id?: string
-        is_correct: boolean
+        is_correct?: boolean
+        quality?: number
         user_answer?: string
         time_spent_seconds?: number
       }>
@@ -97,4 +177,37 @@ export const vocabularyService = {
   ): Promise<Record<string, unknown>> {
     return api.post(API_CONFIG.ENDPOINTS.VOCABULARY.SUBMIT_REVIEW(sessionId), payload)
   },
+
+  async saveVocabulary(
+    userId: string,
+    lexicalItemId: string,
+    meaningIndex: number,
+  ): Promise<{ success: boolean; saved_id?: string }> {
+    return api.post(`${API_CONFIG.ENDPOINTS.VOCABULARY.SAVED}?user_id=${userId}`, {
+      lexical_item_id: lexicalItemId,
+      meaning_index: meaningIndex,
+    })
+  },
+
+  async unsaveVocabulary(userId: string, lexicalItemId: string, meaningIndex: number): Promise<{ success: boolean }> {
+    return api.delete(`${API_CONFIG.ENDPOINTS.VOCABULARY.SAVED}/${lexicalItemId}/${meaningIndex}?user_id=${userId}`)
+  },
+
+  async getSavedVocabulary(params?: { page?: number; limit?: number }): Promise<SavedVocabularyResponse> {
+    return api.get<SavedVocabularyResponse>(API_CONFIG.ENDPOINTS.VOCABULARY.SAVED, params as Record<string, unknown>)
+  },
+
+  async checkVocabularySaved(lexicalItemId: string, meaningIndex: number): Promise<boolean> {
+    return api.get<boolean>(`${API_CONFIG.ENDPOINTS.VOCABULARY.SAVED}/check`, {
+      lexical_item_id: lexicalItemId,
+      meaning_index: meaningIndex,
+    })
+  },
+
+  async getSavedMeaningIndices(userId: string, lexicalItemId: string): Promise<number[]> {
+    return api.get<number[]>(`${API_CONFIG.ENDPOINTS.VOCABULARY.SAVED}/indices?user_id=${userId}`, {
+      lexical_item_id: lexicalItemId,
+    })
+  },
 }
+

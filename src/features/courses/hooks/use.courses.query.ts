@@ -45,3 +45,5 @@ export function useCourseDetailQuery(courseId: string, enabled = true) {
 export function useEnrolledCoursesQuery(enabled = true) {
   return useQuery(courseQueries.enrollments(enabled))
 }
+
+export const useMyEnrollmentsQuery = useEnrolledCoursesQuery

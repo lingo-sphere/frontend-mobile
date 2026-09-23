@@ -21,6 +21,7 @@ import {
   AlertCircle,
   RefreshCw,
   FileText,
+  History,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useToeicExamsQuery } from '@/features/toeic/hooks/use.toeic.query'
@@ -82,7 +83,13 @@ export default function ToeicExamListScreen() {
           <Text style={styles.headerTitle}>Phòng thi TOEIC Online</Text>
           <Text style={styles.headerSubtitle}>Chuẩn cấu trúc ETS 200 câu • 120 phút</Text>
         </View>
-        <View style={{ width: 40 }} />
+        <TouchableOpacity
+          onPress={() => router.push('/toeic/history')}
+          style={styles.headerIconButton}
+          activeOpacity={0.7}
+        >
+          <History size={20} color={theme.colors.primary} />
+        </TouchableOpacity>
       </View>
 
       <FlatList

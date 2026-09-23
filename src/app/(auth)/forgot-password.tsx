@@ -1,4 +1,4 @@
-// Màn hình gửi yêu cầu đặt lại mật khẩu cho học viên trên ứng dụng di động
+// Màn hình gửi yêu cầu và đặt lại mật khẩu mới cho học viên trên ứng dụng di động
 import { useState } from 'react'
 import {
   View,
@@ -13,19 +13,25 @@ import {
 } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { KeyRound, Mail, AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react-native'
+import { KeyRound, Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
 
 export default function ForgotPasswordScreen() {
   const router = useRouter()
-  const { forgotPassword, isLoading, error, clearError } = useAuthStore()
+  const { forgotPassword, resetPassword, isLoading, error, clearError } = useAuthStore()
 
   const [email, setEmail] = useState('')
   const [isSent, setIsSent] = useState(false)
+  const [otp, setOtp] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [isResetSuccess, setIsResetSuccess] = useState(false)
   const [clientError, setClientError] = useState<string | null>(null)
 
-  const handleSend = async () => {
+  const handleSendOtp = async () => {
     setClientError(null)
     clearError()
 
@@ -37,6 +43,33 @@ export default function ForgotPasswordScreen() {
     try {
       await forgotPassword({ email: email.trim().toLowerCase() })
       setIsSent(true)
+    } catch {}
+  }
+
+  const handleResetPassword = async () => {
+    setClientError(null)
+    clearError()
+
+    if (!otp.trim() || otp.trim().length < 6) {
+      setClientError('Vui lòng nhập mã xác thực OTP 6 số')
+      return
+    }
+    if (!newPassword || newPassword.length < 6) {
+      setClientError('Mật khẩu mới phải có ít nhất 6 ký tự')
+      return
+    }
+    if (newPassword !== confirmPassword) {
+      setClientError('Mật khẩu xác nhận không trùng khớp')
+      return
+    }
+
+    try {
+      await resetPassword({
+        email: email.trim().toLowerCase(),
+        otp: otp.trim(),
+        new_password: newPassword,
+      })
+      setIsResetSuccess(true)
     } catch {}
   }
 
@@ -54,7 +87,13 @@ export default function ForgotPasswordScreen() {
         >
           <TouchableOpacity
             style={styles.backButton}
-            onPress={() => router.back()}
+            onPress={() => {
+              if (isSent && !isResetSuccess) {
+                setIsSent(false)
+              } else {
+                router.back()
+              }
+            }}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             <ArrowLeft size={22} color={theme.colors.textPrimary} />
@@ -63,12 +102,28 @@ export default function ForgotPasswordScreen() {
 
           <View style={styles.formContainer}>
             <View style={styles.iconCircle}>
-              <KeyRound size={36} color={theme.colors.primary} />
+              {isResetSuccess ? (
+                <CheckCircle2 size={36} color={theme.colors.success} />
+              ) : isSent ? (
+                <ShieldCheck size={36} color={theme.colors.primary} />
+              ) : (
+                <KeyRound size={36} color={theme.colors.primary} />
+              )}
             </View>
 
-            <Text style={styles.formTitle}>Quên mật khẩu?</Text>
+            <Text style={styles.formTitle}>
+              {isResetSuccess
+                ? 'Đặt lại thành công!'
+                : isSent
+                  ? 'Nhập mã xác thực & mật khẩu mới'
+                  : 'Quên mật khẩu?'}
+            </Text>
             <Text style={styles.formSubtitle}>
-              Nhập email tài khoản của bạn để nhận hướng dẫn và mã đặt lại mật khẩu mới
+              {isResetSuccess
+                ? 'Mật khẩu tài khoản của bạn đã được cập nhật thành công. Hãy đăng nhập lại.'
+                : isSent
+                  ? `Mã xác thực gồm 6 số đã được gửi tới ${email}. Vui lòng kiểm tra và thiết lập mật khẩu mới.`
+                  : 'Nhập email tài khoản của bạn để nhận mã xác thực đặt lại mật khẩu mới.'}
             </Text>
 
             {activeError && (
@@ -78,20 +133,112 @@ export default function ForgotPasswordScreen() {
               </View>
             )}
 
-            {isSent ? (
-              <View style={styles.successBox}>
-                <CheckCircle2 size={24} color={theme.colors.success} style={{ marginBottom: 6 }} />
-                <Text style={styles.successTitle}>Đã gửi hướng dẫn!</Text>
-                <Text style={styles.successMessage}>
-                  Vui lòng kiểm tra hộp thư email của bạn để thực hiện các bước đặt lại mật khẩu.
-                </Text>
+            {isResetSuccess ? (
+              <TouchableOpacity
+                style={styles.submitButton}
+                onPress={() => router.replace('/(auth)/login')}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.submitButtonText}>Đăng nhập ngay</Text>
+              </TouchableOpacity>
+            ) : isSent ? (
+              <>
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Mã xác thực OTP (6 chữ số)</Text>
+                  <View style={styles.inputWrapper}>
+                    <ShieldCheck size={20} color={theme.colors.textTertiary} style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="123456"
+                      placeholderTextColor={theme.colors.textDisabled}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      value={otp}
+                      onChangeText={(val) => {
+                        setOtp(val)
+                        if (activeError) setClientError(null)
+                      }}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Mật khẩu mới</Text>
+                  <View style={styles.inputWrapper}>
+                    <Lock size={20} color={theme.colors.textTertiary} style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Ít nhất 6 ký tự"
+                      placeholderTextColor={theme.colors.textDisabled}
+                      secureTextEntry={!showPassword}
+                      value={newPassword}
+                      onChangeText={(val) => {
+                        setNewPassword(val)
+                        if (activeError) setClientError(null)
+                      }}
+                    />
+                    <TouchableOpacity
+                      style={styles.eyeButton}
+                      onPress={() => setShowPassword(!showPassword)}
+                    >
+                      {showPassword ? (
+                        <EyeOff size={20} color={theme.colors.textTertiary} />
+                      ) : (
+                        <Eye size={20} color={theme.colors.textTertiary} />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <Text style={styles.inputLabel}>Xác nhận mật khẩu mới</Text>
+                  <View style={styles.inputWrapper}>
+                    <Lock size={20} color={theme.colors.textTertiary} style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Nhập lại mật khẩu mới"
+                      placeholderTextColor={theme.colors.textDisabled}
+                      secureTextEntry={!showConfirmPassword}
+                      value={confirmPassword}
+                      onChangeText={(val) => {
+                        setConfirmPassword(val)
+                        if (activeError) setClientError(null)
+                      }}
+                    />
+                    <TouchableOpacity
+                      style={styles.eyeButton}
+                      onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff size={20} color={theme.colors.textTertiary} />
+                      ) : (
+                        <Eye size={20} color={theme.colors.textTertiary} />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
                 <TouchableOpacity
-                  style={styles.returnButton}
-                  onPress={() => router.replace('/(auth)/login')}
+                  style={[styles.submitButton, isLoading && styles.submitButtonDisabled]}
+                  onPress={handleResetPassword}
+                  disabled={isLoading}
+                  activeOpacity={0.8}
                 >
-                  <Text style={styles.returnButtonText}>Quay lại trang Đăng nhập</Text>
+                  {isLoading ? (
+                    <ActivityIndicator color={theme.colors.primaryForeground} />
+                  ) : (
+                    <Text style={styles.submitButtonText}>Xác nhận đổi mật khẩu</Text>
+                  )}
                 </TouchableOpacity>
-              </View>
+
+                <TouchableOpacity
+                  style={styles.resendLink}
+                  onPress={handleSendOtp}
+                  disabled={isLoading}
+                >
+                  <Text style={styles.resendLinkText}>Chưa nhận được mã? Gửi lại OTP</Text>
+                </TouchableOpacity>
+              </>
             ) : (
               <>
                 <View style={styles.inputGroup}>
@@ -116,14 +263,14 @@ export default function ForgotPasswordScreen() {
 
                 <TouchableOpacity
                   style={[styles.submitButton, isLoading && styles.submitButtonDisabled]}
-                  onPress={handleSend}
+                  onPress={handleSendOtp}
                   disabled={isLoading}
                   activeOpacity={0.8}
                 >
                   {isLoading ? (
                     <ActivityIndicator color={theme.colors.primaryForeground} />
                   ) : (
-                    <Text style={styles.submitButtonText}>Gửi yêu cầu đặt lại</Text>
+                    <Text style={styles.submitButtonText}>Gửi mã OTP xác thực</Text>
                   )}
                 </TouchableOpacity>
               </>
@@ -177,70 +324,36 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   formTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
     color: theme.colors.textPrimary,
+    marginBottom: theme.spacing.xs,
     textAlign: 'center',
   },
   formSubtitle: {
     fontSize: 13,
     color: theme.colors.textSecondary,
     textAlign: 'center',
-    marginTop: 4,
-    marginBottom: theme.spacing.md,
     lineHeight: 18,
-    paddingHorizontal: 8,
+    marginBottom: theme.spacing.lg,
   },
   errorBox: {
-    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.errorSoft,
-    borderRadius: theme.radius.sm,
-    padding: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
     borderWidth: 1,
     borderColor: theme.colors.error,
-  },
-  errorText: {
-    flex: 1,
-    fontSize: 13,
-    color: theme.colors.error,
-    marginLeft: 8,
-  },
-  successBox: {
-    width: '100%',
-    alignItems: 'center',
-    backgroundColor: theme.colors.successSoft,
-    borderRadius: theme.radius.md,
-    padding: theme.spacing.md,
-    marginTop: theme.spacing.sm,
-    borderWidth: 1,
-    borderColor: theme.colors.success,
-  },
-  successTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.success,
-    marginBottom: 4,
-  },
-  successMessage: {
-    fontSize: 13,
-    color: theme.colors.textSecondary,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginBottom: theme.spacing.md,
-  },
-  returnButton: {
-    backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: 10,
+    paddingVertical: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
+    width: '100%',
   },
-  returnButtonText: {
-    color: theme.colors.primaryForeground,
+  errorText: {
+    color: theme.colors.error,
     fontSize: 13,
-    fontWeight: '600',
+    marginLeft: 8,
+    flex: 1,
   },
   inputGroup: {
     width: '100%',
@@ -249,16 +362,16 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: theme.colors.textSecondary,
+    color: theme.colors.textPrimary,
     marginBottom: 6,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: theme.colors.surfaceSubtle,
-    borderRadius: theme.radius.md,
     borderWidth: 1,
     borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
     paddingHorizontal: theme.spacing.md,
     height: 48,
   },
@@ -269,7 +382,9 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     color: theme.colors.textPrimary,
-    height: '100%',
+  },
+  eyeButton: {
+    padding: 6,
   },
   submitButton: {
     width: '100%',
@@ -286,6 +401,15 @@ const styles = StyleSheet.create({
   submitButtonText: {
     color: theme.colors.primaryForeground,
     fontSize: 15,
+    fontWeight: '600',
+  },
+  resendLink: {
+    marginTop: theme.spacing.md,
+    paddingVertical: 4,
+  },
+  resendLinkText: {
+    color: theme.colors.primary,
+    fontSize: 13,
     fontWeight: '600',
   },
 })

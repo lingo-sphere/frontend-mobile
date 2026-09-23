@@ -1,4 +1,4 @@
-// Dịch vụ API xử lý dữ liệu và thao tác khóa học cho ứng dụng di động
+// Dịch vụ API xử lý dữ liệu, bài học, tiến độ và đánh giá khóa học cho ứng dụng di động
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
 import type { Course, CourseEnrollment, PaginatedResult } from '@/types/api.types'
@@ -10,6 +10,38 @@ export interface CourseQueryParams {
   search?: string
   limit?: number
   is_published?: boolean
+}
+
+export interface CourseReviewItem {
+  _id: string
+  course_id: string
+  user_name: string
+  user_avatar?: string
+  rating: number
+  content: string
+  created_at: string
+}
+
+export interface CourseNoteItem {
+  _id: string
+  course_id: string
+  lesson_id: string
+  lesson_title?: string
+  timestamp: number
+  content: string
+  created_at: string
+}
+
+export interface CourseQnAItem {
+  _id: string
+  course_id: string
+  lesson_id?: string
+  lesson_title?: string
+  author_name: string
+  title: string
+  body: string
+  upvotes: number
+  created_at: string
 }
 
 export const courseService = {
@@ -39,5 +71,107 @@ export const courseService = {
 
   async enrollCourse(courseId: string): Promise<{ success: boolean; message?: string }> {
     return api.post<{ success: boolean; message?: string }>(API_CONFIG.ENDPOINTS.COURSES.ENROLL(courseId))
+  },
+
+  async completeLesson(data: {
+    course_id: string
+    module_id: string
+    lesson_id: string
+    is_completed?: boolean
+  }): Promise<{ success: boolean }> {
+    return api.post<{ success: boolean }>('/progress/lessons/complete', data)
+  },
+
+  async getCourseProgressDetail(courseId: string): Promise<{
+    completed_lesson_ids?: string[]
+    course_progress?: {
+      completed_lessons_count?: number
+      total_lessons_count?: number
+      progress_percentage?: number
+    }
+  }> {
+    return api.get(`/progress/courses/${courseId}/detail`)
+  },
+
+  async submitModuleChallenge(
+    courseId: string,
+    moduleId: string,
+    data: {
+      score?: number
+      correct_count?: number
+      total_questions?: number
+      answers?: Array<{
+        question_index?: number
+        selected_option?: string
+      }>
+    },
+  ): Promise<{
+    is_passed: boolean
+    score: number
+    message: string
+  }> {
+    return api.post(`/progress/courses/${courseId}/modules/${moduleId}/challenge`, data)
+  },
+
+  async submitCourseFinalTest(
+    courseId: string,
+    data: {
+      score?: number
+      correct_count?: number
+      total_questions?: number
+      answers?: Array<{
+        question_index?: number
+        selected_option?: string
+      }>
+    },
+  ): Promise<{
+    final_test_score: number
+    is_passed?: boolean
+    message: string
+  }> {
+    return api.post(`/progress/courses/${courseId}/final-test`, data)
+  },
+
+  async getCourseReviews(courseId: string): Promise<{
+    reviews: CourseReviewItem[]
+    rating: number
+    rating_count: number
+  }> {
+    return api.get(`/courses/${courseId}/reviews`)
+  },
+
+  async createCourseReview(
+    courseId: string,
+    data: { rating: number; content?: string },
+  ): Promise<{ review: CourseReviewItem }> {
+    return api.post(`/courses/${courseId}/reviews`, data)
+  },
+
+  async getCourseNotes(courseId: string, lessonId?: string): Promise<CourseNoteItem[]> {
+    const qs = lessonId ? `?lesson_id=${lessonId}` : ''
+    return api.get(`/courses/${courseId}/notes${qs}`)
+  },
+
+  async createCourseNote(
+    courseId: string,
+    data: { lesson_id: string; lesson_title?: string; timestamp: number; content: string },
+  ): Promise<CourseNoteItem> {
+    return api.post(`/courses/${courseId}/notes`, data)
+  },
+
+  async deleteCourseNote(noteId: string): Promise<{ success: boolean }> {
+    return api.delete(`/courses/notes/${noteId}`)
+  },
+
+  async getCourseQnA(courseId: string, lessonId?: string): Promise<CourseQnAItem[]> {
+    const qs = lessonId ? `?lesson_id=${lessonId}` : ''
+    return api.get(`/courses/${courseId}/qna${qs}`)
+  },
+
+  async createCourseQnA(
+    courseId: string,
+    data: { lesson_id?: string; lesson_title?: string; title: string; body?: string },
+  ): Promise<CourseQnAItem> {
+    return api.post(`/courses/${courseId}/qna`, data)
   },
 }

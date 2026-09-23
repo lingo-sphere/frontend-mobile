@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useAudioPlayer } from 'expo-audio'
 import { X, Volume2, RotateCw, CheckCircle2, Award, ArrowRight } from 'lucide-react-native'
 import { useDeckDetailQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
@@ -26,6 +27,8 @@ export default function SrsReviewScreen() {
 
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isFlipped, setIsFlipped] = useState(false)
+  const [activeAudio, setActiveAudio] = useState<string | null>(null)
+  const player = useAudioPlayer(activeAudio)
   const [reviewResults, setReviewResults] = useState<Array<{
     card_id?: string
     lexical_item_id?: string
@@ -33,6 +36,7 @@ export default function SrsReviewScreen() {
     user_answer?: string
     time_spent_seconds?: number
   }>>([])
+
   const [isCompleted, setIsCompleted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
@@ -212,10 +216,22 @@ export default function SrsReviewScreen() {
               <View style={styles.cefrTag}>
                 <Text style={styles.cefrTagText}>{currentCard?.cefr_level || 'Vocabulary'}</Text>
               </View>
-              <TouchableOpacity style={styles.audioSpeaker}>
+              <TouchableOpacity
+                style={styles.audioSpeaker}
+                onPress={() => {
+                  if (currentCard?.word) {
+                    const audioUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(currentCard.word)}&type=2`
+                    setActiveAudio(audioUrl)
+                    player.replace(audioUrl)
+                    player.play()
+                  }
+                }}
+                activeOpacity={0.7}
+              >
                 <Volume2 size={20} color={theme.colors.primary} />
               </TouchableOpacity>
             </View>
+
 
             <View style={styles.wordMainContainer}>
               <Text style={styles.flashcardWord}>{currentCard?.word}</Text>
