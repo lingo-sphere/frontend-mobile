@@ -42,10 +42,10 @@ import { theme } from '@/styles/theme'
 
 export default function DashboardScreen() {
   const router = useRouter()
-  const { user, checkAuth } = useAuthStore()
+  const { user, isAuthenticated, checkAuth } = useAuthStore()
 
   const { data: courses = [], isLoading: coursesLoading, refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
-  const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery()
+  const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
   const { data: dailyActivities = [], refetch: refetchActivities } = useMyDailyActivitiesQuery()
   const { data: leaderboard = [], isLoading: lbLoading, refetch: refetchLb } = useLeaderboardQuery('weekly')
 
@@ -90,7 +90,7 @@ export default function DashboardScreen() {
         id: courseId,
         title: courseObj?.title || 'Khóa học đang tiếp tục',
         description: courseObj?.description || 'Tiếp tục bài học gần nhất để giữ vững tiến độ',
-        progress: enrollment.progress_percent ?? 45,
+        progress: enrollment.progress_percent ?? 0,
       }
     }
     if (courses && courses.length > 0) {

@@ -26,17 +26,18 @@ import {
   X,
   Clock,
   Zap,
-  MessageSquare,
-  FileText,
-  Send,
-  Plus,
   Heart,
   Calendar,
-  ThumbsUp,
   ChevronRight,
   ShoppingBag,
 } from 'lucide-react-native'
-import { useCourseDetailQuery } from '@/features/courses/hooks/use.courses.query'
+import {
+  useCourseDetailQuery,
+  useCourseEnrollmentStatusQuery,
+  useUserEnrollments,
+} from '@/features/courses/hooks/use.courses.query'
+import { courseKeys } from '@/features/courses/keys/course.keys'
+import { getQueryClient } from '@/config/query.config'
 import {
   courseService,
   type CourseReviewItem,
@@ -56,18 +57,29 @@ export default function CourseDetailScreen() {
   const params = useLocalSearchParams<{ courseId: string }>()
   const courseId = params.courseId || ''
   const currentUser = useAuthStore((s) => s.user)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
 
   const { data: course, isLoading, isError, refetch } = useCourseDetailQuery(courseId)
   const { isInWishlist, toggleWishlist } = useWishlist()
   const isWishlisted = isInWishlist(courseId)
 
+  const { isEnrolled: checkIsEnrolledByList } = useUserEnrollments(isAuthenticated)
+  const isEnrolledInList = checkIsEnrolledByList(courseId) || (course?.slug ? checkIsEnrolledByList(course.slug) : false)
+
+  const { data: enrollmentStatusRes } = useCourseEnrollmentStatusQuery(
+    courseId,
+    isAuthenticated && !isEnrolledInList
+  )
+
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({})
-  const [selectedLesson, setSelectedLesson] = useState<Lesson | null>(null)
-  const [activeModuleId, setActiveModuleId] = useState<string>('')
   const [isEnrolling, setIsEnrolling] = useState(false)
   const [enrollSuccess, setEnrollSuccess] = useState(false)
   const [completedLessons, setCompletedLessons] = useState<Set<string>>(new Set())
-  const [isCompleting, setIsCompleting] = useState(false)
+
+  const isEnrolled =
+    isEnrolledInList ||
+    Boolean(enrollmentStatusRes?.is_enrolled) ||
+    enrollSuccess
 
   const [reviews, setReviews] = useState<CourseReviewItem[]>([])
   const [reviewModalVisible, setReviewModalVisible] = useState(false)
@@ -75,22 +87,12 @@ export default function CourseDetailScreen() {
   const [reviewContent, setReviewContent] = useState('')
   const [submittingReview, setSubmittingReview] = useState(false)
 
-  const [lessonNotes, setLessonNotes] = useState<CourseNoteItem[]>([])
-  const [newNoteContent, setNewNoteContent] = useState('')
-  const [lessonQnA, setLessonQnA] = useState<CourseQnAItem[]>([])
-  const [newQnATitle, setNewQnATitle] = useState('')
-  const [lessonTab, setLessonTab] = useState<'content' | 'notes' | 'qna'>('content')
-
   const [schedule, setSchedule] = useState<CourseStudySchedule | null>(null)
   const [scheduleModalVisible, setScheduleModalVisible] = useState(false)
   const [isReminderEnabled, setIsReminderEnabled] = useState(true)
   const [reminderTime, setReminderTime] = useState('20:00')
   const [selectedDays, setSelectedDays] = useState<string[]>(['T2', 'T4', 'T6'])
   const [isSavingSchedule, setIsSavingSchedule] = useState(false)
-
-  const [replyingQnAId, setReplyingQnAId] = useState<string | null>(null)
-  const [replyText, setReplyText] = useState('')
-  const [isSubmittingReply, setIsSubmittingReply] = useState(false)
 
   useEffect(() => {
     if (courseId) {
@@ -130,6 +132,9 @@ export default function CourseDetailScreen() {
     try {
       await courseService.enrollCourse(courseId)
       setEnrollSuccess(true)
+      const qc = getQueryClient()
+      qc.invalidateQueries({ queryKey: courseKeys.enrollments() })
+      qc.invalidateQueries({ queryKey: courseKeys.enrollmentStatus(courseId) })
     } catch {
     } finally {
       setIsEnrolling(false)
@@ -137,63 +142,11 @@ export default function CourseDetailScreen() {
   }
 
   const handleOpenLesson = (lesson: Lesson, moduleId: string) => {
-    setSelectedLesson(lesson)
-    setActiveModuleId(moduleId)
-    setLessonTab('content')
-
-    const lesId = lesson._id || lesson.id
-    if (lesId) {
-      courseService.getCourseNotes(courseId, lesId).then(setLessonNotes).catch(() => {})
-      courseService.getCourseQnA(courseId, lesId).then(setLessonQnA).catch(() => {})
-    }
-  }
-
-  const handleCompleteLesson = async () => {
-    if (!selectedLesson) return
-    const lesId = selectedLesson._id || selectedLesson.id || ''
-    setIsCompleting(true)
-    try {
-      await courseService.completeLesson({
-        course_id: courseId,
-        module_id: activeModuleId,
-        lesson_id: lesId,
-        is_completed: true,
-      })
-      setCompletedLessons((prev) => new Set(prev).add(lesId))
-      Alert.alert('Thành công', 'Đã ghi nhận hoàn thành bài học!')
-    } catch {
-    } finally {
-      setIsCompleting(false)
-    }
-  }
-
-  const handleAddNote = async () => {
-    if (!newNoteContent.trim() || !selectedLesson) return
-    const lesId = selectedLesson._id || selectedLesson.id || ''
-    try {
-      const created = await courseService.createCourseNote(courseId, {
-        lesson_id: lesId,
-        lesson_title: selectedLesson.title,
-        timestamp: 0,
-        content: newNoteContent.trim(),
-      })
-      setLessonNotes((prev) => [created, ...prev])
-      setNewNoteContent('')
-    } catch {}
-  }
-
-  const handleAddQnA = async () => {
-    if (!newQnATitle.trim() || !selectedLesson) return
-    const lesId = selectedLesson._id || selectedLesson.id || ''
-    try {
-      const created = await courseService.createCourseQnA(courseId, {
-        lesson_id: lesId,
-        lesson_title: selectedLesson.title,
-        title: newQnATitle.trim(),
-      })
-      setLessonQnA((prev) => [created, ...prev])
-      setNewQnATitle('')
-    } catch {}
+    const lesId = lesson._id || lesson.id || ''
+    router.push({
+      pathname: '/course/[courseId]/learn',
+      params: { courseId, lessonId: lesId, moduleId },
+    })
   }
 
   const handleAddToCart = async () => {
@@ -205,61 +158,6 @@ export default function CourseDetailScreen() {
       ])
     } catch {
       Alert.alert('Lỗi', 'Không thể thêm khóa học vào giỏ hàng.')
-    }
-  }
-
-  const handleToggleUpvote = async (qnaId: string) => {
-    try {
-      await courseService.toggleQnAUpvote(qnaId)
-      setLessonQnA((prev) =>
-        prev.map((q) =>
-          q._id === qnaId
-            ? {
-                ...q,
-                upvoted: !q.upvoted,
-                upvotes: q.upvoted ? Math.max(0, q.upvotes - 1) : q.upvotes + 1,
-              }
-            : q,
-        ),
-      )
-    } catch {
-      Alert.alert('Lỗi', 'Không thể bình chọn câu hỏi lúc này.')
-    }
-  }
-
-  const handleAddAnswer = async (qnaId: string) => {
-    const trimmed = replyText.trim()
-    if (!trimmed) return
-    setIsSubmittingReply(true)
-    try {
-      await courseService.addQnAAnswer(qnaId, {
-        body: trimmed,
-        author: currentUser?.full_name || 'Học viên',
-      })
-      setLessonQnA((prev) =>
-        prev.map((q) =>
-          q._id === qnaId
-            ? {
-                ...q,
-                answers: [
-                  ...(q.answers || []),
-                  {
-                    body: trimmed,
-                    author: currentUser?.full_name || 'Học viên',
-                    author_role: 'Học viên',
-                    created_at: new Date().toISOString(),
-                  },
-                ],
-              }
-            : q,
-        ),
-      )
-      setReplyText('')
-      setReplyingQnAId(null)
-    } catch {
-      Alert.alert('Lỗi', 'Không thể gửi câu trả lời lúc này.')
-    } finally {
-      setIsSubmittingReply(false)
     }
   }
 
@@ -505,12 +403,25 @@ export default function CourseDetailScreen() {
                         key={lesKey}
                         className="flex-row items-center p-4 border-b border-border gap-3"
                         activeOpacity={0.7}
-                        onPress={() => handleOpenLesson(lesson, modKey)}
+                        onPress={() => {
+                          if (isEnrolled || lesson.is_free_preview || isFree) {
+                            handleOpenLesson(lesson, modKey)
+                          } else {
+                            Alert.alert(
+                              'Khóa học tính phí',
+                              'Vui lòng đăng ký hoặc mua khóa học để mở khóa toàn bộ bài giảng.',
+                              [
+                                { text: 'Đóng', style: 'cancel' },
+                                { text: 'Mua ngay', onPress: () => router.push('/cart') },
+                              ]
+                            )
+                          }
+                        }}
                       >
                         <View className="w-7 h-7 rounded-full bg-surface items-center justify-center">
                           {isDone ? (
                             <CheckCircle2 size={16} color={theme.colors.success} />
-                          ) : lesson.is_free_preview || enrollSuccess ? (
+                          ) : lesson.is_free_preview || isEnrolled ? (
                             <Play size={14} color={theme.colors.primary} />
                           ) : (
                             <Lock size={14} color={theme.colors.textDisabled} />
@@ -576,13 +487,15 @@ export default function CourseDetailScreen() {
         style={{ paddingBottom: Math.max(insets.bottom, 16) }}
       >
         <View className="flex-1">
-          <Text className="text-[11px] text-textTertiary">Học phí khóa học:</Text>
-          <Text className={`text-base font-bold ${isFree ? 'text-success' : 'text-primary'}`}>
-            {formattedPrice}
+          <Text className="text-[11px] text-textTertiary">
+            {isEnrolled ? 'Trạng thái học tập:' : 'Học phí khóa học:'}
+          </Text>
+          <Text className={`text-base font-bold ${isEnrolled ? 'text-success' : isFree ? 'text-success' : 'text-primary'}`}>
+            {isEnrolled ? 'Đã sở hữu khóa học' : formattedPrice}
           </Text>
         </View>
         <View className="flex-row items-center gap-2">
-          {!isFree && !enrollSuccess && (
+          {!isFree && !isEnrolled && (
             <TouchableOpacity
               className="bg-primarySoft px-3.5 py-2.5 rounded-lg border border-primary/20 flex-row items-center gap-1"
               onPress={handleAddToCart}
@@ -595,7 +508,12 @@ export default function CourseDetailScreen() {
           <TouchableOpacity
             className={`bg-primary px-5 py-2.5 rounded-lg ${isEnrolling ? 'opacity-70' : ''}`}
             onPress={() => {
-              if (!isFree) {
+              if (isEnrolled) {
+                router.push({
+                  pathname: '/course/[courseId]/learn',
+                  params: { courseId },
+                })
+              } else if (!isFree) {
                 router.push('/cart')
               } else {
                 handleEnroll()
@@ -607,261 +525,14 @@ export default function CourseDetailScreen() {
               <ActivityIndicator color="#ffffff" size="small" />
             ) : (
               <Text className="text-primaryForeground text-sm font-semibold">
-                {enrollSuccess ? 'Đã tham gia' : isFree ? 'Đăng ký học ngay' : 'Mua ngay'}
+                {isEnrolled ? 'Tiếp tục học' : isFree ? 'Đăng ký học ngay' : 'Mua ngay'}
               </Text>
             )}
           </TouchableOpacity>
         </View>
       </View>
 
-      <Modal
-        visible={Boolean(selectedLesson)}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setSelectedLesson(null)}
-      >
-        <View
-          className="flex-1 bg-black/60 justify-end"
-          style={{ paddingTop: Math.max(insets.top + 16, 56) }}
-        >
-          <TouchableOpacity
-            className="h-3 w-full"
-            activeOpacity={1}
-            onPress={() => setSelectedLesson(null)}
-          />
-          <View
-            className="flex-1 bg-surface rounded-t-3xl overflow-hidden"
-            style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-          >
-            <View className="items-center pt-2.5 pb-1 bg-surface">
-              <View className="w-10 h-1 bg-border rounded-full" />
-            </View>
 
-            <View className="flex-row items-center justify-between px-5 py-3 border-b border-border bg-surface">
-              <Text className="text-base font-bold text-textPrimary flex-1 mr-3" numberOfLines={1}>
-                {selectedLesson?.title}
-              </Text>
-              <TouchableOpacity
-                className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center active:opacity-70"
-                onPress={() => setSelectedLesson(null)}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              >
-                <X size={18} color={theme.colors.textPrimary} />
-              </TouchableOpacity>
-            </View>
-
-            <View className="flex-row border-b border-border bg-surfaceSubtle">
-              <TouchableOpacity
-                className={`flex-1 py-2.5 items-center ${lessonTab === 'content' ? 'border-b-2 border-primary' : ''}`}
-                onPress={() => setLessonTab('content')}
-              >
-                <Text className={`text-[13px] font-semibold ${lessonTab === 'content' ? 'text-primary' : 'text-textSecondary'}`}>
-                  Bài học
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className={`flex-1 py-2.5 items-center ${lessonTab === 'notes' ? 'border-b-2 border-primary' : ''}`}
-                onPress={() => setLessonTab('notes')}
-              >
-                <Text className={`text-[13px] font-semibold ${lessonTab === 'notes' ? 'text-primary' : 'text-textSecondary'}`}>
-                  Ghi chú ({lessonNotes.length})
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className={`flex-1 py-2.5 items-center ${lessonTab === 'qna' ? 'border-b-2 border-primary' : ''}`}
-                onPress={() => setLessonTab('qna')}
-              >
-                <Text className={`text-[13px] font-semibold ${lessonTab === 'qna' ? 'text-primary' : 'text-textSecondary'}`}>
-                  Hỏi đáp ({lessonQnA.length})
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView contentContainerClassName="p-6">
-              {lessonTab === 'content' && (
-                <>
-                  <View className="bg-slate-800 rounded-xl h-[180px] items-center justify-center mb-4">
-                    <Play size={44} color="#ffffff" />
-                    <Text className="text-slate-400 text-[13px] mt-2">Trình phát video bài giảng</Text>
-                  </View>
-
-                  <TouchableOpacity
-                    className={`flex-row items-center justify-center gap-2 border border-success rounded-lg py-2.5 mb-4 ${
-                      selectedLesson && completedLessons.has(selectedLesson._id || selectedLesson.id || '') ? 'bg-successSoft' : ''
-                    }`}
-                    onPress={handleCompleteLesson}
-                    disabled={isCompleting}
-                  >
-                    {isCompleting ? (
-                      <ActivityIndicator size="small" color={theme.colors.primary} />
-                    ) : (
-                      <>
-                        <CheckCircle2 size={18} color={theme.colors.success} />
-                        <Text className="text-[13px] font-semibold text-success">
-                          {selectedLesson && completedLessons.has(selectedLesson._id || selectedLesson.id || '')
-                            ? 'Đã hoàn thành bài học này'
-                            : 'Đánh dấu đã hoàn thành bài học'}
-                        </Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-
-                  <Text className="text-sm font-bold text-textPrimary mb-1">Nội dung lý thuyết:</Text>
-                  <Text className="text-[13px] text-textSecondary leading-[18px] mb-4">
-                    {selectedLesson?.description || 'Nội dung lý thuyết và bài tập củng cố được đính kèm trong bài giảng.'}
-                  </Text>
-
-                  {selectedLesson?.lesson_notes ? (
-                    <View className="bg-surfaceSubtle rounded-lg p-4 border border-border">
-                      <Text className="text-xs font-bold text-textPrimary mb-1">Tóm tắt trọng tâm:</Text>
-                      <Text className="text-xs text-textSecondary">{selectedLesson.lesson_notes}</Text>
-                    </View>
-                  ) : null}
-                </>
-              )}
-
-              {lessonTab === 'notes' && (
-                <View>
-                  <View className="flex-row gap-2 mb-4">
-                    <TextInput
-                      className="flex-1 bg-surfaceSubtle border border-border rounded-lg px-3 h-10 text-[13px]"
-                      placeholder="Viết ghi chú cá nhân..."
-                      placeholderTextColor={theme.colors.textDisabled}
-                      value={newNoteContent}
-                      onChangeText={setNewNoteContent}
-                    />
-                    <TouchableOpacity className="bg-primary rounded-lg w-10 h-10 items-center justify-center" onPress={handleAddNote}>
-                      <Plus size={18} color="#ffffff" />
-                    </TouchableOpacity>
-                  </View>
-                  {lessonNotes.map((note) => (
-                    <View key={note._id} className="flex-row gap-2 bg-surfaceSubtle p-4 rounded-lg mb-2">
-                      <FileText size={16} color={theme.colors.primary} style={{ marginTop: 2 }} />
-                      <Text className="flex-1 text-xs text-textPrimary leading-4">{note.content}</Text>
-                    </View>
-                  ))}
-                  {lessonNotes.length === 0 && (
-                    <Text className="text-xs text-textTertiary italic my-2">Chưa có ghi chú nào cho bài này.</Text>
-                  )}
-                </View>
-              )}
-
-              {lessonTab === 'qna' && (
-                <View>
-                  <View className="flex-row gap-2 mb-4">
-                    <TextInput
-                      className="flex-1 bg-surfaceSubtle border border-border rounded-lg px-3 h-10 text-[13px]"
-                      placeholder="Đặt câu hỏi thảo luận..."
-                      placeholderTextColor={theme.colors.textDisabled}
-                      value={newQnATitle}
-                      onChangeText={setNewQnATitle}
-                    />
-                    <TouchableOpacity className="bg-primary rounded-lg w-10 h-10 items-center justify-center" onPress={handleAddQnA}>
-                      <Send size={16} color="#ffffff" />
-                    </TouchableOpacity>
-                  </View>
-                  {lessonQnA.map((q) => {
-                    const isReplyingThis = replyingQnAId === q._id
-                    return (
-                      <View key={q._id} className="bg-surfaceSubtle p-4 rounded-xl mb-3 border border-border">
-                        <View className="flex-row items-start justify-between gap-2">
-                          <View className="flex-row items-center gap-2 flex-1">
-                            <MessageSquare size={16} color={theme.colors.ai} />
-                            <View className="flex-1">
-                              <Text className="text-[13px] font-bold text-textPrimary">{q.title}</Text>
-                              <Text className="text-[11px] text-textTertiary mt-0.5">{q.author_name}</Text>
-                            </View>
-                          </View>
-                          <TouchableOpacity
-                            onPress={() => handleToggleUpvote(q._id)}
-                            className={`flex-row items-center px-2 py-1 rounded-full border ${
-                              q.upvoted ? 'bg-primarySoft border-primary' : 'bg-surface border-border'
-                            }`}
-                            activeOpacity={0.7}
-                          >
-                            <ThumbsUp size={12} color={q.upvoted ? theme.colors.primary : theme.colors.textSecondary} />
-                            <Text className={`text-[11px] font-bold ml-1 ${q.upvoted ? 'text-primary' : 'text-textSecondary'}`}>
-                              {q.upvotes || 0}
-                            </Text>
-                          </TouchableOpacity>
-                        </View>
-
-                        {q.body ? (
-                          <Text className="text-xs text-textSecondary mt-2 leading-4">{q.body}</Text>
-                        ) : null}
-
-                        {q.answers && q.answers.length > 0 && (
-                          <View className="mt-3 pt-2 border-t border-border gap-2">
-                            {q.answers.map((ans, aIdx) => (
-                              <View key={ans._id || aIdx} className="bg-surface p-2.5 rounded-lg border border-border">
-                                <View className="flex-row items-center justify-between mb-1">
-                                  <Text className="text-[11px] font-bold text-primary">
-                                    {ans.author_role ? `[${ans.author_role}] ` : ''}{ans.author || 'Thành viên'}
-                                  </Text>
-                                  {ans.created_at && (
-                                    <Text className="text-[10px] text-textTertiary">
-                                      {new Date(ans.created_at).toLocaleDateString('vi-VN')}
-                                    </Text>
-                                  )}
-                                </View>
-                                <Text className="text-xs text-textPrimary leading-4">{ans.body}</Text>
-                              </View>
-                            ))}
-                          </View>
-                        )}
-
-                        <View className="flex-row justify-end mt-2">
-                          <TouchableOpacity
-                            onPress={() => {
-                              if (isReplyingThis) {
-                                setReplyingQnAId(null)
-                              } else {
-                                setReplyingQnAId(q._id)
-                                setReplyText('')
-                              }
-                            }}
-                            className="px-2.5 py-1 rounded bg-surface border border-border"
-                          >
-                            <Text className="text-[11px] font-semibold text-textSecondary">
-                              {isReplyingThis ? 'Đóng trả lời' : 'Trả lời'}
-                            </Text>
-                          </TouchableOpacity>
-                        </View>
-
-                        {isReplyingThis && (
-                          <View className="mt-2.5 pt-2 border-t border-border flex-row gap-2">
-                            <TextInput
-                              className="flex-1 bg-surface border border-border rounded-lg px-3 py-1.5 text-xs text-textPrimary"
-                              placeholder="Nhập câu trả lời..."
-                              placeholderTextColor={theme.colors.textDisabled}
-                              value={replyText}
-                              onChangeText={setReplyText}
-                            />
-                            <TouchableOpacity
-                              className="bg-primary px-3 rounded-lg items-center justify-center"
-                              onPress={() => handleAddAnswer(q._id)}
-                              disabled={isSubmittingReply}
-                            >
-                              {isSubmittingReply ? (
-                                <ActivityIndicator size="small" color="#fff" />
-                              ) : (
-                                <Send size={14} color="#fff" />
-                              )}
-                            </TouchableOpacity>
-                          </View>
-                        )}
-                      </View>
-                    )
-                  })}
-                  {lessonQnA.length === 0 && (
-                    <Text className="text-xs text-textTertiary italic my-2">Chưa có câu hỏi thảo luận nào.</Text>
-                  )}
-                </View>
-              )}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
 
       <Modal
         visible={reviewModalVisible}

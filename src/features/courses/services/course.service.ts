@@ -107,6 +107,10 @@ export const courseService = {
     return api.get<CourseEnrollment[]>(API_CONFIG.ENDPOINTS.COURSES.MY_ENROLLED)
   },
 
+  async getEnrollmentStatus(courseId: string): Promise<{ is_enrolled: boolean; enrolled_at?: string; role?: string }> {
+    return api.get(`/courses/${courseId}/enrollment-status`)
+  },
+
   async enrollCourse(courseId: string): Promise<{ success: boolean; message?: string }> {
     return api.post<{ success: boolean; message?: string }>(API_CONFIG.ENDPOINTS.COURSES.ENROLL(courseId))
   },

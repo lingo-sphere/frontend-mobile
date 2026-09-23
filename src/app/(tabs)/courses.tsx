@@ -13,7 +13,7 @@ import {
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Search, X, BookOpen, Star, Users, Award, AlertCircle, Heart, ShoppingCart } from 'lucide-react-native'
-import { useAllCoursesQuery } from '@/features/courses/hooks/use.courses.query'
+import { useAllCoursesQuery, useUserEnrollments } from '@/features/courses/hooks/use.courses.query'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
 import type { Course } from '@/types/api.types'
 import { theme } from '@/styles/theme'
@@ -31,6 +31,7 @@ export default function CoursesScreen() {
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const { isInWishlist, toggleWishlist } = useWishlist()
+  const { isEnrolled } = useUserEnrollments()
 
   const queryParams = useMemo(() => {
     return {
@@ -54,6 +55,7 @@ export default function CoursesScreen() {
     const formattedDiscount = item.discount_price ? item.discount_price.toLocaleString('vi-VN') + ' đ' : null
     const courseId = item._id || item.id
     const isWishlisted = courseId ? isInWishlist(courseId) : false
+    const isOwned = Boolean(courseId && isEnrolled(courseId)) || Boolean(item.slug && isEnrolled(item.slug))
 
     const handleNavigate = () => {
       if (courseId) {
@@ -120,20 +122,28 @@ export default function CoursesScreen() {
         </View>
 
         <View className="flex-row justify-between items-center border-t border-surfaceSubtle pt-2.5">
-          <View className="flex-row items-baseline gap-1.5">
-            <Text className={`text-base font-bold ${isFree ? 'text-success' : 'text-primary'}`}>
-              {formattedDiscount || formattedPrice}
-            </Text>
-            {formattedDiscount && (
-              <Text className="text-xs text-textTertiary line-through">{formattedPrice}</Text>
-            )}
-          </View>
+          {isOwned ? (
+            <View className="bg-successSoft px-2.5 py-1 rounded-md">
+              <Text className="text-xs font-bold text-success">Đã sở hữu</Text>
+            </View>
+          ) : (
+            <View className="flex-row items-baseline gap-1.5">
+              <Text className={`text-base font-bold ${isFree ? 'text-success' : 'text-primary'}`}>
+                {formattedDiscount || formattedPrice}
+              </Text>
+              {formattedDiscount && (
+                <Text className="text-xs text-textTertiary line-through">{formattedPrice}</Text>
+              )}
+            </View>
+          )}
           <TouchableOpacity
-            className="bg-primary px-3.5 py-1.5 rounded-lg"
+            className={`${isOwned ? 'bg-success' : 'bg-primary'} px-3.5 py-1.5 rounded-lg`}
             activeOpacity={0.8}
             onPress={handleNavigate}
           >
-            <Text className="text-[13px] font-semibold text-primaryForeground">{isFree ? 'Học ngay' : 'Xem chi tiết'}</Text>
+            <Text className="text-[13px] font-semibold text-primaryForeground">
+              {isOwned ? 'Vào học' : isFree ? 'Học ngay' : 'Xem chi tiết'}
+            </Text>
           </TouchableOpacity>
         </View>
       </TouchableOpacity>
