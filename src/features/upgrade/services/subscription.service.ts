@@ -49,4 +49,8 @@ export const subscriptionService = {
   async getMySubscription(): Promise<Record<string, unknown>> {
     return api.get<Record<string, unknown>>('/users/subscriptions/my')
   },
+
+  async cancelSubscription(reason?: string): Promise<Record<string, unknown>> {
+    return api.post<Record<string, unknown>>('/users/subscriptions/cancel', { reason })
+  },
 }

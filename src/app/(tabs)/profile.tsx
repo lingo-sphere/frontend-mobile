@@ -37,6 +37,7 @@ import { theme } from '@/styles/theme'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
 import { UserScoreEditModal } from '@/features/user/components/user.score.edit.modal'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
+import { useMyXpLogsQuery, useMyAchievementsQuery } from '@/features/user/hooks/use.user.query'
 
 export default function ProfileScreen() {
   const router = useRouter()
@@ -45,6 +46,9 @@ export default function ProfileScreen() {
   const [showEditModal, setShowEditModal] = useState(false)
   const [showScoreModal, setShowScoreModal] = useState(false)
   const [showPasswordModal, setShowPasswordModal] = useState(false)
+
+  const { data: xpLogs } = useMyXpLogsQuery()
+  const { data: achievements } = useMyAchievementsQuery()
 
   const handleToggleLanguage = async () => {
     const nextLang = currentLang === 'vi' ? 'en' : 'vi'
@@ -127,6 +131,48 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
+        <View className="bg-card rounded-2xl p-4 border border-[#c7d2fe] mb-4">
+          <View className="flex-row items-center justify-between mb-2">
+            <View className="flex-row items-center gap-2">
+              <View className="w-8 h-8 rounded-lg bg-[#e0e7ff] items-center justify-center">
+                <Award size={18} color="#4338ca" />
+              </View>
+              <Text className="text-sm font-bold text-textPrimary">Đánh Giá Trình Độ Đầu Vào</Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => router.push('/toeic')}
+              className="bg-[#4338ca] px-3 py-1 rounded-full"
+              activeOpacity={0.8}
+            >
+              <Text className="text-[11px] font-bold text-white">
+                {user?.placement_test_score ? 'Thi lại' : 'Làm bài thi'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+          {user?.placement_test_score ? (
+            <View className="flex-row items-center justify-around bg-[#f8fafc] py-2.5 rounded-xl border border-border mt-1">
+              <View className="items-center">
+                <Text className="text-base font-extrabold text-[#4338ca]">{user.placement_test_score}</Text>
+                <Text className="text-[10px] text-textTertiary">Tổng điểm</Text>
+              </View>
+              <View className="w-[1px] h-6 bg-border" />
+              <View className="items-center">
+                <Text className="text-base font-extrabold text-textPrimary">{user.placement_listening_score ?? '-'}</Text>
+                <Text className="text-[10px] text-textTertiary">Listening</Text>
+              </View>
+              <View className="w-[1px] h-6 bg-border" />
+              <View className="items-center">
+                <Text className="text-base font-extrabold text-textPrimary">{user.placement_reading_score ?? '-'}</Text>
+                <Text className="text-[10px] text-textTertiary">Reading</Text>
+              </View>
+            </View>
+          ) : (
+            <Text className="text-xs text-textSecondary leading-4 mt-1">
+              Chưa hoàn thành bài đánh giá phân loại. Hãy làm bài kiểm tra 60 phút để AI gợi ý lộ trình phù hợp nhất cho bạn.
+            </Text>
+          )}
+        </View>
+
         <TouchableOpacity
           className="flex-row items-center bg-card rounded-xl p-3.5 border border-[#fef08a] mb-4"
           onPress={() => router.push('/leaderboard')}
@@ -146,31 +192,52 @@ export default function ProfileScreen() {
           <Text className="text-base font-bold text-textPrimary">Danh hiệu & Huy hiệu</Text>
         </View>
 
-        <View className="flex-row gap-2.5 mb-4">
-          <View className="flex-1 bg-card rounded-xl p-3 items-center border border-border">
-            <View className="w-9 h-9 rounded-full items-center justify-center mb-1.5 bg-[#fef3c7]">
-              <Flame size={20} color={theme.colors.streak} />
+        {achievements && achievements.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2.5 mb-4">
+            {achievements.map((ach, idx) => (
+              <View
+                key={(ach._id as string) || (ach.id as string) || String(idx)}
+                className="w-28 bg-card rounded-xl p-3 items-center border border-border"
+              >
+                <View className="w-9 h-9 rounded-full items-center justify-center mb-1.5 bg-[#fef3c7]">
+                  <Award size={20} color="#eab308" />
+                </View>
+                <Text className="text-xs font-bold text-textPrimary text-center" numberOfLines={1}>
+                  {(ach.title as string) || (ach.name as string) || 'Huy hiệu'}
+                </Text>
+                <Text className="text-[10px] text-textTertiary mt-0.5 text-center" numberOfLines={1}>
+                  {ach.reward_xp ? `+${ach.reward_xp} XP` : 'Đã đạt'}
+                </Text>
+              </View>
+            ))}
+          </ScrollView>
+        ) : (
+          <View className="flex-row gap-2.5 mb-4">
+            <View className="flex-1 bg-card rounded-xl p-3 items-center border border-border">
+              <View className="w-9 h-9 rounded-full items-center justify-center mb-1.5 bg-[#fef3c7]">
+                <Flame size={20} color={theme.colors.streak} />
+              </View>
+              <Text className="text-xs font-bold text-textPrimary">Kiên Trì</Text>
+              <Text className="text-[10px] text-textTertiary mt-0.5 text-center">{user?.streak_count || 0} ngày</Text>
             </View>
-            <Text className="text-xs font-bold text-textPrimary">Kiên Trì</Text>
-            <Text className="text-[10px] text-textTertiary mt-0.5 text-center">{user?.streak_count || 0} ngày</Text>
-          </View>
 
-          <View className="flex-1 bg-card rounded-xl p-3 items-center border border-border">
-            <View className="w-9 h-9 rounded-full items-center justify-center mb-1.5 bg-[#e0e7ff]">
-              <Zap size={20} color="#4f46e5" />
+            <View className="flex-1 bg-card rounded-xl p-3 items-center border border-border">
+              <View className="w-9 h-9 rounded-full items-center justify-center mb-1.5 bg-[#e0e7ff]">
+                <Zap size={20} color="#4f46e5" />
+              </View>
+              <Text className="text-xs font-bold text-textPrimary">Tích Cực</Text>
+              <Text className="text-[10px] text-textTertiary mt-0.5 text-center">{user?.xp || 0} XP</Text>
             </View>
-            <Text className="text-xs font-bold text-textPrimary">Tích Cực</Text>
-            <Text className="text-[10px] text-textTertiary mt-0.5 text-center">{user?.xp || 0} XP</Text>
-          </View>
 
-          <View className="flex-1 bg-card rounded-xl p-3 items-center border border-border">
-            <View className="w-9 h-9 rounded-full items-center justify-center mb-1.5 bg-[#ecfdf5]">
-              <Target size={20} color={theme.colors.success} />
+            <View className="flex-1 bg-card rounded-xl p-3 items-center border border-border">
+              <View className="w-9 h-9 rounded-full items-center justify-center mb-1.5 bg-[#ecfdf5]">
+                <Target size={20} color={theme.colors.success} />
+              </View>
+              <Text className="text-xs font-bold text-textPrimary">Mục Tiêu</Text>
+              <Text className="text-[10px] text-textTertiary mt-0.5 text-center">{targetScore}+ TOEIC</Text>
             </View>
-            <Text className="text-xs font-bold text-textPrimary">Mục Tiêu</Text>
-            <Text className="text-[10px] text-textTertiary mt-0.5 text-center">{targetScore}+ TOEIC</Text>
           </View>
-        </View>
+        )}
 
         <View className="mb-2">
           <Text className="text-base font-bold text-textPrimary">Tiến độ & Học tập</Text>
@@ -274,6 +341,48 @@ export default function ProfileScreen() {
             </View>
             <ChevronRight size={18} color={theme.colors.textTertiary} />
           </TouchableOpacity>
+        </View>
+
+        <View className="mb-2 flex-row items-center justify-between">
+          <Text className="text-base font-bold text-textPrimary">Nhật ký tích lũy XP</Text>
+          <Text className="text-xs text-textTertiary">Gần đây</Text>
+        </View>
+
+        <View className="bg-surface rounded-xl border border-border p-3 mb-6">
+          {xpLogs && xpLogs.length > 0 ? (
+            xpLogs.slice(0, 5).map((log, idx) => {
+              const reason = (log.reason as string) || (log.action as string) || (log.title as string) || 'Hoạt động học tập'
+              const amount = Number(log.xp_amount || log.amount || log.xp || 10)
+              const createdAt = log.created_at ? new Date(log.created_at as string).toLocaleDateString('vi-VN') : 'Hôm nay'
+              return (
+                <View
+                  key={(log.id as string) || (log._id as string) || String(idx)}
+                  className={`flex-row items-center justify-between py-2.5 ${idx !== 0 ? 'border-t border-surfaceSubtle' : ''}`}
+                >
+                  <View className="flex-row items-center flex-1 mr-2">
+                    <View className="w-8 h-8 rounded-full bg-[#fef3c7] items-center justify-center mr-2.5">
+                      <Zap size={14} color="#f59e0b" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-xs font-semibold text-textPrimary" numberOfLines={1}>
+                        {reason}
+                      </Text>
+                      <Text className="text-[10px] text-textTertiary mt-0.5">
+                        {createdAt}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text className="text-xs font-bold text-[#059669]">
+                    +{amount} XP
+                  </Text>
+                </View>
+              )
+            })
+          ) : (
+            <Text className="text-xs text-textTertiary text-center py-2">
+              Chưa có dữ liệu lịch sử tích lũy XP
+            </Text>
+          )}
         </View>
 
         <View className="mb-2">

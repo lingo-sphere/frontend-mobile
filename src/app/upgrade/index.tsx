@@ -132,6 +132,36 @@ export default function UpgradeVipScreen() {
     }
   }
 
+  const [isCancelling, setIsCancelling] = useState(false)
+
+  const handleCancelSubscription = () => {
+    Alert.alert(
+      'Hủy gia hạn gói VIP',
+      'Bạn có chắc chắn muốn hủy gia hạn tự động gói VIP không? Bạn vẫn sẽ giữ nguyên mọi đặc quyền VIP cho đến khi hết hạn gói hiện tại.',
+      [
+        { text: 'Giữ lại gói', style: 'cancel' },
+        {
+          text: 'Xác nhận hủy',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setIsCancelling(true)
+              await subscriptionService.cancelSubscription('User requested cancel from mobile app')
+              Alert.alert('Đã hủy thành công', 'Bạn đã hủy gia hạn tự động gói VIP.')
+              if (user) {
+                setUser({ ...user, is_premium: false })
+              }
+            } catch {
+              Alert.alert('Lỗi', 'Không thể hủy gói lúc này. Vui lòng liên hệ bộ phận hỗ trợ.')
+            } finally {
+              setIsCancelling(false)
+            }
+          },
+        },
+      ],
+    )
+  }
+
   const closeQrModal = () => {
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
     setOrder(null)
@@ -165,6 +195,45 @@ export default function UpgradeVipScreen() {
             Trải nghiệm học tập cá nhân hóa với sức mạnh của trí tuệ nhân tạo và lộ trình chuyên sâu.
           </Text>
         </View>
+
+        {user?.is_premium && (
+          <View className="bg-white rounded-2xl p-4 border border-[#eab308]">
+            <View className="flex-row items-center justify-between mb-3">
+              <View className="flex-row items-center gap-2">
+                <View className="w-8 h-8 rounded-full bg-[#fef08a] items-center justify-center">
+                  <Crown size={18} color="#ca8a04" />
+                </View>
+                <View>
+                  <Text className="text-sm font-bold text-[#0f172a]">
+                    Gói hiện tại: {user.subscription_plan || 'VIP PRO'}
+                  </Text>
+                  <Text className="text-xs text-[#64748b]">
+                    Hạn dùng:{' '}
+                    {user.subscription_expires_at
+                      ? new Date(user.subscription_expires_at).toLocaleDateString('vi-VN')
+                      : 'Không giới hạn'}
+                  </Text>
+                </View>
+              </View>
+              <View className="bg-[#ecfdf5] px-2.5 py-1 rounded-full border border-[#a7f3d0]">
+                <Text className="text-[11px] font-bold text-[#059669]">ĐANG HOẠT ĐỘNG</Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              className="py-2.5 rounded-xl border border-[#ef4444] items-center bg-[#fef2f2]"
+              onPress={handleCancelSubscription}
+              disabled={isCancelling}
+              activeOpacity={0.8}
+            >
+              {isCancelling ? (
+                <ActivityIndicator size="small" color="#ef4444" />
+              ) : (
+                <Text className="text-xs font-bold text-[#ef4444]">Hủy gia hạn tự động VIP</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
 
         <View className="gap-3">
           <Text className="text-[15px] font-bold text-[#0f172a]">Quyền lợi đặc quyền của gói VIP</Text>

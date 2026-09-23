@@ -152,22 +152,6 @@ export default function CourseExamScreen() {
     return rawList
   }, [course, moduleId, examType])
 
-  useEffect(() => {
-    if (examResult || questions.length === 0) return
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer)
-          handleSubmit()
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-
-    return () => clearInterval(timer)
-  }, [examResult, questions.length])
-
   const currentQuestion = questions[currentIndex]
 
   const handleSelectAnswer = (key: string) => {
@@ -236,6 +220,22 @@ export default function CourseExamScreen() {
       setIsSubmitting(false)
     }
   }
+
+  useEffect(() => {
+    if (examResult || questions.length === 0) return
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer)
+          handleSubmit()
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+
+    return () => clearInterval(timer)
+  }, [examResult, questions.length])
 
   const handleExplainMistakes = async () => {
     const wrongList = questions

@@ -374,9 +374,38 @@ export default function ToeicExamRoomScreen() {
               <Text className="text-xs font-bold text-[#059669] bg-[#ecfdf5] px-2 py-0.5 rounded">
                 PART {currentQuestion.partNumber}: {currentQuestion.partTitle || 'Section'}
               </Text>
-              <Text className="text-[13px] font-semibold text-[#64748b]">
-                Câu {currentQuestion.questionNumber} / {totalQuestions}
-              </Text>
+              <View className="flex-row items-center gap-2.5">
+                <TouchableOpacity
+                  className={`flex-row items-center gap-1 px-2.5 py-1 rounded-full border ${
+                    flaggedQuestions[currentQuestion.questionNumber]
+                      ? 'bg-[#fff7ed] border-[#f97316]'
+                      : 'bg-[#f8fafc] border-[#e2e8f0]'
+                  }`}
+                  onPress={() => {
+                    setFlaggedQuestions((prev) => ({
+                      ...prev,
+                      [currentQuestion.questionNumber]: !prev[currentQuestion.questionNumber],
+                    }))
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <Bookmark
+                    size={13}
+                    color={flaggedQuestions[currentQuestion.questionNumber] ? '#f97316' : '#94a3b8'}
+                    fill={flaggedQuestions[currentQuestion.questionNumber] ? '#f97316' : 'transparent'}
+                  />
+                  <Text
+                    className={`text-xs font-semibold ${
+                      flaggedQuestions[currentQuestion.questionNumber] ? 'text-[#f97316]' : 'text-[#64748b]'
+                    }`}
+                  >
+                    {flaggedQuestions[currentQuestion.questionNumber] ? 'Đã ghim' : 'Ghim'}
+                  </Text>
+                </TouchableOpacity>
+                <Text className="text-[13px] font-semibold text-[#64748b]">
+                  Câu {currentQuestion.questionNumber} / {totalQuestions}
+                </Text>
+              </View>
             </View>
 
             {currentQuestion.imageUrl ? (
@@ -478,7 +507,7 @@ export default function ToeicExamRoomScreen() {
       <Modal visible={isPaletteVisible} animationType="slide" transparent>
         <View className="flex-1 bg-black/50 justify-end">
           <View className="bg-white rounded-t-3xl p-5 max-h-[75%]">
-            <View className="flex-row items-center justify-between mb-3.5 pb-2.5 border-b border-[#e2e8f0]">
+            <View className="flex-row items-center justify-between mb-2.5 pb-2.5 border-b border-[#e2e8f0]">
               <View>
                 <Text className="text-base font-bold text-[#0f172a]">Bảng câu hỏi (Answer Palette)</Text>
                 <Text className="text-xs text-[#64748b] mt-0.5">
@@ -490,14 +519,34 @@ export default function ToeicExamRoomScreen() {
               </TouchableOpacity>
             </View>
 
+            <View className="flex-row items-center justify-around py-1.5 mb-2 bg-[#f8fafc] rounded-lg">
+              <View className="flex-row items-center gap-1.5">
+                <View className="w-3 h-3 rounded bg-[#059669]" />
+                <Text className="text-[11px] text-[#64748b]">Đã làm</Text>
+              </View>
+              <View className="flex-row items-center gap-1.5">
+                <View className="w-3 h-3 rounded bg-[#f8fafc] border border-[#e2e8f0]" />
+                <Text className="text-[11px] text-[#64748b]">Chưa làm</Text>
+              </View>
+              <View className="flex-row items-center gap-1.5">
+                <View className="w-3 h-3 rounded border-2 border-[#f59e0b] bg-[#f8fafc]" />
+                <Text className="text-[11px] text-[#64748b]">Đang xem</Text>
+              </View>
+              <View className="flex-row items-center gap-1.5">
+                <View className="w-2.5 h-2.5 rounded-full bg-[#f97316]" />
+                <Text className="text-[11px] text-[#64748b]">Ghim ({Object.values(flaggedQuestions).filter(Boolean).length})</Text>
+              </View>
+            </View>
+
             <ScrollView contentContainerClassName="flex-row flex-wrap gap-2 pb-6">
               {flatQuestions.map((q, idx) => {
                 const isAnswered = Boolean(answers[q.questionNumber])
+                const isFlagged = Boolean(flaggedQuestions[q.questionNumber])
                 const isCurrent = idx === currentIndex
                 return (
                   <TouchableOpacity
                     key={q.id}
-                    className={`w-[17%] aspect-square rounded items-center justify-center border ${
+                    className={`w-[17%] aspect-square rounded items-center justify-center relative border ${
                       isCurrent
                         ? 'border-2 border-[#f59e0b] bg-[#f8fafc]'
                         : isAnswered
@@ -507,6 +556,9 @@ export default function ToeicExamRoomScreen() {
                     onPress={() => handleJumpToQuestion(idx)}
                     activeOpacity={0.75}
                   >
+                    {isFlagged && (
+                      <View className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#f97316]" />
+                    )}
                     <Text
                       className={`text-xs font-bold ${
                         isCurrent

@@ -9,7 +9,7 @@ import {
   RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Layers, Flame, BookA, Sparkles, ChevronRight, Bookmark } from 'lucide-react-native'
+import { Layers, Flame, BookA, Sparkles, ChevronRight, Bookmark, FolderOpen } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { usePublicDecksQuery, useTopicsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { theme } from '@/styles/theme'
@@ -42,16 +42,16 @@ export default function VocabularyScreen() {
           </Text>
         </View>
 
-        <View className="flex-row gap-2.5 mb-6">
+        <View className="flex-row gap-2 mb-6">
           <TouchableOpacity
             className="flex-1 bg-card rounded-lg py-3 items-center border border-border"
             onPress={() => router.push('/vocabulary/notebook')}
             activeOpacity={0.8}
           >
             <View className="w-[38px] h-[38px] rounded-full items-center justify-center mb-1.5 bg-primaryLight">
-              <Bookmark size={20} color={theme.colors.primary} />
+              <Bookmark size={18} color={theme.colors.primary} />
             </View>
-            <Text className="text-xs font-bold text-textPrimary">Sổ tay từ</Text>
+            <Text className="text-[11px] font-bold text-textPrimary">Sổ tay từ</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -60,9 +60,20 @@ export default function VocabularyScreen() {
             activeOpacity={0.8}
           >
             <View className="w-[38px] h-[38px] rounded-full items-center justify-center mb-1.5 bg-[#fef3c7]">
-              <BookA size={20} color="#d97706" />
+              <BookA size={18} color="#d97706" />
             </View>
-            <Text className="text-xs font-bold text-textPrimary">Tra từ điển</Text>
+            <Text className="text-[11px] font-bold text-textPrimary">Tra từ điển</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="flex-1 bg-card rounded-lg py-3 items-center border border-border"
+            onPress={() => router.push('/vocabulary/topics')}
+            activeOpacity={0.8}
+          >
+            <View className="w-[38px] h-[38px] rounded-full items-center justify-center mb-1.5 bg-[#ecfdf5]">
+              <FolderOpen size={18} color="#059669" />
+            </View>
+            <Text className="text-[11px] font-bold text-textPrimary">Chủ đề từ</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -71,9 +82,9 @@ export default function VocabularyScreen() {
             activeOpacity={0.8}
           >
             <View className="w-[38px] h-[38px] rounded-full items-center justify-center mb-1.5 bg-[#e0e7ff]">
-              <Sparkles size={20} color="#4f46e5" />
+              <Sparkles size={18} color="#4f46e5" />
             </View>
-            <Text className="text-xs font-bold text-textPrimary">Bảng IPA</Text>
+            <Text className="text-[11px] font-bold text-textPrimary">Bảng IPA</Text>
           </TouchableOpacity>
         </View>
 

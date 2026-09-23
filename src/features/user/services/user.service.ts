@@ -51,4 +51,20 @@ export const userService = {
   async useStreakFreeze(): Promise<{ success: boolean }> {
     return api.post<{ success: boolean }>(API_CONFIG.ENDPOINTS.USERS.STREAK_FREEZE)
   },
+
+  async getMyAchievements(): Promise<Array<Record<string, unknown>>> {
+    return api.get<Array<Record<string, unknown>>>(API_CONFIG.ENDPOINTS.USERS.ACHIEVEMENTS)
+  },
+
+  async claimAchievementReward(achievementId: string): Promise<Record<string, unknown>> {
+    return api.post<Record<string, unknown>>(`/users/achievements/${achievementId}/claim`)
+  },
+
+  async getMyDailyGoals(): Promise<Array<Record<string, unknown>>> {
+    return api.get<Array<Record<string, unknown>>>(API_CONFIG.ENDPOINTS.USERS.DAILY_GOALS)
+  },
+
+  async setMyDailyGoal(goalData: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return api.post<Record<string, unknown>>(API_CONFIG.ENDPOINTS.USERS.DAILY_GOALS, goalData)
+  },
 }
