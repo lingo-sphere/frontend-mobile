@@ -1,0 +1,264 @@
+// Quản lý trạng thái xác thực và thông tin phiên đăng nhập học viên cho ứng dụng di động
+import { useSyncExternalStore } from 'react'
+import { authService } from '@/features/auth/services/auth.service'
+import { userService } from '@/features/user/services/user.service'
+import { storage, STORAGE_KEYS } from '@/lib/storage'
+import { onUnauthorized } from '@/services/api.client'
+import { getQueryClient } from '@/config/query.config'
+import type { User, LoginPayload, RegisterPayload, SocialLoginPayload } from '@/types/api.types'
+
+interface AuthState {
+  user: User | null
+  isAuthenticated: boolean
+  isLoading: boolean
+  error: string | null
+  setUser: (user: User | null) => void
+  login: (payload: LoginPayload) => Promise<void>
+  socialLogin: (payload: SocialLoginPayload) => Promise<void>
+  register: (payload: RegisterPayload) => Promise<void>
+  verifyEmailOtp: (payload: { email: string; otp: string }) => Promise<void>
+  resendVerificationOtp: (payload: { email: string }) => Promise<void>
+  forgotPassword: (payload: { email: string }) => Promise<void>
+  resetPassword: (payload: { email: string; otp: string; new_password: string }) => Promise<void>
+  logout: () => Promise<void>
+  checkAuth: () => Promise<void>
+  clearError: () => void
+}
+
+interface StoreApi<T> {
+  getState: () => T
+  getInitialState: () => T
+  setState: (updater: Partial<T> | ((state: T) => Partial<T>)) => void
+  subscribe: (listener: () => void) => () => void
+}
+
+interface UseStore<T> extends StoreApi<T> {
+  (): T
+  <U>(selector: (state: T) => U): U
+}
+
+function create<T>(
+  initializer: (
+    set: (updater: Partial<T> | ((state: T) => Partial<T>)) => void,
+    get: () => T,
+  ) => T,
+): UseStore<T> {
+  let state: T
+  const listeners = new Set<() => void>()
+  const getState = () => state
+  const setState = (updater: Partial<T> | ((state: T) => Partial<T>)) => {
+    const next = typeof updater === 'function' ? updater(state) : updater
+    state = { ...state, ...next }
+    listeners.forEach((listener) => listener())
+  }
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener)
+    return () => {
+      listeners.delete(listener)
+    }
+  }
+
+  state = initializer(setState, getState)
+  const initialState = state
+
+  function useStore(): T
+  function useStore<U>(selector: (state: T) => U): U
+  function useStore<U>(selector?: (state: T) => U): T | U {
+    return useSyncExternalStore(
+      subscribe,
+      () => (selector ? selector(state) : state),
+      () => (selector ? selector(initialState) : initialState),
+    )
+  }
+
+  useStore.getState = getState
+  useStore.getInitialState = () => initialState
+  useStore.setState = setState
+  useStore.subscribe = subscribe
+
+  return useStore
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
+  user: null,
+  isAuthenticated: false,
+  isLoading: false,
+  error: null,
+
+  setUser: (user) => {
+    if (user) {
+      storage.set(STORAGE_KEYS.USER, user)
+    }
+    set({ user, isAuthenticated: Boolean(user) })
+  },
+
+  clearError: () => set({ error: null }),
+
+  login: async (payload) => {
+    set({ isLoading: true, error: null })
+    try {
+      const res = await authService.login(payload)
+      let isPremium = Boolean(res.user?.is_premium)
+      let profileUser: Partial<User> = {}
+      try {
+        const profileRes = await userService.getProfile()
+        if (profileRes) {
+          if (profileRes.is_premium) isPremium = true
+          if (profileRes.profile) profileUser = profileRes.profile
+        }
+      } catch {}
+      const finalUser = { ...res.user, ...profileUser, is_premium: isPremium }
+      await storage.set(STORAGE_KEYS.USER, finalUser)
+      set({
+        user: finalUser,
+        isAuthenticated: true,
+        isLoading: false,
+      })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Đăng nhập không thành công'
+      set({ error: msg, isLoading: false })
+      throw err
+    }
+  },
+
+  socialLogin: async (payload) => {
+    set({ isLoading: true, error: null })
+    try {
+      const res = await authService.socialLogin(payload)
+      let isPremium = Boolean(res.user?.is_premium)
+      let profileUser: Partial<User> = {}
+      try {
+        const profileRes = await userService.getProfile()
+        if (profileRes) {
+          if (profileRes.is_premium) isPremium = true
+          if (profileRes.profile) profileUser = profileRes.profile
+        }
+      } catch {}
+      const finalUser = { ...res.user, ...profileUser, is_premium: isPremium }
+      await storage.set(STORAGE_KEYS.USER, finalUser)
+      set({
+        user: finalUser,
+        isAuthenticated: true,
+        isLoading: false,
+      })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Đăng nhập qua mạng xã hội không thành công'
+      set({ error: msg, isLoading: false })
+      throw err
+    }
+  },
+
+  register: async (payload) => {
+    set({ isLoading: true, error: null })
+    try {
+      await storage.remove(STORAGE_KEYS.PLACEMENT_SCORE)
+      await authService.register(payload)
+      set({ isLoading: false })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Đăng ký không thành công'
+      set({ error: msg, isLoading: false })
+      throw err
+    }
+  },
+
+  verifyEmailOtp: async (payload) => {
+    set({ isLoading: true, error: null })
+    try {
+      const res = await authService.verifyEmailOtp(payload)
+      set({
+        user: res.user || null,
+        isAuthenticated: Boolean(res.user),
+        isLoading: false,
+      })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Mã xác thực OTP không chính xác hoặc đã hết hạn'
+      set({ error: msg, isLoading: false })
+      throw err
+    }
+  },
+
+  resendVerificationOtp: async (payload) => {
+    set({ isLoading: true, error: null })
+    try {
+      await authService.resendVerificationOtp(payload)
+      set({ isLoading: false })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Không thể gửi lại mã xác thực'
+      set({ error: msg, isLoading: false })
+      throw err
+    }
+  },
+
+  forgotPassword: async (payload) => {
+    set({ isLoading: true, error: null })
+    try {
+      await authService.forgotPassword(payload)
+      set({ isLoading: false })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Không thể gửi yêu cầu đặt lại mật khẩu'
+      set({ error: msg, isLoading: false })
+      throw err
+    }
+  },
+
+  resetPassword: async (payload) => {
+    set({ isLoading: true, error: null })
+    try {
+      await authService.resetPassword(payload)
+      set({ isLoading: false })
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Đặt lại mật khẩu không thành công'
+      set({ error: msg, isLoading: false })
+      throw err
+    }
+  },
+
+  logout: async () => {
+    set({ isLoading: true })
+    try {
+      await authService.logout()
+    } catch {
+    } finally {
+      getQueryClient().clear()
+      set({ user: null, isAuthenticated: false, isLoading: false, error: null })
+    }
+  },
+
+  checkAuth: async () => {
+    const isAuth = await authService.isAuthenticated()
+    if (!isAuth) {
+      set({ user: null, isAuthenticated: false })
+      return
+    }
+
+    const cachedUser = await storage.get<User>(STORAGE_KEYS.USER)
+    if (cachedUser) {
+      set({ user: cachedUser, isAuthenticated: true })
+    }
+
+    try {
+      const user = await authService.getCurrentUser()
+      let isPremium = Boolean(user?.is_premium)
+      let profileUser: Partial<User> = {}
+      try {
+        const profileRes = await userService.getProfile()
+        if (profileRes) {
+          if (profileRes.is_premium) isPremium = true
+          if (profileRes.profile) profileUser = profileRes.profile
+        }
+      } catch {}
+      const finalUser = { ...user, ...profileUser, is_premium: isPremium }
+      await storage.set(STORAGE_KEYS.USER, finalUser)
+      set({ user: finalUser, isAuthenticated: true })
+    } catch {
+      await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+      await storage.remove(STORAGE_KEYS.USER)
+      set({ user: null, isAuthenticated: false })
+    }
+  },
+}))
+
+onUnauthorized(() => {
+  getQueryClient().clear()
+  useAuthStore.setState({ user: null, isAuthenticated: false, error: null })
+})

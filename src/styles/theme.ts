@@ -1,0 +1,68 @@
+// Bảng màu sắc, kích thước và chuẩn thiết kế đồng bộ với frontend-web cho ứng dụng di động
+
+export const theme = {
+  colors: {
+    background: '#f1f8f7',
+    surface: '#ffffff',
+    surfaceSubtle: '#eef4f2',
+    surfaceHover: '#e5f0ee',
+    border: '#d8e3e0',
+    textPrimary: '#1f2933',
+    textSecondary: '#4b5563',
+    textTertiary: '#6b7280',
+    textDisabled: '#9ca3af',
+    primary: '#2f7f78',
+    primaryHover: '#236b65',
+    primaryActive: '#1f5d58',
+    primarySoft: '#e8f4f2',
+    primaryForeground: '#ffffff',
+    info: '#4d78b8',
+    infoSoft: '#eef5ff',
+    success: '#5d9b63',
+    successSoft: '#eef8f0',
+    warning: '#d9a441',
+    warningSoft: '#fff9e8',
+    error: '#c95c59',
+    errorSoft: '#fdf2f2',
+    ai: '#8a68a8',
+    aiSoft: '#f5f0fa',
+    streak: '#d97745',
+    streakSoft: '#fff2ea',
+  },
+  radius: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+    full: 9999,
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 16,
+    lg: 24,
+    xl: 32,
+    xxl: 48,
+  },
+  typography: {
+    title: {
+      fontSize: 24,
+      fontWeight: '700' as const,
+      color: '#1f2933',
+    },
+    subtitle: {
+      fontSize: 16,
+      fontWeight: '600' as const,
+      color: '#4b5563',
+    },
+    body: {
+      fontSize: 14,
+      color: '#1f2933',
+    },
+    caption: {
+      fontSize: 12,
+      color: '#6b7280',
+    },
+  },
+} as const
