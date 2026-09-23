@@ -33,7 +33,6 @@ import {
   Heart,
   Calendar,
   ThumbsUp,
-  Bot,
   ChevronRight,
   ShoppingBag,
 } from 'lucide-react-native'
