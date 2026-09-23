@@ -32,6 +32,16 @@ export interface CourseNoteItem {
   created_at: string
 }
 
+export interface QnAAnswer {
+  _id?: string
+  body: string
+  author?: string
+  author_role?: string
+  author_avatar?: string
+  is_ai?: boolean
+  created_at?: string
+}
+
 export interface CourseQnAItem {
   _id: string
   course_id: string
@@ -41,8 +51,36 @@ export interface CourseQnAItem {
   title: string
   body: string
   upvotes: number
+  upvoted?: boolean
+  answers?: QnAAnswer[]
   created_at: string
 }
+
+export interface CourseStudySchedule {
+  is_reminder_enabled: boolean
+  reminder_time: string
+  reminder_days: string[]
+  study_duration_minutes: number
+  is_email_notification_enabled: boolean
+}
+
+export interface CourseScheduleResponse {
+  course_id: string
+  schedule: CourseStudySchedule | null
+  lock_state?: {
+    is_locked: boolean
+    reason?: string
+  }
+}
+
+export interface UpdateCourseSchedulePayload {
+  is_reminder_enabled?: boolean
+  reminder_time?: string
+  reminder_days?: string[]
+  study_duration_minutes?: number
+  is_email_notification_enabled?: boolean
+}
+
 
 export const courseService = {
   async getAllCourses(params?: CourseQueryParams): Promise<Course[]> {
@@ -174,4 +212,82 @@ export const courseService = {
   ): Promise<CourseQnAItem> {
     return api.post(`/courses/${courseId}/qna`, data)
   },
+
+  async addQnAAnswer(
+    qnaId: string,
+    data: {
+      body: string
+      author?: string
+      author_role?: string
+      author_avatar?: string
+    },
+  ): Promise<Record<string, unknown>> {
+    return api.post(`/courses/qna/${qnaId}/answers`, data)
+  },
+
+  async toggleQnAUpvote(qnaId: string): Promise<Record<string, unknown>> {
+    return api.post(`/courses/qna/${qnaId}/upvote`)
+  },
+
+  async submitModulePostMini(
+    courseId: string,
+    moduleId: string,
+    data: {
+      score?: number
+      correct_count?: number
+      total_questions?: number
+      answers?: Record<string, string>
+      time_spent_seconds?: number
+    },
+  ): Promise<{
+    message: string
+    is_passed?: boolean
+    score?: number
+    percentage_improvement?: number
+  }> {
+    return api.post(`/progress/courses/${courseId}/modules/${moduleId}/post-mini`, data)
+  },
+
+  async explainTestMistakes(
+    courseId: string,
+    data: {
+      test_title?: string
+      test_type?: string
+      wrong_questions: Array<{
+        question_number?: number
+        question_text?: string
+        user_selected_answer?: string
+        correct_answer?: string
+        category?: string
+      }>
+    },
+  ): Promise<{
+    summary?: string
+    overall_advice?: string
+    explanations: Array<{
+      question_number: number
+      question_text: string
+      user_selected: string
+      correct_answer: string
+      why_wrong: string
+      why_correct: string
+      recommended_topic: string
+      study_focus?: string
+      trap_identified?: string
+    }>
+  }> {
+    return api.post(`/progress/courses/${courseId}/explain-errors`, data)
+  },
+
+  async getCourseSchedule(courseId: string): Promise<CourseScheduleResponse> {
+    return api.get(`/progress/courses/${courseId}/schedule`)
+  },
+
+  async updateCourseSchedule(
+    courseId: string,
+    payload: UpdateCourseSchedulePayload,
+  ): Promise<CourseScheduleResponse> {
+    return api.post(`/progress/courses/${courseId}/schedule`, payload)
+  },
 }
+

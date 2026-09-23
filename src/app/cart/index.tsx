@@ -19,6 +19,7 @@ import {
   QrCode,
   CheckCircle2,
   X,
+  Heart,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { cartService } from '@/features/cart/services/cart.service'
@@ -142,13 +143,20 @@ export default function CartScreen() {
           <Text className="text-lg font-bold text-[#0f172a]">Giỏ hàng của bạn</Text>
           <Text className="text-xs text-[#94a3b8] mt-0.5">{items.length} khóa học</Text>
         </View>
-        {items.length > 0 ? (
-          <TouchableOpacity onPress={handleClearCart} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
-            <Trash2 size={18} color={theme.colors.error} />
+        <View className="flex-row items-center gap-1">
+          <TouchableOpacity
+            onPress={() => router.push('/wishlist')}
+            className="w-10 h-10 rounded-full items-center justify-center"
+            activeOpacity={0.7}
+          >
+            <Heart size={20} color={theme.colors.textPrimary} />
           </TouchableOpacity>
-        ) : (
-          <View className="w-10" />
-        )}
+          {items.length > 0 ? (
+            <TouchableOpacity onPress={handleClearCart} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
+              <Trash2 size={18} color={theme.colors.error} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
       </View>
 
       {isLoading ? (

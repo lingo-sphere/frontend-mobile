@@ -85,6 +85,22 @@ export const examService = {
     })
   },
 
+  async getActiveExamAttempt(examId: string): Promise<{
+    attempt_id: string
+    started_at?: string
+    expires_at?: string
+    total_time_seconds?: number
+    interim_answers?: Array<{
+      question_id: string
+      selected_option?: string
+      question_number?: number
+    }>
+    status: string
+    is_expired?: boolean
+  } | null> {
+    return api.get(`/exams/${examId}/active`)
+  },
+
   async submitExamAttempt(
     attemptId: string,
     answers: Array<{ question_id: string; selected_option?: string }>,

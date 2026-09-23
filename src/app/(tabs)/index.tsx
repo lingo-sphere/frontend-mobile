@@ -27,6 +27,7 @@ import {
   Compass,
   FileEdit,
   Languages,
+  MessageCircle,
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAllCoursesQuery } from '@/features/courses/hooks/use.courses.query'
@@ -85,14 +86,23 @@ export default function DashboardScreen() {
           </View>
           <View className="flex-row items-center gap-2">
             <TouchableOpacity
+              onPress={() => router.push('/community')}
+              className="w-[38px] h-[38px] rounded-full bg-card border border-border items-center justify-center"
+              activeOpacity={0.7}
+            >
+              <MessageCircle size={20} color={theme.colors.textPrimary} />
+            </TouchableOpacity>
+            <TouchableOpacity
               onPress={() => router.push('/notifications')}
               className="w-[38px] h-[38px] rounded-full bg-card border border-border items-center justify-center"
+              activeOpacity={0.7}
             >
               <Bell size={20} color={theme.colors.textPrimary} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.push('/cart')}
               className="w-[38px] h-[38px] rounded-full bg-card border border-border items-center justify-center"
+              activeOpacity={0.7}
             >
               <ShoppingCart size={20} color={theme.colors.textPrimary} />
             </TouchableOpacity>

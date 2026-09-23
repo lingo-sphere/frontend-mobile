@@ -28,6 +28,8 @@ import {
   Compass,
   FileEdit,
   History,
+  MessageSquare,
+  Heart,
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { changeLanguage, getCurrentLanguage } from '@/i18n/i18n.config'
@@ -227,6 +229,34 @@ export default function ProfileScreen() {
                 <History size={18} color="#7c3aed" />
               </View>
               <Text className="text-sm font-semibold text-textPrimary">Lịch sử thi TOEIC</Text>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textTertiary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="flex-row items-center justify-between p-4 border-b border-surfaceSubtle"
+            onPress={() => router.push('/community')}
+            activeOpacity={0.7}
+          >
+            <View className="flex-row items-center">
+              <View className="w-8 h-8 rounded-sm items-center justify-center mr-2.5 bg-[#ecfdf5]">
+                <MessageSquare size={18} color="#059669" />
+              </View>
+              <Text className="text-sm font-semibold text-textPrimary">Phòng chat cộng đồng</Text>
+            </View>
+            <ChevronRight size={18} color={theme.colors.textTertiary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="flex-row items-center justify-between p-4 border-b border-surfaceSubtle"
+            onPress={() => router.push('/wishlist')}
+            activeOpacity={0.7}
+          >
+            <View className="flex-row items-center">
+              <View className="w-8 h-8 rounded-sm items-center justify-center mr-2.5 bg-[#fef2f2]">
+                <Heart size={18} color="#ef4444" />
+              </View>
+              <Text className="text-sm font-semibold text-textPrimary">Khóa học yêu thích</Text>
             </View>
             <ChevronRight size={18} color={theme.colors.textTertiary} />
           </TouchableOpacity>

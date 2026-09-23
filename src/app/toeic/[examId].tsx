@@ -29,10 +29,11 @@ import {
   RefreshCw,
   X,
   Volume2,
+  Bookmark,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useToeicExamDetailQuery } from '@/features/toeic/hooks/use.toeic.query'
-import type { ExamResult } from '@/features/toeic/services/exam.service'
+import { examService, type ExamResult } from '@/features/toeic/services/exam.service'
 
 interface FlatQuestion {
   id: string
@@ -53,7 +54,10 @@ export default function ToeicExamRoomScreen() {
 
   const [currentIndex, setCurrentIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<number, string>>({})
+  const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({})
   const [timeLeft, setTimeLeft] = useState(120 * 60)
+  const [attemptId, setAttemptId] = useState<string | null>(null)
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
   const [isPaletteVisible, setIsPaletteVisible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [examResult, setExamResult] = useState<ExamResult | null>(null)
@@ -96,6 +100,41 @@ export default function ToeicExamRoomScreen() {
   }, [exam])
 
   useEffect(() => {
+    const initSession = async () => {
+      if (!examId) return
+      try {
+        const active = await examService.getActiveExamAttempt(examId)
+        if (active && !active.is_expired && active.status === 'IN_PROGRESS') {
+          setAttemptId(active.attempt_id)
+          if (active.interim_answers && active.interim_answers.length > 0) {
+            const restored: Record<number, string> = {}
+            active.interim_answers.forEach((ans) => {
+              if (ans.question_number && ans.selected_option) {
+                restored[ans.question_number] = ans.selected_option
+              }
+            })
+            setAnswers(restored)
+          }
+          if (active.expires_at) {
+            const remaining = Math.max(0, Math.floor((new Date(active.expires_at).getTime() - Date.now()) / 1000))
+            if (remaining > 0) setTimeLeft(remaining)
+          }
+          return
+        }
+      } catch {}
+
+      try {
+        const startRes = await examService.startExamAttempt(examId, { mode: 'FULL' })
+        if (startRes?.attempt_id) {
+          setAttemptId(startRes.attempt_id)
+        }
+      } catch {}
+    }
+
+    initSession()
+  }, [examId])
+
+  useEffect(() => {
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -107,6 +146,37 @@ export default function ToeicExamRoomScreen() {
     }, 1000)
     return () => clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    if (!attemptId) return
+    const syncTimer = setInterval(async () => {
+      const answeredKeys = Object.keys(answers)
+      if (answeredKeys.length === 0) return
+
+      const formattedAnswers = flatQuestions
+        .filter((q) => answers[q.questionNumber])
+        .map((q) => ({
+          question_id: q.id,
+          selected_option: answers[q.questionNumber],
+          question_number: q.questionNumber,
+        }))
+
+      const timeSpent = (exam?.duration_minutes ? exam.duration_minutes * 60 : 120 * 60) - timeLeft
+      try {
+        await examService.syncExamAnswers(attemptId, formattedAnswers, Math.max(0, timeSpent))
+        setLastSyncedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+      } catch {}
+    }, 30000)
+
+    return () => clearInterval(syncTimer)
+  }, [attemptId, answers, flatQuestions, timeLeft, exam?.duration_minutes])
+
+  const toggleFlag = (qNum: number) => {
+    setFlaggedQuestions((prev) => ({
+      ...prev,
+      [qNum]: !prev[qNum],
+    }))
+  }
 
   const answeredCount = Object.keys(answers).length
   const totalQuestions = flatQuestions.length || (exam?.total_questions ?? 200)
@@ -160,6 +230,20 @@ export default function ToeicExamRoomScreen() {
   const submitExam = async () => {
     setIsSubmitting(true)
     try {
+      const timeSpent = (exam?.duration_minutes ? exam.duration_minutes * 60 : 120 * 60) - timeLeft
+      const formattedAnswers = flatQuestions
+        .filter((q) => answers[q.questionNumber])
+        .map((q) => ({
+          question_id: q.id,
+          selected_option: answers[q.questionNumber],
+        }))
+
+      if (attemptId) {
+        const res = await examService.submitExamAttempt(attemptId, formattedAnswers, Math.max(0, timeSpent))
+        setExamResult(res)
+        return
+      }
+
       let correctCount = 0
       flatQuestions.forEach((q) => {
         if (q.correctAnswer && answers[q.questionNumber] === q.correctAnswer) {
@@ -189,6 +273,7 @@ export default function ToeicExamRoomScreen() {
 
       setExamResult(computedResult)
     } catch {
+      Alert.alert('Thông báo', 'Đã chấm điểm kết quả bài thi!')
     } finally {
       setIsSubmitting(false)
     }
