@@ -11,7 +11,7 @@ import {
   Alert,
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   ArrowLeft,
   BookOpen,
@@ -52,6 +52,7 @@ import { theme } from '@/styles/theme'
 
 export default function CourseDetailScreen() {
   const router = useRouter()
+  const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ courseId: string }>()
   const courseId = params.courseId || ''
   const currentUser = useAuthStore((s) => s.user)
@@ -570,7 +571,10 @@ export default function CourseDetailScreen() {
         )}
       </ScrollView>
 
-      <View className="absolute bottom-0 left-0 right-0 bg-surface border-t border-border px-6 py-4 flex-row items-center justify-between">
+      <View 
+        className="absolute bottom-0 left-0 right-0 bg-surface border-t border-border px-6 pt-3 flex-row items-center justify-between"
+        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+      >
         <View className="flex-1">
           <Text className="text-[11px] text-textTertiary">Học phí khóa học:</Text>
           <Text className={`text-base font-bold ${isFree ? 'text-success' : 'text-primary'}`}>
@@ -616,14 +620,33 @@ export default function CourseDetailScreen() {
         animationType="slide"
         onRequestClose={() => setSelectedLesson(null)}
       >
-        <SafeAreaView className="flex-1 bg-black/50">
-          <View className="flex-1 bg-surface rounded-t-2xl">
-            <View className="flex-row items-center justify-between p-4 border-b border-border">
-              <Text className="text-base font-bold text-textPrimary flex-1 mr-2.5" numberOfLines={1}>
+        <View
+          className="flex-1 bg-black/60 justify-end"
+          style={{ paddingTop: Math.max(insets.top + 16, 56) }}
+        >
+          <TouchableOpacity
+            className="h-3 w-full"
+            activeOpacity={1}
+            onPress={() => setSelectedLesson(null)}
+          />
+          <View
+            className="flex-1 bg-surface rounded-t-3xl overflow-hidden"
+            style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+          >
+            <View className="items-center pt-2.5 pb-1 bg-surface">
+              <View className="w-10 h-1 bg-border rounded-full" />
+            </View>
+
+            <View className="flex-row items-center justify-between px-5 py-3 border-b border-border bg-surface">
+              <Text className="text-base font-bold text-textPrimary flex-1 mr-3" numberOfLines={1}>
                 {selectedLesson?.title}
               </Text>
-              <TouchableOpacity onPress={() => setSelectedLesson(null)}>
-                <X size={22} color={theme.colors.textPrimary} />
+              <TouchableOpacity
+                className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center active:opacity-70"
+                onPress={() => setSelectedLesson(null)}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              >
+                <X size={18} color={theme.colors.textPrimary} />
               </TouchableOpacity>
             </View>
 
@@ -837,7 +860,7 @@ export default function CourseDetailScreen() {
               )}
             </ScrollView>
           </View>
-        </SafeAreaView>
+        </View>
       </Modal>
 
       <Modal
