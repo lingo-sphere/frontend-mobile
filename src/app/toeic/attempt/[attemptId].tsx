@@ -96,24 +96,33 @@ function QuestionReviewCard({
           const isCorrect = item.correct_option === opt.key
           const isWrongSelection = isSelected && !isCorrect
 
-          let optionStyle = styles.optionItem
-          let textStyle = styles.optionText
-          let keyStyle = styles.optionKey
-
-          if (isCorrect) {
-            optionStyle = { ...optionStyle, ...styles.optionCorrect }
-            textStyle = { ...textStyle, color: theme.colors.success }
-            keyStyle = { ...keyStyle, backgroundColor: theme.colors.success, color: '#FFF' }
-          } else if (isWrongSelection) {
-            optionStyle = { ...optionStyle, ...styles.optionWrong }
-            textStyle = { ...textStyle, color: theme.colors.error }
-            keyStyle = { ...keyStyle, backgroundColor: theme.colors.error, color: '#FFF' }
-          }
-
           return (
-            <View key={opt.key} style={optionStyle}>
-              <Text style={keyStyle}>{opt.key}</Text>
-              <Text style={textStyle}>{opt.text}</Text>
+            <View
+              key={opt.key}
+              style={[
+                styles.optionItem,
+                isCorrect ? styles.optionCorrect : null,
+                isWrongSelection ? styles.optionWrong : null,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.optionKey,
+                  isCorrect ? styles.optionKeyCorrect : null,
+                  isWrongSelection ? styles.optionKeyWrong : null,
+                ]}
+              >
+                {opt.key}
+              </Text>
+              <Text
+                style={[
+                  styles.optionText,
+                  isCorrect ? styles.optionTextCorrect : null,
+                  isWrongSelection ? styles.optionTextWrong : null,
+                ]}
+              >
+                {opt.text}
+              </Text>
             </View>
           )
         })}
@@ -538,10 +547,26 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     marginRight: 10,
   },
+  optionKeyCorrect: {
+    backgroundColor: '#10b981',
+    color: '#ffffff',
+  },
+  optionKeyWrong: {
+    backgroundColor: '#ef4444',
+    color: '#ffffff',
+  },
   optionText: {
     flex: 1,
     fontSize: 13,
     color: theme.colors.textPrimary,
+  },
+  optionTextCorrect: {
+    color: '#059669',
+    fontWeight: '600',
+  },
+  optionTextWrong: {
+    color: '#dc2626',
+    fontWeight: '600',
   },
   explanationBox: {
     marginTop: 12,
