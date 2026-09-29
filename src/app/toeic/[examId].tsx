@@ -11,7 +11,7 @@ import {
   Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useLocalSearchParams, router } from 'expo-router'
+import { useLocalSearchParams, router, useNavigation } from 'expo-router'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import {
   ArrowLeft,
@@ -50,6 +50,7 @@ interface FlatQuestion {
 
 export default function ToeicExamRoomScreen() {
   const { examId } = useLocalSearchParams<{ examId: string }>()
+  const navigation = useNavigation()
   const { data: exam, isLoading, isError, refetch } = useToeicExamDetailQuery(examId || '')
 
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -76,7 +77,20 @@ export default function ToeicExamRoomScreen() {
             imageUrl: q.image_url,
             audioUrl: q.audio_url,
             questionText: q.question_text,
-            options: q.options || [],
+            options: Array.isArray(q.options)
+              ? q.options.map((opt: unknown, optIdx: number) => {
+                  const fallbackKey = String.fromCharCode(65 + optIdx)
+                  if (typeof opt === 'string') return { key: fallbackKey, text: opt }
+                  if (opt && typeof opt === 'object') {
+                    const o = opt as Record<string, unknown>
+                    return {
+                      key: String(o.key || fallbackKey),
+                      text: String(o.text || o.text_en || o.text_vi || o.content || o.label || ''),
+                    }
+                  }
+                  return { key: fallbackKey, text: String(opt ?? '') }
+                })
+              : [],
             correctAnswer: q.correct_answer,
             explanation: q.explanation,
           })
@@ -146,6 +160,29 @@ export default function ToeicExamRoomScreen() {
     }, 1000)
     return () => clearInterval(timer)
   }, [])
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (examResult) {
+        return
+      }
+      e.preventDefault()
+      Alert.alert(
+        'Rời phòng thi TOEIC?',
+        'Bạn đang trong phòng thi. Nếu thoát bây giờ, bài thi của bạn sẽ không được hoàn thành. Bạn có chắc chắn muốn rời đi?',
+        [
+          { text: 'Làm tiếp', style: 'cancel' },
+          {
+            text: 'Thoát phòng thi',
+            style: 'destructive',
+            onPress: () => navigation.dispatch(e.data.action),
+          },
+        ],
+      )
+    })
+
+    return unsubscribe
+  }, [navigation, examResult])
 
   useEffect(() => {
     if (!attemptId) return
@@ -436,7 +473,7 @@ export default function ToeicExamRoomScreen() {
                       </Text>
                     </View>
                     <Text className={`flex-1 text-sm leading-5 ${isSelected ? 'font-semibold text-[#059669]' : 'text-[#0f172a]'}`}>
-                      {opt.text}
+                      {typeof opt.text === 'string' ? opt.text : String(opt.text ?? '')}
                     </Text>
                   </TouchableOpacity>
                 )

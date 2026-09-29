@@ -9,7 +9,7 @@ import {
   Alert,
   Modal,
 } from 'react-native'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   ArrowLeft,
@@ -37,8 +37,52 @@ interface QuestionItem {
   category?: string
 }
 
+function parseOption(opt: unknown, optIdx: number): { key: string; text: string } {
+  const fallbackKey = String.fromCharCode(65 + optIdx)
+  if (typeof opt === 'string') {
+    return { key: fallbackKey, text: opt }
+  }
+  if (opt && typeof opt === 'object') {
+    const o = opt as Record<string, unknown>
+    const key = typeof o.key === 'string' && o.key.trim() ? o.key.trim() : fallbackKey
+    let text = ''
+    if (typeof o.text === 'string') {
+      text = o.text
+    } else if (typeof o.text_en === 'string') {
+      text = o.text_en
+    } else if (typeof o.text_vi === 'string') {
+      text = o.text_vi
+    } else if (typeof o.content === 'string') {
+      text = o.content
+    } else if (typeof o.title === 'string') {
+      text = o.title
+    } else if (typeof o.label === 'string') {
+      text = o.label
+    } else if (typeof o.value === 'string') {
+      text = o.value
+    } else if (o.text && typeof o.text === 'object') {
+      const sub = o.text as Record<string, unknown>
+      text = String(sub.en || sub.vi || sub.text || '')
+    } else {
+      text = String(o.text ?? '')
+    }
+    return { key, text }
+  }
+  return { key: fallbackKey, text: String(opt ?? '') }
+}
+
+function parseQuestionText(raw: unknown, defaultIndex: number): string {
+  if (typeof raw === 'string') return raw
+  if (raw && typeof raw === 'object') {
+    const o = raw as Record<string, unknown>
+    return String(o.text || o.title || o.content || o.question_text || o.question || `Câu hỏi ${defaultIndex}`)
+  }
+  return `Câu hỏi ${defaultIndex}`
+}
+
 export default function CourseExamScreen() {
   const router = useRouter()
+  const navigation = useNavigation()
   const params = useLocalSearchParams<{ courseId: string; moduleId?: string; type?: string }>()
   const courseId = params.courseId || ''
   const moduleId = params.moduleId || ''
@@ -78,12 +122,44 @@ export default function CourseExamScreen() {
   const questions: QuestionItem[] = useMemo(() => {
     if (!course) return []
     const rawList: QuestionItem[] = []
+    let qCount = 1
+
+    if (
+      examType === 'final-test' &&
+      Array.isArray(course.final_test_questions) &&
+      course.final_test_questions.length > 0
+    ) {
+      const finalQuestions = course.final_test_questions
+      finalQuestions.forEach((q) => {
+        const qText = parseQuestionText(q.question_text || (q as Record<string, unknown>).text, qCount)
+        const rawOpts = q.options
+        const opts = Array.isArray(rawOpts)
+          ? rawOpts.map((opt, optIdx) => parseOption(opt, optIdx))
+          : [
+              { key: 'A', text: 'Đáp án A' },
+              { key: 'B', text: 'Đáp án B' },
+              { key: 'C', text: 'Đáp án C' },
+              { key: 'D', text: 'Đáp án D' },
+            ]
+
+        rawList.push({
+          id: String(q._id || q.id || qCount),
+          questionNumber: qCount,
+          questionText: qText,
+          options: opts,
+          correctAnswer: q.correct_answer ? String(q.correct_answer) : 'A',
+          explanation: q.explanation ? String(q.explanation) : undefined,
+          category: q.category ? String(q.category) : undefined,
+        })
+        qCount++
+      })
+      if (rawList.length > 0) return rawList
+    }
+
     const allModules = course.curriculum || course.modules || []
     const targetModules = moduleId
       ? allModules.filter((m) => (m._id || m.id) === moduleId)
       : allModules
-
-    let qCount = 1
 
     targetModules.forEach((m) => {
       const specificQuestions =
@@ -95,13 +171,10 @@ export default function CourseExamScreen() {
 
       if (Array.isArray(specificQuestions) && specificQuestions.length > 0) {
         specificQuestions.forEach((q) => {
-          const qText = String(q.question_text || q.text || `Câu hỏi ${qCount}`)
+          const qText = parseQuestionText(q.question_text || q.text, qCount)
           const rawOpts = q.options
           const opts = Array.isArray(rawOpts)
-            ? rawOpts.map((opt, optIdx) => ({
-                key: String.fromCharCode(65 + optIdx),
-                text: typeof opt === 'string' ? opt : String((opt as Record<string, unknown>)?.text || ''),
-              }))
+            ? rawOpts.map((opt, optIdx) => parseOption(opt, optIdx))
             : [
                 { key: 'A', text: 'Đáp án A' },
                 { key: 'B', text: 'Đáp án B' },
@@ -124,22 +197,23 @@ export default function CourseExamScreen() {
         (m.lessons || []).forEach((l) => {
           if (l.questions && l.questions.length > 0) {
             l.questions.forEach((q) => {
+              const qText = parseQuestionText(q.question_text, qCount)
+              const rawOpts = q.options
+              const opts = Array.isArray(rawOpts)
+                ? rawOpts.map((opt, optIdx) => parseOption(opt, optIdx))
+                : [
+                    { key: 'A', text: 'Đáp án A' },
+                    { key: 'B', text: 'Đáp án B' },
+                    { key: 'C', text: 'Đáp án C' },
+                    { key: 'D', text: 'Đáp án D' },
+                  ]
+
               rawList.push({
                 id: `${qCount}`,
                 questionNumber: qCount,
-                questionText: q.question_text || `Câu hỏi ${qCount}`,
-                options: Array.isArray(q.options)
-                  ? q.options.map((opt, optIdx) => ({
-                      key: String.fromCharCode(65 + optIdx),
-                      text: opt,
-                    }))
-                  : [
-                      { key: 'A', text: 'Đáp án A' },
-                      { key: 'B', text: 'Đáp án B' },
-                      { key: 'C', text: 'Đáp án C' },
-                      { key: 'D', text: 'Đáp án D' },
-                    ],
-                correctAnswer: q.correct_answer,
+                questionText: qText,
+                options: opts,
+                correctAnswer: q.correct_answer ? String(q.correct_answer) : 'A',
                 explanation: q.explanation || undefined,
               })
               qCount++
@@ -236,6 +310,29 @@ export default function CourseExamScreen() {
 
     return () => clearInterval(timer)
   }, [examResult, questions.length])
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (examResult) {
+        return
+      }
+      e.preventDefault()
+      Alert.alert(
+        'Thoát bài thi?',
+        'Bài thi đang diễn ra. Nếu rời khỏi phòng thi bây giờ, tiến trình làm bài của bạn sẽ không được bảo lưu. Bạn có chắc chắn muốn thoát?',
+        [
+          { text: 'Tiếp tục làm bài', style: 'cancel' },
+          {
+            text: 'Rời phòng thi',
+            style: 'destructive',
+            onPress: () => navigation.dispatch(e.data.action),
+          },
+        ],
+      )
+    })
+
+    return unsubscribe
+  }, [navigation, examResult])
 
   const handleExplainMistakes = async () => {
     const wrongList = questions
@@ -545,7 +642,7 @@ export default function CourseExamScreen() {
                       isSelected ? 'font-bold text-primary' : 'text-textPrimary'
                     }`}
                   >
-                    {opt.text}
+                    {typeof opt.text === 'string' ? opt.text : String(opt.text ?? '')}
                   </Text>
                 </TouchableOpacity>
               )
