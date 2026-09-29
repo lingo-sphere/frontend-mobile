@@ -19,6 +19,17 @@ const activeClientId =
   API_CONFIG.GOOGLE_IOS_CLIENT_ID ||
   API_CONFIG.GOOGLE_ANDROID_CLIENT_ID
 
+const iosClientId = API_CONFIG.GOOGLE_IOS_CLIENT_ID
+const iosClientIdPrefix = iosClientId.replace('.apps.googleusercontent.com', '')
+const iosRedirectUri = iosClientId
+  ? `com.googleusercontent.apps.${iosClientIdPrefix}:/oauthredirect`
+  : undefined
+
+const redirectUri = Platform.select({
+  ios: iosRedirectUri,
+  default: undefined,
+})
+
 export function useGoogleAuth() {
   const router = useRouter()
   const socialLogin = useAuthStore((state) => state.socialLogin)
@@ -30,6 +41,7 @@ export function useGoogleAuth() {
     clientId: activeClientId || undefined,
     iosClientId: API_CONFIG.GOOGLE_IOS_CLIENT_ID || undefined,
     androidClientId: API_CONFIG.GOOGLE_ANDROID_CLIENT_ID || undefined,
+    redirectUri,
     selectAccount: true,
   })
 
