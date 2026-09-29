@@ -111,10 +111,13 @@ apiClient.interceptors.response.use(
 
         try {
           const storedRefreshToken = await storage.secure.get(STORAGE_KEYS.REFRESH_TOKEN)
+          if (!storedRefreshToken) {
+            processQueue(new Error('Chưa đăng nhập'), null)
+            return Promise.reject(new Error(errorMsg || 'Yêu cầu đăng nhập'))
+          }
 
-          const refreshHeaders: Record<string, string> = {}
-          if (storedRefreshToken) {
-            refreshHeaders['x-refresh-token'] = storedRefreshToken
+          const refreshHeaders: Record<string, string> = {
+            'x-refresh-token': storedRefreshToken,
           }
 
           const res = await axios.post<ApiResponse<{ access_token: string; refresh_token?: string }>>(

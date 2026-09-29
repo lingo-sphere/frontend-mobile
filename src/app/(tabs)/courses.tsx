@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Search, X, BookOpen, Star, Users, Award, AlertCircle, Heart, ShoppingCart, ArrowRight } from 'lucide-react-native'
 import { useAllCoursesQuery, useUserEnrollments } from '@/features/courses/hooks/use.courses.query'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { Course } from '@/types/api.types'
 import { theme } from '@/styles/theme'
 
@@ -28,10 +29,11 @@ const CATEGORIES = [
 
 export default function CoursesScreen() {
   const router = useRouter()
+  const user = useAuthStore((s) => s.user)
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
-  const { isInWishlist, toggleWishlist } = useWishlist()
-  const { isEnrolled } = useUserEnrollments()
+  const { isInWishlist, toggleWishlist } = useWishlist(Boolean(user))
+  const { isEnrolled } = useUserEnrollments(Boolean(user))
 
   const queryParams = useMemo(() => {
     return {
@@ -87,6 +89,10 @@ export default function CoursesScreen() {
 
           <TouchableOpacity
             onPress={() => {
+              if (!user) {
+                router.push('/login')
+                return
+              }
               if (courseId) toggleWishlist(courseId)
             }}
             className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight"
@@ -161,14 +167,14 @@ export default function CoursesScreen() {
           <Text className="text-xl font-extrabold text-textPrimary">Khóa học LingoSphere</Text>
           <View className="flex-row items-center gap-2">
             <TouchableOpacity
-              onPress={() => router.push('/wishlist')}
+              onPress={() => router.push(user ? '/wishlist' : '/login')}
               className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-border shadow-xs"
               activeOpacity={0.7}
             >
               <Heart size={18} color={theme.colors.textSecondary} />
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => router.push('/cart')}
+              onPress={() => router.push(user ? '/cart' : '/login')}
               className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-border shadow-xs"
               activeOpacity={0.7}
             >

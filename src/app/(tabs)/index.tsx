@@ -48,7 +48,7 @@ export default function DashboardScreen() {
 
   const { data: courses = [], isLoading: coursesLoading, refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
   const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
-  const { data: dailyActivities = [], refetch: refetchActivities } = useMyDailyActivitiesQuery()
+  const { data: dailyActivities = [], refetch: refetchActivities } = useMyDailyActivitiesQuery(isAuthenticated)
   const { data: leaderboard = [], isLoading: lbLoading, refetch: refetchLb } = useLeaderboardQuery('weekly')
 
   const [refreshing, setRefreshing] = useState(false)

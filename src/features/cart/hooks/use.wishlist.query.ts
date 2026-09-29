@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { wishlistService } from '@/features/cart/services/wishlist.service'
 import { wishlistKeys } from '@/features/cart/keys/wishlist.keys'
 import type { Wishlist } from '@/features/cart/types/wishlist.types'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 
 export function useWishlistQuery(enabled = true) {
   return useQuery<Wishlist>({
@@ -75,7 +76,9 @@ export function useRemoveWishlistMutation() {
 }
 
 export function useWishlist(enabled = true) {
-  const query = useWishlistQuery(enabled)
+  const currentUser = useAuthStore((s) => s.user)
+  const isQueryEnabled = Boolean(currentUser) && enabled
+  const query = useWishlistQuery(isQueryEnabled)
   const toggleMutation = useToggleWishlistMutation()
   const removeMutation = useRemoveWishlistMutation()
 
@@ -83,7 +86,10 @@ export function useWishlist(enabled = true) {
   const items = wishlist?.items ?? []
   const totalItems = wishlist?.total_items ?? items.length
 
-  const isInWishlist = (courseId: string) => items.some((i) => i.course_id === courseId)
+  const isInWishlist = (courseId: string) => {
+    if (!currentUser) return false
+    return items.some((i) => i.course_id === courseId)
+  }
 
   return {
     ...query,

@@ -62,8 +62,9 @@ export function useCourseEnrollmentStatusQuery(courseId: string, enabled = true)
 }
 
 export function useUserEnrollments(enabled = true) {
-  const { data: enrollments, isLoading, refetch } = useEnrolledCoursesQuery(enabled)
   const currentUser = useAuthStore((s) => s.user)
+  const isQueryEnabled = Boolean(currentUser) && enabled
+  const { data: enrollments, isLoading, refetch } = useEnrolledCoursesQuery(isQueryEnabled)
 
   const enrolledCourseIds = useMemo(() => {
     if (!Array.isArray(enrollments)) return []
@@ -80,7 +81,7 @@ export function useUserEnrollments(enabled = true) {
 
   const isEnrolled = useCallback(
     (courseIdOrSlug: string) => {
-      if (!courseIdOrSlug) return false
+      if (!courseIdOrSlug || !currentUser) return false
       if (currentUser?.is_premium || currentUser?.role === 'ADMIN' || currentUser?.role === 'INSTRUCTOR') {
         return true
       }
