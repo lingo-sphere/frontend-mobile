@@ -16,6 +16,7 @@ import { User, Mail, Lock, Phone, Eye, EyeOff, AlertCircle, ArrowLeft, ArrowRigh
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useGoogleAuth } from '@/features/auth/hooks/use.google.auth'
 import { GoogleIcon } from '@/features/auth/components/google.icon'
+import { AuthInput } from '@/features/auth/components/auth.input'
 import { theme } from '@/styles/theme'
 
 export default function RegisterScreen() {
@@ -103,92 +104,71 @@ export default function RegisterScreen() {
               </View>
             )}
 
-            <View className="mb-3.5">
-              <Text className="text-xs font-bold text-textSecondary mb-1.5">Họ và tên</Text>
-              <View className="flex-row items-center bg-surfaceSubtle rounded-2xl border border-border px-3.5 h-12">
-                <User size={18} color={theme.colors.textTertiary} className="mr-2" />
-                <TextInput
-                  className="flex-1 text-xs text-textPrimary font-medium h-full"
-                  placeholder="Nguyễn Văn A"
-                  placeholderTextColor={theme.colors.textDisabled}
-                  autoCorrect={false}
-                  value={fullName}
-                  onChangeText={(val) => {
-                    setFullName(val)
-                    if (activeError) setClientError(null)
-                  }}
-                />
-              </View>
-            </View>
+            <AuthInput
+              label="Họ và tên"
+              renderIcon={(color) => <User size={19} color={color} />}
+              placeholder="Nguyễn Văn A"
+              autoCorrect={false}
+              value={fullName}
+              onChangeText={(val) => {
+                setFullName(val)
+                if (activeError) setClientError(null)
+              }}
+            />
 
-            <View className="mb-3.5">
-              <Text className="text-xs font-bold text-textSecondary mb-1.5">Địa chỉ Email</Text>
-              <View className="flex-row items-center bg-surfaceSubtle rounded-2xl border border-border px-3.5 h-12">
-                <Mail size={18} color={theme.colors.textTertiary} className="mr-2" />
-                <TextInput
-                  className="flex-1 text-xs text-textPrimary font-medium h-full"
-                  placeholder="name@example.com"
-                  placeholderTextColor={theme.colors.textDisabled}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  value={email}
-                  onChangeText={(val) => {
-                    setEmail(val)
-                    if (activeError) setClientError(null)
-                  }}
-                />
-              </View>
-            </View>
+            <AuthInput
+              label="Địa chỉ Email"
+              renderIcon={(color) => <Mail size={19} color={color} />}
+              placeholder="name@example.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={email}
+              onChangeText={(val) => {
+                setEmail(val)
+                if (activeError) setClientError(null)
+              }}
+            />
 
-            <View className="mb-3.5">
-              <Text className="text-xs font-bold text-textSecondary mb-1.5">Số điện thoại (Không bắt buộc)</Text>
-              <View className="flex-row items-center bg-surfaceSubtle rounded-2xl border border-border px-3.5 h-12">
-                <Phone size={18} color={theme.colors.textTertiary} className="mr-2" />
-                <TextInput
-                  className="flex-1 text-xs text-textPrimary font-medium h-full"
-                  placeholder="0912345678"
-                  placeholderTextColor={theme.colors.textDisabled}
-                  keyboardType="phone-pad"
-                  value={phoneNumber}
-                  onChangeText={setPhoneNumber}
-                />
-              </View>
-            </View>
+            <AuthInput
+              label="Số điện thoại (Không bắt buộc)"
+              renderIcon={(color) => <Phone size={19} color={color} />}
+              placeholder="0912345678"
+              keyboardType="phone-pad"
+              value={phoneNumber}
+              onChangeText={setPhoneNumber}
+            />
 
-            <View className="mb-4">
-              <Text className="text-xs font-bold text-textSecondary mb-1.5">Mật khẩu</Text>
-              <View className="flex-row items-center bg-surfaceSubtle rounded-2xl border border-border px-3.5 h-12">
-                <Lock size={18} color={theme.colors.textTertiary} className="mr-2" />
-                <TextInput
-                  className="flex-1 text-xs text-textPrimary font-medium h-full"
-                  placeholder="Tối thiểu 6 ký tự"
-                  placeholderTextColor={theme.colors.textDisabled}
-                  secureTextEntry={!showPassword}
-                  value={password}
-                  onChangeText={(val) => {
-                    setPassword(val)
-                    if (activeError) setClientError(null)
-                  }}
-                />
+            <AuthInput
+              label="Mật khẩu"
+              renderIcon={(color) => <Lock size={19} color={color} />}
+              placeholder="Tối thiểu 6 ký tự"
+              secureTextEntry={!showPassword}
+              value={password}
+              onChangeText={(val) => {
+                setPassword(val)
+                if (activeError) setClientError(null)
+              }}
+              rightElement={
                 <TouchableOpacity
                   onPress={() => setShowPassword(!showPassword)}
-                  className="p-1"
+                  className="p-1.5"
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   {showPassword ? (
-                    <EyeOff size={18} color={theme.colors.textTertiary} />
+                    <EyeOff size={19} color={theme.colors.textTertiary} />
                   ) : (
-                    <Eye size={18} color={theme.colors.textTertiary} />
+                    <Eye size={19} color={theme.colors.textTertiary} />
                   )}
                 </TouchableOpacity>
-              </View>
-            </View>
+              }
+            />
 
             <TouchableOpacity
-              className={`bg-primary rounded-2xl h-12 items-center justify-center mt-2 shadow-xs ${
+              className={`bg-primary rounded-2xl items-center justify-center mt-2 shadow-xs ${
                 isLoading ? 'opacity-70' : ''
               }`}
+              style={{ height: 52 }}
               onPress={handleRegister}
               disabled={isLoading}
               activeOpacity={0.85}
@@ -210,9 +190,10 @@ export default function RegisterScreen() {
             </View>
 
             <TouchableOpacity
-              className={`bg-white rounded-2xl border border-border h-12 items-center justify-center shadow-xs ${
+              className={`bg-white rounded-2xl border border-border items-center justify-center shadow-xs ${
                 !isPromptReady || isGoogleLoading || isLoading ? 'opacity-60' : ''
               }`}
+              style={{ height: 52 }}
               onPress={signInWithGoogle}
               disabled={!isPromptReady || isGoogleLoading || isLoading}
               activeOpacity={0.8}

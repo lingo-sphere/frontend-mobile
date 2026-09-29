@@ -14,6 +14,7 @@ import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { KeyRound, Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { AuthInput } from '@/features/auth/components/auth.input'
 import { theme } from '@/styles/theme'
 
 export default function ForgotPasswordScreen() {
@@ -137,7 +138,7 @@ export default function ForgotPasswordScreen() {
 
             {isResetSuccess ? (
               <TouchableOpacity
-                className="w-full bg-primary rounded-2xl h-13 items-center justify-center mt-2 shadow-md"
+                className="w-full bg-primary rounded-2xl h-14 items-center justify-center mt-2 shadow-md active:scale-95"
                 onPress={() => router.replace('/(auth)/login')}
                 activeOpacity={0.8}
               >
@@ -145,83 +146,72 @@ export default function ForgotPasswordScreen() {
               </TouchableOpacity>
             ) : isSent ? (
               <>
-                <View className="w-full mb-3.5">
-                  <Text className="text-xs font-bold text-textPrimary mb-1.5">Mã xác thực OTP (6 chữ số)</Text>
-                  <View className="flex-row items-center bg-surfaceSubtle border border-primary/15 rounded-2xl px-4 h-13">
-                    <ShieldCheck size={20} color={theme.colors.textSecondary} className="mr-2.5" />
-                    <TextInput
-                      className="flex-1 text-sm text-textPrimary"
-                      placeholder="123456"
-                      placeholderTextColor={theme.colors.textDisabled}
-                      keyboardType="number-pad"
-                      maxLength={6}
-                      value={otp}
-                      onChangeText={(val) => {
-                        setOtp(val)
-                        if (activeError) setClientError(null)
-                      }}
-                    />
-                  </View>
-                </View>
+                <AuthInput
+                  containerClassName="w-full mb-3.5"
+                  label="Mã xác thực OTP (6 chữ số)"
+                  renderIcon={(color) => <ShieldCheck size={20} color={color} />}
+                  placeholder="123456"
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  value={otp}
+                  onChangeText={(val) => {
+                    setOtp(val)
+                    if (activeError) setClientError(null)
+                  }}
+                />
 
-                <View className="w-full mb-3.5">
-                  <Text className="text-xs font-bold text-textPrimary mb-1.5">Mật khẩu mới</Text>
-                  <View className="flex-row items-center bg-surfaceSubtle border border-primary/15 rounded-2xl px-4 h-13">
-                    <Lock size={20} color={theme.colors.textSecondary} className="mr-2.5" />
-                    <TextInput
-                      className="flex-1 text-sm text-textPrimary"
-                      placeholder="Ít nhất 6 ký tự"
-                      placeholderTextColor={theme.colors.textDisabled}
-                      secureTextEntry={!showPassword}
-                      value={newPassword}
-                      onChangeText={(val) => {
-                        setNewPassword(val)
-                        if (activeError) setClientError(null)
-                      }}
-                    />
+                <AuthInput
+                  containerClassName="w-full mb-3.5"
+                  label="Mật khẩu mới"
+                  renderIcon={(color) => <Lock size={20} color={color} />}
+                  placeholder="Ít nhất 6 ký tự"
+                  secureTextEntry={!showPassword}
+                  value={newPassword}
+                  onChangeText={(val) => {
+                    setNewPassword(val)
+                    if (activeError) setClientError(null)
+                  }}
+                  rightElement={
                     <TouchableOpacity
                       className="p-1.5"
                       onPress={() => setShowPassword(!showPassword)}
                     >
                       {showPassword ? (
-                        <EyeOff size={18} color={theme.colors.textSecondary} />
+                        <EyeOff size={19} color={theme.colors.textTertiary} />
                       ) : (
-                        <Eye size={18} color={theme.colors.textSecondary} />
+                        <Eye size={19} color={theme.colors.textTertiary} />
                       )}
                     </TouchableOpacity>
-                  </View>
-                </View>
+                  }
+                />
 
-                <View className="w-full mb-4">
-                  <Text className="text-xs font-bold text-textPrimary mb-1.5">Xác nhận mật khẩu mới</Text>
-                  <View className="flex-row items-center bg-surfaceSubtle border border-primary/15 rounded-2xl px-4 h-13">
-                    <Lock size={20} color={theme.colors.textSecondary} className="mr-2.5" />
-                    <TextInput
-                      className="flex-1 text-sm text-textPrimary"
-                      placeholder="Nhập lại mật khẩu mới"
-                      placeholderTextColor={theme.colors.textDisabled}
-                      secureTextEntry={!showConfirmPassword}
-                      value={confirmPassword}
-                      onChangeText={(val) => {
-                        setConfirmPassword(val)
-                        if (activeError) setClientError(null)
-                      }}
-                    />
+                <AuthInput
+                  containerClassName="w-full mb-4"
+                  label="Xác nhận mật khẩu mới"
+                  renderIcon={(color) => <Lock size={20} color={color} />}
+                  placeholder="Nhập lại mật khẩu mới"
+                  secureTextEntry={!showConfirmPassword}
+                  value={confirmPassword}
+                  onChangeText={(val) => {
+                    setConfirmPassword(val)
+                    if (activeError) setClientError(null)
+                  }}
+                  rightElement={
                     <TouchableOpacity
                       className="p-1.5"
                       onPress={() => setShowConfirmPassword(!showConfirmPassword)}
                     >
                       {showConfirmPassword ? (
-                        <EyeOff size={18} color={theme.colors.textSecondary} />
+                        <EyeOff size={19} color={theme.colors.textTertiary} />
                       ) : (
-                        <Eye size={18} color={theme.colors.textSecondary} />
+                        <Eye size={19} color={theme.colors.textTertiary} />
                       )}
                     </TouchableOpacity>
-                  </View>
-                </View>
+                  }
+                />
 
                 <TouchableOpacity
-                  className={`w-full bg-primary rounded-2xl h-13 items-center justify-center mt-2 shadow-md ${
+                  className={`w-full bg-primary rounded-2xl h-14 items-center justify-center mt-2 shadow-md active:scale-95 ${
                     isLoading ? 'opacity-60' : ''
                   }`}
                   onPress={handleResetPassword}
@@ -245,28 +235,23 @@ export default function ForgotPasswordScreen() {
               </>
             ) : (
               <>
-                <View className="w-full mb-4">
-                  <Text className="text-xs font-bold text-textPrimary mb-1.5">Địa chỉ Email</Text>
-                  <View className="flex-row items-center bg-surfaceSubtle border border-primary/15 rounded-2xl px-4 h-13">
-                    <Mail size={20} color={theme.colors.textSecondary} className="mr-2.5" />
-                    <TextInput
-                      className="flex-1 text-sm text-textPrimary"
-                      placeholder="name@example.com"
-                      placeholderTextColor={theme.colors.textDisabled}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      value={email}
-                      onChangeText={(val) => {
-                        setEmail(val)
-                        if (activeError) setClientError(null)
-                      }}
-                    />
-                  </View>
-                </View>
+                <AuthInput
+                  containerClassName="w-full mb-4"
+                  label="Địa chỉ Email"
+                  renderIcon={(color) => <Mail size={20} color={color} />}
+                  placeholder="name@example.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={email}
+                  onChangeText={(val) => {
+                    setEmail(val)
+                    if (activeError) setClientError(null)
+                  }}
+                />
 
                 <TouchableOpacity
-                  className={`w-full bg-primary rounded-2xl h-13 items-center justify-center mt-2 shadow-md ${
+                  className={`w-full bg-primary rounded-2xl h-14 items-center justify-center mt-2 shadow-md active:scale-95 ${
                     isLoading ? 'opacity-60' : ''
                   }`}
                   onPress={handleSendOtp}

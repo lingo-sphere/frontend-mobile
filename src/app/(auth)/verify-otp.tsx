@@ -139,7 +139,7 @@ export default function VerifyOtpScreen() {
             </View>
 
             <TouchableOpacity
-              className={`w-full bg-primary rounded-2xl h-13 items-center justify-center mt-1 shadow-md ${
+              className={`w-full bg-primary rounded-2xl h-14 items-center justify-center mt-1 shadow-md ${
                 isLoading || otp.length < 6 ? 'opacity-60' : ''
               }`}
               onPress={handleVerify}

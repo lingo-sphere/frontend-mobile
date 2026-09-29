@@ -68,7 +68,7 @@ export default function VerifyEmailScreen() {
             <Text className="text-xl font-black text-textPrimary mb-1.5 text-center">Kích hoạt thành công!</Text>
             <Text className="text-xs text-textSecondary text-center leading-relaxed mb-6 max-w-[280px]">Email của bạn đã được xác nhận. Tài khoản LingoSphere đã sẵn sàng sử dụng.</Text>
             <TouchableOpacity
-              className="flex-row items-center justify-center bg-primary rounded-2xl h-13 w-full shadow-md"
+              className="flex-row items-center justify-center bg-primary rounded-2xl h-14 w-full shadow-md active:scale-95"
               onPress={() => router.replace('/(tabs)')}
               activeOpacity={0.8}
             >
@@ -86,7 +86,7 @@ export default function VerifyEmailScreen() {
             <Text className="text-xl font-black text-textPrimary mb-1.5 text-center">Kích hoạt không thành công</Text>
             <Text className="text-xs text-error font-medium text-center mb-6 max-w-[280px]">{errorMessage || 'Đã có lỗi xảy ra'}</Text>
             <TouchableOpacity
-              className="flex-row items-center justify-center bg-primary rounded-2xl h-13 w-full shadow-md"
+              className="flex-row items-center justify-center bg-primary rounded-2xl h-14 w-full shadow-md active:scale-95"
               onPress={() => router.replace('/(auth)/login')}
               activeOpacity={0.8}
             >

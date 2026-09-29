@@ -72,20 +72,22 @@ export default function IndexScreen() {
 
         <View className="mb-2">
           <TouchableOpacity
-            className="bg-primary h-13 rounded-2xl flex-row items-center justify-center mb-3 shadow-sm"
+            className="bg-primary rounded-2xl flex-row items-center justify-center mb-3 shadow-sm active:scale-95"
+            style={{ height: 56 }}
             onPress={() => router.push('/(auth)/register')}
             activeOpacity={0.85}
           >
-            <Text className="text-primaryForeground text-sm font-extrabold mr-2">Bắt đầu học ngay</Text>
+            <Text className="text-primaryForeground text-base font-extrabold mr-2">Bắt đầu học ngay</Text>
             <ArrowRight size={18} color={theme.colors.primaryForeground} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="h-12 rounded-2xl items-center justify-center bg-surface border border-border shadow-xs"
+            className="rounded-2xl items-center justify-center bg-surface border border-border shadow-xs active:scale-95"
+            style={{ height: 56 }}
             onPress={() => router.push('/(auth)/login')}
             activeOpacity={0.8}
           >
-            <Text className="text-textPrimary text-xs font-bold">Đã có tài khoản? Đăng nhập</Text>
+            <Text className="text-textPrimary text-sm font-bold">Đã có tài khoản? Đăng nhập</Text>
           </TouchableOpacity>
         </View>
       </View>

@@ -64,6 +64,9 @@ module.exports = {
         'streak-soft': '#fff3ec',
         streakSoft: '#fff3ec',
       },
+      spacing: {
+        13: '3.25rem',
+      },
     },
   },
   plugins: [],
