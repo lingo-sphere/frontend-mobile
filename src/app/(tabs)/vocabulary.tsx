@@ -30,134 +30,146 @@ export default function VocabularyScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background">
       <ScrollView
-        contentContainerClassName="px-5 pt-3 pb-12"
+        contentContainerClassName="px-5 pt-3 pb-16"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
         }
       >
-        <View className="mb-4">
-          <Text className="text-xl font-extrabold text-textPrimary tracking-tight">Sổ Từ Vựng & Flashcards</Text>
-          <Text className="text-xs text-textTertiary mt-0.5 leading-4">
+        <View className="mb-5">
+          <Text className="text-2xl font-black text-textPrimary tracking-tight">Sổ Từ Vựng & Flashcards</Text>
+          <Text className="text-xs text-textTertiary mt-1 leading-5">
             Ghi nhớ từ vựng sâu với thuật toán lặp lại ngắt quãng Spaced Repetition (SRS)
           </Text>
         </View>
 
-        <View className="flex-row gap-2 mb-5">
+        <View className="flex-row gap-2.5 mb-5">
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3.5 items-center border border-border shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3.5 items-center border border-border/80 shadow-xs"
             onPress={() => router.push('/vocabulary/notebook')}
             activeOpacity={0.8}
           >
-            <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-primarySoft">
-              <Bookmark size={18} color={theme.colors.primary} />
+            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-primarySoft">
+              <Bookmark size={20} color={theme.colors.primary} />
             </View>
             <Text className="text-xs font-bold text-textPrimary">Sổ tay từ</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3.5 items-center border border-border shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3.5 items-center border border-border/80 shadow-xs"
             onPress={() => router.push('/vocabulary/lookup')}
             activeOpacity={0.8}
           >
-            <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-[#fef3c7]">
-              <BookA size={18} color="#d97706" />
+            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-amber-50">
+              <BookA size={20} color="#d97706" />
             </View>
             <Text className="text-xs font-bold text-textPrimary">Tra từ điển</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3.5 items-center border border-border shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3.5 items-center border border-border/80 shadow-xs"
             onPress={() => router.push('/vocabulary/topics')}
             activeOpacity={0.8}
           >
-            <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-successSoft">
-              <FolderOpen size={18} color={theme.colors.success} />
+            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-successSoft">
+              <FolderOpen size={20} color={theme.colors.success} />
             </View>
             <Text className="text-xs font-bold text-textPrimary">Chủ đề từ</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3.5 items-center border border-border shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3.5 items-center border border-border/80 shadow-xs"
             onPress={() => router.push('/vocabulary/ipa')}
             activeOpacity={0.8}
           >
-            <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-aiSoft">
-              <Sparkles size={18} color={theme.colors.ai} />
+            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-aiSoft">
+              <Sparkles size={20} color={theme.colors.ai} />
             </View>
             <Text className="text-xs font-bold text-textPrimary">Bảng IPA</Text>
           </TouchableOpacity>
         </View>
 
-        <View className="flex-row items-center bg-surface rounded-3xl p-4 border border-[#fed7aa] shadow-sm mb-5">
-          <View className="w-12 h-12 rounded-2xl bg-streakSoft items-center justify-center mr-3 border border-[#fed7aa]">
-            <Flame size={26} color={theme.colors.streak} />
+        <View className="bg-surface rounded-3xl p-5 border border-streak/20 shadow-xs mb-6">
+          <View className="flex-row items-center justify-between mb-3">
+            <View className="flex-row items-center gap-2.5">
+              <View className="w-11 h-11 rounded-2xl bg-streakSoft items-center justify-center">
+                <Flame size={24} color={theme.colors.streak} />
+              </View>
+              <View>
+                <Text className="text-sm font-black text-streak tracking-wide uppercase">Ôn tập SRS hôm nay</Text>
+                <Text className="text-xs text-textSecondary mt-0.5">
+                  Chuyển từ vựng vào vùng trí nhớ dài hạn
+                </Text>
+              </View>
+            </View>
           </View>
-          <View className="flex-1 mr-2">
-            <Text className="text-sm font-extrabold text-streak">Ôn tập ngắt quãng hôm nay</Text>
-            <Text className="text-xs text-textSecondary mt-0.5 leading-4">
-              Luyện tập thẻ nhớ giúp chuyển từ vựng vào trí nhớ dài hạn
-            </Text>
-          </View>
+
           <TouchableOpacity
-            className="bg-streak px-3.5 py-2 rounded-xl flex-row items-center gap-1 shadow-xs"
-            activeOpacity={0.85}
+            className="bg-streak py-3 rounded-2xl flex-row items-center justify-center gap-2 shadow-xs mt-1"
+            activeOpacity={0.88}
             onPress={() => {
               if (decks.length > 0 && decks[0]?._id) {
                 router.push({
                   pathname: '/vocabulary/srs-review',
                   params: { deckId: decks[0]._id },
                 })
+              } else {
+                router.push('/vocabulary/topics')
               }
             }}
           >
-            <Text className="text-white text-xs font-bold">Bắt đầu</Text>
-            <ArrowRight size={13} color="#ffffff" />
+            <Text className="text-white text-sm font-bold">Bắt đầu ôn tập</Text>
+            <ArrowRight size={15} color="#ffffff" />
           </TouchableOpacity>
         </View>
 
-        <View className="mb-2.5">
-          <Text className="text-base font-extrabold text-textPrimary">Chủ đề từ vựng (Topics)</Text>
+        <View className="flex-row justify-between items-center mb-3">
+          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Chủ đề từ vựng (Topics)</Text>
+          <TouchableOpacity onPress={() => router.push('/vocabulary/topics')}>
+            <Text className="text-xs font-bold text-primary">Xem tất cả</Text>
+          </TouchableOpacity>
         </View>
 
         {topicsLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 20 }} />
         ) : topics.length > 0 ? (
-          <View className="flex-row flex-wrap gap-2.5 mb-5">
+          <View className="flex-row flex-wrap gap-2.5 mb-6">
             {topics.slice(0, 6).map((topic) => (
-              <View
+              <TouchableOpacity
                 key={topic._id}
-                className="w-[48.5%] bg-surface p-4 rounded-2xl border border-border items-center shadow-xs"
+                className="w-[48.5%] bg-surface p-4 rounded-3xl border border-border/80 items-center shadow-xs"
+                activeOpacity={0.8}
+                onPress={() => router.push('/vocabulary/topics')}
               >
-                <View className="w-11 h-11 rounded-2xl bg-primarySoft items-center justify-center mb-2">
-                  <BookA size={20} color={theme.colors.primary} />
+                <View className="w-12 h-12 rounded-2xl bg-primarySoft items-center justify-center mb-2.5">
+                  <BookA size={22} color={theme.colors.primary} />
                 </View>
                 <Text className="text-xs font-bold text-textPrimary text-center" numberOfLines={1}>
                   {topic.name_vi || topic.name_en}
                 </Text>
-                <View className="bg-surfaceSubtle px-2 py-0.5 rounded-full mt-1.5 border border-borderLight">
-                  <Text className="text-[10px] font-semibold text-textTertiary">{topic.lexical_count} từ vựng</Text>
+                <View className="bg-surfaceSubtle px-2.5 py-0.5 rounded-full mt-1.5">
+                  <Text className="text-[10px] font-bold text-textTertiary">{topic.lexical_count} từ vựng</Text>
                 </View>
-              </View>
+              </TouchableOpacity>
             ))}
           </View>
         ) : (
-          <Text className="text-xs text-textTertiary text-center my-3">Chưa có chủ đề từ vựng</Text>
+          <Text className="text-xs text-textTertiary text-center my-4">Chưa có chủ đề từ vựng</Text>
         )}
 
-        <View className="mb-2.5">
-          <Text className="text-base font-extrabold text-textPrimary">Bộ thẻ Flashcards cộng đồng</Text>
+        <View className="flex-row justify-between items-center mb-3">
+          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Bộ thẻ Flashcards cộng đồng</Text>
         </View>
 
         {decksLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 20 }} />
         ) : decks.length > 0 ? (
-          <View className="gap-2.5 mb-5">
+          <View className="gap-2.5 mb-6">
             {decks.slice(0, 5).map((deck) => (
               <TouchableOpacity
                 key={deck._id}
-                className="flex-row items-center bg-surface p-4 rounded-2xl border border-border shadow-xs"
-                activeOpacity={0.8}
+                className="flex-row items-center bg-surface p-4 rounded-3xl border border-border/80 shadow-xs"
+                activeOpacity={0.88}
                 onPress={() =>
                   router.push({
                     pathname: '/vocabulary/[deckId]',
@@ -165,43 +177,43 @@ export default function VocabularyScreen() {
                   })
                 }
               >
-                <View className="w-11 h-11 rounded-2xl bg-streakSoft items-center justify-center mr-3 border border-[#fed7aa]">
+                <View className="w-12 h-12 rounded-2xl bg-streakSoft items-center justify-center mr-3.5">
                   <Layers size={22} color={theme.colors.streak} />
                 </View>
                 <View className="flex-1 mr-2">
-                  <Text className="text-sm font-bold text-textPrimary" numberOfLines={1}>
+                  <Text className="text-sm font-extrabold text-textPrimary" numberOfLines={1}>
                     {deck.name || deck.name_vi || 'Bộ từ vựng'}
                   </Text>
-                  <View className="flex-row items-center gap-2 mt-1">
-                    <Text className="text-xs text-textTertiary">
+                  <View className="flex-row items-center gap-2 mt-1.5">
+                    <Text className="text-xs text-textTertiary font-medium">
                       {deck.card_count || deck.total_cards || 0} thẻ
                     </Text>
                     <View className="w-1 h-1 rounded-full bg-border" />
-                    <View className="bg-primarySoft px-1.5 py-0.5 rounded">
-                      <Text className="text-[10px] font-bold text-primary">{deck.cefr_level || 'A2-B1'}</Text>
+                    <View className="bg-primarySoft px-2 py-0.5 rounded-md">
+                      <Text className="text-[10px] font-extrabold text-primary">{deck.cefr_level || 'A2-B1'}</Text>
                     </View>
                   </View>
                 </View>
-                <View className="p-2 bg-surfaceSubtle rounded-xl border border-borderLight">
-                  <Bookmark size={15} color={theme.colors.primary} />
+                <View className="p-2.5 bg-surfaceSubtle rounded-2xl">
+                  <ChevronRight size={16} color={theme.colors.textTertiary} />
                 </View>
               </TouchableOpacity>
             ))}
           </View>
         ) : (
-          <Text className="text-xs text-textTertiary text-center my-3">Chưa có bộ thẻ flashcard</Text>
+          <Text className="text-xs text-textTertiary text-center my-4">Chưa có bộ thẻ flashcard</Text>
         )}
 
         <TouchableOpacity
-          className="flex-row items-center bg-surface p-4 rounded-3xl border border-border shadow-xs"
+          className="flex-row items-center bg-surface p-4 rounded-3xl border border-ai/20 shadow-xs"
           onPress={() => router.push('/vocabulary/ipa')}
-          activeOpacity={0.8}
+          activeOpacity={0.88}
         >
-          <View className="w-11 h-11 rounded-2xl bg-aiSoft items-center justify-center mr-3 border border-[#e9d5ff]">
+          <View className="w-12 h-12 rounded-2xl bg-aiSoft items-center justify-center mr-3.5">
             <Sparkles size={22} color={theme.colors.ai} />
           </View>
           <View className="flex-1 mr-2">
-            <Text className="text-sm font-bold text-textPrimary">Bảng Phiên Âm IPA Chuẩn Quốc Tế</Text>
+            <Text className="text-sm font-extrabold text-textPrimary">Bảng Phiên Âm IPA Chuẩn Quốc Tế</Text>
             <Text className="text-xs text-textSecondary mt-0.5 leading-4">
               44 âm tiết nguyên âm & phụ âm kèm phát âm mẫu US/UK
             </Text>

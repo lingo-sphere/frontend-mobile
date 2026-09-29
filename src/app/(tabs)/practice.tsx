@@ -21,7 +21,7 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 
-const PRACTICE_MODULES = [
+const CORE_MODULES = [
   {
     id: 'listening',
     title: 'Nghe chép chính tả (Dictation)',
@@ -50,6 +50,27 @@ const PRACTICE_MODULES = [
     tag: 'Writing AI',
   },
   {
+    id: 'grammar',
+    title: 'Ngữ pháp TOEIC trọng điểm',
+    desc: 'Tổng hợp các chủ điểm ngữ pháp hay xuất hiện nhất trong Part 5 & Part 6',
+    icon: BookOpenCheck,
+    color: theme.colors.info,
+    bgColor: theme.colors.infoSoft,
+    tag: 'Grammar',
+  },
+]
+
+const MASTERY_MODULES = [
+  {
+    id: 'toeic',
+    title: 'Phòng thi TOEIC Online',
+    desc: 'Luyện đề thi thử 120 phút chuẩn ETS 200 câu, bảng câu hỏi và tính điểm 990',
+    icon: Award,
+    color: theme.colors.primary,
+    bgColor: theme.colors.primarySoft,
+    tag: 'ETS 990',
+  },
+  {
     id: 'journal',
     title: 'Nhật ký tiếng Anh hàng ngày',
     desc: 'Viết ngắn 3-5 câu mỗi ngày để duy trì thói quen tư duy bằng tiếng Anh',
@@ -66,24 +87,6 @@ const PRACTICE_MODULES = [
     color: theme.colors.warning,
     bgColor: theme.colors.warningSoft,
     tag: 'Review',
-  },
-  {
-    id: 'toeic',
-    title: 'Phòng thi TOEIC Online',
-    desc: 'Luyện đề thi thử 120 phút chuẩn ETS 200 câu, bảng câu hỏi và tính điểm 990',
-    icon: Award,
-    color: theme.colors.primary,
-    bgColor: theme.colors.primarySoft,
-    tag: 'ETS 990',
-  },
-  {
-    id: 'grammar',
-    title: 'Ngữ pháp TOEIC trọng điểm',
-    desc: 'Tổng hợp các chủ điểm ngữ pháp hay xuất hiện nhất trong Part 5 & Part 6',
-    icon: BookOpenCheck,
-    color: theme.colors.info,
-    bgColor: theme.colors.infoSoft,
-    tag: 'Grammar',
   },
 ]
 
@@ -108,69 +111,109 @@ export default function PracticeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="px-5 pt-3 pb-12" showsVerticalScrollIndicator={false}>
-        <View className="mb-4">
-          <Text className="text-xl font-extrabold text-textPrimary tracking-tight">Luyện Tập 4 Kỹ Năng</Text>
-          <Text className="text-xs text-textTertiary mt-0.5 leading-4">
+      <ScrollView contentContainerClassName="px-5 pt-3 pb-16" showsVerticalScrollIndicator={false}>
+        <View className="mb-5">
+          <Text className="text-2xl font-black text-textPrimary tracking-tight">Trung Tâm Luyện Tập</Text>
+          <Text className="text-xs text-textTertiary mt-1 leading-5">
             Hệ thống bài tập thực hành đa chiều giúp bạn phản xạ tiếng Anh tự nhiên
           </Text>
         </View>
 
         <TouchableOpacity
-          className="flex-row items-center bg-surface rounded-3xl p-4 border border-[#e9d5ff] mb-5 shadow-xs"
+          className="bg-surface rounded-3xl p-5 border border-ai/20 mb-6 shadow-xs"
           onPress={() => router.push('/ai/chat')}
           activeOpacity={0.88}
         >
-          <View className="w-12 h-12 rounded-2xl bg-aiSoft items-center justify-center mr-3 border border-[#e9d5ff]">
-            <Sparkles size={24} color={theme.colors.ai} />
-          </View>
-          <View className="flex-1 mr-2">
-            <View className="flex-row items-center gap-1.5 mb-0.5">
-              <Text className="text-sm font-extrabold text-ai">Gia sư AI Gemini 24/7</Text>
-              <View className="bg-aiSoft px-2 py-0.5 rounded-full">
-                <Text className="text-[10px] font-bold text-ai">Trợ lý ảo</Text>
+          <View className="flex-row items-center justify-between mb-3">
+            <View className="flex-row items-center gap-2.5">
+              <View className="w-11 h-11 rounded-2xl bg-aiSoft items-center justify-center">
+                <Sparkles size={22} color={theme.colors.ai} />
+              </View>
+              <View>
+                <View className="flex-row items-center gap-1.5 mb-0.5">
+                  <Text className="text-sm font-black text-ai uppercase tracking-wider">Gia sư AI Gemini 24/7</Text>
+                </View>
+                <Text className="text-xs text-textSecondary">
+                  Trợ lý phản hồi phát âm, ngữ pháp và giải đáp thắc mắc
+                </Text>
               </View>
             </View>
-            <Text className="text-xs text-textSecondary leading-4">
-              Nhận phản hồi chi tiết về phát âm, ngữ pháp và giải đáp thắc mắc
-            </Text>
           </View>
-          <View className="bg-aiSoft w-8 h-8 rounded-full items-center justify-center">
-            <ArrowRight size={14} color={theme.colors.ai} />
+
+          <View className="flex-row items-center justify-between pt-3 border-t border-surfaceSubtle">
+            <Text className="text-xs font-bold text-ai">Hỏi đáp trực tiếp bằng văn bản & giọng nói</Text>
+            <View className="w-7 h-7 rounded-full bg-aiSoft items-center justify-center">
+              <ArrowRight size={13} color={theme.colors.ai} />
+            </View>
           </View>
         </TouchableOpacity>
 
-        <View className="gap-2.5">
-          {PRACTICE_MODULES.map((item) => {
-            const Icon = item.icon
+        <View className="mb-3">
+          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Luyện 4 Kỹ Năng Cốt Lõi</Text>
+        </View>
+
+        <View className="gap-3 mb-6">
+          {CORE_MODULES.map((item) => {
+            const IconComponent = item.icon
             return (
               <TouchableOpacity
                 key={item.id}
-                className="flex-row items-center bg-surface p-4 rounded-3xl border border-border shadow-xs"
+                className="flex-row items-center bg-surface p-4 rounded-3xl border border-border/80 shadow-xs"
                 onPress={() => handlePressModule(item.id)}
-                activeOpacity={0.85}
+                activeOpacity={0.88}
               >
                 <View
+                  className="w-12 h-12 rounded-2xl items-center justify-center mr-3.5"
                   style={{ backgroundColor: item.bgColor }}
-                  className="w-12 h-12 rounded-2xl items-center justify-center mr-3.5 shadow-2xs"
                 >
-                  <Icon size={22} color={item.color} />
+                  <IconComponent size={22} color={item.color} />
                 </View>
-
-                <View className="flex-1 mr-1">
-                  <View className="flex-row items-center justify-between mb-1">
-                    <Text className="text-sm font-extrabold text-textPrimary flex-1 mr-2" numberOfLines={1}>
+                <View className="flex-1 mr-2">
+                  <View className="flex-row items-center gap-2 mb-1">
+                    <Text className="text-sm font-extrabold text-textPrimary leading-5">
                       {item.title}
                     </Text>
-                    <View style={{ backgroundColor: item.bgColor }} className="px-2 py-0.5 rounded-md">
-                      <Text style={{ color: item.color }} className="text-[10px] font-bold">{item.tag}</Text>
-                    </View>
                   </View>
                   <Text className="text-xs text-textSecondary leading-4" numberOfLines={2}>
                     {item.desc}
                   </Text>
                 </View>
+                <ChevronRight size={18} color={theme.colors.textTertiary} />
+              </TouchableOpacity>
+            )
+          })}
+        </View>
 
+        <View className="mb-3">
+          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Thực Hành & Ôn Tập Chuyên Sâu</Text>
+        </View>
+
+        <View className="gap-3 mb-5">
+          {MASTERY_MODULES.map((item) => {
+            const IconComponent = item.icon
+            return (
+              <TouchableOpacity
+                key={item.id}
+                className="flex-row items-center bg-surface p-4 rounded-3xl border border-border/80 shadow-xs"
+                onPress={() => handlePressModule(item.id)}
+                activeOpacity={0.88}
+              >
+                <View
+                  className="w-12 h-12 rounded-2xl items-center justify-center mr-3.5"
+                  style={{ backgroundColor: item.bgColor }}
+                >
+                  <IconComponent size={22} color={item.color} />
+                </View>
+                <View className="flex-1 mr-2">
+                  <View className="flex-row items-center gap-2 mb-1">
+                    <Text className="text-sm font-extrabold text-textPrimary leading-5">
+                      {item.title}
+                    </Text>
+                  </View>
+                  <Text className="text-xs text-textSecondary leading-4" numberOfLines={2}>
+                    {item.desc}
+                  </Text>
+                </View>
                 <ChevronRight size={18} color={theme.colors.textTertiary} />
               </TouchableOpacity>
             )
