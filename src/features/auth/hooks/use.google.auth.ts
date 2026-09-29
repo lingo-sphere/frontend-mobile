@@ -11,6 +11,14 @@ if (Platform.OS === 'web') {
   WebBrowser.maybeCompleteAuthSession()
 }
 
+const activeClientId =
+  Platform.select({
+    ios: API_CONFIG.GOOGLE_IOS_CLIENT_ID,
+    android: API_CONFIG.GOOGLE_ANDROID_CLIENT_ID,
+  }) ||
+  API_CONFIG.GOOGLE_IOS_CLIENT_ID ||
+  API_CONFIG.GOOGLE_ANDROID_CLIENT_ID
+
 export function useGoogleAuth() {
   const router = useRouter()
   const socialLogin = useAuthStore((state) => state.socialLogin)
@@ -18,18 +26,12 @@ export function useGoogleAuth() {
   const [googleError, setGoogleError] = useState<string | null>(null)
   const hasHandledTokenRef = useRef(false)
 
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest(
-    {
-      clientId: API_CONFIG.GOOGLE_CLIENT_ID,
-      webClientId: API_CONFIG.GOOGLE_CLIENT_ID,
-      iosClientId: API_CONFIG.GOOGLE_CLIENT_ID,
-      androidClientId: API_CONFIG.GOOGLE_CLIENT_ID,
-      selectAccount: true,
-    },
-    {
-      scheme: 'frontendmobile',
-    },
-  )
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
+    clientId: activeClientId || undefined,
+    iosClientId: API_CONFIG.GOOGLE_IOS_CLIENT_ID || undefined,
+    androidClientId: API_CONFIG.GOOGLE_ANDROID_CLIENT_ID || undefined,
+    selectAccount: true,
+  })
 
   const handleToken = useCallback(
     async (token: string) => {
@@ -67,8 +69,8 @@ export function useGoogleAuth() {
   }, [response, handleToken])
 
   const signInWithGoogle = async () => {
-    if (!API_CONFIG.GOOGLE_CLIENT_ID) {
-      setGoogleError('Chưa tải được Google Client ID. Vui lòng tắt Metro (Ctrl+C) và chạy lại npm start để nạp .env mới.')
+    if (!activeClientId) {
+      setGoogleError('Chưa tải được Google Client ID cho ứng dụng. Vui lòng kiểm tra file .env.')
       return
     }
     if (!request) return
@@ -99,7 +101,7 @@ export function useGoogleAuth() {
   return {
     signInWithGoogle,
     isLoading: isSubmitting,
-    isPromptReady: Boolean(request && API_CONFIG.GOOGLE_CLIENT_ID),
+    isPromptReady: Boolean(request && activeClientId),
     googleError,
     clearGoogleError: () => setGoogleError(null),
   }
