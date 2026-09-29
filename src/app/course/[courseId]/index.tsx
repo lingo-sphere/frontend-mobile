@@ -1,5 +1,5 @@
 // Màn hình chi tiết khóa học, giáo trình bài giảng, ghi chú, hỏi đáp và đánh giá cho ứng dụng di động
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Modal,
   TextInput,
   Alert,
+  Image,
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -32,6 +33,7 @@ import {
   ShoppingBag,
   ArrowRight,
   User,
+  Sparkles,
 } from 'lucide-react-native'
 import {
   useCourseDetailQuery,
@@ -198,6 +200,37 @@ export default function CourseDetailScreen() {
     }
   }
 
+  const modules: CourseModule[] = course?.curriculum || course?.modules || []
+  const isFree = !course?.price || course.price === 0
+  const formattedPrice = course?.price ? course.price.toLocaleString('vi-VN') + ' đ' : 'Miễn phí'
+
+  const firstAvailableLesson = useMemo(() => {
+    for (const mod of modules) {
+      const modId = mod._id || mod.id || ''
+      for (const les of mod.lessons || []) {
+        if (isEnrolled || les.is_free_preview || isFree) {
+          return { lesson: les, moduleId: modId }
+        }
+      }
+    }
+    const firstMod = modules[0]
+    if (firstMod && firstMod.lessons && firstMod.lessons.length > 0) {
+      return { lesson: firstMod.lessons[0], moduleId: firstMod._id || firstMod.id || '' }
+    }
+    return null
+  }, [modules, isEnrolled, isFree])
+
+  const handleWatchPreviewVideo = () => {
+    if (firstAvailableLesson) {
+      handleOpenLesson(firstAvailableLesson.lesson, firstAvailableLesson.moduleId)
+    } else {
+      router.push({
+        pathname: '/course/[courseId]/learn',
+        params: { courseId },
+      })
+    }
+  }
+
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background">
@@ -221,10 +254,6 @@ export default function CourseDetailScreen() {
       </SafeAreaView>
     )
   }
-
-  const modules: CourseModule[] = course.curriculum || course.modules || []
-  const isFree = !course.price || course.price === 0
-  const formattedPrice = course.price ? course.price.toLocaleString('vi-VN') + ' đ' : 'Miễn phí'
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -253,6 +282,53 @@ export default function CourseDetailScreen() {
       </View>
 
       <ScrollView contentContainerClassName="px-5 pt-4 pb-[110px]" showsVerticalScrollIndicator={false}>
+        <TouchableOpacity
+          className="relative w-full h-48 rounded-3xl overflow-hidden mb-4 bg-[#0a3530] justify-between p-4 shadow-md border border-border/60"
+          activeOpacity={0.9}
+          onPress={handleWatchPreviewVideo}
+        >
+          {course.thumbnail_url ? (
+            <Image
+              source={{ uri: course.thumbnail_url }}
+              className="absolute inset-0 w-full h-full"
+              resizeMode="cover"
+            />
+          ) : null}
+          <View className="absolute inset-0 bg-black/45" />
+
+          <View className="flex-row items-center justify-between z-10">
+            <View className="bg-black/60 px-3 py-1 rounded-full border border-white/20">
+              <Text className="text-[10px] font-black text-white uppercase tracking-wider">
+                {course.category || 'TOEIC'}
+              </Text>
+            </View>
+            <View className="bg-[#10b981] px-2.5 py-1 rounded-full flex-row items-center gap-1 shadow-xs">
+              <Sparkles size={11} color="#ffffff" />
+              <Text className="text-[10px] font-black text-white">
+                {isEnrolled ? 'Đang học' : 'Học thử miễn phí'}
+              </Text>
+            </View>
+          </View>
+
+          <View className="items-center justify-center z-10 my-auto">
+            <View className="w-14 h-14 rounded-full bg-white/90 items-center justify-center shadow-lg border-2 border-white">
+              <Play size={24} color="#0f4e48" style={{ marginLeft: 3 }} />
+            </View>
+            <Text className="text-white text-xs font-black mt-2 tracking-wide shadow-sm">
+              {isEnrolled ? 'Xem tiếp bài giảng' : 'Bấm để xem video học thử'}
+            </Text>
+          </View>
+
+          <View className="flex-row items-center justify-between z-10">
+            <Text className="text-white/80 text-[11px] font-medium">
+              {course.total_lessons || modules.length} bài học chuẩn hóa
+            </Text>
+            <View className="bg-black/60 px-2.5 py-0.5 rounded-full border border-white/10">
+              <Text className="text-white text-[10px] font-bold">Chuẩn ETS 2026</Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+
         <View className="bg-surface rounded-3xl p-5 border border-border mb-4 shadow-sm">
           <View className="flex-row items-center gap-2 mb-2.5">
             <View className="bg-primarySoft px-2.5 py-1 rounded-lg">
@@ -508,22 +584,28 @@ export default function CourseDetailScreen() {
         <View className="flex-row items-center gap-2">
           {!isFree && !isEnrolled && (
             <TouchableOpacity
-              className="bg-primarySoft px-3.5 py-2.5 rounded-2xl border border-primary/20 flex-row items-center gap-1 shadow-xs"
+              className="bg-primarySoft px-3.5 py-2.5 rounded-2xl border border-primary/20 flex-row items-center gap-1.5 shadow-xs"
+              onPress={handleWatchPreviewVideo}
+              activeOpacity={0.8}
+            >
+              <Play size={13} color={theme.colors.primary} />
+              <Text className="text-primary text-xs font-bold">Học thử video</Text>
+            </TouchableOpacity>
+          )}
+          {!isFree && !isEnrolled && (
+            <TouchableOpacity
+              className="bg-surfaceSubtle px-3.5 py-2.5 rounded-2xl border border-border flex-row items-center gap-1 shadow-xs"
               onPress={handleAddToCart}
               activeOpacity={0.8}
             >
-              <ShoppingBag size={15} color={theme.colors.primary} />
-              <Text className="text-primary text-xs font-bold">Thêm giỏ</Text>
+              <ShoppingBag size={15} color={theme.colors.textSecondary} />
             </TouchableOpacity>
           )}
           <TouchableOpacity
             className={`bg-primary px-5 py-2.5 rounded-2xl shadow-xs ${isEnrolling ? 'opacity-70' : ''}`}
             onPress={() => {
               if (isEnrolled) {
-                router.push({
-                  pathname: '/course/[courseId]/learn',
-                  params: { courseId },
-                })
+                handleWatchPreviewVideo()
               } else if (!isFree) {
                 router.push('/cart')
               } else {

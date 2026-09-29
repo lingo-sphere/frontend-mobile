@@ -160,12 +160,19 @@ export interface SocialLoginPayload {
   rememberMe?: boolean
 }
 
+export interface QuestionOptionItem {
+  key: string
+  text: string
+}
+
 export interface LessonQuestion {
   _id?: string
   id?: string
-  question_text: string
-  options: string[]
-  correct_answer: string
+  question_text?: string
+  prompt?: string
+  options: (string | QuestionOptionItem)[]
+  correct_answer?: string
+  correct_option?: string
   explanation?: string | null
   media_url?: string | null
   audio_url?: string | null

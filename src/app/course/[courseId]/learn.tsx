@@ -1,4 +1,4 @@
-// Màn hình học bài giảng chuyên biệt với trình phát video native, giáo trình bài học, ghi chú và thảo luận cho ứng dụng di động
+// Màn hình học bài giảng chuyên biệt với trình phát video tùy biến hiện đại, giáo trình bài học, ghi chú và thảo luận cho ứng dụng di động
 import { useState, useEffect, useMemo } from 'react'
 import {
   View,
@@ -11,7 +11,8 @@ import {
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useVideoPlayer, VideoView } from 'expo-video'
+import { useVideoPlayer } from 'expo-video'
+import { LessonVideoPlayer } from '@/features/courses/components/lesson.video.player'
 import {
   ArrowLeft,
   Play,
@@ -148,22 +149,29 @@ export default function CourseLearnScreen() {
     if (!raw) return ''
 
     const apiBase = (API_CONFIG.BASE_URL ?? '').replace(/\/+$/, '')
-    if (raw.startsWith('/')) {
-      return `${apiBase}${raw}`
-    }
-    if (
-      raw.includes('pub-') ||
-      raw.includes('r2.cloudflarestorage.com') ||
-      raw.includes('.r2.dev')
+    let finalUrl = raw
+
+    if (finalUrl.includes('localhost:') || finalUrl.includes('127.0.0.1:')) {
+      finalUrl = finalUrl.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, apiBase)
+    } else if (
+      finalUrl.includes('pub-') ||
+      finalUrl.includes('r2.cloudflarestorage.com') ||
+      finalUrl.includes('.r2.dev')
     ) {
       try {
-        const parsed = new URL(raw)
-        return `${apiBase}/media/stream${parsed.pathname}`
+        const parsed = new URL(finalUrl)
+        finalUrl = `${apiBase}/media/stream${parsed.pathname}`
       } catch {
-        return raw
+      }
+    } else if (!finalUrl.startsWith('http://') && !finalUrl.startsWith('https://')) {
+      const clean = finalUrl.replace(/^\/+/, '')
+      if (clean.startsWith('media/stream/')) {
+        finalUrl = `${apiBase}/${clean}`
+      } else {
+        finalUrl = `${apiBase}/media/stream/${clean}`
       }
     }
-    return raw
+    return finalUrl
   }, [currentLesson])
 
   const player = useVideoPlayer(effectiveVideoUrl || null, (p) => {
@@ -175,7 +183,7 @@ export default function CourseLearnScreen() {
 
   useEffect(() => {
     if (player && effectiveVideoUrl) {
-      player.replace(effectiveVideoUrl)
+      player.replace(effectiveVideoUrl, true)
       player.play()
     }
   }, [player, effectiveVideoUrl])
@@ -405,29 +413,25 @@ export default function CourseLearnScreen() {
         </View>
       )}
 
-      <View className="bg-black w-full aspect-video justify-center items-center overflow-hidden">
-        {effectiveVideoUrl ? (
-          <VideoView
-            style={{ width: '100%', height: '100%' }}
-            player={player}
-            allowsPictureInPicture
-            contentFit="contain"
-            nativeControls
-          />
-        ) : (
-          <View className="items-center justify-center p-6">
-            <View className="w-14 h-14 rounded-2xl bg-slate-800/80 items-center justify-center mb-2.5 border border-slate-700">
-              <BookOpen size={26} color="#38bdf8" />
-            </View>
-            <Text className="text-white text-xs font-bold text-center">
-              Bài học lý thuyết chuyên đề
-            </Text>
-            <Text className="text-slate-400 text-[11px] mt-1 text-center max-w-[280px]">
-              Tóm tắt kiến thức cốt lõi và câu hỏi trắc nghiệm củng cố bên dưới
-            </Text>
-          </View>
-        )}
-      </View>
+      <LessonVideoPlayer
+        player={player}
+        videoUrl={effectiveVideoUrl}
+        lessonTitle={currentLesson?.title}
+        lessonNumber={currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1}
+        totalLessons={allLessons.length}
+        fallbackDuration={currentLesson?.duration_seconds || 0}
+        isFreePreview={Boolean(!isEnrolled && currentLesson?.is_free_preview)}
+        hasNextLesson={hasNextLesson}
+        onNextLesson={handleNextLesson}
+        onComplete={() => {
+          if (currentLesson) {
+            const lesId = currentLesson._id || currentLesson.id || ''
+            if (lesId && !completedLessons.has(lesId)) {
+              handleCompleteLesson()
+            }
+          }
+        }}
+      />
 
       <View className="flex-row items-center justify-between px-4 py-2 bg-surface border-b border-border/80 gap-2">
         <TouchableOpacity
@@ -636,15 +640,27 @@ export default function CourseLearnScreen() {
                 {currentLesson.questions.map((q: LessonQuestion, qIdx: number) => {
                   const qKey = q._id || `q-${qIdx}`
                   const selectedOpt = quizAnswers[qKey]
+                  const qTitle = q.prompt || q.question_text || `Câu hỏi ${qIdx + 1}`
+                  const correctTarget = (q.correct_option || q.correct_answer || '').trim()
+
                   return (
                     <View key={qKey} className="mb-4 pb-3.5 border-b border-border/60 last:border-b-0 last:mb-1">
                       <Text className="text-xs font-bold text-textPrimary mb-2 leading-5">
-                        Câu {qIdx + 1}: {q.question_text}
+                        Câu {qIdx + 1}: {qTitle}
                       </Text>
                       <View className="gap-1.5">
-                        {q.options?.map((opt: string, optIdx: number) => {
-                          const isPicked = selectedOpt === opt
-                          const isCorrect = q.correct_answer === opt
+                        {q.options?.map((opt, optIdx: number) => {
+                          const optLetter = String.fromCharCode(65 + optIdx)
+                          const isObj = typeof opt === 'object' && opt !== null
+                          const optText = isObj ? (opt as { text?: string }).text || '' : String(opt)
+                          const optKey = isObj ? (opt as { key?: string }).key || optLetter : optLetter
+
+                          const isPicked = selectedOpt === optKey || selectedOpt === optText
+                          const isCorrect =
+                            correctTarget === optKey ||
+                            correctTarget.toUpperCase() === optKey.toUpperCase() ||
+                            correctTarget === optText
+
                           let optStyle = 'bg-surfaceSubtle border-border/70'
                           let textStyle = 'text-textPrimary font-medium'
                           let badgeBg = 'bg-surface border-border/70 text-textSecondary'
@@ -665,23 +681,21 @@ export default function CourseLearnScreen() {
                             badgeBg = 'bg-primary border-primary text-white'
                           }
 
-                          const optLetter = String.fromCharCode(65 + optIdx)
-
                           return (
                             <TouchableOpacity
                               key={optIdx}
                               className={`flex-row items-center p-2.5 rounded-xl border ${optStyle}`}
                               onPress={() => {
                                 if (!quizSubmitted) {
-                                  setQuizAnswers((prev) => ({ ...prev, [qKey]: opt }))
+                                  setQuizAnswers((prev) => ({ ...prev, [qKey]: optKey }))
                                 }
                               }}
                               activeOpacity={0.8}
                             >
                               <View className={`w-5 h-5 rounded-md items-center justify-center mr-2 border ${badgeBg}`}>
-                                <Text className="text-[10px] font-extrabold">{optLetter}</Text>
+                                <Text className="text-[10px] font-extrabold">{optKey}</Text>
                               </View>
-                              <Text className={`text-xs flex-1 ${textStyle}`}>{opt}</Text>
+                              <Text className={`text-xs flex-1 ${textStyle}`}>{optText}</Text>
                             </TouchableOpacity>
                           )
                         })}
