@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useAudioPlayer } from 'expo-audio'
-import { ArrowLeft, Volume2, Mic } from 'lucide-react-native'
+import { ArrowLeft, Volume2, Mic, Sparkles } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useIpaSymbolsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import type { BackendIpaSymbol } from '@/features/vocabulary/services/vocabulary.service'
@@ -26,15 +26,19 @@ function IpaCard({
 }) {
   return (
     <TouchableOpacity
-      className={`w-[22%] flex-grow bg-card rounded-xl py-3 px-1.5 items-center border border-border ${
-        isPlaying ? 'border-primary bg-primaryLight scale-105' : ''
+      className={`w-[22%] flex-grow bg-surface rounded-2xl py-3 px-1.5 items-center border shadow-sm ${
+        isPlaying ? 'border-primary bg-primarySoft/80 scale-105' : 'border-border/80'
       }`}
       onPress={() => onPlay(item)}
       activeOpacity={0.7}
     >
-      <Text className="text-lg font-extrabold text-primary font-mono">/{item.symbol}/</Text>
-      <Text className="text-xs font-semibold text-textPrimary mt-1 text-center">{item.example_word}</Text>
-      <Text className="text-[10px] text-textTertiary font-mono mt-0.5 text-center">{item.example_word_ipa}</Text>
+      <Text className="text-base font-black text-primary font-mono">/{item.symbol}/</Text>
+      <Text className="text-xs font-bold text-textPrimary mt-1 text-center" numberOfLines={1}>
+        {item.example_word}
+      </Text>
+      <Text className="text-[10px] text-textTertiary font-mono mt-0.5 text-center" numberOfLines={1}>
+        {item.example_word_ipa}
+      </Text>
       <View className="mt-1">
         <Volume2
           size={12}
@@ -74,50 +78,53 @@ export default function IpaScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-border bg-card">
+      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center"
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1 ml-2">
-          <Text className="text-lg font-bold text-textPrimary">Bảng ký hiệu IPA</Text>
-          <Text className="text-xs text-textTertiary mt-0.5">44 âm chuẩn quốc tế</Text>
+        <View className="flex-1 ml-2.5">
+          <Text className="text-base font-black text-textPrimary">Bảng ký hiệu IPA</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">44 âm chuẩn quốc tế</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/practice/speaking')}
-          className="w-10 h-10 rounded-full bg-primaryLight items-center justify-center"
+          className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center border border-primary/20"
           activeOpacity={0.7}
         >
-          <Mic size={18} color={theme.colors.primary} />
+          <Mic size={16} color={theme.colors.primary} />
         </TouchableOpacity>
       </View>
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm text-textSecondary">Đang tải 44 ký hiệu IPA...</Text>
+          <Text className="mt-2 text-xs text-textSecondary font-medium">Đang tải 44 ký hiệu IPA...</Text>
         </View>
       ) : (
-        <ScrollView contentContainerClassName="p-4 gap-5">
-          <View className="bg-primaryLight p-3.5 rounded-xl border border-border">
-            <Text className="text-sm font-bold text-primary">Cách luyện tập phát âm</Text>
-            <Text className="text-[13px] text-textSecondary mt-1 leading-[18px]">
-              Chạm vào bất kỳ ô nào để nghe phát âm mẫu chuẩn xác của từng nguyên âm
-              và phụ âm trong tiếng Anh.
-            </Text>
+        <ScrollView contentContainerClassName="p-4 gap-4 pb-10" showsVerticalScrollIndicator={false}>
+          <View className="bg-primarySoft/60 p-3.5 rounded-2xl border border-primary/20 flex-row items-start gap-2.5">
+            <Sparkles size={16} color={theme.colors.primary} className="mt-0.5" />
+            <View className="flex-1">
+              <Text className="text-xs font-bold text-primary">Phương pháp luyện phát âm chuẩn</Text>
+              <Text className="text-xs text-textSecondary mt-1 leading-5">
+                Chạm vào bất kỳ ô âm nào để nghe phát âm mẫu chuẩn xác của từng nguyên âm
+                và phụ âm theo chuẩn quốc tế Oxford / Cambridge.
+              </Text>
+            </View>
           </View>
 
           <View className="gap-2.5">
             <View className="flex-row items-center gap-2">
               <View className="w-2 h-2 rounded-full bg-primary" />
-              <Text className="text-[15px] font-bold text-textPrimary">
+              <Text className="text-xs font-black text-textPrimary uppercase tracking-wide">
                 1. Nguyên âm đơn (Monophthongs) - {vowels.length} âm
               </Text>
             </View>
-            <View className="flex-row flex-wrap gap-2.5">
+            <View className="flex-row flex-wrap gap-2">
               {vowels.map((item, idx) => (
                 <IpaCard
                   key={item._id || item.id || `vowel-${idx}`}
@@ -131,12 +138,12 @@ export default function IpaScreen() {
 
           <View className="gap-2.5">
             <View className="flex-row items-center gap-2">
-              <View className="w-2 h-2 rounded-full bg-info" />
-              <Text className="text-[15px] font-bold text-textPrimary">
+              <View className="w-2 h-2 rounded-full bg-sky-500" />
+              <Text className="text-xs font-black text-textPrimary uppercase tracking-wide">
                 2. Nguyên âm đôi (Diphthongs) - {diphthongs.length} âm
               </Text>
             </View>
-            <View className="flex-row flex-wrap gap-2.5">
+            <View className="flex-row flex-wrap gap-2">
               {diphthongs.map((item, idx) => (
                 <IpaCard
                   key={item._id || item.id || `diph-${idx}`}
@@ -150,12 +157,12 @@ export default function IpaScreen() {
 
           <View className="gap-2.5">
             <View className="flex-row items-center gap-2">
-              <View className="w-2 h-2 rounded-full bg-success" />
-              <Text className="text-[15px] font-bold text-textPrimary">
+              <View className="w-2 h-2 rounded-full bg-emerald-500" />
+              <Text className="text-xs font-black text-textPrimary uppercase tracking-wide">
                 3. Phụ âm (Consonants) - {consonants.length} âm
               </Text>
             </View>
-            <View className="flex-row flex-wrap gap-2.5">
+            <View className="flex-row flex-wrap gap-2">
               {consonants.map((item, idx) => (
                 <IpaCard
                   key={item._id || item.id || `cons-${idx}`}

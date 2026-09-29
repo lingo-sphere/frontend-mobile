@@ -169,45 +169,46 @@ export default function UpgradeVipScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3.5 border-b border-primary/10 bg-surface">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center"
+          className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1 ml-2">
-          <Text className="text-lg font-bold text-[#0f172a]">LingoSphere VIP PRO</Text>
-          <Text className="text-xs text-[#94a3b8] mt-0.5">Mở khóa toàn bộ tính năng cao cấp</Text>
+        <View className="flex-1 ml-3">
+          <Text className="text-lg font-bold text-textPrimary">LingoSphere VIP PRO</Text>
+          <Text className="text-xs text-textSecondary font-medium">Mở khóa toàn bộ tính năng cao cấp</Text>
         </View>
         <View className="w-10" />
       </View>
 
-      <ScrollView contentContainerClassName="p-4 gap-5 pb-10">
-        <View className="bg-white rounded-2xl p-5 items-center border border-[#fef08a]">
-          <View className="w-[60px] h-[60px] rounded-full bg-[#eab308] items-center justify-center mb-3">
+      <ScrollView contentContainerClassName="p-4 gap-5 pb-12" showsVerticalScrollIndicator={false}>
+        <View className="bg-surface rounded-3xl p-6 items-center border border-warning/30 shadow-sm relative overflow-hidden">
+          <View className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-warningSoft/50" />
+          <View className="w-16 h-16 rounded-2xl bg-warning items-center justify-center mb-3.5 shadow-sm">
             <Crown size={32} color="#ffffff" />
           </View>
-          <Text className="text-lg font-extrabold text-[#0f172a] text-center">Học tiếng Anh bứt phá cùng VIP</Text>
-          <Text className="text-[13px] text-[#64748b] text-center mt-1.5 leading-[18px]">
-            Trải nghiệm học tập cá nhân hóa với sức mạnh của trí tuệ nhân tạo và lộ trình chuyên sâu.
+          <Text className="text-xl font-black text-textPrimary text-center">Bứt phá tiếng Anh cùng VIP PRO</Text>
+          <Text className="text-sm text-textSecondary text-center mt-2 leading-relaxed max-w-[280px]">
+            Trải nghiệm học tập không giới hạn với sức mạnh AI, 50+ đề thi TOEIC ETS và kho bài tập chuẩn quốc tế.
           </Text>
         </View>
 
         {user?.is_premium && (
-          <View className="bg-white rounded-2xl p-4 border border-[#eab308]">
+          <View className="bg-surface rounded-2xl p-4 border border-warning/40 shadow-sm">
             <View className="flex-row items-center justify-between mb-3">
-              <View className="flex-row items-center gap-2">
-                <View className="w-8 h-8 rounded-full bg-[#fef08a] items-center justify-center">
-                  <Crown size={18} color="#ca8a04" />
+              <View className="flex-row items-center gap-3">
+                <View className="w-10 h-10 rounded-xl bg-warningSoft items-center justify-center">
+                  <Crown size={20} color={theme.colors.warning} />
                 </View>
                 <View>
-                  <Text className="text-sm font-bold text-[#0f172a]">
+                  <Text className="text-sm font-bold text-textPrimary">
                     Gói hiện tại: {user.subscription_plan || 'VIP PRO'}
                   </Text>
-                  <Text className="text-xs text-[#64748b]">
+                  <Text className="text-xs text-textSecondary mt-0.5">
                     Hạn dùng:{' '}
                     {user.subscription_expires_at
                       ? new Date(user.subscription_expires_at).toLocaleDateString('vi-VN')
@@ -215,39 +216,39 @@ export default function UpgradeVipScreen() {
                   </Text>
                 </View>
               </View>
-              <View className="bg-[#ecfdf5] px-2.5 py-1 rounded-full border border-[#a7f3d0]">
-                <Text className="text-[11px] font-bold text-[#059669]">ĐANG HOẠT ĐỘNG</Text>
+              <View className="bg-primarySoft px-3 py-1 rounded-full border border-primary/20">
+                <Text className="text-[11px] font-bold text-primary">ĐANG HOẠT ĐỘNG</Text>
               </View>
             </View>
 
             <TouchableOpacity
-              className="py-2.5 rounded-xl border border-[#ef4444] items-center bg-[#fef2f2]"
+              className="py-2.5 rounded-xl border border-error/30 items-center bg-error/5"
               onPress={handleCancelSubscription}
               disabled={isCancelling}
               activeOpacity={0.8}
             >
               {isCancelling ? (
-                <ActivityIndicator size="small" color="#ef4444" />
+                <ActivityIndicator size="small" color={theme.colors.error} />
               ) : (
-                <Text className="text-xs font-bold text-[#ef4444]">Hủy gia hạn tự động VIP</Text>
+                <Text className="text-xs font-bold text-error">Hủy gia hạn tự động VIP</Text>
               )}
             </TouchableOpacity>
           </View>
         )}
 
         <View className="gap-3">
-          <Text className="text-[15px] font-bold text-[#0f172a]">Quyền lợi đặc quyền của gói VIP</Text>
+          <Text className="text-base font-bold text-textPrimary">Đặc quyền học tập tối thượng</Text>
           <View className="gap-2.5">
             {PERKS.map((perk, idx) => {
               const IconComp = perk.icon
               return (
-                <View key={idx} className="flex-row items-center bg-white rounded-xl p-3 border border-[#e2e8f0] gap-3">
-                  <View className="w-[38px] h-[38px] rounded-full bg-[#ecfdf5] items-center justify-center">
-                    <IconComp size={20} color={theme.colors.primary} />
+                <View key={idx} className="flex-row items-center bg-surface rounded-2xl p-3.5 border border-primary/10 shadow-sm gap-3.5">
+                  <View className="w-11 h-11 rounded-2xl bg-primarySoft items-center justify-center">
+                    <IconComp size={22} color={theme.colors.primary} />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-sm font-bold text-[#0f172a]">{perk.title}</Text>
-                    <Text className="text-xs text-[#94a3b8] mt-0.5">{perk.desc}</Text>
+                    <Text className="text-sm font-bold text-textPrimary">{perk.title}</Text>
+                    <Text className="text-xs text-textSecondary mt-0.5 leading-snug">{perk.desc}</Text>
                   </View>
                 </View>
               )
@@ -256,40 +257,40 @@ export default function UpgradeVipScreen() {
         </View>
 
         <View className="gap-3">
-          <Text className="text-[15px] font-bold text-[#0f172a]">Chọn gói đăng ký phù hợp</Text>
-          <View className="gap-2.5">
+          <Text className="text-base font-bold text-textPrimary">Chọn gói đăng ký phù hợp</Text>
+          <View className="gap-3">
             {PLANS.map((plan) => {
               const isSelected = selectedPlan.slug === plan.slug
 
               return (
                 <TouchableOpacity
                   key={plan.slug}
-                  className={`bg-white rounded-2xl p-4 border-2 relative ${
+                  className={`bg-surface rounded-2xl p-4 border-2 relative shadow-sm ${
                     isSelected
-                      ? 'border-[#059669] bg-[#ecfdf5]'
+                      ? 'border-primary bg-primarySoft/40'
                       : plan.isPopular
-                        ? 'border-[#eab308]'
-                        : 'border-[#e2e8f0]'
+                        ? 'border-warning/50'
+                        : 'border-primary/10'
                   }`}
                   onPress={() => setSelectedPlan(plan)}
                   activeOpacity={0.8}
                 >
                   {plan.badge ? (
-                    <View className="absolute -top-2.5 right-3.5 bg-[#eab308] px-2 py-0.5 rounded-md">
-                      <Text className="text-[10px] font-extrabold text-white">{plan.badge}</Text>
+                    <View className="absolute -top-2.5 right-4 bg-warning px-2.5 py-0.5 rounded-full shadow-sm">
+                      <Text className="text-[10px] font-black text-white">{plan.badge}</Text>
                     </View>
                   ) : null}
 
                   <View className="flex-row justify-between items-center">
-                    <Text className="text-[15px] font-bold text-[#0f172a]">{plan.title}</Text>
-                    <View className="w-5 h-5 rounded-full border-2 border-[#e2e8f0] items-center justify-center">
-                      {isSelected ? <View className="w-2.5 h-2.5 rounded-full bg-[#059669]" /> : null}
+                    <Text className="text-base font-bold text-textPrimary">{plan.title}</Text>
+                    <View className={`w-5 h-5 rounded-full border-2 items-center justify-center ${isSelected ? 'border-primary' : 'border-primary/20'}`}>
+                      {isSelected ? <View className="w-2.5 h-2.5 rounded-full bg-primary" /> : null}
                     </View>
                   </View>
 
                   <View className="flex-row items-baseline mt-2">
-                    <Text className="text-xl font-extrabold text-[#059669]">{plan.priceLabel}</Text>
-                    <Text className="text-[13px] text-[#94a3b8]"> {plan.period}</Text>
+                    <Text className="text-2xl font-black text-primary">{plan.priceLabel}</Text>
+                    <Text className="text-xs text-textSecondary font-medium"> {plan.period}</Text>
                   </View>
                 </TouchableOpacity>
               )
@@ -298,7 +299,7 @@ export default function UpgradeVipScreen() {
         </View>
 
         <TouchableOpacity
-          className={`flex-row items-center justify-center bg-[#059669] py-3.5 rounded-2xl ${isProcessing ? 'opacity-60' : ''}`}
+          className={`flex-row items-center justify-center bg-primary py-4 rounded-2xl shadow-md ${isProcessing ? 'opacity-60' : ''}`}
           onPress={handleCreateOrder}
           disabled={isProcessing}
           activeOpacity={0.8}
@@ -306,10 +307,10 @@ export default function UpgradeVipScreen() {
           {isProcessing ? (
             <ActivityIndicator size="small" color="#FFF" />
           ) : (
-            <>
-              <QrCode size={18} color="#FFF" className="mr-2" />
-              <Text className="text-white text-[15px] font-bold">Nâng cấp qua VietQR ({selectedPlan.priceLabel})</Text>
-            </>
+            <View className="flex-row items-center gap-2">
+              <QrCode size={20} color="#FFF" />
+              <Text className="text-white text-base font-bold">Nâng cấp qua VietQR ({selectedPlan.priceLabel})</Text>
+            </View>
           )}
         </TouchableOpacity>
       </ScrollView>
@@ -317,26 +318,30 @@ export default function UpgradeVipScreen() {
       {order ? (
         <Modal visible transparent animationType="fade" onRequestClose={closeQrModal}>
           <View className="flex-1 bg-black/60 justify-center items-center p-5">
-            <View className="w-full max-w-[420px] bg-white rounded-3xl p-5 border border-[#e2e8f0]">
-              <View className="flex-row justify-between items-center mb-3">
-                <View className="flex-row items-center gap-2">
-                  <QrCode size={20} color={theme.colors.primary} />
-                  <Text className="text-base font-bold text-[#0f172a]">Thanh toán VietQR VIP</Text>
+            <View className="w-full max-w-[420px] bg-surface rounded-3xl p-5 border border-primary/10 shadow-lg">
+              <View className="flex-row justify-between items-center mb-4 pb-3 border-b border-primary/10">
+                <View className="flex-row items-center gap-2.5">
+                  <View className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center">
+                    <QrCode size={18} color={theme.colors.primary} />
+                  </View>
+                  <Text className="text-base font-bold text-textPrimary">Thanh toán VietQR VIP</Text>
                 </View>
-                <TouchableOpacity onPress={closeQrModal} className="p-1" activeOpacity={0.7}>
-                  <X size={20} color={theme.colors.textTertiary} />
+                <TouchableOpacity onPress={closeQrModal} className="p-1.5 rounded-full bg-surfaceSubtle" activeOpacity={0.7}>
+                  <X size={18} color={theme.colors.textSecondary} />
                 </TouchableOpacity>
               </View>
 
               {isPaid ? (
-                <View className="items-center py-5 gap-2.5">
-                  <CheckCircle2 size={54} color={theme.colors.success} />
-                  <Text className="text-lg font-extrabold text-[#16a34a]">Chào mừng bạn đến với VIP!</Text>
-                  <Text className="text-[13px] text-[#64748b] text-center">
-                    Gói tài khoản VIP PRO đã được kích hoạt thành công trên ứng dụng.
+                <View className="items-center py-6 gap-3">
+                  <View className="w-16 h-16 rounded-full bg-primarySoft items-center justify-center mb-1">
+                    <CheckCircle2 size={40} color={theme.colors.primary} />
+                  </View>
+                  <Text className="text-xl font-black text-textPrimary">Chào mừng bạn đến với VIP!</Text>
+                  <Text className="text-sm text-textSecondary text-center leading-relaxed">
+                    Gói tài khoản VIP PRO đã được kích hoạt thành công trên toàn bộ hệ thống.
                   </Text>
                   <TouchableOpacity
-                    className="mt-2.5 bg-[#059669] px-5 py-3 rounded-xl"
+                    className="mt-4 bg-primary px-6 py-3.5 rounded-2xl shadow-sm w-full items-center"
                     onPress={() => {
                       closeQrModal()
                       router.replace('/(tabs)/profile')
@@ -347,46 +352,48 @@ export default function UpgradeVipScreen() {
                   </TouchableOpacity>
                 </View>
               ) : (
-                <View className="items-center gap-3">
-                  <Text className="text-xs text-[#64748b] text-center">
-                    Quét mã VietQR bằng ứng dụng ngân hàng để kích hoạt tài khoản tự động:
+                <View className="items-center gap-3.5">
+                  <Text className="text-xs text-textSecondary text-center leading-relaxed">
+                    Quét mã VietQR bằng ứng dụng ngân hàng bất kỳ để kích hoạt tài khoản tức thì:
                   </Text>
 
                   {order.qr_url ? (
-                    <Image source={{ uri: order.qr_url }} className="w-[220px] h-[220px] rounded-xl" />
+                    <View className="p-2 bg-white rounded-2xl border border-primary/10 shadow-sm">
+                      <Image source={{ uri: order.qr_url }} className="w-[210px] h-[210px] rounded-xl" />
+                    </View>
                   ) : (
                     <ActivityIndicator size="large" color={theme.colors.primary} />
                   )}
 
-                  <View className="w-full bg-[#f8fafc] rounded-xl p-3 gap-1.5 border border-[#f1f5f9]">
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#94a3b8]">Ngân hàng:</Text>
-                      <Text className="text-xs font-semibold text-[#0f172a]">{order.bank_info?.bank_name}</Text>
+                  <View className="w-full bg-surfaceSubtle rounded-2xl p-3.5 gap-2 border border-primary/10">
+                    <View className="flex-row justify-between items-center">
+                      <Text className="text-xs text-textSecondary">Ngân hàng:</Text>
+                      <Text className="text-xs font-bold text-textPrimary">{order.bank_info?.bank_name}</Text>
                     </View>
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#94a3b8]">Số tài khoản:</Text>
-                      <Text className="text-[13px] font-extrabold text-[#0f172a] font-mono">{order.bank_info?.account_number}</Text>
+                    <View className="flex-row justify-between items-center">
+                      <Text className="text-xs text-textSecondary">Số tài khoản:</Text>
+                      <Text className="text-sm font-black text-textPrimary font-mono">{order.bank_info?.account_number}</Text>
                     </View>
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#94a3b8]">Chủ tài khoản:</Text>
-                      <Text className="text-xs font-semibold text-[#0f172a]">{order.bank_info?.account_name}</Text>
+                    <View className="flex-row justify-between items-center">
+                      <Text className="text-xs text-textSecondary">Chủ tài khoản:</Text>
+                      <Text className="text-xs font-bold text-textPrimary">{order.bank_info?.account_name}</Text>
                     </View>
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#94a3b8]">Số tiền:</Text>
-                      <Text className="text-[13px] font-extrabold text-[#059669]">
+                    <View className="flex-row justify-between items-center">
+                      <Text className="text-xs text-textSecondary">Số tiền:</Text>
+                      <Text className="text-sm font-black text-primary">
                         {order.amount?.toLocaleString('vi-VN')} đ
                       </Text>
                     </View>
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#94a3b8]">Nội dung:</Text>
-                      <Text className="text-[13px] font-extrabold text-[#ea580c] font-mono">{order.order_code}</Text>
+                    <View className="flex-row justify-between items-center">
+                      <Text className="text-xs text-textSecondary">Nội dung:</Text>
+                      <Text className="text-sm font-black text-streak font-mono">{order.order_code}</Text>
                     </View>
                   </View>
 
-                  <View className="flex-row items-center gap-2 mt-1.5">
+                  <View className="flex-row items-center gap-2 mt-1">
                     <ActivityIndicator size="small" color={theme.colors.primary} />
-                    <Text className="text-[11px] text-[#94a3b8] flex-1">
-                      Hệ thống tự động kích hoạt ngay sau khi nhận được tiền...
+                    <Text className="text-xs text-textSecondary flex-1">
+                      Hệ thống tự động kích hoạt ngay sau khi nhận được chuyển khoản...
                     </Text>
                   </View>
                 </View>

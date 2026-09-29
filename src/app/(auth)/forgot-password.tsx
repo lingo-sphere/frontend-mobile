@@ -75,14 +75,15 @@ export default function ForgotPasswordScreen() {
   const activeError = clientError || error
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
       >
         <ScrollView
-          contentContainerClassName="flex-grow px-6 py-4"
+          contentContainerClassName="flex-grow px-5 py-4"
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           <TouchableOpacity
             className="flex-row items-center mb-4"
@@ -93,31 +94,33 @@ export default function ForgotPasswordScreen() {
                 router.back()
               }
             }}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            activeOpacity={0.7}
           >
-            <ArrowLeft size={22} color={theme.colors.textPrimary} />
-            <Text className="text-sm font-semibold text-textPrimary ml-1.5">Quay lại</Text>
+            <View className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10 mr-2">
+              <ArrowLeft size={20} color={theme.colors.textPrimary} />
+            </View>
+            <Text className="text-sm font-bold text-textPrimary">Quay lại</Text>
           </TouchableOpacity>
 
-          <View className="bg-surface rounded-2xl p-6 border border-border items-center">
-            <View className="w-[68px] h-[68px] rounded-full bg-primarySoft items-center justify-center mb-4">
+          <View className="bg-surface rounded-3xl p-6 border border-primary/10 shadow-sm items-center">
+            <View className="w-20 h-20 rounded-full bg-primarySoft items-center justify-center mb-4">
               {isResetSuccess ? (
-                <CheckCircle2 size={36} color={theme.colors.success} />
+                <CheckCircle2 size={40} color={theme.colors.primary} />
               ) : isSent ? (
-                <ShieldCheck size={36} color={theme.colors.primary} />
+                <ShieldCheck size={40} color={theme.colors.primary} />
               ) : (
-                <KeyRound size={36} color={theme.colors.primary} />
+                <KeyRound size={40} color={theme.colors.primary} />
               )}
             </View>
 
-            <Text className="text-xl font-bold text-textPrimary mb-1 text-center">
+            <Text className="text-xl font-black text-textPrimary mb-1.5 text-center">
               {isResetSuccess
                 ? 'Đặt lại thành công!'
                 : isSent
-                  ? 'Nhập mã xác thực & mật khẩu mới'
+                  ? 'Xác thực OTP & Mật khẩu mới'
                   : 'Quên mật khẩu?'}
             </Text>
-            <Text className="text-[13px] text-textSecondary text-center leading-[18px] mb-6">
+            <Text className="text-xs text-textSecondary text-center leading-relaxed mb-6 max-w-[280px]">
               {isResetSuccess
                 ? 'Mật khẩu tài khoản của bạn đã được cập nhật thành công. Hãy đăng nhập lại.'
                 : isSent
@@ -126,26 +129,26 @@ export default function ForgotPasswordScreen() {
             </Text>
 
             {activeError && (
-              <View className="flex-row items-center bg-errorSoft border border-error rounded-md px-4 py-2 mb-4 w-full">
+              <View className="flex-row items-center bg-error/10 border border-error/20 rounded-2xl px-4 py-3 mb-4 w-full">
                 <AlertCircle size={18} color={theme.colors.error} />
-                <Text className="text-error text-[13px] ml-2 flex-1">{activeError}</Text>
+                <Text className="text-error text-xs font-medium ml-2.5 flex-1">{activeError}</Text>
               </View>
             )}
 
             {isResetSuccess ? (
               <TouchableOpacity
-                className="w-full bg-primary rounded-lg h-12 items-center justify-center mt-2"
+                className="w-full bg-primary rounded-2xl h-13 items-center justify-center mt-2 shadow-md"
                 onPress={() => router.replace('/(auth)/login')}
                 activeOpacity={0.8}
               >
-                <Text className="text-primaryForeground text-[15px] font-semibold">Đăng nhập ngay</Text>
+                <Text className="text-white text-base font-bold">Đăng nhập ngay</Text>
               </TouchableOpacity>
             ) : isSent ? (
               <>
-                <View className="w-full mb-4">
-                  <Text className="text-[13px] font-semibold text-textPrimary mb-1.5">Mã xác thực OTP (6 chữ số)</Text>
-                  <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-lg px-4 h-12">
-                    <ShieldCheck size={20} color={theme.colors.textTertiary} className="mr-2.5" />
+                <View className="w-full mb-3.5">
+                  <Text className="text-xs font-bold text-textPrimary mb-1.5">Mã xác thực OTP (6 chữ số)</Text>
+                  <View className="flex-row items-center bg-surfaceSubtle border border-primary/15 rounded-2xl px-4 h-13">
+                    <ShieldCheck size={20} color={theme.colors.textSecondary} className="mr-2.5" />
                     <TextInput
                       className="flex-1 text-sm text-textPrimary"
                       placeholder="123456"
@@ -161,10 +164,10 @@ export default function ForgotPasswordScreen() {
                   </View>
                 </View>
 
-                <View className="w-full mb-4">
-                  <Text className="text-[13px] font-semibold text-textPrimary mb-1.5">Mật khẩu mới</Text>
-                  <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-lg px-4 h-12">
-                    <Lock size={20} color={theme.colors.textTertiary} className="mr-2.5" />
+                <View className="w-full mb-3.5">
+                  <Text className="text-xs font-bold text-textPrimary mb-1.5">Mật khẩu mới</Text>
+                  <View className="flex-row items-center bg-surfaceSubtle border border-primary/15 rounded-2xl px-4 h-13">
+                    <Lock size={20} color={theme.colors.textSecondary} className="mr-2.5" />
                     <TextInput
                       className="flex-1 text-sm text-textPrimary"
                       placeholder="Ít nhất 6 ký tự"
@@ -181,18 +184,18 @@ export default function ForgotPasswordScreen() {
                       onPress={() => setShowPassword(!showPassword)}
                     >
                       {showPassword ? (
-                        <EyeOff size={20} color={theme.colors.textTertiary} />
+                        <EyeOff size={18} color={theme.colors.textSecondary} />
                       ) : (
-                        <Eye size={20} color={theme.colors.textTertiary} />
+                        <Eye size={18} color={theme.colors.textSecondary} />
                       )}
                     </TouchableOpacity>
                   </View>
                 </View>
 
                 <View className="w-full mb-4">
-                  <Text className="text-[13px] font-semibold text-textPrimary mb-1.5">Xác nhận mật khẩu mới</Text>
-                  <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-lg px-4 h-12">
-                    <Lock size={20} color={theme.colors.textTertiary} className="mr-2.5" />
+                  <Text className="text-xs font-bold text-textPrimary mb-1.5">Xác nhận mật khẩu mới</Text>
+                  <View className="flex-row items-center bg-surfaceSubtle border border-primary/15 rounded-2xl px-4 h-13">
+                    <Lock size={20} color={theme.colors.textSecondary} className="mr-2.5" />
                     <TextInput
                       className="flex-1 text-sm text-textPrimary"
                       placeholder="Nhập lại mật khẩu mới"
@@ -209,16 +212,16 @@ export default function ForgotPasswordScreen() {
                       onPress={() => setShowConfirmPassword(!showConfirmPassword)}
                     >
                       {showConfirmPassword ? (
-                        <EyeOff size={20} color={theme.colors.textTertiary} />
+                        <EyeOff size={18} color={theme.colors.textSecondary} />
                       ) : (
-                        <Eye size={20} color={theme.colors.textTertiary} />
+                        <Eye size={18} color={theme.colors.textSecondary} />
                       )}
                     </TouchableOpacity>
                   </View>
                 </View>
 
                 <TouchableOpacity
-                  className={`w-full bg-primary rounded-lg h-12 items-center justify-center mt-2 ${
+                  className={`w-full bg-primary rounded-2xl h-13 items-center justify-center mt-2 shadow-md ${
                     isLoading ? 'opacity-60' : ''
                   }`}
                   onPress={handleResetPassword}
@@ -226,26 +229,26 @@ export default function ForgotPasswordScreen() {
                   activeOpacity={0.8}
                 >
                   {isLoading ? (
-                    <ActivityIndicator color={theme.colors.primaryForeground} />
+                    <ActivityIndicator color="#ffffff" />
                   ) : (
-                    <Text className="text-primaryForeground text-[15px] font-semibold">Xác nhận đổi mật khẩu</Text>
+                    <Text className="text-white text-base font-bold">Xác nhận đổi mật khẩu</Text>
                   )}
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  className="mt-4 py-1"
+                  className="mt-4 py-1.5"
                   onPress={handleSendOtp}
                   disabled={isLoading}
                 >
-                  <Text className="text-primary text-[13px] font-semibold">Chưa nhận được mã? Gửi lại OTP</Text>
+                  <Text className="text-primary text-xs font-bold">Chưa nhận được mã? Gửi lại OTP</Text>
                 </TouchableOpacity>
               </>
             ) : (
               <>
                 <View className="w-full mb-4">
-                  <Text className="text-[13px] font-semibold text-textPrimary mb-1.5">Địa chỉ Email</Text>
-                  <View className="flex-row items-center bg-surfaceSubtle border border-border rounded-lg px-4 h-12">
-                    <Mail size={20} color={theme.colors.textTertiary} className="mr-2.5" />
+                  <Text className="text-xs font-bold text-textPrimary mb-1.5">Địa chỉ Email</Text>
+                  <View className="flex-row items-center bg-surfaceSubtle border border-primary/15 rounded-2xl px-4 h-13">
+                    <Mail size={20} color={theme.colors.textSecondary} className="mr-2.5" />
                     <TextInput
                       className="flex-1 text-sm text-textPrimary"
                       placeholder="name@example.com"
@@ -263,7 +266,7 @@ export default function ForgotPasswordScreen() {
                 </View>
 
                 <TouchableOpacity
-                  className={`w-full bg-primary rounded-lg h-12 items-center justify-center mt-2 ${
+                  className={`w-full bg-primary rounded-2xl h-13 items-center justify-center mt-2 shadow-md ${
                     isLoading ? 'opacity-60' : ''
                   }`}
                   onPress={handleSendOtp}
@@ -271,9 +274,9 @@ export default function ForgotPasswordScreen() {
                   activeOpacity={0.8}
                 >
                   {isLoading ? (
-                    <ActivityIndicator color={theme.colors.primaryForeground} />
+                    <ActivityIndicator color="#ffffff" />
                   ) : (
-                    <Text className="text-primaryForeground text-[15px] font-semibold">Gửi mã OTP xác thực</Text>
+                    <Text className="text-white text-base font-bold">Gửi mã OTP xác thực</Text>
                   )}
                 </TouchableOpacity>
               </>

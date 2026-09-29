@@ -50,47 +50,47 @@ export default function VerifyEmailScreen() {
   }, [token, email, setUser])
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-1 px-6 justify-center items-center">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-1 px-5 justify-center items-center">
         {status === 'LOADING' && (
-          <View className="w-full bg-surface rounded-2xl p-8 border border-border items-center">
+          <View className="w-full bg-surface rounded-3xl p-8 border border-primary/10 items-center shadow-sm">
             <ActivityIndicator size="large" color={theme.colors.primary} className="mb-4" />
-            <Text className="text-xl font-bold text-textPrimary mb-1 text-center">Đang kích hoạt tài khoản...</Text>
-            <Text className="text-[13px] text-textSecondary text-center leading-[18px] mb-6">Vui lòng chờ trong giây lát trong khi hệ thống xác thực email của bạn.</Text>
+            <Text className="text-xl font-black text-textPrimary mb-1.5 text-center">Đang kích hoạt tài khoản...</Text>
+            <Text className="text-xs text-textSecondary text-center leading-relaxed mb-6 max-w-[280px]">Vui lòng chờ trong giây lát trong khi hệ thống xác thực email của bạn.</Text>
           </View>
         )}
 
         {status === 'SUCCESS' && (
-          <View className="w-full bg-surface rounded-2xl p-8 border border-border items-center">
-            <View className="w-[68px] h-[68px] rounded-full items-center justify-center mb-4 bg-successSoft">
-              <CheckCircle2 size={36} color={theme.colors.success} />
+          <View className="w-full bg-surface rounded-3xl p-8 border border-primary/10 items-center shadow-sm">
+            <View className="w-20 h-20 rounded-full items-center justify-center mb-4 bg-primarySoft">
+              <CheckCircle2 size={40} color={theme.colors.primary} />
             </View>
-            <Text className="text-xl font-bold text-textPrimary mb-1 text-center">Kích hoạt thành công!</Text>
-            <Text className="text-[13px] text-textSecondary text-center leading-[18px] mb-6">Email của bạn đã được xác nhận. Tài khoản LingoSphere đã sẵn sàng sử dụng.</Text>
+            <Text className="text-xl font-black text-textPrimary mb-1.5 text-center">Kích hoạt thành công!</Text>
+            <Text className="text-xs text-textSecondary text-center leading-relaxed mb-6 max-w-[280px]">Email của bạn đã được xác nhận. Tài khoản LingoSphere đã sẵn sàng sử dụng.</Text>
             <TouchableOpacity
-              className="flex-row items-center justify-center bg-primary rounded-lg h-12 w-full"
+              className="flex-row items-center justify-center bg-primary rounded-2xl h-13 w-full shadow-md"
               onPress={() => router.replace('/(tabs)')}
               activeOpacity={0.8}
             >
-              <Text className="text-primaryForeground text-[15px] font-semibold">Bắt đầu học ngay</Text>
+              <Text className="text-white text-base font-bold">Bắt đầu học ngay</Text>
               <ArrowRight size={18} color="#ffffff" style={{ marginLeft: 6 }} />
             </TouchableOpacity>
           </View>
         )}
 
         {status === 'ERROR' && (
-          <View className="w-full bg-surface rounded-2xl p-8 border border-border items-center">
-            <View className="w-[68px] h-[68px] rounded-full items-center justify-center mb-4 bg-errorSoft">
-              <AlertCircle size={36} color={theme.colors.error} />
+          <View className="w-full bg-surface rounded-3xl p-8 border border-primary/10 items-center shadow-sm">
+            <View className="w-20 h-20 rounded-full items-center justify-center mb-4 bg-error/10">
+              <AlertCircle size={40} color={theme.colors.error} />
             </View>
-            <Text className="text-xl font-bold text-textPrimary mb-1 text-center">Kích hoạt không thành công</Text>
-            <Text className="text-[13px] text-error text-center mb-6">{errorMessage || 'Đã có lỗi xảy ra'}</Text>
+            <Text className="text-xl font-black text-textPrimary mb-1.5 text-center">Kích hoạt không thành công</Text>
+            <Text className="text-xs text-error font-medium text-center mb-6 max-w-[280px]">{errorMessage || 'Đã có lỗi xảy ra'}</Text>
             <TouchableOpacity
-              className="flex-row items-center justify-center bg-primary rounded-lg h-12 w-full"
+              className="flex-row items-center justify-center bg-primary rounded-2xl h-13 w-full shadow-md"
               onPress={() => router.replace('/(auth)/login')}
               activeOpacity={0.8}
             >
-              <Text className="text-primaryForeground text-[15px] font-semibold">Về trang đăng nhập</Text>
+              <Text className="text-white text-base font-bold">Về trang đăng nhập</Text>
             </TouchableOpacity>
           </View>
         )}

@@ -94,39 +94,39 @@ export default function AiTranslationScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3.5 border-b border-primary/10 bg-surface">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center"
+          className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1 ml-2">
-          <Text className="text-lg font-bold text-[#0f172a]">Dịch Thuật Song Ngữ AI</Text>
-          <Text className="text-xs text-[#94a3b8] mt-0.5">Phân tích ngữ cảnh & trích xuất từ vựng</Text>
+        <View className="flex-1 ml-3">
+          <Text className="text-lg font-bold text-textPrimary">Dịch Thuật Song Ngữ AI</Text>
+          <Text className="text-xs text-textSecondary font-medium">Phân tích ngữ cảnh & trích xuất từ vựng</Text>
         </View>
         {isPremium ? (
-          <View className="flex-row items-center bg-[#eab308] px-2 py-1 rounded-lg gap-1">
-            <Crown size={12} color="#ffffff" />
-            <Text className="text-[11px] font-extrabold text-white">PRO</Text>
+          <View className="flex-row items-center bg-warningSoft px-2.5 py-1 rounded-xl border border-warning/30 gap-1">
+            <Crown size={12} color={theme.colors.warning} />
+            <Text className="text-[11px] font-black text-warning">PRO</Text>
           </View>
         ) : (
           <View className="w-10" />
         )}
       </View>
 
-      <ScrollView contentContainerClassName="p-4 gap-3.5">
-        <View className="flex-row items-center bg-white rounded-2xl p-2 border border-[#e2e8f0]">
+      <ScrollView contentContainerClassName="p-4 gap-4 pb-12" showsVerticalScrollIndicator={false}>
+        <View className="flex-row items-center bg-surface rounded-2xl p-2.5 border border-primary/10 shadow-sm">
           <View className="flex-1 items-center py-2">
-            <Text className="text-sm font-bold text-[#0f172a]">
+            <Text className="text-sm font-bold text-textPrimary">
               {sourceLang === 'en' ? '🇬🇧 Tiếng Anh' : '🇻🇳 Tiếng Việt'}
             </Text>
           </View>
 
           <TouchableOpacity
-            className="w-9 h-9 rounded-full bg-[#ecfdf5] items-center justify-center"
+            className="w-10 h-10 rounded-full bg-primarySoft items-center justify-center border border-primary/20 shadow-sm"
             onPress={handleSwapLanguages}
             activeOpacity={0.7}
           >
@@ -134,54 +134,57 @@ export default function AiTranslationScreen() {
           </TouchableOpacity>
 
           <View className="flex-1 items-center py-2">
-            <Text className="text-sm font-bold text-[#0f172a]">
+            <Text className="text-sm font-bold text-textPrimary">
               {targetLang === 'en' ? '🇬🇧 Tiếng Anh' : '🇻🇳 Tiếng Việt'}
             </Text>
           </View>
         </View>
 
         <View className="flex-row gap-2">
-          {TONES.map((t) => (
-            <TouchableOpacity
-              key={t.id}
-              className={`flex-1 py-1.5 rounded-lg border items-center ${
-                selectedTone === t.id
-                  ? 'bg-[#059669] border-[#059669]'
-                  : 'bg-white border-[#e2e8f0]'
-              }`}
-              onPress={() => setSelectedTone(t.id)}
-              activeOpacity={0.7}
-            >
-              <Text
-                className={`text-xs font-semibold ${
-                  selectedTone === t.id ? 'text-white font-bold' : 'text-[#64748b]'
+          {TONES.map((t) => {
+            const isSelected = selectedTone === t.id
+            return (
+              <TouchableOpacity
+                key={t.id}
+                className={`flex-1 py-2 rounded-2xl border items-center transition-all ${
+                  isSelected
+                    ? 'bg-primary border-primary shadow-sm'
+                    : 'bg-surface border-primary/10'
                 }`}
+                onPress={() => setSelectedTone(t.id)}
+                activeOpacity={0.7}
               >
-                {t.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  className={`text-xs ${
+                    isSelected ? 'text-white font-bold' : 'text-textSecondary font-semibold'
+                  }`}
+                >
+                  {t.label}
+                </Text>
+              </TouchableOpacity>
+            )
+          })}
         </View>
 
-        <View className="bg-white rounded-2xl p-3.5 border border-[#e2e8f0] gap-2.5">
+        <View className="bg-surface rounded-3xl p-4 border border-primary/10 gap-3 shadow-sm">
           <TextInput
-            className="h-[120px] text-[15px] text-[#0f172a] leading-[22px]"
+            className="h-[120px] text-sm text-textPrimary leading-relaxed"
             multiline
             placeholder={
               sourceLang === 'en'
                 ? 'Enter English text to translate...'
                 : 'Nhập văn bản tiếng Việt cần dịch...'
             }
-            placeholderTextColor={theme.colors.textTertiary}
+            placeholderTextColor={theme.colors.textDisabled}
             value={sourceText}
             onChangeText={setSourceText}
             textAlignVertical="top"
           />
 
-          <View className="flex-row justify-between items-center pt-2.5 border-t border-[#f1f5f9]">
-            <Text className="text-xs text-[#94a3b8]">{sourceText.length} ký tự</Text>
+          <View className="flex-row justify-between items-center pt-3 border-t border-primary/10">
+            <Text className="text-xs text-textSecondary font-medium">{sourceText.length} ký tự</Text>
             <TouchableOpacity
-              className={`flex-row items-center bg-[#059669] px-4 py-2.5 rounded-lg ${
+              className={`flex-row items-center bg-primary px-5 py-2.5 rounded-2xl shadow-sm ${
                 (!sourceText.trim() || isLoading) ? 'opacity-50' : ''
               }`}
               onPress={handleTranslate}
@@ -191,61 +194,61 @@ export default function AiTranslationScreen() {
               {isLoading ? (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
-                <>
-                  <Sparkles size={16} color="#FFF" className="mr-1.5" />
-                  <Text className="text-white text-[13px] font-bold">Dịch bằng AI</Text>
-                </>
+                <View className="flex-row items-center gap-1.5">
+                  <Sparkles size={16} color="#FFF" />
+                  <Text className="text-white text-xs font-bold">Dịch bằng AI</Text>
+                </View>
               )}
             </TouchableOpacity>
           </View>
         </View>
 
         {result ? (
-          <View className="bg-white rounded-2xl p-4 border border-[#e2e8f0] gap-3">
+          <View className="bg-surface rounded-3xl p-5 border border-primary/10 gap-4 shadow-sm">
             <View className="flex-row justify-between items-center">
-              <Text className="text-[13px] font-bold text-[#94a3b8] uppercase">Bản dịch AI</Text>
+              <Text className="text-xs font-bold text-textSecondary uppercase tracking-wider">Bản dịch AI</Text>
               <TouchableOpacity
-                className="flex-row items-center bg-[#ecfdf5] px-2.5 py-1 rounded-lg gap-1"
+                className="flex-row items-center bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20 gap-1.5"
                 onPress={() => handlePlayAudio(result.translated_text)}
                 activeOpacity={0.7}
               >
                 <Volume2 size={16} color={theme.colors.primary} />
-                <Text className="text-xs font-bold text-[#059669]">Nghe</Text>
+                <Text className="text-xs font-bold text-primary">Nghe</Text>
               </TouchableOpacity>
             </View>
 
-            <Text className="text-base font-semibold text-[#0f172a] leading-6">{result.translated_text}</Text>
+            <Text className="text-base font-bold text-textPrimary leading-relaxed">{result.translated_text}</Text>
 
             {result.context_explanation ? (
-              <View className="bg-[#ecfdf5] rounded-xl p-3 gap-1">
+              <View className="bg-primarySoft/60 rounded-2xl p-3.5 gap-1.5 border border-primary/15">
                 <View className="flex-row items-center gap-1.5">
                   <Lightbulb size={16} color={theme.colors.primary} />
-                  <Text className="text-[13px] font-bold text-[#059669]">Giải thích ngữ cảnh</Text>
+                  <Text className="text-xs font-bold text-primary">Giải thích ngữ cảnh</Text>
                 </View>
-                <Text className="text-[13px] text-[#64748b] leading-[18px]">{result.context_explanation}</Text>
+                <Text className="text-xs text-textPrimary leading-relaxed">{result.context_explanation}</Text>
               </View>
             ) : null}
 
             {result.key_vocabulary && result.key_vocabulary.length > 0 ? (
-              <View className="bg-[#fffbeb] rounded-xl p-3 gap-2">
+              <View className="bg-warningSoft/50 rounded-2xl p-3.5 gap-2.5 border border-warning/30">
                 <View className="flex-row items-center gap-1.5">
-                  <BookOpen size={16} color="#d97706" />
-                  <Text className="text-[13px] font-bold text-[#d97706]">
+                  <BookOpen size={16} color={theme.colors.warning} />
+                  <Text className="text-xs font-bold text-textPrimary">
                     Từ vựng quan trọng trích xuất
                   </Text>
                 </View>
                 <View className="gap-2">
                   {result.key_vocabulary.map((v, idx) => (
-                    <View key={idx} className="bg-white p-2 rounded-lg border border-[#fde68a]">
+                    <View key={idx} className="bg-surface p-2.5 rounded-xl border border-warning/20">
                       <View className="flex-row justify-between items-center">
-                        <Text className="text-sm font-bold text-[#0f172a]">{v.word}</Text>
+                        <Text className="text-sm font-bold text-textPrimary">{v.word}</Text>
                         {v.part_of_speech ? (
-                          <View className="bg-[#ecfdf5] px-1.5 py-0.5 rounded">
-                            <Text className="text-[10px] font-bold text-[#059669]">{v.part_of_speech}</Text>
+                          <View className="bg-primarySoft px-2 py-0.5 rounded-md">
+                            <Text className="text-[10px] font-bold text-primary">{v.part_of_speech}</Text>
                           </View>
                         ) : null}
                       </View>
-                      <Text className="text-xs text-[#64748b] mt-0.5">{v.meaning}</Text>
+                      <Text className="text-xs text-textSecondary mt-0.5">{v.meaning}</Text>
                     </View>
                   ))}
                 </View>
@@ -253,10 +256,10 @@ export default function AiTranslationScreen() {
             ) : null}
 
             {result.grammar_notes && result.grammar_notes.length > 0 ? (
-              <View className="gap-1">
-                <Text className="text-[13px] font-bold text-[#0f172a]">Ghi chú ngữ pháp:</Text>
+              <View className="gap-1.5">
+                <Text className="text-xs font-bold text-textPrimary">Ghi chú ngữ pháp:</Text>
                 {result.grammar_notes.map((note, idx) => (
-                  <Text key={idx} className="text-xs text-[#64748b] leading-[18px]">
+                  <Text key={idx} className="text-xs text-textSecondary leading-relaxed">
                     • {note}
                   </Text>
                 ))}

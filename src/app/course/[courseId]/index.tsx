@@ -30,6 +30,8 @@ import {
   Calendar,
   ChevronRight,
   ShoppingBag,
+  ArrowRight,
+  User,
 } from 'lucide-react-native'
 import {
   useCourseDetailQuery,
@@ -41,8 +43,6 @@ import { getQueryClient } from '@/config/query.config'
 import {
   courseService,
   type CourseReviewItem,
-  type CourseNoteItem,
-  type CourseQnAItem,
   type CourseStudySchedule,
 } from '@/features/courses/services/course.service'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
@@ -56,7 +56,6 @@ export default function CourseDetailScreen() {
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ courseId: string }>()
   const courseId = params.courseId || ''
-  const currentUser = useAuthStore((s) => s.user)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
 
   const { data: course, isLoading, isError, refetch } = useCourseDetailQuery(courseId)
@@ -202,9 +201,9 @@ export default function CourseDetailScreen() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-1 items-center justify-center">
+        <View className="flex-1 items-center justify-center p-6">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="text-sm text-textSecondary mt-2.5">Đang tải nội dung khóa học...</Text>
+          <Text className="text-xs font-medium text-textSecondary mt-3">Đang tải nội dung khóa học...</Text>
         </View>
       </SafeAreaView>
     )
@@ -213,10 +212,10 @@ export default function CourseDetailScreen() {
   if (isError || !course) {
     return (
       <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-base font-semibold text-error mb-2.5">Không thể tải khóa học</Text>
-          <TouchableOpacity className="bg-primary px-4 py-2 rounded-lg" onPress={() => refetch()}>
-            <Text className="text-primaryForeground font-semibold">Thử lại</Text>
+        <View className="flex-1 items-center justify-center p-6">
+          <Text className="text-base font-bold text-error mb-2">Không thể tải thông tin khóa học</Text>
+          <TouchableOpacity className="bg-primary px-5 py-2.5 rounded-xl shadow-xs" onPress={() => refetch()}>
+            <Text className="text-xs font-bold text-primaryForeground">Thử lại</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -229,74 +228,78 @@ export default function CourseDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-6 py-4 bg-surface border-b border-border">
+      <View className="flex-row items-center justify-between px-5 py-3 bg-surface border-b border-border shadow-xs">
         <TouchableOpacity
-          className="p-1"
+          className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
           onPress={() => router.back()}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <Text className="text-base font-bold text-textPrimary flex-1 text-center mx-4" numberOfLines={1}>
+        <Text className="text-sm font-extrabold text-textPrimary flex-1 text-center mx-3" numberOfLines={1}>
           {course.title}
         </Text>
         <TouchableOpacity
           onPress={() => toggleWishlist(courseId)}
-          className="p-1"
+          className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
           activeOpacity={0.7}
         >
           <Heart
-            size={22}
-            color={isWishlisted ? theme.colors.error : theme.colors.textPrimary}
+            size={18}
+            color={isWishlisted ? theme.colors.error : theme.colors.textSecondary}
             fill={isWishlisted ? theme.colors.error : 'transparent'}
           />
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerClassName="px-6 pt-4 pb-[100px]">
-        <View className="bg-surface rounded-2xl p-6 border border-border mb-4">
-          <View className="flex-row items-center gap-2 mb-2">
-            <View className="bg-primarySoft px-2 py-0.5 rounded-sm">
-              <Text className="text-primary text-[11px] font-bold">{course.category || 'TOEIC'}</Text>
+      <ScrollView contentContainerClassName="px-5 pt-4 pb-[110px]" showsVerticalScrollIndicator={false}>
+        <View className="bg-surface rounded-3xl p-5 border border-border mb-4 shadow-sm">
+          <View className="flex-row items-center gap-2 mb-2.5">
+            <View className="bg-primarySoft px-2.5 py-1 rounded-lg">
+              <Text className="text-primary text-[11px] font-extrabold">{course.category || 'TOEIC'}</Text>
             </View>
             {course.target_score ? (
-              <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2 py-0.5 rounded-sm">
-                <Award size={12} color={theme.colors.primary} />
-                <Text className="text-textSecondary text-[11px] font-semibold">Mục tiêu {course.target_score}+</Text>
+              <View className="flex-row items-center gap-1 bg-[#ecfdf5] border border-[#bbf7d0] px-2 py-0.5 rounded-full">
+                <Award size={12} color="#059669" />
+                <Text className="text-[#059669] text-[10px] font-bold">Mục tiêu {course.target_score}+</Text>
               </View>
             ) : null}
           </View>
 
-          <Text className="text-xl font-bold text-textPrimary mb-1">{course.title}</Text>
-          <Text className="text-[13px] text-textSecondary leading-[18px] mb-4">
-            {course.description || 'Chương trình giảng dạy chuyên sâu, tối ưu hóa điểm số.'}
+          <Text className="text-lg font-extrabold text-textPrimary mb-1.5 leading-6">{course.title}</Text>
+          <Text className="text-xs text-textSecondary leading-5 mb-4">
+            {course.description || 'Chương trình giảng dạy chuyên sâu, tối ưu hóa điểm số theo chuẩn ETS.'}
           </Text>
 
-          <View className="flex-row items-center gap-4 mb-4">
-            <View className="flex-row items-center gap-1">
-              <Star size={16} color="#f59e0b" fill="#f59e0b" />
-              <Text className="text-xs text-textSecondary">{course.rating_avg || 5} ({course.rating_count || 0})</Text>
+          <View className="flex-row items-center gap-3 mb-3.5">
+            <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-md">
+              <Star size={13} color="#f59e0b" fill="#f59e0b" />
+              <Text className="text-xs font-bold text-textPrimary">{course.rating_avg || 5}</Text>
+              <Text className="text-[10px] text-textTertiary">({course.rating_count || 0})</Text>
             </View>
-            <View className="flex-row items-center gap-1">
-              <BookOpen size={16} color={theme.colors.primary} />
-              <Text className="text-xs text-textSecondary">{course.total_lessons} bài học</Text>
+            <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-md">
+              <BookOpen size={13} color={theme.colors.primary} />
+              <Text className="text-xs font-medium text-textSecondary">{course.total_lessons} bài học</Text>
             </View>
-            <View className="flex-row items-center gap-1">
-              <Users size={16} color={theme.colors.textSecondary} />
-              <Text className="text-xs text-textSecondary">{course.students_count || 0} học viên</Text>
+            <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-md">
+              <Users size={13} color={theme.colors.textSecondary} />
+              <Text className="text-xs font-medium text-textSecondary">{course.students_count || 0} học viên</Text>
             </View>
           </View>
 
           {course.instructor_name || course.author_name ? (
-            <Text className="text-xs text-textTertiary">
-              Giảng viên: <Text className="text-textPrimary font-semibold">{course.instructor_name || course.author_name}</Text>
-            </Text>
+            <View className="flex-row items-center gap-1.5 pt-3 border-t border-surfaceSubtle">
+              <User size={13} color={theme.colors.textTertiary} />
+              <Text className="text-xs text-textTertiary">
+                Giảng viên: <Text className="text-textPrimary font-bold">{course.instructor_name || course.author_name}</Text>
+              </Text>
+            </View>
           ) : null}
         </View>
 
         <TouchableOpacity
-          className="flex-row items-center bg-primarySoft border border-primary rounded-xl p-4 mb-6 gap-3"
-          activeOpacity={0.85}
+          className="flex-row items-center bg-surface border border-primary rounded-3xl p-4 mb-4 gap-3 shadow-xs"
+          activeOpacity={0.88}
           onPress={() =>
             router.push({
               pathname: '/course/[courseId]/exam',
@@ -304,28 +307,30 @@ export default function CourseDetailScreen() {
             })
           }
         >
-          <View className="w-11 h-11 rounded-full bg-white items-center justify-center">
+          <View className="w-12 h-12 rounded-2xl bg-primarySoft items-center justify-center border border-[#ccfbf1]">
             <Award size={24} color={theme.colors.primary} />
           </View>
-          <View className="flex-1">
-            <Text className="text-sm font-bold text-primary">Bài thi tốt nghiệp kết khóa</Text>
-            <Text className="text-[11px] text-textSecondary mt-0.5">Đánh giá tổng quan năng lực và cấp chứng nhận hoàn thành</Text>
+          <View className="flex-1 mr-2">
+            <Text className="text-sm font-extrabold text-primary">Bài thi tốt nghiệp kết khóa</Text>
+            <Text className="text-xs text-textSecondary mt-0.5 leading-4">Đánh giá tổng quan năng lực và cấp chứng nhận hoàn thành</Text>
           </View>
-          <Text className="text-[13px] font-bold text-primary">Vào thi</Text>
+          <View className="bg-primary px-3 py-1.5 rounded-xl shadow-xs">
+            <Text className="text-xs font-bold text-white">Vào thi</Text>
+          </View>
         </TouchableOpacity>
 
         <TouchableOpacity
-          className="bg-surface rounded-xl p-4 border border-border flex-row items-center justify-between mb-4"
+          className="bg-surface rounded-3xl p-4 border border-border flex-row items-center justify-between mb-5 shadow-xs"
           activeOpacity={0.8}
           onPress={() => setScheduleModalVisible(true)}
         >
-          <View className="flex-row items-center gap-3 flex-1">
-            <View className="w-10 h-10 rounded-full bg-primarySoft items-center justify-center">
-              <Calendar size={20} color={theme.colors.primary} />
+          <View className="flex-row items-center gap-3 flex-1 mr-2">
+            <View className="w-11 h-11 rounded-2xl bg-successSoft items-center justify-center border border-[#bbf7d0]">
+              <Calendar size={20} color={theme.colors.success} />
             </View>
             <View className="flex-1">
-              <Text className="text-sm font-bold text-textPrimary">Lịch học & Nhắc nhở thông minh</Text>
-              <Text className="text-xs text-textSecondary mt-0.5">
+              <Text className="text-sm font-extrabold text-textPrimary">Lịch học & Nhắc nhở thông minh</Text>
+              <Text className="text-xs text-textTertiary mt-0.5" numberOfLines={1}>
                 {schedule?.is_reminder_enabled
                   ? `Nhắc lúc ${schedule.reminder_time} (${schedule.reminder_days?.join(', ')})`
                   : 'Cài đặt thời gian và ngày nhắc học'}
@@ -335,8 +340,8 @@ export default function CourseDetailScreen() {
           <ChevronRight size={18} color={theme.colors.textTertiary} />
         </TouchableOpacity>
 
-        <View className="flex-row justify-between items-center mb-2 mt-2">
-          <Text className="text-base font-bold text-textPrimary">Giáo trình học tập ({modules.length} chương)</Text>
+        <View className="mb-3">
+          <Text className="text-base font-extrabold text-textPrimary">Giáo trình bài học ({modules.length} chương)</Text>
         </View>
 
         {modules.map((module, mIdx) => {
@@ -345,29 +350,31 @@ export default function CourseDetailScreen() {
           const lessons: Lesson[] = module.lessons || []
 
           return (
-            <View key={modKey} className="bg-surface rounded-xl border border-border mb-2 overflow-hidden">
+            <View key={modKey} className="bg-surface rounded-3xl border border-border mb-3 overflow-hidden shadow-xs">
               <TouchableOpacity
                 className="flex-row items-center justify-between p-4"
                 activeOpacity={0.8}
                 onPress={() => toggleModule(modKey)}
               >
-                <View className="flex-1">
-                  <Text className="text-[11px] font-semibold text-textTertiary">Chương {mIdx + 1}</Text>
-                  <Text className="text-sm font-bold text-textPrimary mt-0.5" numberOfLines={1}>
+                <View className="flex-1 mr-2">
+                  <View className="bg-primarySoft self-start px-2 py-0.5 rounded-md mb-1">
+                    <Text className="text-[10px] font-bold text-primary">Chương {mIdx + 1}</Text>
+                  </View>
+                  <Text className="text-sm font-extrabold text-textPrimary" numberOfLines={1}>
                     {module.title}
                   </Text>
                 </View>
                 {isExpanded ? (
-                  <ChevronUp size={20} color={theme.colors.textTertiary} />
+                  <ChevronUp size={18} color={theme.colors.textTertiary} />
                 ) : (
-                  <ChevronDown size={20} color={theme.colors.textTertiary} />
+                  <ChevronDown size={18} color={theme.colors.textTertiary} />
                 )}
               </TouchableOpacity>
 
               {isExpanded && (
-                <View className="border-t border-border bg-surfaceSubtle">
+                <View className="border-t border-surfaceSubtle bg-surfaceSubtle/40">
                   <TouchableOpacity
-                    className="flex-row items-center p-2.5 bg-warningSoft gap-2 border-b border-border"
+                    className="flex-row items-center p-3 bg-warningSoft gap-2.5 border-b border-borderLight"
                     activeOpacity={0.8}
                     onPress={() =>
                       router.push({
@@ -377,11 +384,12 @@ export default function CourseDetailScreen() {
                     }
                   >
                     <Zap size={15} color={theme.colors.warning} />
-                    <Text className="text-xs font-bold text-warning">Làm bài thử thách vượt cấp chương</Text>
+                    <Text className="text-xs font-bold text-warning flex-1">Làm bài thử thách vượt cấp chương</Text>
+                    <ArrowRight size={13} color={theme.colors.warning} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    className="flex-row items-center p-2.5 bg-indigo-50 gap-2 border-b border-border"
+                    className="flex-row items-center p-3 bg-[#e0e7ff] gap-2.5 border-b border-borderLight"
                     activeOpacity={0.8}
                     onPress={() =>
                       router.push({
@@ -390,8 +398,9 @@ export default function CourseDetailScreen() {
                       })
                     }
                   >
-                    <Award size={15} color="#4f46e5" />
-                    <Text className="text-xs font-bold text-indigo-700">Làm bài Post-mini Test cuối chương</Text>
+                    <Award size={15} color="#4338ca" />
+                    <Text className="text-xs font-bold text-[#4338ca] flex-1">Làm bài Post-mini Test cuối chương</Text>
+                    <ArrowRight size={13} color="#4338ca" />
                   </TouchableOpacity>
 
                   {lessons.map((lesson, lIdx) => {
@@ -401,7 +410,7 @@ export default function CourseDetailScreen() {
                     return (
                       <TouchableOpacity
                         key={lesKey}
-                        className="flex-row items-center p-4 border-b border-border gap-3"
+                        className="flex-row items-center p-3.5 border-b border-borderLight gap-3 bg-white"
                         activeOpacity={0.7}
                         onPress={() => {
                           if (isEnrolled || lesson.is_free_preview || isFree) {
@@ -418,32 +427,34 @@ export default function CourseDetailScreen() {
                           }
                         }}
                       >
-                        <View className="w-7 h-7 rounded-full bg-surface items-center justify-center">
+                        <View className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight">
                           {isDone ? (
                             <CheckCircle2 size={16} color={theme.colors.success} />
                           ) : lesson.is_free_preview || isEnrolled ? (
-                            <Play size={14} color={theme.colors.primary} />
+                            <Play size={13} color={theme.colors.primary} />
                           ) : (
-                            <Lock size={14} color={theme.colors.textDisabled} />
+                            <Lock size={13} color={theme.colors.textDisabled} />
                           )}
                         </View>
                         <View className="flex-1">
-                          <Text className="text-[13px] font-semibold text-textPrimary" numberOfLines={1}>
+                          <Text className="text-xs font-bold text-textPrimary leading-4" numberOfLines={1}>
                             {lIdx + 1}. {lesson.title}
                           </Text>
-                          <View className="flex-row items-center gap-1.5 mt-1">
-                            <Clock size={11} color={theme.colors.textTertiary} />
-                            <Text className="text-[11px] text-textTertiary">
-                              {Math.round((lesson.duration_seconds || 600) / 60)} phút
-                            </Text>
+                          <View className="flex-row items-center gap-2 mt-1">
+                            <View className="flex-row items-center gap-1">
+                              <Clock size={11} color={theme.colors.textTertiary} />
+                              <Text className="text-[10px] text-textTertiary">
+                                {Math.round((lesson.duration_seconds || 600) / 60)} phút
+                              </Text>
+                            </View>
                             {lesson.is_free_preview && (
                               <View className="bg-primarySoft px-1.5 py-0.5 rounded">
-                                <Text className="text-[10px] font-semibold text-primary">Học thử</Text>
+                                <Text className="text-[9px] font-bold text-primary">Học thử</Text>
                               </View>
                             )}
                             {isDone && (
                               <View className="bg-successSoft px-1.5 py-0.5 rounded">
-                                <Text className="text-[10px] font-semibold text-success">Đã hoàn thành</Text>
+                                <Text className="text-[9px] font-bold text-success">Đã hoàn thành</Text>
                               </View>
                             )}
                           </View>
@@ -457,47 +468,47 @@ export default function CourseDetailScreen() {
           )
         })}
 
-        <View className="flex-row justify-between items-center mb-2 mt-2">
-          <Text className="text-base font-bold text-textPrimary">Đánh giá từ học viên ({reviews.length})</Text>
+        <View className="flex-row justify-between items-center mb-2.5 mt-3">
+          <Text className="text-base font-extrabold text-textPrimary">Đánh giá từ học viên ({reviews.length})</Text>
           <TouchableOpacity onPress={() => setReviewModalVisible(true)}>
-            <Text className="text-[13px] font-semibold text-primary">+ Viết đánh giá</Text>
+            <Text className="text-xs font-bold text-primary">+ Viết đánh giá</Text>
           </TouchableOpacity>
         </View>
 
         {reviews.length > 0 ? (
           reviews.slice(0, 3).map((rev) => (
-            <View key={rev._id} className="bg-surface rounded-lg p-4 border border-border mb-2">
+            <View key={rev._id} className="bg-surface rounded-2xl p-4 border border-border mb-2.5 shadow-xs">
               <View className="flex-row justify-between items-center mb-1">
-                <Text className="text-[13px] font-bold text-textPrimary">{rev.user_name}</Text>
+                <Text className="text-xs font-bold text-textPrimary">{rev.user_name}</Text>
                 <View className="flex-row items-center gap-1">
-                  <Star size={13} color="#f59e0b" fill="#f59e0b" />
-                  <Text className="text-xs font-semibold text-textPrimary">{rev.rating}</Text>
+                  <Star size={12} color="#f59e0b" fill="#f59e0b" />
+                  <Text className="text-xs font-bold text-textPrimary">{rev.rating}</Text>
                 </View>
               </View>
               <Text className="text-xs text-textSecondary leading-4">{rev.content}</Text>
             </View>
           ))
         ) : (
-          <Text className="text-xs text-textTertiary italic my-2">Chưa có đánh giá nào. Hãy là người đầu tiên nhận xét!</Text>
+          <Text className="text-xs text-textTertiary italic my-2 text-center">Chưa có đánh giá nào. Hãy là người đầu tiên nhận xét!</Text>
         )}
       </ScrollView>
 
       <View 
-        className="absolute bottom-0 left-0 right-0 bg-surface border-t border-border px-6 pt-3 flex-row items-center justify-between"
+        className="absolute bottom-0 left-0 right-0 bg-surface border-t border-border px-5 pt-3.5 flex-row items-center justify-between shadow-lg"
         style={{ paddingBottom: Math.max(insets.bottom, 16) }}
       >
-        <View className="flex-1">
-          <Text className="text-[11px] text-textTertiary">
+        <View className="flex-1 mr-2">
+          <Text className="text-[10px] font-medium text-textTertiary">
             {isEnrolled ? 'Trạng thái học tập:' : 'Học phí khóa học:'}
           </Text>
-          <Text className={`text-base font-bold ${isEnrolled ? 'text-success' : isFree ? 'text-success' : 'text-primary'}`}>
+          <Text className={`text-base font-black ${isEnrolled ? 'text-success' : isFree ? 'text-success' : 'text-primary'}`}>
             {isEnrolled ? 'Đã sở hữu khóa học' : formattedPrice}
           </Text>
         </View>
         <View className="flex-row items-center gap-2">
           {!isFree && !isEnrolled && (
             <TouchableOpacity
-              className="bg-primarySoft px-3.5 py-2.5 rounded-lg border border-primary/20 flex-row items-center gap-1"
+              className="bg-primarySoft px-3.5 py-2.5 rounded-2xl border border-primary/20 flex-row items-center gap-1 shadow-xs"
               onPress={handleAddToCart}
               activeOpacity={0.8}
             >
@@ -506,7 +517,7 @@ export default function CourseDetailScreen() {
             </TouchableOpacity>
           )}
           <TouchableOpacity
-            className={`bg-primary px-5 py-2.5 rounded-lg ${isEnrolling ? 'opacity-70' : ''}`}
+            className={`bg-primary px-5 py-2.5 rounded-2xl shadow-xs ${isEnrolling ? 'opacity-70' : ''}`}
             onPress={() => {
               if (isEnrolled) {
                 router.push({
@@ -520,19 +531,18 @@ export default function CourseDetailScreen() {
               }
             }}
             disabled={isEnrolling}
+            activeOpacity={0.85}
           >
             {isEnrolling ? (
               <ActivityIndicator color="#ffffff" size="small" />
             ) : (
-              <Text className="text-primaryForeground text-sm font-semibold">
+              <Text className="text-primaryForeground text-xs font-bold">
                 {isEnrolled ? 'Tiếp tục học' : isFree ? 'Đăng ký học ngay' : 'Mua ngay'}
               </Text>
             )}
           </TouchableOpacity>
         </View>
       </View>
-
-
 
       <Modal
         visible={reviewModalVisible}
@@ -541,15 +551,15 @@ export default function CourseDetailScreen() {
         onRequestClose={() => setReviewModalVisible(false)}
       >
         <View className="flex-1 bg-black/50 justify-center items-center p-6">
-          <View className="w-full bg-surface rounded-2xl p-6 border border-border">
+          <View className="w-full bg-surface rounded-3xl p-6 border border-border shadow-lg">
             <View className="flex-row justify-between items-center mb-4">
-              <Text className="text-base font-bold text-textPrimary">Đánh giá khóa học</Text>
+              <Text className="text-base font-extrabold text-textPrimary">Đánh giá khóa học</Text>
               <TouchableOpacity onPress={() => setReviewModalVisible(false)}>
                 <X size={20} color={theme.colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
-            <View className="flex-row justify-center gap-2.5 mb-4">
+            <View className="flex-row justify-center gap-3 mb-4">
               {[1, 2, 3, 4, 5].map((st) => (
                 <TouchableOpacity key={st} onPress={() => setReviewRating(st)}>
                   <Star
@@ -562,7 +572,7 @@ export default function CourseDetailScreen() {
             </View>
 
             <TextInput
-              className="bg-surfaceSubtle border border-border rounded-lg p-4 h-[90px] text-[13px] text-textPrimary mb-4"
+              className="bg-surfaceSubtle border border-border rounded-2xl p-4 h-[90px] text-xs text-textPrimary mb-4"
               placeholder="Chia sẻ cảm nhận của bạn về khóa học..."
               placeholderTextColor={theme.colors.textDisabled}
               multiline
@@ -572,14 +582,15 @@ export default function CourseDetailScreen() {
             />
 
             <TouchableOpacity
-              className="bg-primary rounded-lg py-2.5 items-center"
+              className="bg-primary rounded-2xl py-3 items-center shadow-xs"
               onPress={handleSubmitReview}
               disabled={submittingReview}
+              activeOpacity={0.85}
             >
               {submittingReview ? (
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
-                <Text className="text-primaryForeground text-sm font-semibold">Gửi đánh giá</Text>
+                <Text className="text-primaryForeground text-xs font-bold">Gửi đánh giá</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -593,11 +604,11 @@ export default function CourseDetailScreen() {
         onRequestClose={() => setScheduleModalVisible(false)}
       >
         <View className="flex-1 bg-black/50 justify-center items-center p-6">
-          <View className="w-full bg-surface rounded-2xl p-6 border border-border">
+          <View className="w-full bg-surface rounded-3xl p-6 border border-border shadow-lg">
             <View className="flex-row justify-between items-center mb-4">
               <View className="flex-row items-center gap-2">
                 <Calendar size={20} color={theme.colors.primary} />
-                <Text className="text-base font-bold text-textPrimary">Cài đặt lịch nhắc học</Text>
+                <Text className="text-base font-extrabold text-textPrimary">Cài đặt lịch nhắc học</Text>
               </View>
               <TouchableOpacity onPress={() => setScheduleModalVisible(false)}>
                 <X size={20} color={theme.colors.textSecondary} />
@@ -606,9 +617,9 @@ export default function CourseDetailScreen() {
 
             <TouchableOpacity
               onPress={() => setIsReminderEnabled(!isReminderEnabled)}
-              className="flex-row justify-between items-center bg-surfaceSubtle p-3 rounded-xl mb-4 border border-border"
+              className="flex-row justify-between items-center bg-surfaceSubtle p-3.5 rounded-2xl mb-4 border border-border"
             >
-              <Text className="text-xs font-semibold text-textPrimary">Bật thông báo nhắc nhở</Text>
+              <Text className="text-xs font-bold text-textPrimary">Bật thông báo nhắc nhở</Text>
               <View
                 className={`w-5 h-5 rounded-md items-center justify-center ${
                   isReminderEnabled ? 'bg-primary' : 'bg-surface border border-border'
@@ -618,16 +629,16 @@ export default function CourseDetailScreen() {
               </View>
             </TouchableOpacity>
 
-            <Text className="text-xs font-semibold text-textSecondary mb-1.5">Giờ nhắc học (HH:mm):</Text>
+            <Text className="text-xs font-bold text-textSecondary mb-1.5">Giờ nhắc học (HH:mm):</Text>
             <TextInput
-              className="bg-surfaceSubtle border border-border rounded-lg px-3 py-2 text-sm text-textPrimary mb-4 font-mono"
+              className="bg-surfaceSubtle border border-border rounded-2xl px-3.5 py-2.5 text-xs text-textPrimary mb-4 font-mono font-bold"
               placeholder="VD: 20:00"
               placeholderTextColor={theme.colors.textDisabled}
               value={reminderTime}
               onChangeText={setReminderTime}
             />
 
-            <Text className="text-xs font-semibold text-textSecondary mb-2">Các ngày trong tuần:</Text>
+            <Text className="text-xs font-bold text-textSecondary mb-2">Các ngày trong tuần:</Text>
             <View className="flex-row justify-between mb-5">
               {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => {
                 const isSelected = selectedDays.includes(d)
@@ -640,7 +651,7 @@ export default function CourseDetailScreen() {
                       )
                     }}
                     className={`w-9 h-9 rounded-full items-center justify-center border ${
-                      isSelected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border'
+                      isSelected ? 'bg-primary border-primary shadow-xs' : 'bg-surfaceSubtle border-border'
                     }`}
                   >
                     <Text
@@ -656,14 +667,15 @@ export default function CourseDetailScreen() {
             </View>
 
             <TouchableOpacity
-              className="bg-primary rounded-xl py-3 items-center"
+              className="bg-primary rounded-2xl py-3 items-center shadow-xs"
               onPress={handleSaveSchedule}
               disabled={isSavingSchedule}
+              activeOpacity={0.85}
             >
               {isSavingSchedule ? (
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
-                <Text className="text-primaryForeground text-sm font-semibold">Lưu lịch học</Text>
+                <Text className="text-primaryForeground text-xs font-bold">Lưu lịch học</Text>
               )}
             </TouchableOpacity>
           </View>

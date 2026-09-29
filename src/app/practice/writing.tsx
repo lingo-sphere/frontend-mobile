@@ -57,22 +57,32 @@ export default function WritingPracticeScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
-        <ActivityIndicator size="large" color={theme.colors.streak} />
-        <Text className="mt-3 text-sm text-[#64748b]">Đang tải đề bài viết...</Text>
+      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
+        <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
+          <ActivityIndicator size="large" color={theme.colors.streak} />
+        </View>
+        <Text className="text-xs text-textSecondary font-semibold">Đang chuẩn bị đề bài viết...</Text>
       </SafeAreaView>
     )
   }
 
   if (isError) {
     return (
-      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
-        <AlertCircle size={44} color={theme.colors.error} />
-        <Text className="text-lg font-bold text-[#0f172a] mt-3">Không thể tải bài tập viết</Text>
-        <Text className="text-[13px] text-[#64748b] text-center mt-1.5 mb-4">Vui lòng kiểm tra kết nối mạng và thử lại</Text>
-        <TouchableOpacity className="flex-row items-center bg-[#f59e0b] px-5 py-2.5 rounded-lg" onPress={() => refetch()} activeOpacity={0.8}>
-          <RefreshCw size={18} color="#ffffff" className="mr-1.5" />
-          <Text className="text-sm font-semibold text-white">Thử lại</Text>
+      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
+        <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
+          <AlertCircle size={30} color={theme.colors.error} />
+        </View>
+        <Text className="text-base font-bold text-textPrimary">Không thể tải bài tập viết</Text>
+        <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
+          Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.
+        </Text>
+        <TouchableOpacity
+          className="flex-row items-center bg-primary px-6 py-3 rounded-2xl shadow-sm gap-2"
+          onPress={() => refetch()}
+          activeOpacity={0.85}
+        >
+          <RefreshCw size={16} color="#ffffff" />
+          <Text className="text-xs font-bold text-primaryForeground">Thử tải lại</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -80,35 +90,47 @@ export default function WritingPracticeScreen() {
 
   if (!exercises || exercises.length === 0) {
     return (
-      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
-        <HelpCircle size={48} color={theme.colors.textTertiary} />
-        <Text className="text-lg font-bold text-[#0f172a] mt-3">Chưa có bài tập viết</Text>
-        <Text className="text-[13px] text-[#64748b] text-center mt-1.5 mb-4">Các chủ đề bài viết đang được bổ sung, vui lòng quay lại sau.</Text>
-        <TouchableOpacity className="bg-white border border-[#e2e8f0] px-5 py-2.5 rounded-lg" onPress={() => router.back()} activeOpacity={0.8}>
-          <Text className="text-sm font-semibold text-[#0f172a]">Quay lại</Text>
+      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
+        <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
+          <HelpCircle size={30} color={theme.colors.textTertiary} />
+        </View>
+        <Text className="text-base font-bold text-textPrimary">Chưa có bài tập viết</Text>
+        <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
+          Các chủ đề bài viết đang được ban học thuật cập nhật, vui lòng quay lại sau.
+        </Text>
+        <TouchableOpacity
+          className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
+          onPress={() => router.back()}
+          activeOpacity={0.85}
+        >
+          <Text className="text-xs font-bold text-primaryForeground">Quay lại</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]">
-      <View className="flex-row items-center justify-between px-4 py-2 bg-white border-b border-[#e2e8f0]">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+          activeOpacity={0.7}
+        >
+          <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 items-center mx-2">
-          <Text className="text-base font-bold text-[#0f172a]" numberOfLines={1}>
+          <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
             {activeExercise?.title || 'Luyện viết Writing'}
           </Text>
-          <Text className="text-[11px] text-[#64748b] mt-0.5">
+          <Text className="text-[11px] text-textTertiary font-medium">
             {activeExercise?.exercise_type || 'ESSAY'} • {activeExercise?.difficulty_level || 'MEDIUM'}
           </Text>
         </View>
-        <View className="w-10" />
+        <View className="w-9" />
       </View>
 
-      <ScrollView contentContainerClassName="p-4 pb-12">
+      <ScrollView contentContainerClassName="p-4 pb-12" showsVerticalScrollIndicator={false}>
         <View className="mb-4">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
             {exercises.map((ex, index) => {
@@ -116,7 +138,9 @@ export default function WritingPracticeScreen() {
               return (
                 <TouchableOpacity
                   key={ex._id}
-                  className={`px-3.5 py-2 rounded-full border ${isSelected ? 'bg-[#f59e0b] border-[#f59e0b]' : 'bg-white border-[#e2e8f0]'}`}
+                  className={`px-3.5 py-1.5 rounded-xl border ${
+                    isSelected ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-border/80'
+                  }`}
                   onPress={() => {
                     setSelectedExercise(ex)
                     setEssayText('')
@@ -124,7 +148,7 @@ export default function WritingPracticeScreen() {
                   }}
                   activeOpacity={0.8}
                 >
-                  <Text className={`text-[13px] font-semibold ${isSelected ? 'text-white' : 'text-[#64748b]'}`}>
+                  <Text className={`text-xs font-bold ${isSelected ? 'text-primaryForeground' : 'text-textSecondary'}`}>
                     Đề {index + 1}
                   </Text>
                 </TouchableOpacity>
@@ -133,38 +157,46 @@ export default function WritingPracticeScreen() {
           </ScrollView>
         </View>
 
-        <View className="bg-white rounded-xl p-4 border border-[#e2e8f0] mb-4">
-          <View className="flex-row items-center justify-between mb-2">
-            <View className="flex-row items-center gap-1.5 bg-[#fffbeb] px-2 py-0.5 rounded">
-              <PenTool size={13} color={theme.colors.streak} />
-              <Text className="text-[11px] font-bold text-[#d97706]">Đề bài</Text>
+        <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
+          <View className="flex-row items-center justify-between mb-2.5">
+            <View className="flex-row items-center gap-1.5 bg-amber-500/10 px-2.5 py-1 rounded-xl border border-amber-500/20">
+              <PenTool size={12} color={theme.colors.streak} />
+              <Text className="text-[10px] font-extrabold text-amber-900 uppercase">Chủ đề bài viết</Text>
             </View>
-            <Text className="text-xs text-[#64748b]">
-              Mục tiêu: Tối thiểu {minWords} từ
+            <Text className="text-[11px] text-textTertiary font-medium">
+              Yêu cầu: Tối thiểu {minWords} từ
             </Text>
           </View>
 
-          <Text className="text-[15px] font-bold text-[#0f172a] leading-[22px] mb-1.5">
+          <Text className="text-sm font-bold text-textPrimary leading-6 mb-1.5">
             {activeExercise?.prompt_en || activeExercise?.title}
           </Text>
 
           {activeExercise?.prompt_vi ? (
-            <Text className="text-[13px] text-[#64748b] leading-[18px]">{activeExercise.prompt_vi}</Text>
+            <Text className="text-xs text-textSecondary leading-5">{activeExercise.prompt_vi}</Text>
           ) : null}
         </View>
 
         <View className="mb-4">
           <View className="flex-row items-center justify-between mb-2">
-            <Text className="text-sm font-semibold text-[#0f172a]">Nội dung bài viết của bạn:</Text>
-            <Text
-              className={`text-[13px] font-bold ${isWordCountSufficient ? 'text-[#16a34a]' : 'text-[#64748b]'}`}
-            >
-              {wordCount} từ
+            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">
+              Nội dung bài viết của bạn:
             </Text>
+            <View
+              className={`px-2.5 py-0.5 rounded-md border ${
+                isWordCountSufficient ? 'bg-successSoft border-success/30' : 'bg-surfaceSubtle border-border/60'
+              }`}
+            >
+              <Text
+                className={`text-[11px] font-bold ${isWordCountSufficient ? 'text-success' : 'text-textTertiary'}`}
+              >
+                {wordCount} từ {isWordCountSufficient ? '✓' : ''}
+              </Text>
+            </View>
           </View>
 
           <TextInput
-            className="bg-white border border-[#e2e8f0] rounded-lg p-4 text-[15px] text-[#0f172a] min-h-[180px] leading-[22px]"
+            className="bg-surface border border-border/80 rounded-2xl p-4 text-xs text-textPrimary min-h-[180px] leading-6 shadow-sm"
             multiline
             placeholder="Bắt đầu viết luận điểm hoặc đoạn văn của bạn bằng tiếng Anh..."
             placeholderTextColor={theme.colors.textTertiary}
@@ -178,7 +210,9 @@ export default function WritingPracticeScreen() {
         </View>
 
         <TouchableOpacity
-          className={`flex-row items-center justify-center bg-[#f59e0b] py-3.5 rounded-lg mb-5 ${(!essayText.trim() || isEvaluating) ? 'opacity-60' : ''}`}
+          className={`flex-row items-center justify-center bg-primary py-3.5 rounded-2xl shadow-sm mb-4 ${
+            (!essayText.trim() || isEvaluating) ? 'opacity-40' : ''
+          }`}
           onPress={handleEvaluate}
           disabled={!essayText.trim() || isEvaluating}
           activeOpacity={0.85}
@@ -187,52 +221,55 @@ export default function WritingPracticeScreen() {
             <ActivityIndicator size="small" color="#ffffff" />
           ) : (
             <>
-              <Sparkles size={18} color="#ffffff" className="mr-2" />
-              <Text className="text-[15px] font-bold text-white">Chấm điểm & Sửa lỗi cùng Gemini AI</Text>
+              <Sparkles size={16} color="#ffffff" className="mr-2" />
+              <Text className="text-xs font-extrabold text-primaryForeground">Chấm điểm & Sửa lỗi cùng Gemini AI</Text>
             </>
           )}
         </TouchableOpacity>
 
         {evaluation && (
-          <View className="bg-white rounded-xl p-4 border border-[#e2e8f0]">
-            <View className="flex-row justify-around pb-4 border-b border-[#e2e8f0] mb-4">
+          <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm">
+            <View className="flex-row justify-around pb-4 border-b border-border/60 mb-4">
               <View className="items-center">
-                <Text className="text-[22px] font-extrabold text-[#d97706]">{evaluation.overall_score}</Text>
-                <Text className="text-[11px] text-[#64748b] mt-0.5">Tổng điểm</Text>
+                <Text className="text-2xl font-black text-primary">{evaluation.overall_score}</Text>
+                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">Tổng điểm</Text>
               </View>
+              <View className="w-[1px] bg-border" />
               <View className="items-center">
-                <Text className="text-[22px] font-extrabold text-[#d97706]">{evaluation.grammar_score}</Text>
-                <Text className="text-[11px] text-[#64748b] mt-0.5">Ngữ pháp</Text>
+                <Text className="text-2xl font-black text-textPrimary">{evaluation.grammar_score}</Text>
+                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">Ngữ pháp</Text>
               </View>
+              <View className="w-[1px] bg-border" />
               <View className="items-center">
-                <Text className="text-[22px] font-extrabold text-[#d97706]">{evaluation.vocabulary_score}</Text>
-                <Text className="text-[11px] text-[#64748b] mt-0.5">Từ vựng</Text>
+                <Text className="text-2xl font-black text-textPrimary">{evaluation.vocabulary_score}</Text>
+                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">Từ vựng</Text>
               </View>
+              <View className="w-[1px] bg-border" />
               <View className="items-center">
-                <Text className="text-[22px] font-extrabold text-[#d97706]">{evaluation.coherence_score}</Text>
-                <Text className="text-[11px] text-[#64748b] mt-0.5">Mạch lạc</Text>
+                <Text className="text-2xl font-black text-textPrimary">{evaluation.coherence_score}</Text>
+                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">Mạch lạc</Text>
               </View>
             </View>
 
             {evaluation.feedback_vi ? (
-              <View className="bg-[#ecfdf5] p-3 rounded-lg mb-4">
-                <View className="flex-row items-center gap-1.5 mb-1.5">
-                  <CheckCircle2 size={16} color={theme.colors.primary} />
-                  <Text className="text-[13px] font-bold text-[#059669]">Nhận xét chi tiết:</Text>
+              <View className="bg-primarySoft/60 p-3.5 rounded-2xl mb-3 border border-primary/20">
+                <View className="flex-row items-center gap-1.5 mb-1">
+                  <CheckCircle2 size={15} color={theme.colors.primary} />
+                  <Text className="text-xs font-bold text-primary">Nhận xét chi tiết:</Text>
                 </View>
-                <Text className="text-[13px] text-[#0f172a] leading-[18px]">{evaluation.feedback_vi}</Text>
+                <Text className="text-xs text-textSecondary leading-5">{evaluation.feedback_vi}</Text>
               </View>
             ) : null}
 
             {evaluation.improved_essay ? (
-              <View className="bg-[#f0fdf4] p-3 rounded-lg">
-                <View className="flex-row items-center gap-1.5 mb-1.5">
-                  <BookOpen size={16} color={theme.colors.success} />
-                  <Text className="text-[13px] font-bold text-[#16a34a]">
+              <View className="bg-successSoft p-3.5 rounded-2xl border border-success/30">
+                <View className="flex-row items-center gap-1.5 mb-1">
+                  <BookOpen size={15} color={theme.colors.success} />
+                  <Text className="text-xs font-bold text-success">
                     Đoạn văn được AI nâng cấp tự nhiên:
                   </Text>
                 </View>
-                <Text className="text-sm text-[#0f172a] leading-5 italic">{evaluation.improved_essay}</Text>
+                <Text className="text-xs text-textPrimary leading-5 italic">{evaluation.improved_essay}</Text>
               </View>
             ) : null}
           </View>

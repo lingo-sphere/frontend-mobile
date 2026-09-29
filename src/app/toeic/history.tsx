@@ -50,20 +50,19 @@ export default function ToeicHistoryScreen() {
   })
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center"
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 mr-2.5"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1 ml-2">
-          <Text className="text-lg font-bold text-[#0f172a]">Lịch sử thi TOEIC</Text>
-          <Text className="text-xs text-[#94a3b8] mt-0.5">{totalAttempts} lượt làm bài</Text>
+        <View className="flex-1">
+          <Text className="text-base font-black text-textPrimary">Lịch sử thi TOEIC</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{totalAttempts} lượt làm bài</Text>
         </View>
-        <View className="w-10" />
       </View>
 
       <FlatList
@@ -76,32 +75,33 @@ export default function ToeicHistoryScreen() {
             colors={[theme.colors.primary]}
           />
         }
-        contentContainerClassName="p-4 gap-3"
+        contentContainerClassName="p-4 gap-3 pb-8"
+        showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <>
-            <View className="flex-row gap-2.5 mb-4">
-              <View className="flex-1 bg-white rounded-xl p-3 items-center border border-[#e2e8f0]">
-                <View className="w-9 h-9 rounded-full bg-[#ecfdf5] items-center justify-center mb-1.5">
-                  <Award size={20} color={theme.colors.primary} />
+            <View className="flex-row gap-2 mb-3.5">
+              <View className="flex-1 bg-surface rounded-2xl p-3 items-center border border-border/80 shadow-sm">
+                <View className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center mb-1.5 border border-primary/20">
+                  <Award size={16} color={theme.colors.primary} />
                 </View>
-                <Text className="text-lg font-extrabold text-[#0f172a]">{highestScore || 0}</Text>
-                <Text className="text-[11px] text-[#94a3b8] mt-0.5">Điểm cao nhất</Text>
+                <Text className="text-base font-black text-textPrimary">{highestScore || 0}</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">Điểm max</Text>
               </View>
 
-              <View className="flex-1 bg-white rounded-xl p-3 items-center border border-[#e2e8f0]">
-                <View className="w-9 h-9 rounded-full bg-[#e0e7ff] items-center justify-center mb-1.5">
-                  <Headphones size={20} color="#4f46e5" />
+              <View className="flex-1 bg-surface rounded-2xl p-3 items-center border border-border/80 shadow-sm">
+                <View className="w-8 h-8 rounded-xl bg-indigo-500/10 items-center justify-center mb-1.5 border border-indigo-500/20">
+                  <Headphones size={16} color="#4f46e5" />
                 </View>
-                <Text className="text-lg font-extrabold text-[#0f172a]">{highestListening || 0}</Text>
-                <Text className="text-[11px] text-[#94a3b8] mt-0.5">Listening max</Text>
+                <Text className="text-base font-black text-textPrimary">{highestListening || 0}</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">LC max</Text>
               </View>
 
-              <View className="flex-1 bg-white rounded-xl p-3 items-center border border-[#e2e8f0]">
-                <View className="w-9 h-9 rounded-full bg-[#fef3c7] items-center justify-center mb-1.5">
-                  <BookOpen size={20} color="#d97706" />
+              <View className="flex-1 bg-surface rounded-2xl p-3 items-center border border-border/80 shadow-sm">
+                <View className="w-8 h-8 rounded-xl bg-amber-500/10 items-center justify-center mb-1.5 border border-amber-500/20">
+                  <BookOpen size={16} color={theme.colors.streak} />
                 </View>
-                <Text className="text-lg font-extrabold text-[#0f172a]">{highestReading || 0}</Text>
-                <Text className="text-[11px] text-[#94a3b8] mt-0.5">Reading max</Text>
+                <Text className="text-base font-black text-textPrimary">{highestReading || 0}</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">RC max</Text>
               </View>
             </View>
 
@@ -113,12 +113,16 @@ export default function ToeicHistoryScreen() {
               ].map((tab) => (
                 <TouchableOpacity
                   key={tab.key}
-                  className={`px-3.5 py-1.5 rounded-full border ${filterType === tab.key ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'}`}
+                  className={`px-3.5 py-1.5 rounded-xl border ${
+                    filterType === tab.key ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-border/80'
+                  }`}
                   onPress={() => setFilterType(tab.key)}
                   activeOpacity={0.7}
                 >
                   <Text
-                    className={`text-[13px] font-semibold ${filterType === tab.key ? 'text-white' : 'text-[#64748b]'}`}
+                    className={`text-xs font-bold ${
+                      filterType === tab.key ? 'text-primaryForeground' : 'text-textSecondary'
+                    }`}
                   >
                     {tab.label}
                   </Text>
@@ -131,32 +135,32 @@ export default function ToeicHistoryScreen() {
           isLoading ? (
             <View className="items-center py-10">
               <ActivityIndicator size="large" color={theme.colors.primary} />
-              <Text className="mt-2.5 text-sm text-[#64748b]">Đang tải lịch sử thi...</Text>
+              <Text className="mt-2 text-xs text-textSecondary font-medium">Đang tải lịch sử bài thi...</Text>
             </View>
           ) : isError ? (
-            <View className="items-center py-10">
-              <Text className="text-[15px] text-[#ef4444] font-semibold">Không thể tải lịch sử thi</Text>
+            <View className="items-center py-10 bg-surface rounded-3xl p-6 border border-border/80">
+              <Text className="text-xs text-error font-bold">Không thể tải lịch sử thi</Text>
               <TouchableOpacity
-                className="mt-3 px-4 py-2 rounded-lg bg-[#059669]"
+                className="mt-3 px-5 py-2.5 rounded-xl bg-primary shadow-sm"
                 onPress={() => refetch()}
                 activeOpacity={0.8}
               >
-                <Text className="text-white text-sm font-semibold">Thử lại</Text>
+                <Text className="text-primaryForeground text-xs font-bold">Thử lại</Text>
               </TouchableOpacity>
             </View>
           ) : (
-            <View className="items-center px-8 py-12">
-              <FileQuestion size={48} color={theme.colors.textTertiary} />
-              <Text className="text-[17px] font-bold text-[#0f172a] mt-4">Chưa có bài thi nào</Text>
-              <Text className="text-[13px] text-[#64748b] text-center mt-1.5 leading-[18px]">
+            <View className="items-center px-6 py-12 bg-surface rounded-3xl border border-border/80 shadow-sm">
+              <FileQuestion size={40} color={theme.colors.textTertiary} />
+              <Text className="text-sm font-bold text-textPrimary mt-3">Chưa có bài thi nào</Text>
+              <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[260px]">
                 Bạn chưa hoàn thành bài thi TOEIC nào. Hãy bắt đầu làm bài để theo dõi tiến độ điểm số.
               </Text>
               <TouchableOpacity
-                className="mt-5 bg-[#059669] px-5 py-3 rounded-xl"
+                className="mt-5 bg-primary px-6 py-3 rounded-2xl shadow-sm"
                 onPress={() => router.push('/toeic')}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
               >
-                <Text className="text-white text-[15px] font-bold">Làm đề thi ngay</Text>
+                <Text className="text-primaryForeground text-xs font-bold">Làm đề thi ngay</Text>
               </TouchableOpacity>
             </View>
           )
@@ -177,51 +181,51 @@ export default function ToeicHistoryScreen() {
 
           return (
             <TouchableOpacity
-              className="bg-white rounded-2xl p-4 border border-[#e2e8f0]"
+              className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm"
               onPress={() => router.push(`/toeic/attempt/${item._id}`)}
               activeOpacity={0.8}
             >
               <View className="flex-row justify-between items-start">
                 <View className="flex-1 mr-2.5">
-                  <Text className="text-base font-bold text-[#0f172a]">{item.exam_title || item.exam_code}</Text>
-                  <Text className="text-xs text-[#94a3b8] mt-1">{formattedDate}</Text>
+                  <Text className="text-sm font-bold text-textPrimary leading-5">{item.exam_title || item.exam_code}</Text>
+                  <Text className="text-[10px] text-textTertiary mt-1 font-medium">{formattedDate}</Text>
                 </View>
-                <View className="flex-row items-baseline bg-[#ecfdf5] px-2.5 py-1 rounded-xl">
-                  <Text className="text-xl font-extrabold text-[#059669]">
+                <View className="flex-row items-baseline bg-primarySoft px-3 py-1 rounded-xl border border-primary/20">
+                  <Text className="text-lg font-black text-primary">
                     {item.total_scaled_score || 0}
                   </Text>
-                  <Text className="text-[11px] text-[#059669] ml-0.5">/990</Text>
+                  <Text className="text-[10px] font-bold text-primary ml-0.5">/990</Text>
                 </View>
               </View>
 
-              <View className="flex-row flex-wrap gap-3 mt-3 pt-2.5 border-t border-[#f1f5f9]">
+              <View className="flex-row flex-wrap gap-3 mt-3 pt-2.5 border-t border-border/60">
                 <View className="flex-row items-center gap-1">
-                  <Headphones size={13} color="#4f46e5" />
-                  <Text className="text-xs font-semibold text-[#64748b]">
+                  <Headphones size={12} color="#4f46e5" />
+                  <Text className="text-[11px] font-semibold text-textSecondary">
                     LC: {item.listening_scaled_score || 0}
                   </Text>
                 </View>
                 <View className="flex-row items-center gap-1">
-                  <BookOpen size={13} color="#d97706" />
-                  <Text className="text-xs font-semibold text-[#64748b]">
+                  <BookOpen size={12} color={theme.colors.streak} />
+                  <Text className="text-[11px] font-semibold text-textSecondary">
                     RC: {item.reading_scaled_score || 0}
                   </Text>
                 </View>
                 <View className="flex-row items-center gap-1">
-                  <CheckCircle2 size={13} color={theme.colors.success} />
-                  <Text className="text-xs font-semibold text-[#64748b]">
+                  <CheckCircle2 size={12} color={theme.colors.success} />
+                  <Text className="text-[11px] font-semibold text-textSecondary">
                     {item.correct_questions || 0}/{item.total_questions || 200}
                   </Text>
                 </View>
                 <View className="flex-row items-center gap-1">
-                  <Clock size={13} color={theme.colors.textTertiary} />
-                  <Text className="text-xs font-semibold text-[#64748b]">{durationMins}p</Text>
+                  <Clock size={12} color={theme.colors.textTertiary} />
+                  <Text className="text-[11px] font-semibold text-textSecondary">{durationMins}p</Text>
                 </View>
               </View>
 
-              <View className="flex-row justify-between items-center mt-3 pt-2.5 border-t border-[#f1f5f9]">
-                <Text className="text-[13px] font-bold text-[#059669]">Xem chi tiết bài làm & giải thích</Text>
-                <ChevronRight size={16} color={theme.colors.primary} />
+              <View className="flex-row justify-between items-center mt-3 pt-2.5 border-t border-border/60">
+                <Text className="text-xs font-bold text-primary">Xem chi tiết bài làm & giải thích</Text>
+                <ChevronRight size={14} color={theme.colors.primary} />
               </View>
             </TouchableOpacity>
           )

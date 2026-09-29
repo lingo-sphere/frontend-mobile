@@ -22,6 +22,7 @@ import {
   Target,
   Headphones,
   BookMarked,
+  Sparkles,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -181,120 +182,127 @@ export default function ProgressScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="p-1.5 mr-2"
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 mr-2.5"
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-lg font-bold text-[#0f172a]">Tiến độ học tập</Text>
-          <Text className="text-xs text-[#94a3b8] mt-0.5">Phân tích năng lực & Mục tiêu TOEIC</Text>
+          <Text className="text-base font-black text-textPrimary">Tiến độ học tập</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">Phân tích năng lực & Mục tiêu TOEIC</Text>
         </View>
-        <TouchableOpacity onPress={handleRefreshAll} className="p-2">
-          <RefreshCw size={18} color={theme.colors.primary} />
+        <TouchableOpacity
+          onPress={handleRefreshAll}
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+        >
+          <RefreshCw size={16} color={theme.colors.primary} />
         </TouchableOpacity>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="p-4 gap-4">
-        <View className="bg-white rounded-2xl border border-[#e2e8f0] p-4">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="p-4 gap-3.5">
+        <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-sm">
           <View className="flex-row items-center mb-3">
-            <View className="w-10 h-10 rounded-full bg-[#f0f9ff] items-center justify-center mr-3">
-              <Target size={22} color={theme.colors.primary} />
+            <View className="w-10 h-10 rounded-2xl bg-primarySoft items-center justify-center mr-3 border border-primary/20">
+              <Target size={20} color={theme.colors.primary} />
             </View>
             <View className="flex-1">
-              <Text className="text-sm font-bold text-[#0f172a]">Mục tiêu điểm số TOEIC</Text>
-              <Text className="text-xs text-[#475569] mt-0.5">
+              <Text className="text-xs font-extrabold text-textPrimary">Mục tiêu điểm số TOEIC</Text>
+              <Text className="text-[11px] text-textSecondary mt-0.5 font-medium">
                 {`Hiện tại: ${metrics.currentScore} / Mục tiêu: ${metrics.targetScore}`}
               </Text>
             </View>
-            <View className="bg-[#0284c7] px-2.5 py-1 rounded-xl">
-              <Text className="text-xs font-bold text-white">{`${metrics.scorePct}%`}</Text>
+            <View className="bg-primary px-3 py-1 rounded-xl shadow-sm">
+              <Text className="text-xs font-black text-primaryForeground">{`${metrics.scorePct}%`}</Text>
             </View>
           </View>
-          <View className="h-2 bg-[#e2e8f0] rounded-full overflow-hidden">
-            <View className="h-full bg-[#0284c7] rounded-full" style={{ width: `${metrics.scorePct}%` }} />
+          <View className="h-2 bg-surfaceSubtle rounded-full overflow-hidden border border-border/40">
+            <View className="h-full bg-primary rounded-full" style={{ width: `${metrics.scorePct}%` }} />
           </View>
         </View>
 
         <View className="flex-row gap-2">
-          <View className="flex-1 bg-white rounded-xl border border-[#e2e8f0] p-3 items-center">
-            <BookOpen size={18} color={theme.colors.primary} />
-            <Text className="text-sm font-bold text-[#0f172a] mt-1.5">{`${metrics.totalCourses}`}</Text>
-            <Text className="text-[10px] text-[#94a3b8] mt-0.5 text-center">Khóa đã học</Text>
+          <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
+            <BookOpen size={16} color={theme.colors.primary} />
+            <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.totalCourses}`}</Text>
+            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Khóa đã học</Text>
           </View>
-          <View className="flex-1 bg-white rounded-xl border border-[#e2e8f0] p-3 items-center">
-            <CheckCircle2 size={18} color={theme.colors.success} />
-            <Text className="text-sm font-bold text-[#0f172a] mt-1.5">{`${metrics.completedCourses}`}</Text>
-            <Text className="text-[10px] text-[#94a3b8] mt-0.5 text-center">Đã hoàn thành</Text>
+          <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
+            <CheckCircle2 size={16} color={theme.colors.success} />
+            <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.completedCourses}`}</Text>
+            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Đã hoàn thành</Text>
           </View>
-          <View className="flex-1 bg-white rounded-xl border border-[#e2e8f0] p-3 items-center">
-            <Flame size={18} color={theme.colors.warning} />
-            <Text className="text-sm font-bold text-[#0f172a] mt-1.5">{`${metrics.streak} ngày`}</Text>
-            <Text className="text-[10px] text-[#94a3b8] mt-0.5 text-center">Chuỗi học tập</Text>
+          <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
+            <Flame size={16} color={theme.colors.streak} />
+            <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.streak} ngày`}</Text>
+            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Chuỗi streak</Text>
           </View>
-          <View className="flex-1 bg-white rounded-xl border border-[#e2e8f0] p-3 items-center">
-            <Award size={18} color={theme.colors.secondary} />
-            <Text className="text-sm font-bold text-[#0f172a] mt-1.5">{`${metrics.xp}`}</Text>
-            <Text className="text-[10px] text-[#94a3b8] mt-0.5 text-center">Tổng XP</Text>
+          <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
+            <Award size={16} color={theme.colors.warning} />
+            <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.xp}`}</Text>
+            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Tổng XP</Text>
           </View>
         </View>
 
-        <View className="flex-row bg-white rounded-xl border border-[#e2e8f0] p-1">
+        <View className="flex-row bg-surface rounded-2xl border border-border/80 p-1 shadow-sm">
           <TouchableOpacity
             onPress={() => setActiveTab('COURSES')}
-            className={`flex-1 py-2 items-center rounded-lg ${activeTab === 'COURSES' ? 'bg-[#0284c7]' : ''}`}
+            className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'COURSES' ? 'bg-primary' : ''}`}
           >
-            <Text className={`text-xs ${activeTab === 'COURSES' ? 'font-bold text-white' : 'font-semibold text-[#475569]'}`}>
+            <Text className={`text-xs ${activeTab === 'COURSES' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
               Khóa học ({courseCards.length})
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setActiveTab('SKILLS')}
-            className={`flex-1 py-2 items-center rounded-lg ${activeTab === 'SKILLS' ? 'bg-[#0284c7]' : ''}`}
+            className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'SKILLS' ? 'bg-primary' : ''}`}
           >
-            <Text className={`text-xs ${activeTab === 'SKILLS' ? 'font-bold text-white' : 'font-semibold text-[#475569]'}`}>
+            <Text className={`text-xs ${activeTab === 'SKILLS' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
               Kỹ năng
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setActiveTab('TESTS')}
-            className={`flex-1 py-2 items-center rounded-lg ${activeTab === 'TESTS' ? 'bg-[#0284c7]' : ''}`}
+            className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'TESTS' ? 'bg-primary' : ''}`}
           >
-            <Text className={`text-xs ${activeTab === 'TESTS' ? 'font-bold text-white' : 'font-semibold text-[#475569]'}`}>
+            <Text className={`text-xs ${activeTab === 'TESTS' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
               Kiểm tra
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setActiveTab('GROWTH')}
-            className={`flex-1 py-2 items-center rounded-lg ${activeTab === 'GROWTH' ? 'bg-[#0284c7]' : ''}`}
+            className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'GROWTH' ? 'bg-primary' : ''}`}
           >
-            <Text className={`text-xs ${activeTab === 'GROWTH' ? 'font-bold text-white' : 'font-semibold text-[#475569]'}`}>
+            <Text className={`text-xs ${activeTab === 'GROWTH' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
               Tăng trưởng
             </Text>
           </TouchableOpacity>
         </View>
 
         {isLoading ? (
-          <View className="py-10 items-center">
+          <View className="py-10 items-center justify-center">
             <ActivityIndicator size="large" color={theme.colors.primary} />
+            <Text className="text-xs text-textSecondary mt-2 font-medium">Đang tổng hợp dữ liệu...</Text>
           </View>
         ) : (
           <>
             {activeTab === 'COURSES' ? (
               <View className="gap-3">
                 {courseCards.length === 0 ? (
-                  <View className="items-center py-8 gap-2">
-                    <Layers size={40} color={theme.colors.textMuted} />
-                    <Text className="text-[15px] font-bold text-[#0f172a]">Chưa đăng ký khóa học nào</Text>
+                  <View className="bg-surface rounded-3xl border border-border/80 p-8 items-center gap-2 shadow-sm">
+                    <Layers size={36} color={theme.colors.textTertiary} />
+                    <Text className="text-sm font-bold text-textPrimary">Chưa đăng ký khóa học nào</Text>
+                    <Text className="text-xs text-textSecondary text-center leading-5">
+                      Bắt đầu lộ trình nâng cao trình độ tiếng Anh bằng các khóa học TOEIC chuyên sâu.
+                    </Text>
                     <TouchableOpacity
                       onPress={() => router.push('/(tabs)/courses')}
-                      className="mt-2.5 bg-[#0284c7] px-4 py-2.5 rounded-xl"
+                      className="mt-2.5 bg-primary px-5 py-2.5 rounded-xl shadow-sm"
                     >
-                      <Text className="text-[13px] font-bold text-white">Khám phá khóa học ngay</Text>
+                      <Text className="text-xs font-bold text-primaryForeground">Khám phá khóa học ngay</Text>
                     </TouchableOpacity>
                   </View>
                 ) : (
@@ -302,25 +310,26 @@ export default function ProgressScreen() {
                     <TouchableOpacity
                       key={course.courseId}
                       onPress={() => router.push(`/course/${course.courseId}`)}
-                      className="bg-white rounded-2xl border border-[#e2e8f0] p-3.5"
+                      className="bg-surface rounded-2xl border border-border/80 p-4 shadow-sm"
+                      activeOpacity={0.8}
                     >
                       <View className="flex-row items-center gap-2 mb-2">
-                        <View className="bg-[#f0f9ff] px-2 py-0.5 rounded-md">
-                          <Text className="text-[11px] font-bold text-[#0284c7]">{course.category}</Text>
+                        <View className="bg-primarySoft px-2 py-0.5 rounded-md">
+                          <Text className="text-[10px] font-extrabold text-primary">{course.category}</Text>
                         </View>
                         {course.targetScore ? (
-                          <View className="bg-[#f1f5f9] px-2 py-0.5 rounded-md">
-                            <Text className="text-[11px] font-semibold text-[#475569]">Mục tiêu {course.targetScore}+</Text>
+                          <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/60">
+                            <Text className="text-[10px] font-semibold text-textSecondary">Mục tiêu {course.targetScore}+</Text>
                           </View>
                         ) : null}
                         <View
                           className={`ml-auto px-2 py-0.5 rounded-md ${
-                            course.isCompleted ? 'bg-[#ecfdf5]' : 'bg-[#f1f5f9]'
+                            course.isCompleted ? 'bg-successSoft' : 'bg-surfaceSubtle'
                           }`}
                         >
                           <Text
-                            className={`text-[11px] font-semibold ${
-                              course.isCompleted ? 'text-[#10b981]' : 'text-[#94a3b8]'
+                            className={`text-[10px] font-bold ${
+                              course.isCompleted ? 'text-success' : 'text-textTertiary'
                             }`}
                           >
                             {course.isCompleted ? 'Hoàn thành' : 'Đang học'}
@@ -328,18 +337,18 @@ export default function ProgressScreen() {
                         </View>
                       </View>
 
-                      <Text className="text-[15px] font-bold text-[#0f172a] mb-2">{course.title}</Text>
+                      <Text className="text-sm font-bold text-textPrimary mb-2 leading-5">{course.title}</Text>
 
                       <View className="flex-row justify-between mb-1.5">
-                        <Text className="text-xs text-[#94a3b8]">
+                        <Text className="text-[11px] text-textTertiary font-medium">
                           Đã hoàn thành {course.completedLessons}/{course.totalLessons} bài học
                         </Text>
-                        <Text className="text-xs font-bold text-[#0284c7]">{course.progressPercent}%</Text>
+                        <Text className="text-[11px] font-black text-primary">{course.progressPercent}%</Text>
                       </View>
 
-                      <View className="h-1.5 bg-[#e2e8f0] rounded-full overflow-hidden">
+                      <View className="h-1.5 bg-surfaceSubtle rounded-full overflow-hidden border border-border/40">
                         <View
-                          className="h-full bg-[#0284c7] rounded-full"
+                          className="h-full bg-primary rounded-full"
                           style={{ width: `${course.progressPercent}%` }}
                         />
                       </View>
@@ -351,50 +360,55 @@ export default function ProgressScreen() {
 
             {activeTab === 'SKILLS' ? (
               <View className="gap-3">
-                <View className="bg-white rounded-2xl border border-[#e2e8f0] p-4">
-                  <Text className="text-sm font-bold text-[#0f172a] mb-3.5">Điểm thành phần TOEIC 2 Kỹ năng</Text>
+                <View className="bg-surface rounded-2xl border border-border/80 p-4 shadow-sm">
+                  <Text className="text-xs font-extrabold text-textPrimary mb-3.5">Điểm thành phần TOEIC 2 Kỹ năng</Text>
                   <View className="flex-row items-center justify-around">
-                    <View className="items-center gap-1.5">
-                      <Headphones size={24} color={theme.colors.primary} />
-                      <Text className="text-[13px] font-semibold text-[#475569]">Listening</Text>
-                      <Text className="text-base font-extrabold text-[#0f172a]">
+                    <View className="items-center gap-1">
+                      <View className="w-10 h-10 rounded-2xl bg-primarySoft items-center justify-center border border-primary/20">
+                        <Headphones size={20} color={theme.colors.primary} />
+                      </View>
+                      <Text className="text-xs font-semibold text-textSecondary mt-1">Listening</Text>
+                      <Text className="text-base font-black text-textPrimary">
                         {examProfile?.profile?.best_listening_score || 250}/495
                       </Text>
                     </View>
-                    <View className="w-[1px] h-12 bg-[#e2e8f0]" />
-                    <View className="items-center gap-1.5">
-                      <BookMarked size={24} color={theme.colors.secondary} />
-                      <Text className="text-[13px] font-semibold text-[#475569]">Reading</Text>
-                      <Text className="text-base font-extrabold text-[#0f172a]">
+                    <View className="w-[1px] h-12 bg-border" />
+                    <View className="items-center gap-1">
+                      <View className="w-10 h-10 rounded-2xl bg-amber-500/10 items-center justify-center border border-amber-500/20">
+                        <BookMarked size={20} color={theme.colors.streak} />
+                      </View>
+                      <Text className="text-xs font-semibold text-textSecondary mt-1">Reading</Text>
+                      <Text className="text-base font-black text-textPrimary">
                         {examProfile?.profile?.best_reading_score || 200}/495
                       </Text>
                     </View>
                   </View>
                 </View>
 
-                <View className="bg-white rounded-2xl border border-[#e2e8f0] p-4">
-                  <Text className="text-sm font-bold text-[#0f172a] mb-3.5">Năng lực từ vựng & Thẻ nhớ SRS</Text>
+                <View className="bg-surface rounded-2xl border border-border/80 p-4 shadow-sm">
+                  <Text className="text-xs font-extrabold text-textPrimary mb-3.5">Năng lực từ vựng & Thẻ nhớ SRS</Text>
                   <View className="flex-row gap-2 mb-3.5">
-                    <View className="flex-1 bg-[#f8fafc] rounded-xl p-2.5 items-center">
-                      <Text className="text-base font-extrabold text-[#0f172a]">{vocabStats.learned}</Text>
-                      <Text className="text-[10px] text-[#94a3b8] mt-0.5 text-center">Từ đã ghi nhớ</Text>
+                    <View className="flex-1 bg-surfaceSubtle rounded-xl p-2.5 items-center border border-border/60">
+                      <Text className="text-base font-black text-textPrimary">{vocabStats.learned}</Text>
+                      <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Từ đã ghi nhớ</Text>
                     </View>
-                    <View className="flex-1 bg-[#f8fafc] rounded-xl p-2.5 items-center">
-                      <Text className="text-base font-extrabold text-[#f59e0b]">
+                    <View className="flex-1 bg-amber-500/10 rounded-xl p-2.5 items-center border border-amber-500/20">
+                      <Text className="text-base font-black text-amber-700">
                         {vocabStats.due}
                       </Text>
-                      <Text className="text-[10px] text-[#94a3b8] mt-0.5 text-center">Cần ôn tập hôm nay</Text>
+                      <Text className="text-[10px] text-amber-800 mt-0.5 text-center font-medium">Cần ôn hôm nay</Text>
                     </View>
-                    <View className="flex-1 bg-[#f8fafc] rounded-xl p-2.5 items-center">
-                      <Text className="text-base font-extrabold text-[#0f172a]">{vocabStats.total}</Text>
-                      <Text className="text-[10px] text-[#94a3b8] mt-0.5 text-center">Tổng số thẻ</Text>
+                    <View className="flex-1 bg-surfaceSubtle rounded-xl p-2.5 items-center border border-border/60">
+                      <Text className="text-base font-black text-textPrimary">{vocabStats.total}</Text>
+                      <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Tổng số thẻ</Text>
                     </View>
                   </View>
                   <TouchableOpacity
                     onPress={() => router.push('/(tabs)/vocabulary')}
-                    className="bg-[#f0f9ff] py-2.5 rounded-xl items-center"
+                    className="bg-primarySoft py-2.5 rounded-xl items-center border border-primary/20"
+                    activeOpacity={0.8}
                   >
-                    <Text className="text-[13px] font-bold text-[#0284c7]">Mở bộ thẻ SRS ôn tập ngay</Text>
+                    <Text className="text-xs font-extrabold text-primary">Mở bộ thẻ SRS ôn tập ngay</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -403,11 +417,11 @@ export default function ProgressScreen() {
             {activeTab === 'TESTS' ? (
               <View className="gap-3">
                 {testAttempts.length === 0 && examHistory.length === 0 ? (
-                  <View className="items-center py-8 gap-2">
-                    <Clock size={40} color={theme.colors.textMuted} />
-                    <Text className="text-[15px] font-bold text-[#0f172a]">Chưa có bài kiểm tra nào</Text>
-                    <Text className="text-[13px] text-[#94a3b8] text-center">
-                      Hãy thử sức với các bài thi Full Test TOEIC hoặc bài kiểm tra chương!
+                  <View className="bg-surface rounded-3xl border border-border/80 p-8 items-center gap-2 shadow-sm">
+                    <Clock size={36} color={theme.colors.textTertiary} />
+                    <Text className="text-sm font-bold text-textPrimary">Chưa có bài kiểm tra nào</Text>
+                    <Text className="text-xs text-textSecondary text-center leading-5">
+                      Hãy thử sức với các bài thi Full Test TOEIC hoặc bài kiểm tra chương để đo lường năng lực!
                     </Text>
                   </View>
                 ) : (
@@ -421,42 +435,44 @@ export default function ProgressScreen() {
                       total_questions?: number
                       submitted_at?: string
                     }) => (
-                      <View key={exam._id || exam.id} className="bg-white rounded-xl border border-[#e2e8f0] p-3">
+                      <View key={exam._id || exam.id} className="bg-surface rounded-2xl border border-border/80 p-3.5 shadow-sm">
                         <View className="flex-row justify-between items-center mb-1">
-                          <Text className="text-sm font-bold text-[#0f172a]">{exam.exam_title || 'Đề thi TOEIC'}</Text>
-                          <View className="bg-[#f0f9ff] px-2 py-0.5 rounded-md">
-                            <Text className="text-xs font-bold text-[#0284c7]">
+                          <Text className="text-xs font-bold text-textPrimary">{exam.exam_title || 'Đề thi TOEIC'}</Text>
+                          <View className="bg-primarySoft px-2 py-0.5 rounded-md">
+                            <Text className="text-xs font-black text-primary">
                               {exam.total_scaled_score || 0} điểm
                             </Text>
                           </View>
                         </View>
-                        <Text className="text-xs text-[#475569] mb-1">
+                        <Text className="text-xs text-textSecondary mb-1 font-medium">
                           Số câu đúng: {exam.correct_questions || 0}/{exam.total_questions || 200}
                         </Text>
-                        <Text className="text-[11px] text-[#94a3b8]">{formatDate(exam.submitted_at)}</Text>
+                        <Text className="text-[10px] text-textTertiary">{formatDate(exam.submitted_at)}</Text>
                       </View>
                     ))}
                     {testAttempts.slice(0, 5).map((att: TestAttemptItem) => (
-                      <View key={att.attempt_id} className="bg-white rounded-xl border border-[#e2e8f0] p-3">
+                      <View key={att.attempt_id} className="bg-surface rounded-2xl border border-border/80 p-3.5 shadow-sm">
                         <View className="flex-row justify-between items-center mb-1">
-                          <Text className="text-sm font-bold text-[#0f172a]">
+                          <Text className="text-xs font-bold text-textPrimary">
                             {att.test_type === 'final-test'
                               ? 'Exit Test Tốt nghiệp'
                               : `Kiểm tra chương ${att.order_index ?? ''}`}
                           </Text>
                           <View
                             className={`px-2 py-0.5 rounded-md ${
-                              att.is_passed ? 'bg-[#ecfdf5]' : 'bg-[#fef2f2]'
+                              att.is_passed ? 'bg-successSoft' : 'bg-errorSoft'
                             }`}
                           >
-                            <Text className="text-xs font-bold text-[#0284c7]">{att.score}%</Text>
+                            <Text className={`text-xs font-black ${att.is_passed ? 'text-success' : 'text-error'}`}>
+                              {att.score}%
+                            </Text>
                           </View>
                         </View>
-                        <Text className="text-xs text-[#475569] mb-1">
+                        <Text className="text-xs text-textSecondary mb-1 font-medium">
                           Số câu đúng: {att.correct_count}/{att.total_questions} -{' '}
-                          {att.is_passed ? 'Đạt' : 'Chưa đạt'}
+                          {att.is_passed ? 'Đạt tiêu chuẩn' : 'Chưa đạt'}
                         </Text>
-                        <Text className="text-[11px] text-[#94a3b8]">{formatDate(att.submitted_at)}</Text>
+                        <Text className="text-[10px] text-textTertiary">{formatDate(att.submitted_at)}</Text>
                       </View>
                     ))}
                   </>
@@ -466,40 +482,40 @@ export default function ProgressScreen() {
 
             {activeTab === 'GROWTH' ? (
               <View className="gap-3">
-                <View className="bg-white rounded-2xl border border-[#e2e8f0] p-4">
+                <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-sm">
                   <View className="flex-row items-center gap-2 mb-1.5">
-                    <TrendingUp size={22} color={theme.colors.primary} />
-                    <Text className="text-[15px] font-bold text-[#0f172a]">Mốc tăng trưởng năng lực TOEIC</Text>
+                    <TrendingUp size={20} color={theme.colors.primary} />
+                    <Text className="text-sm font-extrabold text-textPrimary">Mốc tăng trưởng năng lực TOEIC</Text>
                   </View>
-                  <Text className="text-xs text-[#94a3b8] leading-[18px] mb-4">
+                  <Text className="text-xs text-textSecondary leading-5 mb-4">
                     Theo dõi sự bứt phá điểm số qua từng chặng đường từ lúc bắt đầu (Baseline) đến khi tốt nghiệp.
                   </Text>
 
-                  <View className="pl-1.5">
+                  <View className="pl-1">
                     <View className="flex-row items-start">
-                      <View className="w-3 h-3 rounded-full bg-[#e2e8f0] mt-1 mr-3" />
+                      <View className="w-3 h-3 rounded-full bg-border mt-1 mr-3" />
                       <View className="flex-1">
-                        <Text className="text-[13px] font-bold text-[#0f172a]">1. Khởi động (Baseline Test)</Text>
-                        <Text className="text-[11px] text-[#94a3b8] mt-0.5">Đánh giá mức sàn năng lực ban đầu</Text>
-                        <Text className="text-xs font-semibold text-[#8b5cf6] mt-0.5">Điểm mốc: 450</Text>
+                        <Text className="text-xs font-bold text-textPrimary">1. Khởi động (Baseline Test)</Text>
+                        <Text className="text-[11px] text-textTertiary mt-0.5">Đánh giá mức sàn năng lực ban đầu</Text>
+                        <Text className="text-xs font-semibold text-primary mt-0.5">Điểm mốc: 450</Text>
                       </View>
                     </View>
-                    <View className="w-[2px] h-6 bg-[#e2e8f0] ml-[5px]" />
+                    <View className="w-[2px] h-6 bg-border ml-[5px]" />
                     <View className="flex-row items-start">
-                      <View className="w-3 h-3 rounded-full bg-[#0284c7] mt-1 mr-3" />
+                      <View className="w-3 h-3 rounded-full bg-primary mt-1 mr-3" />
                       <View className="flex-1">
-                        <Text className="text-[13px] font-bold text-[#0f172a]">2. Hoàn thành Chương 1-4</Text>
-                        <Text className="text-[11px] text-[#94a3b8] mt-0.5">Củng cố ngữ pháp và từ vựng nền tảng</Text>
-                        <Text className="text-xs font-semibold text-[#8b5cf6] mt-0.5">{`Điểm hiện tại: ${metrics.currentScore}`}</Text>
+                        <Text className="text-xs font-bold text-textPrimary">2. Hoàn thành Chương 1-4</Text>
+                        <Text className="text-[11px] text-textTertiary mt-0.5">Củng cố ngữ pháp và từ vựng nền tảng</Text>
+                        <Text className="text-xs font-semibold text-primary mt-0.5">{`Điểm hiện tại: ${metrics.currentScore}`}</Text>
                       </View>
                     </View>
-                    <View className="w-[2px] h-6 bg-[#e2e8f0] ml-[5px]" />
+                    <View className="w-[2px] h-6 bg-border ml-[5px]" />
                     <View className="flex-row items-start">
-                      <View className="w-3 h-3 rounded-full bg-[#e2e8f0] mt-1 mr-3" />
+                      <View className="w-3 h-3 rounded-full bg-border mt-1 mr-3" />
                       <View className="flex-1">
-                        <Text className="text-[13px] font-bold text-[#0f172a]">3. Tốt nghiệp & Mục tiêu cuối</Text>
-                        <Text className="text-[11px] text-[#94a3b8] mt-0.5">Bứt phá hướng tới mức mục tiêu</Text>
-                        <Text className="text-xs font-semibold text-[#0284c7] mt-0.5">
+                        <Text className="text-xs font-bold text-textPrimary">3. Tốt nghiệp & Mục tiêu cuối</Text>
+                        <Text className="text-[11px] text-textTertiary mt-0.5">Bứt phá hướng tới mức mục tiêu</Text>
+                        <Text className="text-xs font-semibold text-streak mt-0.5">
                           {`Mục tiêu kỳ vọng: ${metrics.targetScore}`}
                         </Text>
                       </View>

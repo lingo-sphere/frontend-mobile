@@ -86,23 +86,27 @@ export default function AiTutorChatScreen() {
   const remainingQuota = quotaData?.chat.remaining ?? 20
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]">
-      <View className="flex-row items-center justify-between px-4 py-2 bg-white border-b border-[#e2e8f0]">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-primary/10">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10"
+          activeOpacity={0.7}
+        >
+          <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
 
         <View className="flex-1 items-center mx-2">
           <View className="flex-row items-center gap-1.5">
             <Sparkles size={16} color={theme.colors.ai} />
-            <Text className="text-base font-bold text-[#0f172a]">Gia sư AI Gemini</Text>
+            <Text className="text-base font-bold text-textPrimary">Gia sư AI Gemini</Text>
           </View>
-          <Text className="text-[11px] text-[#64748b] mt-0.5">Trợ lý ngôn ngữ thông minh 24/7</Text>
+          <Text className="text-[11px] text-textSecondary font-medium mt-0.5">Trợ lý ngôn ngữ thông minh 24/7</Text>
         </View>
 
-        <View className="flex-row items-center gap-1 bg-[#f5f3ff] px-2 py-1 rounded-full border border-[#e9d5ff]">
-          <Zap size={12} color={theme.colors.ai} />
-          <Text className="text-[11px] font-bold text-[#8b5cf6]">{remainingQuota} câu</Text>
+        <View className="flex-row items-center gap-1.5 bg-primarySoft px-3 py-1.5 rounded-full border border-primary/20">
+          <Zap size={12} color={theme.colors.primary} />
+          <Text className="text-xs font-bold text-primary">{remainingQuota} câu</Text>
         </View>
       </View>
 
@@ -112,7 +116,7 @@ export default function AiTutorChatScreen() {
       >
         <ScrollView
           ref={scrollViewRef}
-          contentContainerClassName="p-4 pb-6 gap-3"
+          contentContainerClassName="p-4 pb-6 gap-3.5"
           keyboardShouldPersistTaps="handled"
         >
           {messages.map((msg, index) => {
@@ -120,26 +124,26 @@ export default function AiTutorChatScreen() {
             return (
               <View
                 key={index}
-                className={`flex-row items-end gap-2 ${
+                className={`flex-row items-end gap-2.5 ${
                   isAssistant ? 'justify-start' : 'justify-end'
                 }`}
               >
                 {isAssistant && (
-                  <View className="w-7 h-7 rounded-full bg-[#8b5cf6] items-center justify-center">
-                    <Bot size={16} color="#ffffff" />
+                  <View className="w-8 h-8 rounded-full bg-ai/15 items-center justify-center border border-ai/20">
+                    <Bot size={16} color={theme.colors.ai} />
                   </View>
                 )}
 
                 <View
-                  className={`max-w-[80%] px-3.5 py-2.5 rounded-2xl ${
+                  className={`max-w-[80%] px-4 py-3 rounded-2xl shadow-sm ${
                     isAssistant
-                      ? 'bg-white border border-[#e2e8f0] rounded-bl'
-                      : 'bg-[#059669] rounded-br'
+                      ? 'bg-surface border border-primary/10 rounded-bl-sm'
+                      : 'bg-primary rounded-br-sm'
                   }`}
                 >
                   <Text
-                    className={`text-sm leading-5 ${
-                      isAssistant ? 'text-[#0f172a]' : 'text-white'
+                    className={`text-sm leading-relaxed ${
+                      isAssistant ? 'text-textPrimary' : 'text-white font-medium'
                     }`}
                   >
                     {msg.content}
@@ -147,7 +151,7 @@ export default function AiTutorChatScreen() {
                 </View>
 
                 {!isAssistant && (
-                  <View className="w-7 h-7 rounded-full bg-[#059669] items-center justify-center">
+                  <View className="w-8 h-8 rounded-full bg-primary items-center justify-center">
                     <User size={16} color="#ffffff" />
                   </View>
                 )}
@@ -156,43 +160,43 @@ export default function AiTutorChatScreen() {
           })}
 
           {chatMutation.isPending && (
-            <View className="flex-row items-end gap-2 justify-start">
-              <View className="w-7 h-7 rounded-full bg-[#8b5cf6] items-center justify-center">
-                <Bot size={16} color="#ffffff" />
+            <View className="flex-row items-end gap-2.5 justify-start">
+              <View className="w-8 h-8 rounded-full bg-ai/15 items-center justify-center border border-ai/20">
+                <Bot size={16} color={theme.colors.ai} />
               </View>
-              <View className="max-w-[80%] px-3.5 py-2.5 rounded-2xl bg-white border border-[#e2e8f0] rounded-bl flex-row items-center gap-2">
+              <View className="max-w-[80%] px-4 py-3 rounded-2xl bg-surface border border-primary/10 rounded-bl-sm flex-row items-center gap-2 shadow-sm">
                 <ActivityIndicator size="small" color={theme.colors.ai} />
-                <Text className="text-xs text-[#64748b] italic">Gemini AI đang soạn câu trả lời...</Text>
+                <Text className="text-xs text-textSecondary italic">Gemini AI đang soạn câu trả lời...</Text>
               </View>
             </View>
           )}
 
           {errorMessage && (
-            <View className="flex-row items-center gap-2 bg-[#fef2f2] p-2.5 rounded-lg border border-[#fecaca]">
+            <View className="flex-row items-center gap-2 bg-error/10 p-3 rounded-2xl border border-error/20">
               <AlertCircle size={16} color={theme.colors.error} />
-              <Text className="flex-1 text-xs text-[#ef4444]">{errorMessage}</Text>
+              <Text className="flex-1 text-xs text-error font-medium">{errorMessage}</Text>
               <TouchableOpacity
                 onPress={() => handleSendMessage(messages[messages.length - 1]?.content)}
-                className="flex-row items-center gap-1 px-2 py-1 rounded bg-[#fee2e2]"
+                className="flex-row items-center gap-1 px-2.5 py-1 rounded-xl bg-error/20"
               >
                 <RefreshCw size={12} color={theme.colors.error} />
-                <Text className="text-[11px] font-bold text-[#ef4444]">Thử lại</Text>
+                <Text className="text-[11px] font-bold text-error">Thử lại</Text>
               </TouchableOpacity>
             </View>
           )}
 
           {messages.length <= 1 && (
-            <View className="mt-5 p-4 bg-white rounded-2xl border border-[#e2e8f0]">
-              <Text className="text-[13px] font-bold text-[#0f172a] mb-2.5">Gợi ý câu hỏi bắt đầu:</Text>
+            <View className="mt-4 p-4 bg-surface rounded-3xl border border-primary/10 shadow-sm">
+              <Text className="text-xs font-bold text-textPrimary mb-3">Gợi ý câu hỏi bắt đầu:</Text>
               <View className="flex-row flex-wrap gap-2">
                 {SUGGESTED_PROMPTS.map((prompt, idx) => (
                   <TouchableOpacity
                     key={idx}
-                    className="bg-[#f5f3ff] px-3 py-2 rounded-full border border-[#e9d5ff]"
+                    className="bg-primarySoft px-3.5 py-2 rounded-full border border-primary/20"
                     onPress={() => handleSendMessage(prompt)}
                     activeOpacity={0.8}
                   >
-                    <Text className="text-xs text-[#8b5cf6] font-semibold">{prompt}</Text>
+                    <Text className="text-xs text-primary font-bold">{prompt}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -200,17 +204,17 @@ export default function AiTutorChatScreen() {
           )}
         </ScrollView>
 
-        <View className="flex-row items-center px-4 py-2.5 bg-white border-t border-[#e2e8f0] gap-2">
+        <View className="flex-row items-center px-4 py-3 bg-surface border-t border-primary/10 gap-2.5">
           <TextInput
-            className="flex-1 min-h-[40px] max-h-[100px] bg-[#f8fafc] rounded-full px-4 py-2 text-sm text-[#0f172a] border border-[#e2e8f0]"
+            className="flex-1 min-h-[44px] max-h-[100px] bg-surfaceSubtle rounded-2xl px-4 py-2.5 text-sm text-textPrimary border border-primary/15"
             multiline
             placeholder="Hỏi Gia sư AI bất cứ điều gì về tiếng Anh..."
-            placeholderTextColor={theme.colors.textTertiary}
+            placeholderTextColor={theme.colors.textDisabled}
             value={inputText}
             onChangeText={setInputText}
           />
           <TouchableOpacity
-            className={`w-10 h-10 rounded-full bg-[#8b5cf6] items-center justify-center ${
+            className={`w-11 h-11 rounded-2xl bg-ai items-center justify-center shadow-sm ${
               (!inputText.trim() || chatMutation.isPending) ? 'opacity-40' : ''
             }`}
             onPress={() => handleSendMessage()}

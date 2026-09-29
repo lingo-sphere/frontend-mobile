@@ -10,7 +10,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAudioPlayer } from 'expo-audio'
-import { X, Volume2, RotateCw, Award, ArrowRight } from 'lucide-react-native'
+import { X, Volume2, RotateCw, Award, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react-native'
 import { useDeckDetailQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import type { LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
@@ -113,27 +113,32 @@ export default function SrsReviewScreen() {
 
   if (deckLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-1 items-center justify-center p-8">
+      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
+        <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="text-sm text-textSecondary mt-2.5">Đang chuẩn bị bộ thẻ ôn tập...</Text>
         </View>
+        <Text className="text-xs text-textSecondary font-semibold">Đang chuẩn bị bộ thẻ flashcard...</Text>
       </SafeAreaView>
     )
   }
 
   if (!cards.length) {
     return (
-      <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-1 items-center justify-center p-8">
-          <Text className="text-base font-semibold text-textSecondary mb-4">Bộ thẻ này chưa có từ vựng</Text>
-          <TouchableOpacity
-            className="bg-primary flex-row items-center justify-center px-6 py-3.5 rounded-lg w-full"
-            onPress={() => router.back()}
-          >
-            <Text className="text-[15px] font-bold text-white">Quay lại</Text>
-          </TouchableOpacity>
+      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
+        <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
+          <RotateCw size={28} color={theme.colors.textTertiary} />
         </View>
+        <Text className="text-base font-bold text-textPrimary text-center mb-1">Bộ thẻ này chưa có từ vựng</Text>
+        <Text className="text-xs text-textSecondary text-center mb-5 leading-5">
+          Vui lòng thêm các thẻ từ vựng vào bộ thẻ trước khi bắt đầu phiên ôn tập SRS.
+        </Text>
+        <TouchableOpacity
+          className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
+          onPress={() => router.back()}
+          activeOpacity={0.85}
+        >
+          <Text className="text-primaryForeground text-xs font-bold">Quay lại danh sách</Text>
+        </TouchableOpacity>
       </SafeAreaView>
     )
   }
@@ -144,36 +149,40 @@ export default function SrsReviewScreen() {
 
     return (
       <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-1 items-center justify-center px-8">
-          <View className="w-20 h-20 rounded-full bg-streakSoft items-center justify-center mb-4">
-            <Award size={48} color={theme.colors.streak} />
+        <View className="flex-1 items-center justify-center px-6">
+          <View className="w-20 h-20 rounded-full bg-streakSoft items-center justify-center mb-4 border border-streak/20">
+            <Award size={44} color={theme.colors.streak} />
           </View>
-          <Text className="text-2xl font-extrabold text-textPrimary text-center">Xuất sắc! Đã hoàn thành</Text>
-          <Text className="text-sm text-textSecondary text-center mt-1.5 leading-5 mb-6">
-            Bạn đã ôn tập xong toàn bộ {reviewResults.length} thẻ từ vựng trong buổi học này
+          <Text className="text-2xl font-black text-textPrimary text-center">Xuất sắc! Đã hoàn thành</Text>
+          <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 mb-6 max-w-[280px]">
+            Bạn đã ôn tập xong toàn bộ {reviewResults.length} thẻ từ vựng theo thuật toán lặp lại ngắt quãng
           </Text>
 
-          <View className="flex-row gap-4 mb-7">
-            <View className="bg-surface py-4 px-6 rounded-xl border border-border items-center">
-              <Text className="text-[26px] font-extrabold text-textPrimary">{rememberedCount}</Text>
-              <Text className="text-xs text-textSecondary mt-0.5">Đã thuộc tốt</Text>
+          <View className="flex-row gap-3 w-full mb-6">
+            <View className="flex-1 bg-surface py-4 px-4 rounded-2xl border border-border/80 shadow-sm items-center">
+              <Text className="text-2xl font-black text-textPrimary">{rememberedCount}</Text>
+              <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">Đã thuộc tốt</Text>
             </View>
-            <View className="bg-surface py-4 px-6 rounded-xl border border-border items-center">
-              <Text className="text-[26px] font-extrabold text-primary">{accuracy}%</Text>
-              <Text className="text-xs text-textSecondary mt-0.5">Tỷ lệ chính xác</Text>
+            <View className="flex-1 bg-surface py-4 px-4 rounded-2xl border border-border/80 shadow-sm items-center">
+              <Text className="text-2xl font-black text-primary">{accuracy}%</Text>
+              <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">Tỷ lệ chính xác</Text>
             </View>
           </View>
 
           {submitting && (
-            <Text className="text-xs text-textTertiary mb-3">Đang đồng bộ kết quả lên hệ thống...</Text>
+            <View className="flex-row items-center gap-1.5 mb-3">
+              <ActivityIndicator size="small" color={theme.colors.primary} />
+              <Text className="text-[11px] text-textTertiary font-medium">Đang đồng bộ phiên học lên hệ thống...</Text>
+            </View>
           )}
 
           <TouchableOpacity
-            className="bg-primary flex-row items-center justify-center px-6 py-3.5 rounded-lg w-full"
+            className="bg-primary flex-row items-center justify-center py-3.5 px-6 rounded-2xl w-full shadow-sm"
             onPress={() => router.replace('/(tabs)/vocabulary')}
+            activeOpacity={0.85}
           >
-            <Text className="text-[15px] font-bold text-white">Về trang Từ vựng</Text>
-            <ArrowRight size={18} color="#ffffff" style={{ marginLeft: 6 }} />
+            <Text className="text-xs font-extrabold text-primaryForeground">Về trang Từ vựng</Text>
+            <ArrowRight size={16} color="#ffffff" style={{ marginLeft: 6 }} />
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -184,42 +193,46 @@ export default function SrsReviewScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center px-6 py-2 gap-3">
+      <View className="flex-row items-center px-4 py-2.5 gap-3 border-b border-border/60 bg-surface">
         <TouchableOpacity
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
           onPress={() => router.back()}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          activeOpacity={0.7}
         >
-          <X size={24} color={theme.colors.textPrimary} />
+          <X size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
 
         <View className="flex-1 h-2 bg-surfaceSubtle rounded-full overflow-hidden">
-          <View className="h-full bg-primary" style={{ width: `${progressPercent}%` }} />
+          <View className="h-full bg-primary rounded-full" style={{ width: `${progressPercent}%` }} />
         </View>
 
-        <Text className="text-[13px] font-bold text-textPrimary">
-          {currentIndex + 1}/{cards.length}
-        </Text>
+        <View className="bg-primarySoft px-2 py-0.5 rounded-md">
+          <Text className="text-[11px] font-bold text-primary">
+            {currentIndex + 1}/{cards.length}
+          </Text>
+        </View>
       </View>
 
-      <View className="flex-1 px-6 py-4 justify-center">
+      <View className="flex-1 px-4 py-4 justify-center">
         <TouchableOpacity
-          className="w-full h-[380px]"
+          className="w-full h-[400px]"
           activeOpacity={0.95}
           onPress={flipCard}
         >
           <Animated.View
-            className="absolute top-0 left-0 right-0 bottom-0 bg-surface rounded-2xl p-6 border-[1.5px] border-border justify-between z-10"
+            className="absolute top-0 left-0 right-0 bottom-0 bg-surface rounded-3xl p-6 border border-border/80 shadow-md justify-between z-10"
             style={{
               backfaceVisibility: 'hidden',
               transform: [{ rotateY: frontInterpolate }],
             }}
           >
             <View className="flex-row justify-between items-center">
-              <View className="bg-primarySoft px-2.5 py-1 rounded-sm">
+              <View className="bg-primarySoft/80 px-3 py-1 rounded-xl border border-primary/20">
                 <Text className="text-xs font-bold text-primary">{currentCard?.cefr_level || 'Vocabulary'}</Text>
               </View>
               <TouchableOpacity
-                className="w-9 h-9 rounded-full bg-surfaceSubtle items-center justify-center"
+                className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-border/60"
                 onPress={() => {
                   if (currentCard?.word) {
                     const audioUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(currentCard.word)}&type=2`
@@ -230,47 +243,49 @@ export default function SrsReviewScreen() {
                 }}
                 activeOpacity={0.7}
               >
-                <Volume2 size={20} color={theme.colors.primary} />
+                <Volume2 size={18} color={theme.colors.primary} />
               </TouchableOpacity>
             </View>
 
-            <View className="items-center justify-center my-5">
-              <Text className="text-[32px] font-extrabold text-textPrimary text-center">{currentCard?.word}</Text>
+            <View className="items-center justify-center my-4">
+              <Text className="text-3xl font-black text-textPrimary text-center tracking-tight">{currentCard?.word}</Text>
               {currentCard?.pronunciation ? (
-                <Text className="text-base text-textTertiary mt-2">/{currentCard.pronunciation}/</Text>
+                <View className="bg-surfaceSubtle px-3 py-1 rounded-full mt-2.5 border border-border/60">
+                  <Text className="text-xs font-semibold text-textTertiary">/{currentCard.pronunciation}/</Text>
+                </View>
               ) : null}
             </View>
 
-            <View className="flex-row items-center justify-center gap-1.5">
-              <RotateCw size={14} color={theme.colors.textTertiary} />
-              <Text className="text-xs text-textTertiary">Chạm vào thẻ để lật xem nghĩa</Text>
+            <View className="flex-row items-center justify-center gap-1.5 py-2 rounded-xl bg-surfaceSubtle border border-border/50">
+              <RotateCw size={13} color={theme.colors.textTertiary} />
+              <Text className="text-[11px] font-semibold text-textTertiary">Chạm vào thẻ để lật xem nghĩa</Text>
             </View>
           </Animated.View>
 
           <Animated.View
-            className="absolute top-0 left-0 right-0 bottom-0 bg-surface rounded-2xl p-6 border-[1.5px] border-border justify-start z-20"
+            className="absolute top-0 left-0 right-0 bottom-0 bg-surface rounded-3xl p-6 border border-border/80 shadow-md justify-start z-20"
             style={{
               backfaceVisibility: 'hidden',
               transform: [{ rotateY: backInterpolate }],
             }}
           >
-            <Text className="text-[22px] font-bold text-textPrimary text-center mb-1">{currentCard?.word}</Text>
-            <Text className="text-xl font-bold text-primary text-center mb-4">
+            <Text className="text-lg font-bold text-textPrimary text-center mb-0.5">{currentCard?.word}</Text>
+            <Text className="text-xl font-black text-primary text-center mb-4">
               {currentCard?.primary_meaning?.sm || currentCard?.primary_meaning?.d || 'Đang cập nhật'}
             </Text>
 
             {currentCard?.primary_meaning?.d ? (
-              <View className="bg-surfaceSubtle p-4 rounded-lg mb-2.5">
-                <Text className="text-[11px] font-bold text-textTertiary mb-0.5">Định nghĩa Anh - Anh:</Text>
-                <Text className="text-[13px] text-textPrimary leading-[18px]">{currentCard.primary_meaning.d}</Text>
+              <View className="bg-surfaceSubtle p-3.5 rounded-2xl mb-3 border border-border/60">
+                <Text className="text-[10px] font-extrabold text-textTertiary uppercase mb-1">Định nghĩa Anh - Anh</Text>
+                <Text className="text-xs text-textPrimary leading-5 font-normal">{currentCard.primary_meaning.d}</Text>
               </View>
             ) : null}
 
             {currentCard?.primary_meaning?.ex && currentCard.primary_meaning.ex.length > 0 ? (
-              <View className="border-l-[3px] border-primary pl-2.5 my-1.5">
-                <Text className="text-[13px] italic text-textPrimary leading-[18px]">"{currentCard.primary_meaning.ex[0]?.e}"</Text>
+              <View className="border-l-2 border-primary pl-3 py-1 my-1">
+                <Text className="text-xs italic text-textPrimary leading-5">"{currentCard.primary_meaning.ex[0]?.e}"</Text>
                 {currentCard.primary_meaning.ex[0]?.v ? (
-                  <Text className="text-xs text-textSecondary mt-0.5">{currentCard.primary_meaning.ex[0].v}</Text>
+                  <Text className="text-[11px] text-textSecondary mt-0.5">{currentCard.primary_meaning.ex[0].v}</Text>
                 ) : null}
               </View>
             ) : null}
@@ -278,39 +293,45 @@ export default function SrsReviewScreen() {
         </TouchableOpacity>
       </View>
 
-      <View className="px-6 pb-8">
-        <Text className="text-[13px] font-semibold text-textSecondary text-center mb-2.5">Bạn có nhớ từ này không?</Text>
+      <View className="px-4 pb-6 pt-1">
+        <Text className="text-xs font-bold text-textSecondary text-center mb-2.5">
+          Bạn nhớ từ vựng này như thế nào?
+        </Text>
         <View className="flex-row gap-2">
           <TouchableOpacity
-            className="flex-1 py-2.5 rounded-lg items-center justify-center border bg-[#fee2e2] border-[#fca5a5]"
+            className="flex-1 py-2.5 rounded-2xl items-center justify-center border bg-rose-500/10 border-rose-500/30"
             onPress={() => handleRate(1)}
+            activeOpacity={0.75}
           >
-            <Text className="text-[13px] font-bold text-error">Chưa nhớ</Text>
-            <Text className="text-[10px] text-textSecondary mt-0.5">Lặp lại</Text>
+            <Text className="text-xs font-black text-error">Chưa nhớ</Text>
+            <Text className="text-[10px] font-semibold text-textSecondary mt-0.5">Lặp lại ngay</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 py-2.5 rounded-lg items-center justify-center border bg-[#ffedd5] border-[#fed7aa]"
+            className="flex-1 py-2.5 rounded-2xl items-center justify-center border bg-amber-500/10 border-amber-500/30"
             onPress={() => handleRate(2)}
+            activeOpacity={0.75}
           >
-            <Text className="text-[13px] font-bold text-streak">Khó</Text>
-            <Text className="text-[10px] text-textSecondary mt-0.5">Ôn sớm</Text>
+            <Text className="text-xs font-black text-streak">Khó</Text>
+            <Text className="text-[10px] font-semibold text-textSecondary mt-0.5">Ôn sớm</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 py-2.5 rounded-lg items-center justify-center border bg-[#dcfce7] border-[#86efac]"
+            className="flex-1 py-2.5 rounded-2xl items-center justify-center border bg-emerald-500/10 border-emerald-500/30"
             onPress={() => handleRate(4)}
+            activeOpacity={0.75}
           >
-            <Text className="text-[13px] font-bold text-success">Tốt</Text>
-            <Text className="text-[10px] text-textSecondary mt-0.5">Đã nhớ</Text>
+            <Text className="text-xs font-black text-success">Tốt</Text>
+            <Text className="text-[10px] font-semibold text-textSecondary mt-0.5">Đã nhớ</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 py-2.5 rounded-lg items-center justify-center border bg-primarySoft border-[#99f6e4]"
+            className="flex-1 py-2.5 rounded-2xl items-center justify-center border bg-primarySoft border-primary/30"
             onPress={() => handleRate(5)}
+            activeOpacity={0.75}
           >
-            <Text className="text-[13px] font-bold text-primary">Dễ</Text>
-            <Text className="text-[10px] text-textSecondary mt-0.5">Thuộc kỹ</Text>
+            <Text className="text-xs font-black text-primary">Dễ</Text>
+            <Text className="text-[10px] font-semibold text-textSecondary mt-0.5">Thuộc kỹ</Text>
           </TouchableOpacity>
         </View>
       </View>

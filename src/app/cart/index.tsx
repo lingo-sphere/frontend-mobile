@@ -130,53 +130,61 @@ export default function CartScreen() {
   const totalAmount = cart?.total_amount || 0
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center"
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1 ml-2">
-          <Text className="text-lg font-bold text-[#0f172a]">Giỏ hàng của bạn</Text>
-          <Text className="text-xs text-[#94a3b8] mt-0.5">{items.length} khóa học</Text>
+        <View className="flex-1 ml-2.5">
+          <Text className="text-base font-black text-textPrimary">Giỏ hàng của bạn</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{items.length} khóa học</Text>
         </View>
-        <View className="flex-row items-center gap-1">
+        <View className="flex-row items-center gap-1.5">
           <TouchableOpacity
             onPress={() => router.push('/wishlist')}
-            className="w-10 h-10 rounded-full items-center justify-center"
+            className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
             activeOpacity={0.7}
           >
-            <Heart size={20} color={theme.colors.textPrimary} />
+            <Heart size={16} color={theme.colors.textSecondary} />
           </TouchableOpacity>
           {items.length > 0 ? (
-            <TouchableOpacity onPress={handleClearCart} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
-              <Trash2 size={18} color={theme.colors.error} />
+            <TouchableOpacity
+              onPress={handleClearCart}
+              className="w-9 h-9 rounded-xl bg-errorSoft items-center justify-center border border-error/20"
+              activeOpacity={0.7}
+            >
+              <Trash2 size={15} color={theme.colors.error} />
             </TouchableOpacity>
           ) : null}
         </View>
       </View>
 
       {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm text-[#64748b]">Đang tải giỏ hàng...</Text>
+        <View className="flex-1 items-center justify-center p-6">
+          <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+          </View>
+          <Text className="text-xs text-textSecondary font-semibold">Đang tải giỏ hàng...</Text>
         </View>
       ) : items.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
-          <ShoppingCart size={54} color={theme.colors.textTertiary} />
-          <Text className="text-lg font-bold text-[#0f172a] mt-4">Giỏ hàng đang trống</Text>
-          <Text className="text-sm text-[#64748b] text-center mt-2 leading-5">
+          <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
+            <ShoppingCart size={32} color={theme.colors.textTertiary} />
+          </View>
+          <Text className="text-base font-bold text-textPrimary">Giỏ hàng đang trống</Text>
+          <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
             Hãy khám phá các khóa học TOEIC chất lượng cao để bắt đầu hành trình học tập.
           </Text>
           <TouchableOpacity
-            className="mt-5 bg-[#059669] px-5 py-3 rounded-xl"
+            className="mt-5 bg-primary px-6 py-3 rounded-2xl shadow-sm"
             onPress={() => router.push('/(tabs)/courses')}
-            activeOpacity={0.8}
+            activeOpacity={0.85}
           >
-            <Text className="text-white text-sm font-bold">Xem danh sách khóa học</Text>
+            <Text className="text-primaryForeground text-xs font-bold">Xem danh sách khóa học</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -184,60 +192,63 @@ export default function CartScreen() {
           <FlatList
             data={items}
             keyExtractor={(item) => item.course_id}
-            contentContainerClassName="p-4 gap-3"
+            contentContainerClassName="p-4 gap-3 pb-8"
+            showsVerticalScrollIndicator={false}
             renderItem={({ item }) => (
-              <View className="flex-row items-center bg-white rounded-2xl p-3 border border-[#e2e8f0] gap-3">
+              <View className="flex-row items-center bg-surface rounded-2xl p-3 border border-border/80 shadow-sm gap-3">
                 {item.thumbnail_url ? (
-                  <Image source={{ uri: item.thumbnail_url }} className="w-20 h-[60px] rounded-lg" />
+                  <Image source={{ uri: item.thumbnail_url }} className="w-20 h-16 rounded-xl" />
                 ) : (
-                  <View className="w-20 h-[60px] rounded-lg bg-[#ecfdf5] items-center justify-center">
-                    <ShoppingCart size={24} color={theme.colors.primary} />
+                  <View className="w-20 h-16 rounded-xl bg-primarySoft items-center justify-center border border-primary/20">
+                    <ShoppingCart size={22} color={theme.colors.primary} />
                   </View>
                 )}
 
                 <View className="flex-1 gap-1">
-                  <Text className="text-sm font-bold text-[#0f172a]" numberOfLines={2}>
+                  <Text className="text-xs font-bold text-textPrimary leading-5" numberOfLines={2}>
                     {item.title}
                   </Text>
                   {item.instructor_name ? (
-                    <Text className="text-xs text-[#94a3b8]">Giảng viên: {item.instructor_name}</Text>
+                    <Text className="text-[10px] text-textTertiary font-medium">Giảng viên: {item.instructor_name}</Text>
                   ) : null}
-                  <Text className="text-sm font-extrabold text-[#059669]">
+                  <Text className="text-xs font-black text-primary">
                     {item.price.toLocaleString('vi-VN')} đ
                   </Text>
                 </View>
 
                 <TouchableOpacity
-                  className="p-2"
+                  className="w-8 h-8 rounded-xl bg-errorSoft items-center justify-center border border-error/20"
                   onPress={() => handleRemoveItem(item.course_id)}
                   activeOpacity={0.7}
                 >
-                  <Trash2 size={16} color={theme.colors.error} />
+                  <Trash2 size={14} color={theme.colors.error} />
                 </TouchableOpacity>
               </View>
             )}
           />
 
-          <View className="bg-white border-t border-[#e2e8f0] px-5 py-4 gap-3">
+          <View className="bg-surface border-t border-border/70 px-4 py-3.5 gap-2.5 shadow-lg">
             <View className="flex-row justify-between items-center">
-              <Text className="text-sm text-[#64748b] font-semibold">Tổng thanh toán:</Text>
-              <Text className="text-xl font-extrabold text-[#059669]">
+              <Text className="text-xs text-textSecondary font-semibold">Tổng thanh toán:</Text>
+              <Text className="text-lg font-black text-primary">
                 {totalAmount.toLocaleString('vi-VN')} đ
               </Text>
             </View>
 
             <TouchableOpacity
-              className={`flex-row items-center justify-center bg-[#059669] py-3.5 rounded-xl ${isProcessing ? 'opacity-60' : ''}`}
+              className={`flex-row items-center justify-center bg-primary py-3.5 rounded-2xl shadow-sm ${
+                isProcessing ? 'opacity-50' : ''
+              }`}
               onPress={handleCheckout}
               disabled={isProcessing}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               {isProcessing ? (
                 <ActivityIndicator size="small" color="#FFF" />
               ) : (
                 <>
-                  <QrCode size={18} color="#FFF" className="mr-2" />
-                  <Text className="text-white text-base font-bold">Thanh toán VietQR</Text>
+                  <QrCode size={16} color="#FFF" className="mr-2" />
+                  <Text className="text-primaryForeground text-xs font-extrabold">Thanh toán VietQR tự động</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -248,76 +259,78 @@ export default function CartScreen() {
       {order ? (
         <Modal visible transparent animationType="fade" onRequestClose={closeQrModal}>
           <View className="flex-1 bg-black/60 justify-center items-center p-5">
-            <View className="w-full max-w-[420px] bg-white rounded-3xl p-5 border border-[#e2e8f0]">
+            <View className="w-full max-w-[420px] bg-surface rounded-3xl p-5 border border-border/80 shadow-xl">
               <View className="flex-row justify-between items-center mb-3">
                 <View className="flex-row items-center gap-2">
-                  <QrCode size={20} color={theme.colors.primary} />
-                  <Text className="text-base font-bold text-[#0f172a]">Quét mã VietQR 24/7</Text>
+                  <QrCode size={18} color={theme.colors.primary} />
+                  <Text className="text-sm font-extrabold text-textPrimary">Quét mã VietQR 24/7</Text>
                 </View>
-                <TouchableOpacity onPress={closeQrModal} className="p-1" activeOpacity={0.7}>
-                  <X size={20} color={theme.colors.textTertiary} />
+                <TouchableOpacity onPress={closeQrModal} className="p-1 rounded-xl bg-surfaceSubtle" activeOpacity={0.7}>
+                  <X size={18} color={theme.colors.textTertiary} />
                 </TouchableOpacity>
               </View>
 
               {isPaid ? (
-                <View className="items-center py-5 gap-2.5">
-                  <CheckCircle2 size={54} color={theme.colors.success} />
-                  <Text className="text-lg font-extrabold text-[#16a34a]">Thanh toán thành công!</Text>
-                  <Text className="text-[13px] text-[#64748b] text-center">
-                    Khóa học đã được kích hoạt tự động vào tài khoản của bạn.
+                <View className="items-center py-5 gap-2">
+                  <View className="w-16 h-16 rounded-full bg-successSoft items-center justify-center mb-1 border border-success/30">
+                    <CheckCircle2 size={44} color={theme.colors.success} />
+                  </View>
+                  <Text className="text-base font-extrabold text-success">Thanh toán thành công!</Text>
+                  <Text className="text-xs text-textSecondary text-center leading-5 max-w-[260px]">
+                    Khóa học đã được kích hoạt tự động vào tài khoản học viên của bạn.
                   </Text>
                   <TouchableOpacity
-                    className="mt-5 bg-[#059669] px-5 py-3 rounded-xl"
+                    className="mt-4 bg-primary px-6 py-3 rounded-2xl shadow-sm"
                     onPress={() => {
                       closeQrModal()
                       router.push('/(tabs)/courses')
                     }}
-                    activeOpacity={0.8}
+                    activeOpacity={0.85}
                   >
-                    <Text className="text-white text-sm font-bold">Vào học ngay</Text>
+                    <Text className="text-primaryForeground text-xs font-bold">Vào học ngay</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
                 <View className="items-center gap-3">
-                  <Text className="text-xs text-[#64748b] text-center">
+                  <Text className="text-xs text-textSecondary text-center">
                     Mở ứng dụng Ngân hàng bất kỳ và quét mã bên dưới để thanh toán tự động:
                   </Text>
 
                   {order.qr_url ? (
-                    <Image source={{ uri: order.qr_url }} className="w-[220px] h-[220px] rounded-xl" />
+                    <Image source={{ uri: order.qr_url }} className="w-[200px] h-[200px] rounded-2xl border border-border/60" />
                   ) : (
                     <ActivityIndicator size="large" color={theme.colors.primary} />
                   )}
 
-                  <View className="w-full bg-[#f8fafc] rounded-xl p-3 gap-1.5 border border-[#f1f5f9]">
+                  <View className="w-full bg-surfaceSubtle rounded-2xl p-3.5 gap-1.5 border border-border/60">
                     <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#94a3b8]">Ngân hàng:</Text>
-                      <Text className="text-xs font-semibold text-[#0f172a]">{order.bank_info?.bank_name}</Text>
+                      <Text className="text-xs text-textTertiary">Ngân hàng:</Text>
+                      <Text className="text-xs font-semibold text-textPrimary">{order.bank_info?.bank_name}</Text>
                     </View>
                     <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#94a3b8]">Số tài khoản:</Text>
-                      <Text className="text-[13px] font-extrabold text-[#0f172a] font-mono">{order.bank_info?.account_number}</Text>
+                      <Text className="text-xs text-textTertiary">Số tài khoản:</Text>
+                      <Text className="text-xs font-black text-textPrimary font-mono">{order.bank_info?.account_number}</Text>
                     </View>
                     <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#94a3b8]">Chủ tài khoản:</Text>
-                      <Text className="text-xs font-semibold text-[#0f172a]">{order.bank_info?.account_name}</Text>
+                      <Text className="text-xs text-textTertiary">Chủ tài khoản:</Text>
+                      <Text className="text-xs font-semibold text-textPrimary">{order.bank_info?.account_name}</Text>
                     </View>
                     <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#94a3b8]">Số tiền:</Text>
-                      <Text className="text-[13px] font-extrabold text-[#059669]">
+                      <Text className="text-xs text-textTertiary">Số tiền:</Text>
+                      <Text className="text-xs font-black text-primary">
                         {order.amount?.toLocaleString('vi-VN')} đ
                       </Text>
                     </View>
                     <View className="flex-row justify-between">
-                      <Text className="text-xs text-[#94a3b8]">Nội dung CK:</Text>
-                      <Text className="text-[13px] font-extrabold text-[#ea580c] font-mono">{order.order_code}</Text>
+                      <Text className="text-xs text-textTertiary">Nội dung CK:</Text>
+                      <Text className="text-xs font-black text-streak font-mono">{order.order_code}</Text>
                     </View>
                   </View>
 
-                  <View className="flex-row items-center gap-2 mt-1.5">
+                  <View className="flex-row items-center gap-2 mt-1">
                     <ActivityIndicator size="small" color={theme.colors.primary} />
-                    <Text className="text-[11px] text-[#94a3b8] flex-1">
-                      Hệ thống tự động kích hoạt sau khi nhận được chuyển khoản...
+                    <Text className="text-[10px] text-textTertiary flex-1">
+                      Hệ thống tự động kích hoạt ngay khi nhận được tín hiệu chuyển khoản...
                     </Text>
                   </View>
                 </View>

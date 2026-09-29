@@ -43,27 +43,27 @@ function QuestionReviewCard({
   onPlayAudio: (url?: string) => void
 }) {
   return (
-    <View className="bg-white rounded-2xl p-4 border border-[#e2e8f0]">
-      <View className="flex-row justify-between items-center mb-2.5">
-        <View className="bg-[#ecfdf5] px-2 py-0.5 rounded-md">
-          <Text className="text-xs font-bold text-[#059669]">Câu {item.question_number}</Text>
+    <View className="bg-surface rounded-3xl p-4 border border-primary/10 shadow-sm">
+      <View className="flex-row justify-between items-center mb-3">
+        <View className="bg-primarySoft px-2.5 py-0.5 rounded-lg border border-primary/20">
+          <Text className="text-xs font-black text-primary">Câu {item.question_number}</Text>
         </View>
 
         <View>
           {item.is_correct ? (
-            <View className="flex-row items-center px-2 py-0.5 rounded-md gap-1 bg-[#dcfce7]">
-              <CheckCircle2 size={14} color={theme.colors.success} />
-              <Text className="text-[11px] font-bold text-[#15803d]">Chính xác</Text>
+            <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-primarySoft border border-primary/30">
+              <CheckCircle2 size={13} color={theme.colors.primary} />
+              <Text className="text-[11px] font-bold text-primary">Chính xác</Text>
             </View>
           ) : item.is_skipped ? (
-            <View className="flex-row items-center px-2 py-0.5 rounded-md gap-1 bg-[#f3f4f6]">
-              <HelpCircle size={14} color={theme.colors.textTertiary} />
-              <Text className="text-[11px] font-bold text-[#94a3b8]">Chưa làm</Text>
+            <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-surfaceSubtle border border-primary/10">
+              <HelpCircle size={13} color={theme.colors.textSecondary} />
+              <Text className="text-[11px] font-bold text-textSecondary">Chưa làm</Text>
             </View>
           ) : (
-            <View className="flex-row items-center px-2 py-0.5 rounded-md gap-1 bg-[#fee2e2]">
-              <XCircle size={14} color={theme.colors.error} />
-              <Text className="text-[11px] font-bold text-[#b91c1c]">Chưa đúng</Text>
+            <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-error/10 border border-error/20">
+              <XCircle size={13} color={theme.colors.error} />
+              <Text className="text-[11px] font-bold text-error">Chưa đúng</Text>
             </View>
           )}
         </View>
@@ -71,17 +71,17 @@ function QuestionReviewCard({
 
       {item.audio_url ? (
         <TouchableOpacity
-          className="flex-row items-center bg-[#ecfdf5] px-2.5 py-1.5 rounded-lg gap-1.5 self-start mb-2.5"
+          className="flex-row items-center bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20 gap-1.5 self-start mb-3"
           onPress={() => onPlayAudio(item.audio_url)}
           activeOpacity={0.7}
         >
-          <Volume2 size={16} color={theme.colors.primary} />
-          <Text className="text-xs font-semibold text-[#059669]">Nghe âm thanh câu hỏi</Text>
+          <Volume2 size={15} color={theme.colors.primary} />
+          <Text className="text-xs font-bold text-primary">Nghe audio câu hỏi</Text>
         </TouchableOpacity>
       ) : null}
 
       {item.question_text ? (
-        <Text className="text-sm text-[#0f172a] leading-5 mb-2.5">{item.question_text}</Text>
+        <Text className="text-sm font-semibold text-textPrimary leading-relaxed mb-3">{item.question_text}</Text>
       ) : null}
 
       <View className="gap-2">
@@ -98,32 +98,32 @@ function QuestionReviewCard({
           return (
             <View
               key={opt.key}
-              className={`flex-row items-center rounded-xl p-2.5 border ${
+              className={`flex-row items-center rounded-2xl p-3 border ${
                 isCorrect
-                  ? 'bg-[#ecfdf5] border-[#10b981]'
+                  ? 'bg-primarySoft/60 border-primary/40'
                   : isWrongSelection
-                    ? 'bg-[#fef2f2] border-[#ef4444]'
-                    : 'bg-[#f8fafc] border-[#f1f5f9]'
+                    ? 'bg-error/10 border-error/30'
+                    : 'bg-surfaceSubtle border-primary/10'
               }`}
             >
               <Text
-                className={`w-6 h-6 rounded-full text-center leading-6 text-xs font-bold mr-2.5 ${
+                className={`w-6 h-6 rounded-full text-center leading-6 text-xs font-black mr-2.5 ${
                   isCorrect
-                    ? 'bg-[#10b981] text-white'
+                    ? 'bg-primary text-white'
                     : isWrongSelection
-                      ? 'bg-[#ef4444] text-white'
-                      : 'bg-[#f1f5f9] text-[#64748b]'
+                      ? 'bg-error text-white'
+                      : 'bg-surface border border-primary/15 text-textSecondary'
                 }`}
               >
                 {opt.key}
               </Text>
               <Text
-                className={`flex-1 text-[13px] ${
+                className={`flex-1 text-xs leading-snug ${
                   isCorrect
-                    ? 'text-[#059669] font-semibold'
+                    ? 'text-primary font-bold'
                     : isWrongSelection
-                      ? 'text-[#dc2626] font-semibold'
-                      : 'text-[#0f172a]'
+                      ? 'text-error font-bold'
+                      : 'text-textPrimary'
                 }`}
               >
                 {opt.text}
@@ -134,12 +134,12 @@ function QuestionReviewCard({
       </View>
 
       {item.explanation ? (
-        <View className="mt-3 bg-[#ecfdf5] rounded-xl p-3 border border-[#e2e8f0]">
+        <View className="mt-3 bg-primarySoft/60 rounded-2xl p-3.5 border border-primary/15">
           <View className="flex-row items-center gap-1.5 mb-1">
-            <Lightbulb size={16} color={theme.colors.primary} />
-            <Text className="text-[13px] font-bold text-[#059669]">Giải thích chi tiết</Text>
+            <Lightbulb size={15} color={theme.colors.primary} />
+            <Text className="text-xs font-bold text-primary">Giải thích chi tiết</Text>
           </View>
-          <Text className="text-xs text-[#64748b] leading-[18px]">{item.explanation}</Text>
+          <Text className="text-xs text-textPrimary leading-relaxed">{item.explanation}</Text>
         </View>
       ) : null}
     </View>
@@ -203,18 +203,18 @@ export default function ExamAttemptDetailScreen() {
   })
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3.5 border-b border-primary/10 bg-surface">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center"
+          className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1 ml-2">
-          <Text className="text-lg font-bold text-[#0f172a]">Chi tiết bài làm TOEIC</Text>
-          <Text className="text-xs text-[#94a3b8] mt-0.5">
+        <View className="flex-1 ml-3">
+          <Text className="text-lg font-bold text-textPrimary">Chi tiết bài làm TOEIC</Text>
+          <Text className="text-xs text-textSecondary font-medium">
             {totalQuestions} câu hỏi • Điểm {totalScore}/990
           </Text>
         </View>
@@ -224,55 +224,55 @@ export default function ExamAttemptDetailScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm text-[#64748b]">Đang tải kết quả và đáp án...</Text>
+          <Text className="mt-3 text-sm font-medium text-textSecondary">Đang tải kết quả và đáp án...</Text>
         </View>
       ) : (
         <FlatList
           data={filteredAnswers}
           keyExtractor={(item) => String(item.question_number)}
-          contentContainerClassName="p-4 gap-3"
+          contentContainerClassName="p-4 gap-3 pb-16"
           ListHeaderComponent={
             <>
-              <View className="bg-white rounded-2xl p-4 border border-[#e2e8f0] mb-3">
+              <View className="bg-surface rounded-3xl p-5 border border-primary/10 mb-3 shadow-sm">
                 <View className="flex-row justify-between items-center">
                   <View className="flex-row items-baseline">
-                    <Text className="text-4xl font-extrabold text-[#059669]">{totalScore}</Text>
-                    <Text className="text-base font-semibold text-[#94a3b8] ml-1">/990</Text>
+                    <Text className="text-4xl font-black text-primary">{totalScore}</Text>
+                    <Text className="text-base font-bold text-textSecondary ml-1">/990</Text>
                   </View>
-                  <View className="gap-1.5">
-                    <View className="flex-row items-center bg-[#f8fafc] px-2.5 py-1 rounded-lg gap-1">
-                      <Headphones size={14} color="#4f46e5" />
-                      <Text className="text-xs font-bold text-[#64748b]">LC:</Text>
-                      <Text className="text-xs font-extrabold text-[#0f172a]">{listeningScore}/495</Text>
+                  <View className="gap-2">
+                    <View className="flex-row items-center bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-primary/10 gap-1.5">
+                      <Headphones size={14} color={theme.colors.primary} />
+                      <Text className="text-xs font-bold text-textSecondary">LC:</Text>
+                      <Text className="text-xs font-black text-textPrimary">{listeningScore}/495</Text>
                     </View>
-                    <View className="flex-row items-center bg-[#f8fafc] px-2.5 py-1 rounded-lg gap-1">
-                      <BookOpen size={14} color="#d97706" />
-                      <Text className="text-xs font-bold text-[#64748b]">RC:</Text>
-                      <Text className="text-xs font-extrabold text-[#0f172a]">{readingScore}/495</Text>
+                    <View className="flex-row items-center bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-primary/10 gap-1.5">
+                      <BookOpen size={14} color={theme.colors.streak} />
+                      <Text className="text-xs font-bold text-textSecondary">RC:</Text>
+                      <Text className="text-xs font-black text-textPrimary">{readingScore}/495</Text>
                     </View>
                   </View>
                 </View>
 
-                <View className="h-[1px] bg-[#f1f5f9] my-3" />
+                <View className="h-[1px] bg-primary/10 my-3.5" />
 
                 <View className="flex-row justify-around">
                   <View className="items-center">
-                    <Text className="text-lg font-extrabold text-[#15803d]">
+                    <Text className="text-lg font-black text-primary">
                       {correctCount}
                     </Text>
-                    <Text className="text-[11px] text-[#94a3b8] mt-0.5">Đúng</Text>
+                    <Text className="text-xs font-medium text-textSecondary mt-0.5">Đúng</Text>
                   </View>
                   <View className="items-center">
-                    <Text className="text-lg font-extrabold text-[#b91c1c]">
+                    <Text className="text-lg font-black text-error">
                       {incorrectCount}
                     </Text>
-                    <Text className="text-[11px] text-[#94a3b8] mt-0.5">Sai</Text>
+                    <Text className="text-xs font-medium text-textSecondary mt-0.5">Sai</Text>
                   </View>
                   <View className="items-center">
-                    <Text className="text-lg font-extrabold text-[#94a3b8]">
+                    <Text className="text-lg font-black text-textSecondary">
                       {skippedCount}
                     </Text>
-                    <Text className="text-[11px] text-[#94a3b8] mt-0.5">Bỏ qua</Text>
+                    <Text className="text-xs font-medium text-textSecondary mt-0.5">Bỏ qua</Text>
                   </View>
                 </View>
               </View>
@@ -283,24 +283,29 @@ export default function ExamAttemptDetailScreen() {
                   { key: 'CORRECT', label: `Đúng (${correctCount})` },
                   { key: 'INCORRECT', label: `Sai (${incorrectCount})` },
                   { key: 'SKIPPED', label: `Bỏ qua (${skippedCount})` },
-                ].map((t) => (
-                  <TouchableOpacity
-                    key={t.key}
-                    className={`px-3 py-1.5 rounded-2xl border ${
-                      filter === t.key ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'
-                    }`}
-                    onPress={() => setFilter(t.key as typeof filter)}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      className={`text-xs font-semibold ${
-                        filter === t.key ? 'text-white' : 'text-[#64748b]'
+                ].map((t) => {
+                  const isSelected = filter === t.key
+                  return (
+                    <TouchableOpacity
+                      key={t.key}
+                      className={`px-3.5 py-1.5 rounded-full border transition-all ${
+                        isSelected
+                          ? 'bg-primary border-primary shadow-sm'
+                          : 'bg-surface border-primary/10'
                       }`}
+                      onPress={() => setFilter(t.key as typeof filter)}
+                      activeOpacity={0.7}
                     >
-                      {t.label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                      <Text
+                        className={`text-xs ${
+                          isSelected ? 'font-bold text-white' : 'font-semibold text-textSecondary'
+                        }`}
+                      >
+                        {t.label}
+                      </Text>
+                    </TouchableOpacity>
+                  )
+                })}
               </View>
             </>
           }

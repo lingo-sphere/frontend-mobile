@@ -22,6 +22,7 @@ import {
   Bot,
   X,
   BookOpen,
+  LayoutGrid,
 } from 'lucide-react-native'
 import { useCourseDetailQuery } from '@/features/courses/hooks/use.courses.query'
 import { courseService } from '@/features/courses/services/course.service'
@@ -94,6 +95,7 @@ export default function CourseExamScreen() {
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const [timeLeft, setTimeLeft] = useState(45 * 60)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isPaletteVisible, setIsPaletteVisible] = useState(false)
   const [examResult, setExamResult] = useState<{
     score: number
     passed: boolean
@@ -381,11 +383,11 @@ export default function CourseExamScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-1 items-center justify-center">
+      <SafeAreaView className="flex-1 bg-background justify-center items-center">
+        <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="text-sm text-textSecondary mt-2.5">Đang tải đề thi khóa học...</Text>
         </View>
+        <Text className="text-xs text-textSecondary font-semibold">Đang chuẩn bị đề thi khóa học...</Text>
       </SafeAreaView>
     )
   }
@@ -393,23 +395,26 @@ export default function CourseExamScreen() {
   if (questions.length === 0) {
     return (
       <SafeAreaView className="flex-1 bg-background">
-        <View className="flex-row items-center px-4 py-3 border-b border-border bg-surface">
-          <TouchableOpacity onPress={() => router.back()} className="p-2">
-            <ArrowLeft size={22} color={theme.colors.textPrimary} />
+        <View className="flex-row items-center px-4 py-3 border-b border-border/70 bg-surface">
+          <TouchableOpacity onPress={() => router.back()} className="p-1.5 rounded-xl bg-surfaceSubtle">
+            <ArrowLeft size={18} color={theme.colors.textPrimary} />
           </TouchableOpacity>
-          <Text className="text-base font-bold text-textPrimary ml-2">Bài kiểm tra khóa học</Text>
+          <Text className="text-sm font-extrabold text-textPrimary ml-3">Bài kiểm tra khóa học</Text>
         </View>
         <View className="flex-1 items-center justify-center p-8">
-          <BookOpen size={48} color={theme.colors.textTertiary} />
-          <Text className="text-base font-bold text-textPrimary mt-4">Chưa có câu hỏi kiểm tra</Text>
-          <Text className="text-xs text-textSecondary text-center mt-2">
-            Nội dung bài thi cho phần này đang được ban học thuật cập nhật.
+          <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
+            <BookOpen size={30} color={theme.colors.textTertiary} />
+          </View>
+          <Text className="text-base font-extrabold text-textPrimary">Chưa có câu hỏi kiểm tra</Text>
+          <Text className="text-xs text-textSecondary text-center mt-2 max-w-[280px] leading-5">
+            Nội dung bài thi cho phần này đang được ban học thuật kiểm duyệt và cập nhật.
           </Text>
           <TouchableOpacity
-            className="mt-6 bg-primary px-5 py-2.5 rounded-xl"
+            className="mt-6 bg-primary px-6 py-3 rounded-2xl shadow-sm"
             onPress={() => router.back()}
+            activeOpacity={0.85}
           >
-            <Text className="text-white text-sm font-bold">Quay lại khóa học</Text>
+            <Text className="text-primaryForeground text-xs font-bold">Quay lại khóa học</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -421,11 +426,11 @@ export default function CourseExamScreen() {
 
     return (
       <SafeAreaView className="flex-1 bg-background">
-        <ScrollView contentContainerClassName="p-6 flex-grow justify-center">
-          <View className="bg-surface rounded-2xl p-8 items-center border border-border">
+        <ScrollView contentContainerClassName="p-5 flex-grow justify-center" showsVerticalScrollIndicator={false}>
+          <View className="bg-surface rounded-3xl p-6 items-center border border-border/80 shadow-sm">
             <View
               className={`w-20 h-20 rounded-full items-center justify-center mb-4 ${
-                examResult.passed ? 'bg-successSoft' : 'bg-errorSoft'
+                examResult.passed ? 'bg-successSoft border border-success/30' : 'bg-errorSoft border border-error/30'
               }`}
             >
               {examResult.passed ? (
@@ -435,10 +440,10 @@ export default function CourseExamScreen() {
               )}
             </View>
 
-            <Text className="text-xl font-bold text-textPrimary mb-1">
-              {examResult.passed ? 'Chúc mừng bạn đã hoàn thành!' : 'Chưa đạt điểm mục tiêu'}
+            <Text className="text-xl font-black text-textPrimary mb-1 text-center">
+              {examResult.passed ? 'Chúc mừng bạn đã đạt tiêu chuẩn!' : 'Chưa đạt điểm mục tiêu'}
             </Text>
-            <Text className="text-[13px] text-textSecondary mb-6">
+            <Text className="text-xs text-textSecondary mb-6 text-center">
               {examType === 'post-mini'
                 ? 'Bài kiểm tra Post-mini Test cuối chương'
                 : examType === 'challenge'
@@ -446,33 +451,33 @@ export default function CourseExamScreen() {
                   : 'Bài thi tốt nghiệp kết khóa học'}
             </Text>
 
-            <View className="flex-row w-full bg-surfaceSubtle rounded-xl py-4 mb-6">
+            <View className="flex-row w-full bg-surfaceSubtle rounded-2xl py-4 mb-6 border border-border/60">
               <View className="flex-1 items-center">
-                <Text className="text-[22px] font-bold text-primary">{examResult.score}%</Text>
-                <Text className="text-xs text-textSecondary mt-0.5">Điểm số</Text>
+                <Text className="text-2xl font-black text-primary">{examResult.score}%</Text>
+                <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">Điểm số</Text>
               </View>
               <View className="w-[1px] bg-border" />
               <View className="flex-1 items-center">
-                <Text className="text-[22px] font-bold text-primary">
+                <Text className="text-2xl font-black text-textPrimary">
                   {examResult.correctCount}/{examResult.totalQuestions}
                 </Text>
-                <Text className="text-xs text-textSecondary mt-0.5">Số câu đúng</Text>
+                <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">Số câu đúng</Text>
               </View>
             </View>
 
             {wrongCount > 0 && (
               <TouchableOpacity
-                className="flex-row items-center justify-center bg-indigo-600 px-5 py-3 rounded-xl w-full mb-3 gap-2"
+                className="flex-row items-center justify-center bg-indigo-600 px-5 py-3.5 rounded-2xl w-full mb-3 gap-2 shadow-sm"
                 onPress={handleExplainMistakes}
                 disabled={isLoadingAi}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
               >
                 {isLoadingAi ? (
                   <ActivityIndicator size="small" color="#ffffff" />
                 ) : (
                   <>
-                    <Sparkles size={18} color="#ffffff" />
-                    <Text className="text-white text-sm font-bold">
+                    <Sparkles size={17} color="#ffffff" />
+                    <Text className="text-white text-xs font-bold">
                       Gia sư AI giải thích {wrongCount} câu sai
                     </Text>
                   </>
@@ -481,11 +486,11 @@ export default function CourseExamScreen() {
             )}
 
             <TouchableOpacity
-              className="bg-primary px-6 py-3 rounded-xl w-full items-center"
+              className="bg-primary px-6 py-3.5 rounded-2xl w-full items-center shadow-sm"
               onPress={() => router.back()}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
-              <Text className="text-primaryForeground text-[15px] font-semibold">Quay lại khóa học</Text>
+              <Text className="text-primaryForeground text-xs font-bold">Quay lại bài học</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -496,21 +501,23 @@ export default function CourseExamScreen() {
             animationType="slide"
             onRequestClose={() => setIsAiModalVisible(false)}
           >
-            <SafeAreaView className="flex-1 bg-[#f8fafc]">
-              <View className="flex-row items-center justify-between px-4 py-3 bg-white border-b border-border">
+            <SafeAreaView className="flex-1 bg-background">
+              <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border/70">
                 <View className="flex-row items-center gap-2">
-                  <Bot size={22} color="#4f46e5" />
-                  <Text className="text-base font-bold text-textPrimary">Phân tích lỗi sai từ Gia sư AI</Text>
+                  <View className="w-8 h-8 rounded-xl bg-indigo-500/10 items-center justify-center">
+                    <Bot size={18} color="#4f46e5" />
+                  </View>
+                  <Text className="text-sm font-extrabold text-textPrimary">Phân tích lỗi sai từ Gia sư AI</Text>
                 </View>
-                <TouchableOpacity onPress={() => setIsAiModalVisible(false)} className="p-1">
-                  <X size={20} color={theme.colors.textSecondary} />
+                <TouchableOpacity onPress={() => setIsAiModalVisible(false)} className="p-1.5 rounded-xl bg-surfaceSubtle">
+                  <X size={18} color={theme.colors.textSecondary} />
                 </TouchableOpacity>
               </View>
 
-              <ScrollView contentContainerClassName="p-4 gap-4">
+              <ScrollView contentContainerClassName="p-4 gap-3.5" showsVerticalScrollIndicator={false}>
                 {aiExplanations.overall_advice && (
-                  <View className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
-                    <Text className="text-xs font-bold text-indigo-900 mb-1">Lời khuyên cải thiện:</Text>
+                  <View className="bg-indigo-500/10 border border-indigo-500/20 rounded-2xl p-4">
+                    <Text className="text-xs font-extrabold text-indigo-900 mb-1">Lời khuyên cải thiện:</Text>
                     <Text className="text-xs text-indigo-800 leading-5">
                       {aiExplanations.overall_advice}
                     </Text>
@@ -518,33 +525,33 @@ export default function CourseExamScreen() {
                 )}
 
                 {aiExplanations.explanations?.map((item, idx) => (
-                  <View key={idx} className="bg-white rounded-2xl p-4 border border-border gap-2">
-                    <Text className="text-xs font-bold text-primary">
+                  <View key={idx} className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm gap-2">
+                    <Text className="text-xs font-extrabold text-primary leading-5">
                       Câu {item.question_number}: {item.question_text}
                     </Text>
                     <View className="flex-row gap-3 py-1">
-                      <Text className="text-xs text-red-600 font-semibold">
+                      <Text className="text-xs text-rose-600 font-bold">
                         Bạn chọn: {item.user_selected}
                       </Text>
-                      <Text className="text-xs text-emerald-600 font-semibold">
+                      <Text className="text-xs text-emerald-600 font-bold">
                         Đáp án đúng: {item.correct_answer}
                       </Text>
                     </View>
-                    <View className="bg-red-50 p-2.5 rounded-lg border border-red-100">
-                      <Text className="text-[11px] text-red-800">
-                        <Text className="font-bold">Vì sao sai: </Text>
+                    <View className="bg-rose-500/10 p-3 rounded-xl border border-rose-500/20">
+                      <Text className="text-[11px] text-rose-900 leading-4">
+                        <Text className="font-extrabold">Vì sao sai: </Text>
                         {item.why_wrong}
                       </Text>
                     </View>
-                    <View className="bg-emerald-50 p-2.5 rounded-lg border border-emerald-100">
-                      <Text className="text-[11px] text-emerald-800">
-                        <Text className="font-bold">Giải thích đúng: </Text>
+                    <View className="bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
+                      <Text className="text-[11px] text-emerald-900 leading-4">
+                        <Text className="font-extrabold">Giải thích đúng: </Text>
                         {item.why_correct}
                       </Text>
                     </View>
                     {item.recommended_topic ? (
                       <Text className="text-[11px] text-textTertiary italic">
-                        Chủ đề cần ôn: {item.recommended_topic}
+                        Chủ đề cần ôn luyện: {item.recommended_topic}
                       </Text>
                     ) : null}
                   </View>
@@ -564,23 +571,28 @@ export default function CourseExamScreen() {
         ? 'Kiểm tra vượt cấp'
         : 'Thi kết khóa'
 
+  const answeredCount = Object.keys(answers).length
+  const progressPercent = Math.round((answeredCount / questions.length) * 100)
+
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-6 py-2 bg-surface border-b border-border">
-        <TouchableOpacity onPress={() => router.back()} className="p-1.5">
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+      <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
+        <TouchableOpacity onPress={() => router.back()} className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60">
+          <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
+
         <View className="items-center">
-          <Text className="text-base font-bold text-textPrimary" numberOfLines={1}>
+          <Text className="text-xs font-extrabold text-textPrimary" numberOfLines={1}>
             {examTitle}
           </Text>
-          <View className="flex-row items-center mt-0.5 gap-1">
-            <Clock size={13} color={theme.colors.warning} />
-            <Text className="text-xs font-semibold text-warning">{formatTimer(timeLeft)}</Text>
+          <View className="flex-row items-center mt-0.5 gap-1 bg-warningSoft/80 px-2.5 py-0.5 rounded-full border border-warning/30">
+            <Clock size={11} color={theme.colors.warning} />
+            <Text className="text-[11px] font-extrabold text-warning">{formatTimer(timeLeft)}</Text>
           </View>
         </View>
+
         <TouchableOpacity
-          className="bg-primary px-3 py-1.5 rounded-lg"
+          className="bg-primary px-3 py-1.5 rounded-xl shadow-sm"
           onPress={() => {
             Alert.alert('Nộp bài thi', 'Bạn có chắc chắn muốn nộp bài thi ngay?', [
               { text: 'Làm tiếp', style: 'cancel' },
@@ -588,38 +600,61 @@ export default function CourseExamScreen() {
             ])
           }}
           disabled={isSubmitting}
+          activeOpacity={0.85}
         >
           {isSubmitting ? (
             <ActivityIndicator size="small" color="#ffffff" />
           ) : (
-            <Text className="text-primaryForeground text-xs font-bold">Nộp bài</Text>
+            <Text className="text-primaryForeground text-xs font-extrabold">Nộp bài</Text>
           )}
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerClassName="p-6">
-        <View className="flex-row items-center justify-between mb-4">
-          <Text className="text-xs font-semibold text-textTertiary">
-            Câu {currentIndex + 1} / {questions.length}
-          </Text>
-          <Text className="text-xs font-semibold text-primary">
-            Đã làm: {Object.keys(answers).length}/{questions.length}
-          </Text>
+      <View className="h-1 bg-surfaceSubtle">
+        <View className="h-full bg-primary" style={{ width: `${progressPercent}%` }} />
+      </View>
+
+      <ScrollView contentContainerClassName="p-4" showsVerticalScrollIndicator={false}>
+        <View className="flex-row items-center justify-between mb-3">
+          <View className="flex-row items-center gap-1.5">
+            <View className="bg-primarySoft px-2.5 py-0.5 rounded-md">
+              <Text className="text-xs font-extrabold text-primary">
+                Câu {currentIndex + 1} / {questions.length}
+              </Text>
+            </View>
+            {currentQuestion?.category ? (
+              <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md">
+                <Text className="text-[10px] font-semibold text-textTertiary">
+                  {currentQuestion.category}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          <TouchableOpacity
+            className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-xl border border-border/60"
+            onPress={() => setIsPaletteVisible(true)}
+          >
+            <LayoutGrid size={13} color={theme.colors.textSecondary} />
+            <Text className="text-[11px] font-bold text-textSecondary">
+              Đã làm: {answeredCount}/{questions.length}
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        <View className="bg-surface rounded-2xl p-6 border border-border mb-6">
-          <Text className="text-base font-bold text-textPrimary leading-6 mb-6">
+        <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
+          <Text className="text-sm font-bold text-textPrimary leading-6 mb-5">
             {currentQuestion?.questionText}
           </Text>
 
-          <View className="gap-3">
+          <View className="gap-2.5">
             {currentQuestion?.options.map((opt) => {
               const isSelected = answers[currentQuestion.questionNumber] === opt.key
               return (
                 <TouchableOpacity
                   key={opt.key}
-                  className={`flex-row items-center p-4 rounded-xl border ${
-                    isSelected ? 'border-primary bg-primarySoft' : 'border-border bg-surfaceSubtle'
+                  className={`flex-row items-center p-3.5 rounded-2xl border ${
+                    isSelected ? 'border-primary bg-primarySoft/80' : 'border-border/70 bg-surfaceSubtle'
                   }`}
                   onPress={() => handleSelectAnswer(opt.key)}
                   activeOpacity={0.8}
@@ -630,7 +665,7 @@ export default function CourseExamScreen() {
                     }`}
                   >
                     <Text
-                      className={`text-xs font-bold ${
+                      className={`text-xs font-extrabold ${
                         isSelected ? 'text-primaryForeground' : 'text-textSecondary'
                       }`}
                     >
@@ -638,8 +673,8 @@ export default function CourseExamScreen() {
                     </Text>
                   </View>
                   <Text
-                    className={`text-[13px] flex-1 ${
-                      isSelected ? 'font-bold text-primary' : 'text-textPrimary'
+                    className={`text-xs flex-1 leading-5 ${
+                      isSelected ? 'font-bold text-primary' : 'text-textPrimary font-medium'
                     }`}
                   >
                     {typeof opt.text === 'string' ? opt.text : String(opt.text ?? '')}
@@ -651,36 +686,93 @@ export default function CourseExamScreen() {
         </View>
       </ScrollView>
 
-      <View className="flex-row items-center justify-between p-4 bg-surface border-t border-border">
+      <View className="flex-row items-center justify-between p-3.5 bg-surface border-t border-border/70 gap-3">
         <TouchableOpacity
-          className={`flex-row items-center px-4 py-2 rounded-lg bg-surfaceSubtle border border-border ${
-            currentIndex === 0 ? 'opacity-50' : ''
+          className={`flex-row items-center px-4 py-2.5 rounded-xl bg-surfaceSubtle border border-border/70 ${
+            currentIndex === 0 ? 'opacity-40' : ''
           }`}
           onPress={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
           disabled={currentIndex === 0}
+          activeOpacity={0.7}
         >
           <ChevronLeft size={16} color={theme.colors.textPrimary} />
-          <Text className="text-xs font-semibold text-textPrimary ml-1">Câu trước</Text>
+          <Text className="text-xs font-bold text-textPrimary ml-1">Câu trước</Text>
         </TouchableOpacity>
 
         {currentIndex === questions.length - 1 ? (
           <TouchableOpacity
-            className="flex-row items-center px-6 py-2 rounded-lg bg-primary"
+            className="flex-1 flex-row items-center justify-center py-2.5 px-4 rounded-xl bg-primary shadow-sm"
             onPress={handleSubmit}
             disabled={isSubmitting}
+            activeOpacity={0.85}
           >
-            <Text className="text-xs font-bold text-primaryForeground">Nộp bài thi</Text>
+            <Text className="text-xs font-extrabold text-primaryForeground">Nộp bài thi</Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
-            className="flex-row items-center px-4 py-2 rounded-lg bg-primary"
+            className="flex-1 flex-row items-center justify-center py-2.5 px-4 rounded-xl bg-primary shadow-sm gap-1"
             onPress={() => setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))}
+            activeOpacity={0.85}
           >
-            <Text className="text-xs font-bold text-primaryForeground mr-1">Câu tiếp theo</Text>
+            <Text className="text-xs font-extrabold text-primaryForeground">Câu tiếp theo</Text>
             <ChevronRight size={16} color="#ffffff" />
           </TouchableOpacity>
         )}
       </View>
+
+      <Modal visible={isPaletteVisible} animationType="slide" transparent>
+        <View className="flex-1 bg-black/50 justify-end">
+          <View className="bg-surface rounded-t-3xl p-5 max-h-[70%]">
+            <View className="flex-row items-center justify-between mb-3 pb-3 border-b border-border/60">
+              <View>
+                <Text className="text-sm font-extrabold text-textPrimary">Danh sách câu hỏi</Text>
+                <Text className="text-xs text-textSecondary mt-0.5">
+                  Đã trả lời {answeredCount} / {questions.length} câu
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setIsPaletteVisible(false)} className="p-1 rounded-xl bg-surfaceSubtle">
+                <X size={20} color={theme.colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView contentContainerClassName="flex-row flex-wrap gap-2 pb-6" showsVerticalScrollIndicator={false}>
+              {questions.map((q, idx) => {
+                const isAnswered = Boolean(answers[q.questionNumber])
+                const isCurrent = idx === currentIndex
+                return (
+                  <TouchableOpacity
+                    key={q.id}
+                    className={`w-[17%] aspect-square rounded-xl items-center justify-center border ${
+                      isCurrent
+                        ? 'border-2 border-primary bg-primarySoft'
+                        : isAnswered
+                          ? 'bg-primary border-primary'
+                          : 'bg-surfaceSubtle border-border'
+                    }`}
+                    onPress={() => {
+                      setCurrentIndex(idx)
+                      setIsPaletteVisible(false)
+                    }}
+                    activeOpacity={0.75}
+                  >
+                    <Text
+                      className={`text-xs font-extrabold ${
+                        isCurrent
+                          ? 'text-primary'
+                          : isAnswered
+                            ? 'text-white'
+                            : 'text-textPrimary'
+                      }`}
+                    >
+                      {q.questionNumber}
+                    </Text>
+                  </TouchableOpacity>
+                )
+              })}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   )
 }

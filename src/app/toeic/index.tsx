@@ -23,6 +23,8 @@ import {
   FileText,
   History,
   Sparkles,
+  ArrowRight,
+  X,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useToeicExamsQuery, useActivePlacementExamsQuery } from '@/features/toeic/hooks/use.toeic.query'
@@ -64,91 +66,104 @@ export default function ToeicExamListScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
+      <SafeAreaView className="flex-1 bg-background items-center justify-center p-6">
         <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text className="mt-3 text-sm text-[#64748b]">Đang tải danh sách đề thi TOEIC...</Text>
+        <Text className="mt-3 text-xs font-medium text-textSecondary">Đang tải danh sách đề thi TOEIC...</Text>
       </SafeAreaView>
     )
   }
 
   if (isError) {
     return (
-      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
+      <SafeAreaView className="flex-1 bg-background items-center justify-center p-6">
         <AlertCircle size={44} color={theme.colors.error} />
-        <Text className="text-lg font-bold text-[#0f172a] mt-3">Không thể tải danh sách đề thi</Text>
-        <Text className="text-[13px] text-[#64748b] text-center mt-1.5 mb-4">Vui lòng kiểm tra kết nối mạng và thử lại</Text>
-        <TouchableOpacity className="flex-row items-center bg-[#059669] px-5 py-2.5 rounded-lg" onPress={() => refetch()} activeOpacity={0.8}>
-          <RefreshCw size={18} color="#ffffff" className="mr-1.5" />
-          <Text className="text-sm font-semibold text-white">Thử lại</Text>
+        <Text className="text-base font-bold text-textPrimary mt-3">Không thể tải danh sách đề thi</Text>
+        <Text className="text-xs text-textTertiary text-center mt-1 mb-4">Vui lòng kiểm tra kết nối mạng và thử lại</Text>
+        <TouchableOpacity className="flex-row items-center bg-primary px-5 py-2.5 rounded-xl shadow-xs" onPress={() => refetch()} activeOpacity={0.8}>
+          <RefreshCw size={16} color="#ffffff" className="mr-1.5" />
+          <Text className="text-xs font-bold text-white">Thử lại</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]">
-      <View className="flex-row items-center justify-between px-4 py-2 bg-white border-b border-[#e2e8f0]">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-5 py-3 bg-surface border-b border-border shadow-xs">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
+          activeOpacity={0.7}
+        >
+          <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 items-center mx-2">
-          <Text className="text-base font-bold text-[#0f172a]">Phòng thi TOEIC Online</Text>
-          <Text className="text-[11px] text-[#64748b] mt-0.5">Chuẩn cấu trúc ETS 200 câu • 120 phút</Text>
+          <Text className="text-base font-extrabold text-textPrimary">Phòng thi TOEIC Online</Text>
+          <Text className="text-[11px] text-textTertiary mt-0.5">Chuẩn cấu trúc ETS 200 câu • 120 phút</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/toeic/history')}
-          className="w-10 h-10 rounded-full items-center justify-center"
+          className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
           activeOpacity={0.7}
         >
-          <History size={20} color={theme.colors.primary} />
+          <History size={18} color={theme.colors.primary} />
         </TouchableOpacity>
       </View>
 
       <FlatList
         data={filteredExams}
         keyExtractor={(item) => item._id}
-        contentContainerClassName="p-4 pb-12"
+        contentContainerClassName="p-5 pb-12"
+        showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View>
-            <View className="flex-row items-center bg-white rounded-lg px-3 h-11 border border-[#e2e8f0] mb-4">
+            <View className="flex-row items-center bg-surface rounded-2xl px-3.5 h-11 border border-border mb-4 shadow-xs">
               <Search size={18} color={theme.colors.textTertiary} />
               <TextInput
-                className="flex-1 text-sm text-[#0f172a] ml-2"
+                className="flex-1 text-xs text-textPrimary font-medium ml-2"
                 placeholder="Tìm đề thi theo tên, mã đề (ETS 2024, Test 1...)"
-                placeholderTextColor={theme.colors.textTertiary}
+                placeholderTextColor={theme.colors.textDisabled}
                 value={searchQuery}
                 onChangeText={setSearchQuery}
               />
+              {searchQuery ? (
+                <TouchableOpacity onPress={() => setSearchQuery('')}>
+                  <X size={16} color={theme.colors.textTertiary} />
+                </TouchableOpacity>
+              ) : null}
             </View>
 
             {primaryPlacement && (
               <TouchableOpacity
-                className="bg-gradient-to-r bg-[#4338ca] p-4 rounded-xl mb-4 border border-[#3730a3]"
+                className="bg-[#3730a3] p-5 rounded-3xl mb-5 shadow-sm border border-[#312e81]"
                 onPress={() => handleStartExam(primaryPlacement)}
-                activeOpacity={0.88}
+                activeOpacity={0.9}
               >
                 <View className="flex-row items-center justify-between mb-2">
-                  <View className="flex-row items-center gap-1.5 bg-white/20 px-2.5 py-0.5 rounded-full">
+                  <View className="flex-row items-center gap-1.5 bg-white/20 px-2.5 py-1 rounded-full">
                     <Sparkles size={12} color="#ffffff" />
-                    <Text className="text-[11px] font-bold text-white">ĐỀ XUẤT ĐẦU VÀO</Text>
+                    <Text className="text-[10px] font-extrabold text-white tracking-wider">ĐỀ XUẤT ĐẦU VÀO</Text>
                   </View>
-                  <Text className="text-xs font-semibold text-white/80">
-                    {primaryPlacement.duration_minutes || 60} phút
-                  </Text>
+                  <View className="flex-row items-center gap-1">
+                    <Clock size={12} color="#c7d2fe" />
+                    <Text className="text-xs font-semibold text-[#c7d2fe]">
+                      {primaryPlacement.duration_minutes || 60} phút
+                    </Text>
+                  </View>
                 </View>
-                <Text className="text-base font-bold text-white mb-1">
+                <Text className="text-base font-bold text-white mb-1.5">
                   {primaryPlacement.title || 'Bài thi Đánh giá Trình độ Phân loại'}
                 </Text>
-                <Text className="text-xs text-white/80 leading-4 mb-3">
+                <Text className="text-xs text-[#e0e7ff] leading-4 mb-4">
                   Xác định chuẩn xác trình độ hiện tại của bạn để nhận lộ trình học tập cá nhân hóa.
                 </Text>
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-xs font-semibold text-[#86efac]">
+                <View className="flex-row items-center justify-between pt-3 border-t border-white/15">
+                  <Text className="text-xs font-bold text-[#86efac]">
                     Miễn phí • Đầy đủ Listening & Reading
                   </Text>
-                  <View className="flex-row items-center gap-1 bg-white px-3 py-1.5 rounded-lg">
-                    <Text className="text-xs font-bold text-[#4338ca]">Vào thi ngay</Text>
-                    <ChevronRight size={14} color="#4338ca" />
+                  <View className="flex-row items-center gap-1 bg-white px-3.5 py-2 rounded-xl shadow-xs">
+                    <Text className="text-xs font-bold text-[#3730a3]">Vào thi ngay</Text>
+                    <ArrowRight size={13} color="#3730a3" />
                   </View>
                 </View>
               </TouchableOpacity>
@@ -156,39 +171,39 @@ export default function ToeicExamListScreen() {
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="flex-row gap-2 mb-4">
               <TouchableOpacity
-                className={`px-3 py-1.5 rounded-full border ${selectedType === 'ALL' ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'}`}
+                className={`px-4 py-2 rounded-full border ${selectedType === 'ALL' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-borderLight'}`}
                 onPress={() => setSelectedType('ALL')}
                 activeOpacity={0.8}
               >
-                <Text className={`text-xs font-semibold ${selectedType === 'ALL' ? 'text-white' : 'text-[#64748b]'}`}>
+                <Text className={`text-xs font-bold ${selectedType === 'ALL' ? 'text-white' : 'text-textSecondary'}`}>
                   Tất cả ({allExams.length})
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                className={`px-3 py-1.5 rounded-full border ${selectedType === 'PLACEMENT' ? 'bg-[#4338ca] border-[#4338ca]' : 'bg-white border-[#e2e8f0]'}`}
+                className={`px-4 py-2 rounded-full border ${selectedType === 'PLACEMENT' ? 'bg-[#3730a3] border-[#3730a3] shadow-xs' : 'bg-surface border-borderLight'}`}
                 onPress={() => setSelectedType('PLACEMENT')}
                 activeOpacity={0.8}
               >
-                <Text className={`text-xs font-semibold ${selectedType === 'PLACEMENT' ? 'text-white' : 'text-[#64748b]'}`}>
+                <Text className={`text-xs font-bold ${selectedType === 'PLACEMENT' ? 'text-white' : 'text-textSecondary'}`}>
                   Thi phân loại ({placementExams?.length || 0})
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                className={`px-3 py-1.5 rounded-full border ${selectedType === 'FULL_TEST' ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'}`}
+                className={`px-4 py-2 rounded-full border ${selectedType === 'FULL_TEST' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-borderLight'}`}
                 onPress={() => setSelectedType('FULL_TEST')}
                 activeOpacity={0.8}
               >
-                <Text className={`text-xs font-semibold ${selectedType === 'FULL_TEST' ? 'text-white' : 'text-[#64748b]'}`}>
-                  Full Test (120 phút)
+                <Text className={`text-xs font-bold ${selectedType === 'FULL_TEST' ? 'text-white' : 'text-textSecondary'}`}>
+                  Full Test (120p)
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                className={`px-3 py-1.5 rounded-full border ${selectedType === 'MINI_TEST' ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'}`}
+                className={`px-4 py-2 rounded-full border ${selectedType === 'MINI_TEST' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-borderLight'}`}
                 onPress={() => setSelectedType('MINI_TEST')}
                 activeOpacity={0.8}
               >
-                <Text className={`text-xs font-semibold ${selectedType === 'MINI_TEST' ? 'text-white' : 'text-[#64748b]'}`}>
-                  Mini Test & Rút gọn
+                <Text className={`text-xs font-bold ${selectedType === 'MINI_TEST' ? 'text-white' : 'text-textSecondary'}`}>
+                  Mini Test
                 </Text>
               </TouchableOpacity>
             </ScrollView>
@@ -196,50 +211,54 @@ export default function ToeicExamListScreen() {
         }
         renderItem={({ item }) => (
           <TouchableOpacity
-            className="bg-white rounded-xl p-4 border border-[#e2e8f0] mb-4"
+            className="bg-surface rounded-3xl p-5 border border-border mb-4 shadow-sm"
             onPress={() => handleStartExam(item)}
-            activeOpacity={0.85}
+            activeOpacity={0.88}
           >
             <View className="flex-row items-center justify-between mb-2">
-              <View className="flex-row items-center gap-1 bg-[#ecfdf5] px-2 py-0.5 rounded">
+              <View className="flex-row items-center gap-1.5 bg-primarySoft px-2.5 py-1 rounded-lg">
                 <FileText size={12} color={theme.colors.primary} />
-                <Text className="text-[11px] font-bold text-[#059669]">{item.code || 'TOEIC ETS'}</Text>
+                <Text className="text-[11px] font-extrabold text-primary">{item.code || 'TOEIC ETS'}</Text>
               </View>
-              <View className="bg-[#fffbeb] px-2 py-0.5 rounded">
-                <Text className="text-[10px] font-bold text-[#d97706]">
+              <View className="bg-warningSoft px-2.5 py-1 rounded-lg border border-[#fef08a]">
+                <Text className="text-[10px] font-black text-warning">
                   {item.exam_type === 'FULL_TEST' ? '200 CÂU' : `${item.total_questions} CÂU`}
                 </Text>
               </View>
             </View>
 
-            <Text className="text-base font-bold text-[#0f172a] leading-5 mb-1">{item.title}</Text>
+            <Text className="text-base font-extrabold text-textPrimary leading-6 mb-1">{item.title}</Text>
             {item.description ? (
-              <Text className="text-[13px] text-[#64748b] leading-[18px] mb-2.5" numberOfLines={2}>
+              <Text className="text-xs text-textSecondary leading-5 mb-3" numberOfLines={2}>
                 {item.description}
               </Text>
             ) : null}
 
-            <View className="flex-row items-center justify-between pt-2.5 border-t border-[#e2e8f0]">
-              <View className="flex-row items-center gap-1.5">
-                <Clock size={14} color={theme.colors.textSecondary} />
-                <Text className="text-xs text-[#64748b] font-medium">{item.duration_minutes} phút</Text>
-                <Text className="text-xs text-[#94a3b8]">•</Text>
-                <Award size={14} color={theme.colors.streak} />
-                <Text className="text-xs text-[#64748b] font-medium">{item.attempts_count ?? 0} lượt thi</Text>
+            <View className="flex-row items-center justify-between pt-3 border-t border-surfaceSubtle">
+              <View className="flex-row items-center gap-2">
+                <View className="flex-row items-center gap-1">
+                  <Clock size={13} color={theme.colors.textTertiary} />
+                  <Text className="text-xs text-textSecondary font-medium">{item.duration_minutes} phút</Text>
+                </View>
+                <Text className="text-xs text-border">•</Text>
+                <View className="flex-row items-center gap-1">
+                  <Award size={13} color={theme.colors.streak} />
+                  <Text className="text-xs text-textSecondary font-medium">{item.attempts_count ?? 0} lượt thi</Text>
+                </View>
               </View>
 
-              <View className="flex-row items-center gap-1 bg-[#059669] px-3 py-1.5 rounded-md">
+              <View className="flex-row items-center gap-1 bg-primary px-3.5 py-2 rounded-xl shadow-xs">
                 <Text className="text-xs font-bold text-white">Vào thi</Text>
-                <ChevronRight size={14} color="#ffffff" />
+                <ChevronRight size={13} color="#ffffff" />
               </View>
             </View>
           </TouchableOpacity>
         )}
         ListEmptyComponent={
-          <View className="p-8 items-center justify-center">
-            <HelpCircle size={44} color={theme.colors.textTertiary} />
-            <Text className="text-base font-bold text-[#0f172a] mt-3">Không tìm thấy đề thi phù hợp</Text>
-            <Text className="text-[13px] text-[#64748b] text-center mt-1 leading-[18px]">
+          <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border mt-4">
+            <HelpCircle size={44} color={theme.colors.border} />
+            <Text className="text-sm font-bold text-textPrimary mt-3">Không tìm thấy đề thi phù hợp</Text>
+            <Text className="text-xs text-textTertiary text-center mt-1 leading-5">
               Thử tìm kiếm với từ khóa khác hoặc chuyển sang danh mục khác.
             </Text>
           </View>

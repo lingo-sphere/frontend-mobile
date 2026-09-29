@@ -101,42 +101,46 @@ export default function RoadmapScreen() {
   const currentScore = user?.current_estimated_score || 450
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="p-1.5 mr-2"
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 mr-2.5"
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-lg font-bold text-[#0f172a]">Lộ trình học tập</Text>
-          <Text className="text-xs text-[#94a3b8] mt-0.5">Kế hoạch chinh phục TOEIC {targetScore}+</Text>
+          <Text className="text-base font-black text-textPrimary">Lộ trình học tập</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">Kế hoạch chinh phục TOEIC {targetScore}+</Text>
         </View>
-        <View className="p-1.5">
+        <View className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center border border-primary/20">
           <Compass size={18} color={theme.colors.primary} />
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="p-4 gap-4">
-        <View className="bg-white rounded-2xl border border-[#e2e8f0] p-4">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="p-4 gap-3.5">
+        <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-sm">
           <View className="flex-row justify-between items-center mb-2.5">
-            <View className="flex-row items-center gap-1.5 bg-[#0284c7] px-2.5 py-1 rounded-xl">
-              <Target size={16} color={theme.colors.white} />
-              <Text className="text-xs font-bold text-white">Mục tiêu {targetScore} TOEIC</Text>
+            <View className="flex-row items-center gap-1.5 bg-primary px-3 py-1 rounded-xl shadow-sm">
+              <Target size={14} color="#ffffff" />
+              <Text className="text-xs font-black text-primaryForeground">Mục tiêu {targetScore} TOEIC</Text>
             </View>
-            <Text className="text-xs font-semibold text-[#475569]">Ước tính: {currentScore} điểm</Text>
+            <View className="bg-surfaceSubtle px-2.5 py-1 rounded-xl border border-border/60">
+              <Text className="text-[11px] font-bold text-textSecondary">Hiện tại: {currentScore} điểm</Text>
+            </View>
           </View>
-          <Text className="text-base font-extrabold text-[#0f172a] mb-1.5">Lộ trình chuẩn ETS 5 Chặng bứt phá</Text>
-          <Text className="text-[13px] text-[#475569] leading-[18px]">
+          <Text className="text-sm font-black text-textPrimary mb-1.5">Lộ trình chuẩn ETS 5 Chặng bứt phá</Text>
+          <Text className="text-xs text-textSecondary leading-5">
             Lộ trình được tinh chỉnh tự động theo trình độ đầu vào giúp bạn tối ưu thời gian học và đạt mục tiêu nhanh nhất.
           </Text>
         </View>
 
-        <Text className="text-[15px] font-bold text-[#0f172a]">Các chặng mục tiêu</Text>
+        <Text className="text-xs font-extrabold text-textPrimary px-1 uppercase tracking-wide">
+          Các chặng mục tiêu năng lực
+        </Text>
 
-        <View className="gap-4">
+        <View className="gap-3">
           {ROADMAP_CHECKPOINTS.map((checkpoint, index) => {
             const isCompleted = checkpoint.status === 'COMPLETED'
             const isInProgress = checkpoint.status === 'IN_PROGRESS'
@@ -148,76 +152,77 @@ export default function RoadmapScreen() {
                   <View
                     className={`w-8 h-8 rounded-full items-center justify-center border ${
                       isCompleted
-                        ? 'bg-[#10b981] border-[#10b981]'
+                        ? 'bg-success border-success'
                         : isInProgress
-                        ? 'bg-[#0284c7] border-[#0284c7]'
-                        : 'bg-[#f8fafc] border-[#e2e8f0]'
+                        ? 'bg-primary border-primary shadow-sm'
+                        : 'bg-surfaceSubtle border-border'
                     }`}
                   >
                     {isCompleted ? (
-                      <CheckCircle2 size={18} color={theme.colors.white} />
+                      <CheckCircle2 size={16} color="#ffffff" />
                     ) : isInProgress ? (
-                      <Sparkles size={18} color={theme.colors.white} />
+                      <Sparkles size={16} color="#ffffff" />
                     ) : (
-                      <Lock size={16} color={theme.colors.textMuted} />
+                      <Lock size={14} color={theme.colors.textTertiary} />
                     )}
                   </View>
                   {index < ROADMAP_CHECKPOINTS.length - 1 ? (
                     <View
                       className={`w-[2px] flex-1 my-1 ${
-                        isCompleted ? 'bg-[#10b981]' : 'bg-[#e2e8f0]'
+                        isCompleted ? 'bg-success/50' : 'bg-border'
                       }`}
                     />
                   ) : null}
                 </View>
 
                 <View
-                  className={`flex-1 bg-white rounded-2xl p-3.5 border ${
-                    isInProgress ? 'border-[#0284c7] border-[1.5px]' : 'border-[#e2e8f0]'
+                  className={`flex-1 bg-surface rounded-2xl p-4 border shadow-sm ${
+                    isInProgress ? 'border-primary/80 bg-primarySoft/20' : 'border-border/80'
                   }`}
                 >
                   <View className="flex-row justify-between items-center mb-2">
-                    <View className="bg-[#f0f9ff] px-2 py-0.5 rounded-md">
-                      <Text className="text-[11px] font-bold text-[#0284c7]">{checkpoint.targetScore}</Text>
+                    <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
+                      <Text className="text-[10px] font-extrabold text-primary">{checkpoint.targetScore}</Text>
                     </View>
-                    <Text className="text-[11px] text-[#94a3b8]">{checkpoint.duration}</Text>
+                    <Text className="text-[10px] text-textTertiary font-medium">{checkpoint.duration}</Text>
                   </View>
 
-                  <Text className="text-sm font-bold text-[#0f172a] mb-1.5">{checkpoint.title}</Text>
-                  <Text className="text-xs leading-[18px] text-[#475569] mb-2.5">{checkpoint.description}</Text>
+                  <Text className="text-xs font-black text-textPrimary mb-1.5 leading-5">{checkpoint.title}</Text>
+                  <Text className="text-xs leading-5 text-textSecondary mb-3 font-normal">{checkpoint.description}</Text>
 
-                  <View className="flex-row flex-wrap gap-1.5 mb-3">
+                  <View className="flex-row flex-wrap gap-1.5 mb-3.5">
                     {checkpoint.skills.map((skill) => (
-                      <View key={skill} className="bg-[#f8fafc] rounded-md px-2 py-1 border border-[#e2e8f0]">
-                        <Text className="text-[11px] text-[#475569]">{skill}</Text>
+                      <View key={skill} className="bg-surfaceSubtle rounded-lg px-2 py-0.5 border border-border/60">
+                        <Text className="text-[10px] font-semibold text-textSecondary">{skill}</Text>
                       </View>
                     ))}
                   </View>
 
                   <TouchableOpacity
                     onPress={() => router.push(checkpoint.actionRoute as never)}
-                    className={`flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl border ${
+                    className={`flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl shadow-sm ${
                       isCompleted
-                        ? 'bg-[#10b981] border-[#10b981]'
+                        ? 'bg-success'
                         : isInProgress
-                        ? 'bg-[#0284c7] border-[#0284c7]'
-                        : 'bg-[#f8fafc] border-[#e2e8f0] opacity-60'
+                        ? 'bg-primary'
+                        : 'bg-surfaceSubtle border border-border/60 opacity-60'
                     }`}
                     disabled={isLocked}
+                    activeOpacity={0.85}
                   >
                     <Text
-                      className={`text-[13px] font-bold ${
-                        isCompleted || isInProgress ? 'text-white' : 'text-[#94a3b8]'
+                      className={`text-xs font-extrabold ${
+                        isCompleted || isInProgress ? 'text-white' : 'text-textTertiary'
                       }`}
                     >
                       {checkpoint.actionLabel}
                     </Text>
                     <ArrowRight
-                      size={16}
+                      size={15}
                       color={
                         isCompleted || isInProgress
                           ? '#ffffff'
-                          : theme.colors.textMuted
+                          : theme.colors.textTertiary
                       }
                     />
                   </TouchableOpacity>

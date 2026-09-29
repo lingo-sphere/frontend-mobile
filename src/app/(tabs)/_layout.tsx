@@ -12,14 +12,21 @@ export default function TabLayout() {
         tabBarInactiveTintColor: theme.colors.textTertiary,
         tabBarStyle: {
           backgroundColor: theme.colors.surface,
-          borderTopColor: theme.colors.border,
-          height: 60,
-          paddingBottom: 8,
-          paddingTop: 6,
+          borderTopColor: theme.colors.borderLight,
+          borderTopWidth: 1,
+          height: 64,
+          paddingBottom: 10,
+          paddingTop: 8,
+          elevation: 8,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.04,
+          shadowRadius: 8,
         },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
+          marginTop: 2,
         },
       }}
     >
@@ -27,35 +34,35 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Tổng quan',
-          tabBarIcon: ({ color, size }) => <Home size={size} color={color} />,
+          tabBarIcon: ({ color, focused }) => <Home size={focused ? 22 : 20} color={color} strokeWidth={focused ? 2.4 : 1.8} />,
         }}
       />
       <Tabs.Screen
         name="courses"
         options={{
           title: 'Khóa học',
-          tabBarIcon: ({ color, size }) => <BookOpen size={size} color={color} />,
+          tabBarIcon: ({ color, focused }) => <BookOpen size={focused ? 22 : 20} color={color} strokeWidth={focused ? 2.4 : 1.8} />,
         }}
       />
       <Tabs.Screen
         name="vocabulary"
         options={{
           title: 'Từ vựng',
-          tabBarIcon: ({ color, size }) => <Layers size={size} color={color} />,
+          tabBarIcon: ({ color, focused }) => <Layers size={focused ? 22 : 20} color={color} strokeWidth={focused ? 2.4 : 1.8} />,
         }}
       />
       <Tabs.Screen
         name="practice"
         options={{
           title: 'Luyện tập',
-          tabBarIcon: ({ color, size }) => <Dumbbell size={size} color={color} />,
+          tabBarIcon: ({ color, focused }) => <Dumbbell size={focused ? 22 : 20} color={color} strokeWidth={focused ? 2.4 : 1.8} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: 'Cá nhân',
-          tabBarIcon: ({ color, size }) => <User size={size} color={color} />,
+          tabBarIcon: ({ color, focused }) => <User size={focused ? 22 : 20} color={color} strokeWidth={focused ? 2.4 : 1.8} />,
         }}
       />
     </Tabs>

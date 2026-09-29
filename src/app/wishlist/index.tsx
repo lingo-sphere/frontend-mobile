@@ -40,32 +40,35 @@ export default function WishlistScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3.5 border-b border-primary/10 bg-surface">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center"
+          className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1 ml-2">
-          <Text className="text-lg font-bold text-[#0f172a]">Khóa học yêu thích</Text>
-          <Text className="text-xs text-[#94a3b8] mt-0.5">{items.length} khóa học</Text>
+        <View className="flex-1 ml-3">
+          <Text className="text-lg font-bold text-textPrimary">Khóa học yêu thích</Text>
+          <Text className="text-xs text-textSecondary font-medium">{items.length} khóa học đã lưu</Text>
         </View>
       </View>
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm text-[#64748b]">Đang tải danh sách yêu thích...</Text>
+          <Text className="mt-3 text-sm font-medium text-textSecondary">Đang tải danh sách yêu thích...</Text>
         </View>
       ) : isError ? (
         <View className="flex-1 items-center justify-center px-8">
-          <Text className="text-base font-bold text-[#0f172a]">Không thể tải danh sách</Text>
-          <Text className="text-sm text-[#64748b] text-center mt-2">Đã xảy ra lỗi khi đồng bộ dữ liệu.</Text>
+          <View className="w-14 h-14 rounded-2xl bg-error/10 items-center justify-center mb-3">
+            <Heart size={28} color={theme.colors.error} />
+          </View>
+          <Text className="text-base font-bold text-textPrimary">Không thể tải danh sách</Text>
+          <Text className="text-sm text-textSecondary text-center mt-1.5">Đã xảy ra lỗi khi đồng bộ dữ liệu.</Text>
           <TouchableOpacity
-            className="mt-4 bg-[#059669] px-5 py-2.5 rounded-xl"
+            className="mt-4 bg-primary px-5 py-2.5 rounded-xl shadow-sm"
             onPress={() => refetch()}
             activeOpacity={0.8}
           >
@@ -74,13 +77,15 @@ export default function WishlistScreen() {
         </View>
       ) : items.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
-          <Heart size={54} color={theme.colors.textTertiary} />
-          <Text className="text-lg font-bold text-[#0f172a] mt-4">Chưa có khóa học yêu thích</Text>
-          <Text className="text-sm text-[#64748b] text-center mt-2 leading-5">
+          <View className="w-20 h-20 rounded-full bg-primarySoft items-center justify-center mb-4">
+            <Heart size={36} color={theme.colors.primary} />
+          </View>
+          <Text className="text-lg font-bold text-textPrimary">Chưa có khóa học yêu thích</Text>
+          <Text className="text-sm text-textSecondary text-center mt-2 leading-5">
             Lưu lại các khóa học bạn quan tâm để dễ dàng theo dõi và đăng ký sau.
           </Text>
           <TouchableOpacity
-            className="mt-5 bg-[#059669] px-5 py-3 rounded-xl"
+            className="mt-6 bg-primary px-6 py-3.5 rounded-2xl shadow-sm"
             onPress={() => router.push('/(tabs)/courses')}
             activeOpacity={0.8}
           >
@@ -94,46 +99,46 @@ export default function WishlistScreen() {
           contentContainerClassName="p-4 gap-3"
           renderItem={({ item }) => (
             <TouchableOpacity
-              className="flex-row items-center bg-white rounded-2xl p-3 border border-[#e2e8f0] gap-3"
+              className="flex-row items-center bg-surface rounded-2xl p-3.5 border border-primary/10 shadow-sm gap-3"
               onPress={() => router.push(`/course/${item.course_id}`)}
               activeOpacity={0.8}
             >
               {item.thumbnail_url ? (
-                <Image source={{ uri: item.thumbnail_url }} className="w-20 h-[60px] rounded-lg" />
+                <Image source={{ uri: item.thumbnail_url }} className="w-20 h-16 rounded-xl" />
               ) : (
-                <View className="w-20 h-[60px] rounded-lg bg-[#f1f5f9] items-center justify-center">
-                  <Heart size={24} color={theme.colors.textTertiary} />
+                <View className="w-20 h-16 rounded-xl bg-primarySoft items-center justify-center">
+                  <Heart size={24} color={theme.colors.primary} />
                 </View>
               )}
 
               <View className="flex-1 gap-1">
-                <Text className="text-sm font-bold text-[#0f172a]" numberOfLines={2}>
+                <Text className="text-sm font-bold text-textPrimary leading-snug" numberOfLines={2}>
                   {item.title}
                 </Text>
                 {item.instructor_name ? (
-                  <Text className="text-xs text-[#94a3b8]">Giảng viên: {item.instructor_name}</Text>
+                  <Text className="text-xs text-textSecondary font-medium">Giảng viên: {item.instructor_name}</Text>
                 ) : null}
-                <Text className="text-sm font-extrabold text-[#059669]">
+                <Text className="text-sm font-black text-primary">
                   {item.price.toLocaleString('vi-VN')} đ
                 </Text>
               </View>
 
-              <View className="flex-row items-center gap-1">
+              <View className="flex-row items-center gap-1.5">
                 <TouchableOpacity
-                  className="p-2 rounded-lg bg-[#ecfdf5]"
+                  className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center"
                   onPress={() => handleAddToCart(item.course_id)}
                   activeOpacity={0.7}
                 >
-                  <ShoppingBag size={18} color="#059669" />
+                  <ShoppingBag size={18} color={theme.colors.primary} />
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  className="p-2"
+                  className="w-9 h-9 rounded-xl bg-error/10 items-center justify-center"
                   onPress={() => handleRemove(item.course_id)}
                   disabled={isRemoving}
                   activeOpacity={0.7}
                 >
-                  <Trash2 size={18} color={theme.colors.error} />
+                  <Trash2 size={16} color={theme.colors.error} />
                 </TouchableOpacity>
               </View>
             </TouchableOpacity>

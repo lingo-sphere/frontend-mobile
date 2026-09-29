@@ -83,23 +83,23 @@ export default function NotificationsScreen() {
   const unreadCount = notifications.filter((n) => !n.is_read).length
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3.5 border-b border-primary/10 bg-surface">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center"
+          className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1 ml-2">
-          <Text className="text-lg font-bold text-[#0f172a]">Thông báo</Text>
-          <Text className="text-xs text-[#94a3b8] mt-0.5">{unreadCount} thông báo mới</Text>
+        <View className="flex-1 ml-3">
+          <Text className="text-lg font-bold text-textPrimary">Thông báo</Text>
+          <Text className="text-xs text-textSecondary font-medium">{unreadCount} thông báo mới</Text>
         </View>
         {unreadCount > 0 ? (
           <TouchableOpacity
             onPress={handleMarkAllRead}
-            className="w-10 h-10 rounded-full bg-[#ecfdf5] items-center justify-center"
+            className="w-10 h-10 rounded-full bg-primarySoft border border-primary/20 items-center justify-center"
             activeOpacity={0.7}
           >
             <CheckCheck size={18} color={theme.colors.primary} />
@@ -109,39 +109,44 @@ export default function NotificationsScreen() {
         )}
       </View>
 
-      <View className="flex-row px-4 py-2.5 bg-white gap-2 border-b border-[#f1f5f9]">
-        {CATEGORY_TABS.map((tab) => (
-          <TouchableOpacity
-            key={tab.key}
-            className={`px-3 py-1.5 rounded-2xl border ${
-              selectedTab === tab.key
-                ? 'bg-[#059669] border-[#059669]'
-                : 'bg-[#f8fafc] border-[#e2e8f0]'
-            }`}
-            onPress={() => setSelectedTab(tab.key)}
-            activeOpacity={0.7}
-          >
-            <Text
-              className={`text-xs font-semibold ${
-                selectedTab === tab.key ? 'text-white font-bold' : 'text-[#64748b]'
+      <View className="flex-row px-4 py-3 bg-surface gap-2 border-b border-primary/10">
+        {CATEGORY_TABS.map((tab) => {
+          const isSelected = selectedTab === tab.key
+          return (
+            <TouchableOpacity
+              key={tab.key}
+              className={`px-3.5 py-1.5 rounded-full border transition-all ${
+                isSelected
+                  ? 'bg-primary border-primary shadow-sm'
+                  : 'bg-surfaceSubtle border-primary/10'
               }`}
+              onPress={() => setSelectedTab(tab.key)}
+              activeOpacity={0.7}
             >
-              {tab.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text
+                className={`text-xs font-bold ${
+                  isSelected ? 'text-white' : 'text-textSecondary'
+                }`}
+              >
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          )
+        })}
       </View>
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm text-[#64748b]">Đang tải thông báo...</Text>
+          <Text className="mt-3 text-sm font-medium text-textSecondary">Đang tải thông báo...</Text>
         </View>
       ) : filteredNotifications.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
-          <Bell size={54} color={theme.colors.textTertiary} />
-          <Text className="text-lg font-bold text-[#0f172a] mt-4">Chưa có thông báo nào</Text>
-          <Text className="text-[13px] text-[#64748b] text-center mt-1.5 leading-[18px]">
+          <View className="w-16 h-16 rounded-full bg-primarySoft items-center justify-center mb-3">
+            <Bell size={32} color={theme.colors.primary} />
+          </View>
+          <Text className="text-lg font-bold text-textPrimary">Chưa có thông báo nào</Text>
+          <Text className="text-xs text-textSecondary text-center mt-1.5 leading-relaxed max-w-[280px]">
             Các cập nhật bài học, lời nhắc ôn tập và sự kiện thi thử sẽ hiển thị tại đây.
           </Text>
         </View>
@@ -156,7 +161,7 @@ export default function NotificationsScreen() {
               colors={[theme.colors.primary]}
             />
           }
-          contentContainerClassName="p-4 gap-2.5"
+          contentContainerClassName="p-4 gap-3"
           renderItem={({ item }) => {
             const formattedDate = item.created_at
               ? new Date(item.created_at).toLocaleDateString('vi-VN', {
@@ -169,26 +174,28 @@ export default function NotificationsScreen() {
 
             return (
               <TouchableOpacity
-                className={`rounded-2xl p-3.5 border gap-1.5 ${
+                className={`rounded-2xl p-4 border gap-2 shadow-sm ${
                   !item.is_read
-                    ? 'border-[#059669] bg-[#ecfdf5]'
-                    : 'bg-white border-[#e2e8f0]'
+                    ? 'border-primary bg-primarySoft/40'
+                    : 'bg-surface border-primary/10'
                 }`}
                 onPress={() => handleMarkAsRead(item)}
                 activeOpacity={0.8}
               >
-                <View className="flex-row items-center justify-between mb-1">
-                  <View className="bg-[#f8fafc] px-2 py-0.5 rounded-md">
-                    <Text className="text-[11px] font-bold text-[#059669]">
+                <View className="flex-row items-center justify-between mb-0.5">
+                  <View className="bg-primarySoft px-2.5 py-0.5 rounded-lg border border-primary/20">
+                    <Text className="text-[11px] font-bold text-primary">
                       {getCategoryLabel(item.notification_category)}
                     </Text>
                   </View>
-                  <Text className="text-[11px] text-[#94a3b8] flex-1 text-right mr-1.5">{formattedDate}</Text>
-                  {!item.is_read ? <View className="w-2 h-2 rounded-full bg-[#059669]" /> : null}
+                  <View className="flex-row items-center gap-1.5">
+                    <Text className="text-[11px] font-medium text-textSecondary">{formattedDate}</Text>
+                    {!item.is_read ? <View className="w-2 h-2 rounded-full bg-primary" /> : null}
+                  </View>
                 </View>
 
-                <Text className="text-sm font-bold text-[#0f172a]">{item.title_vi || item.title}</Text>
-                <Text className="text-[13px] text-[#64748b] leading-[18px]">{item.content_vi || item.content}</Text>
+                <Text className="text-sm font-bold text-textPrimary leading-snug">{item.title_vi || item.title}</Text>
+                <Text className="text-xs text-textSecondary leading-relaxed">{item.content_vi || item.content}</Text>
               </TouchableOpacity>
             )
           }}

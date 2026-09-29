@@ -90,30 +90,30 @@ export default function CommunityScreen() {
     switch (badge) {
       case 'ADMIN':
         return (
-          <View className="flex-row items-center bg-red-100 px-1.5 py-0.5 rounded gap-0.5">
-            <Crown size={10} color="#dc2626" />
-            <Text className="text-[10px] font-bold text-red-600">ADMIN</Text>
+          <View className="flex-row items-center bg-error/10 px-1.5 py-0.5 rounded-md gap-1">
+            <Crown size={10} color={theme.colors.error} />
+            <Text className="text-[10px] font-black text-error">ADMIN</Text>
           </View>
         )
       case 'MODERATOR':
         return (
-          <View className="flex-row items-center bg-blue-100 px-1.5 py-0.5 rounded gap-0.5">
-            <Shield size={10} color="#2563eb" />
-            <Text className="text-[10px] font-bold text-blue-600">MOD</Text>
+          <View className="flex-row items-center bg-primarySoft px-1.5 py-0.5 rounded-md gap-1">
+            <Shield size={10} color={theme.colors.primary} />
+            <Text className="text-[10px] font-black text-primary">MOD</Text>
           </View>
         )
       case 'PRO':
         return (
-          <View className="flex-row items-center bg-amber-100 px-1.5 py-0.5 rounded gap-0.5">
-            <Sparkles size={10} color="#d97706" />
-            <Text className="text-[10px] font-bold text-amber-600">VIP PRO</Text>
+          <View className="flex-row items-center bg-warningSoft px-1.5 py-0.5 rounded-md gap-1">
+            <Sparkles size={10} color={theme.colors.warning} />
+            <Text className="text-[10px] font-black text-warning">VIP PRO</Text>
           </View>
         )
       default:
         return (
-          <View className="flex-row items-center bg-emerald-100 px-1.5 py-0.5 rounded gap-0.5">
-            <Award size={10} color="#059669" />
-            <Text className="text-[10px] font-bold text-emerald-700">Học viên</Text>
+          <View className="flex-row items-center bg-primarySoft px-1.5 py-0.5 rounded-md gap-1">
+            <Award size={10} color={theme.colors.primary} />
+            <Text className="text-[10px] font-bold text-primary">Học viên</Text>
           </View>
         )
     }
@@ -127,18 +127,18 @@ export default function CommunityScreen() {
       <View className={`mb-3.5 ${isMe ? 'items-end' : 'items-start'}`}>
         {!isMe && (
           <View className="flex-row items-center gap-1.5 mb-1 ml-1">
-            <Text className="text-xs font-bold text-[#1e293b]">{item.sender_name}</Text>
+            <Text className="text-xs font-bold text-textPrimary">{item.sender_name}</Text>
             {renderBadge(item.sender_badge || item.sender_role)}
           </View>
         )}
 
         <View className="max-w-[85%]">
           {item.reply_to && (
-            <View className="bg-slate-200/80 px-3 py-1.5 rounded-t-xl border-l-4 border-emerald-600 mb-0.5">
-              <Text className="text-[11px] font-bold text-slate-700" numberOfLines={1}>
+            <View className="bg-primarySoft/60 px-3 py-1.5 rounded-t-2xl border-l-4 border-primary mb-0.5">
+              <Text className="text-[11px] font-bold text-textPrimary" numberOfLines={1}>
                 {item.reply_to.sender_name}
               </Text>
-              <Text className="text-[11px] text-slate-500" numberOfLines={1}>
+              <Text className="text-[11px] text-textSecondary" numberOfLines={1}>
                 {item.reply_to.content}
               </Text>
             </View>
@@ -165,25 +165,25 @@ export default function CommunityScreen() {
                 { text: 'Hủy', style: 'cancel' },
               ])
             }}
-            className={`p-3 rounded-2xl ${
-              isMe ? 'bg-[#059669] rounded-tr-none' : 'bg-white rounded-tl-none border border-slate-200'
+            className={`p-3.5 rounded-2xl shadow-sm ${
+              isMe ? 'bg-primary rounded-tr-none' : 'bg-surface rounded-tl-none border border-primary/10'
             }`}
           >
             {item.is_deleted ? (
-              <Text className={`text-[13px] italic ${isMe ? 'text-emerald-100' : 'text-slate-400'}`}>
+              <Text className={`text-xs italic ${isMe ? 'text-white/80' : 'text-textDisabled'}`}>
                 Tin nhắn đã bị gỡ bỏ
               </Text>
             ) : (
-              <Text className={`text-[14px] leading-5 ${isMe ? 'text-white' : 'text-[#0f172a]'}`}>
+              <Text className={`text-sm leading-snug ${isMe ? 'text-white font-medium' : 'text-textPrimary'}`}>
                 {item.content}
               </Text>
             )}
 
-            <View className={`flex-row items-center gap-1 mt-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
-              <Text className={`text-[10px] ${isMe ? 'text-emerald-100' : 'text-slate-400'}`}>
+            <View className={`flex-row items-center gap-1 mt-1.5 ${isMe ? 'justify-end' : 'justify-start'}`}>
+              <Text className={`text-[10px] ${isMe ? 'text-white/70' : 'text-textDisabled'}`}>
                 {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </Text>
-              {item.is_pinned && <Pin size={10} color={isMe ? '#ffffff' : '#f59e0b'} />}
+              {item.is_pinned && <Pin size={10} color={isMe ? '#ffffff' : theme.colors.warning} />}
             </View>
           </TouchableOpacity>
 
@@ -196,11 +196,11 @@ export default function CommunityScreen() {
                     key={`${r.emoji}-${rIdx}`}
                     onPress={() => reactToMessage(item._id, r.emoji, userReacted ? 'remove' : 'add')}
                     className={`flex-row items-center px-2 py-0.5 rounded-full border ${
-                      userReacted ? 'bg-emerald-50 border-emerald-400' : 'bg-white border-slate-200'
+                      userReacted ? 'bg-primarySoft border-primary/40' : 'bg-surface border-primary/10'
                     }`}
                   >
                     <Text className="text-xs">{r.emoji}</Text>
-                    <Text className="text-[11px] font-bold text-slate-700 ml-1">{r.count}</Text>
+                    <Text className="text-[11px] font-bold text-textPrimary ml-1">{r.count}</Text>
                   </TouchableOpacity>
                 )
               })}
@@ -208,11 +208,11 @@ export default function CommunityScreen() {
           )}
 
           {isReactionActive && (
-            <View className="flex-row items-center bg-white rounded-full p-1.5 shadow-md border border-slate-200 gap-1.5 mt-1 self-start">
+            <View className="flex-row items-center bg-surface rounded-full p-1.5 shadow-md border border-primary/10 gap-1 mt-1.5 self-start">
               {QUICK_EMOJIS.map((emoji) => (
                 <TouchableOpacity
                   key={emoji}
-                  className="w-7 h-7 rounded-full items-center justify-center bg-slate-50"
+                  className="w-7 h-7 rounded-full items-center justify-center bg-surfaceSubtle"
                   onPress={() => {
                     reactToMessage(item._id, emoji, 'add')
                     setActiveReactionMsgId(null)
@@ -229,21 +229,21 @@ export default function CommunityScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 bg-white border-b border-slate-200 justify-between">
-        <View className="flex-row items-center gap-2">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3.5 bg-surface border-b border-primary/10 justify-between">
+        <View className="flex-row items-center gap-2.5">
           <TouchableOpacity
             onPress={() => router.back()}
-            className="w-10 h-10 rounded-full items-center justify-center"
+            className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10"
             activeOpacity={0.7}
           >
-            <ArrowLeft size={22} color={theme.colors.textPrimary} />
+            <ArrowLeft size={20} color={theme.colors.textPrimary} />
           </TouchableOpacity>
           <View>
-            <Text className="text-base font-bold text-[#0f172a]">{room?.title || 'Phòng học cộng đồng'}</Text>
+            <Text className="text-base font-bold text-textPrimary">{room?.title || 'Phòng học cộng đồng'}</Text>
             <View className="flex-row items-center gap-1.5 mt-0.5">
-              <View className={`w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-500' : 'bg-amber-400'}`} />
-              <Text className="text-xs text-slate-500">
+              <View className={`w-2 h-2 rounded-full ${isConnected ? 'bg-primary' : 'bg-warning'}`} />
+              <Text className="text-xs text-textSecondary font-medium">
                 {isConnected ? `${onlineCount} người trực tuyến` : 'Đang kết nối...'}
               </Text>
             </View>
@@ -252,21 +252,21 @@ export default function CommunityScreen() {
 
         <TouchableOpacity
           onPress={refreshData}
-          className="w-9 h-9 rounded-full bg-slate-100 items-center justify-center"
+          className="w-9 h-9 rounded-full bg-surfaceSubtle border border-primary/10 items-center justify-center"
           activeOpacity={0.7}
         >
-          <RefreshCw size={16} color={theme.colors.textSecondary} />
+          <RefreshCw size={15} color={theme.colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
       {pinnedMessages.length > 0 && (
-        <View className="bg-amber-50 px-4 py-2 border-b border-amber-200 flex-row items-center gap-2">
-          <Pin size={14} color="#d97706" />
+        <View className="bg-warningSoft px-4 py-2 border-b border-warning/30 flex-row items-center gap-2">
+          <Pin size={14} color={theme.colors.warning} />
           <View className="flex-1">
-            <Text className="text-xs font-bold text-amber-900" numberOfLines={1}>
+            <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>
               Ghim: {pinnedMessages[0]?.sender_name}
             </Text>
-            <Text className="text-xs text-amber-800" numberOfLines={1}>
+            <Text className="text-xs text-textSecondary" numberOfLines={1}>
               {pinnedMessages[0]?.content}
             </Text>
           </View>
@@ -274,15 +274,15 @@ export default function CommunityScreen() {
       )}
 
       {errorBanner && (
-        <View className="bg-red-50 px-4 py-2 border-b border-red-200">
-          <Text className="text-xs font-semibold text-red-700">{errorBanner}</Text>
+        <View className="bg-error/10 px-4 py-2 border-b border-error/20">
+          <Text className="text-xs font-semibold text-error">{errorBanner}</Text>
         </View>
       )}
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm text-slate-500">Đang tải tin nhắn phòng chat...</Text>
+          <Text className="mt-3 text-sm font-medium text-textSecondary">Đang tải tin nhắn phòng chat...</Text>
         </View>
       ) : (
         <KeyboardAvoidingView
@@ -307,9 +307,11 @@ export default function CommunityScreen() {
             }
             ListEmptyComponent={
               <View className="items-center justify-center py-16">
-                <Smile size={48} color={theme.colors.textTertiary} />
-                <Text className="text-base font-bold text-slate-800 mt-3">Chào mừng bạn đến với cộng đồng!</Text>
-                <Text className="text-xs text-slate-500 text-center mt-1 px-8">
+                <View className="w-16 h-16 rounded-full bg-primarySoft items-center justify-center mb-3">
+                  <Smile size={32} color={theme.colors.primary} />
+                </View>
+                <Text className="text-base font-bold text-textPrimary">Chào mừng bạn đến với cộng đồng!</Text>
+                <Text className="text-xs text-textSecondary text-center mt-1 px-8 leading-relaxed">
                   Hãy gửi lời chào đầu tiên để làm quen với các bạn cùng ôn thi TOEIC.
                 </Text>
               </View>
@@ -318,29 +320,29 @@ export default function CommunityScreen() {
 
           {typingUsers.length > 0 && (
             <View className="px-4 py-1">
-              <Text className="text-[11px] italic text-slate-500">
+              <Text className="text-[11px] italic text-textSecondary font-medium">
                 {typingUsers.join(', ')} đang soạn tin...
               </Text>
             </View>
           )}
 
           {replyTo && (
-            <View className="flex-row items-center justify-between px-4 py-2 bg-slate-100 border-t border-slate-200">
+            <View className="flex-row items-center justify-between px-4 py-2 bg-surfaceSubtle border-t border-primary/10">
               <View className="flex-row items-center gap-2 flex-1">
-                <Reply size={14} color="#059669" />
-                <Text className="text-xs text-slate-700 flex-1" numberOfLines={1}>
+                <Reply size={14} color={theme.colors.primary} />
+                <Text className="text-xs text-textPrimary flex-1" numberOfLines={1}>
                   Trả lời <Text className="font-bold">{replyTo.sender_name}</Text>: {replyTo.content}
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setReplyTo(null)} className="p-1">
-                <X size={16} color={theme.colors.textTertiary} />
+                <X size={16} color={theme.colors.textDisabled} />
               </TouchableOpacity>
             </View>
           )}
 
-          <View className="flex-row items-center px-4 py-3 bg-white border-t border-slate-200 gap-2">
+          <View className="flex-row items-center px-4 py-3 bg-surface border-t border-primary/10 gap-2.5">
             <TextInput
-              className="flex-1 bg-slate-100 border border-slate-200 rounded-2xl px-4 py-2.5 text-sm text-slate-900"
+              className="flex-1 bg-surfaceSubtle border border-primary/15 rounded-2xl px-4 py-2.5 text-sm text-textPrimary"
               placeholder="Nhập tin nhắn trao đổi bài tập, từ vựng..."
               placeholderTextColor={theme.colors.textDisabled}
               value={inputText}
@@ -351,12 +353,12 @@ export default function CommunityScreen() {
             <TouchableOpacity
               onPress={handleSend}
               disabled={!inputText.trim()}
-              className={`w-11 h-11 rounded-full items-center justify-center ${
-                inputText.trim() ? 'bg-[#059669]' : 'bg-slate-200'
+              className={`w-11 h-11 rounded-2xl items-center justify-center shadow-sm ${
+                inputText.trim() ? 'bg-primary' : 'bg-primary/20'
               }`}
               activeOpacity={0.8}
             >
-              <Send size={18} color={inputText.trim() ? '#ffffff' : '#94a3b8'} />
+              <Send size={18} color="#ffffff" />
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

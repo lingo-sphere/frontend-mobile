@@ -118,79 +118,80 @@ export default function NotesScreen() {
   const renderNoteCard = ({ item }: { item: UserNote }) => {
     return (
       <View
-        className={`rounded-2xl p-3.5 border ${
+        className={`rounded-2xl p-4 border shadow-sm ${
           item.isPinned
-            ? 'border-[#f59e0b] border-[1.5px] bg-[#fffdf5]'
-            : 'bg-white border-[#e2e8f0]'
+            ? 'border-warning/50 bg-warningSoft/30'
+            : 'bg-surface border-primary/10'
         }`}
       >
-        <View className="flex-row justify-between items-center mb-2">
-          <View className="bg-[#f0f9ff] px-2 py-0.5 rounded-md">
-            <Text className="text-[11px] font-bold text-[#0284c7]">{NOTE_TARGET_LABELS[item.targetType]}</Text>
+        <View className="flex-row justify-between items-center mb-2.5">
+          <View className="bg-primarySoft px-2.5 py-0.5 rounded-lg border border-primary/20">
+            <Text className="text-[11px] font-bold text-primary">{NOTE_TARGET_LABELS[item.targetType]}</Text>
           </View>
-          <View className="flex-row items-center gap-2.5">
-            <Text className="text-[11px] text-[#94a3b8]">{formatDate(item.updatedAt)}</Text>
+          <View className="flex-row items-center gap-2">
+            <Text className="text-[11px] font-medium text-textSecondary">{formatDate(item.updatedAt)}</Text>
             <TouchableOpacity
               onPress={() => togglePin(item)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              className="p-1"
+              className="p-1 rounded-lg bg-surfaceSubtle"
             >
               <Pin
-                size={16}
-                color={item.isPinned ? theme.colors.warning : theme.colors.textMuted}
+                size={15}
+                color={item.isPinned ? theme.colors.warning : theme.colors.textSecondary}
                 fill={item.isPinned ? theme.colors.warning : 'transparent'}
               />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => handleDeleteConfirm(item)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              className="p-1"
+              className="p-1 rounded-lg bg-error/10"
             >
-              <Trash2 size={16} color={theme.colors.error} />
+              <Trash2 size={15} color={theme.colors.error} />
             </TouchableOpacity>
           </View>
         </View>
 
-        {item.title ? <Text className="text-[15px] font-bold text-[#0f172a] mb-1.5">{item.title}</Text> : null}
-        <Text className="text-[13px] leading-[19px] text-[#475569]">{item.content}</Text>
+        {item.title ? <Text className="text-sm font-bold text-textPrimary mb-1.5 leading-snug">{item.title}</Text> : null}
+        <Text className="text-xs leading-relaxed text-textSecondary">{item.content}</Text>
       </View>
     )
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-[#e2e8f0] bg-white">
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center px-4 py-3.5 border-b border-primary/10 bg-surface">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="p-1.5 mr-2"
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10"
+          activeOpacity={0.7}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1">
-          <Text className="text-lg font-bold text-[#0f172a]">Sổ tay ghi chú</Text>
-          <Text className="text-xs text-[#94a3b8] mt-0.5">{rawNotesCount} ghi chú đã lưu</Text>
+        <View className="flex-1 ml-3">
+          <Text className="text-lg font-bold text-textPrimary">Sổ tay ghi chú</Text>
+          <Text className="text-xs text-textSecondary font-medium">{rawNotesCount} ghi chú đã lưu</Text>
         </View>
         <TouchableOpacity
           onPress={handleOpenAddModal}
-          className="w-9 h-9 rounded-full bg-[#0284c7] items-center justify-center"
+          className="w-10 h-10 rounded-full bg-primary items-center justify-center shadow-sm"
+          activeOpacity={0.8}
         >
           <Plus size={20} color="#ffffff" />
         </TouchableOpacity>
       </View>
 
-      <View className="flex-row items-center bg-white border border-[#e2e8f0] rounded-xl mx-4 mt-3 px-3 h-11">
-        <Search size={18} color={theme.colors.textMuted} className="mr-2" />
+      <View className="flex-row items-center bg-surface border border-primary/15 rounded-2xl mx-4 mt-3.5 px-3.5 h-12 shadow-sm">
+        <Search size={18} color={theme.colors.textSecondary} />
         <TextInput
-          className="flex-1 text-sm text-[#0f172a]"
+          className="flex-1 text-sm text-textPrimary ml-2"
           placeholder="Tìm kiếm nội dung ghi chú..."
-          placeholderTextColor={theme.colors.textMuted}
+          placeholderTextColor={theme.colors.textDisabled}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
         {searchQuery ? (
-          <TouchableOpacity onPress={() => setSearchQuery('')}>
-            <X size={16} color={theme.colors.textMuted} />
+          <TouchableOpacity onPress={() => setSearchQuery('')} className="p-1">
+            <X size={16} color={theme.colors.textSecondary} />
           </TouchableOpacity>
         ) : null}
       </View>
@@ -207,13 +208,16 @@ export default function NotesScreen() {
               <TouchableOpacity
                 key={filter.key}
                 onPress={() => setSelectedType(filter.key)}
-                className={`px-3.5 py-1.5 rounded-full border ${
-                  isSelected ? 'bg-[#0284c7] border-[#0284c7]' : 'bg-white border-[#e2e8f0]'
+                className={`px-3.5 py-1.5 rounded-full border transition-all ${
+                  isSelected
+                    ? 'bg-primary border-primary shadow-sm'
+                    : 'bg-surface border-primary/10'
                 }`}
+                activeOpacity={0.7}
               >
                 <Text
                   className={`text-xs ${
-                    isSelected ? 'font-bold text-white' : 'font-semibold text-[#475569]'
+                    isSelected ? 'font-bold text-white' : 'font-semibold text-textSecondary'
                   }`}
                 >
                   {filter.label}
@@ -227,12 +231,15 @@ export default function NotesScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text className="mt-3 text-sm font-medium text-textSecondary">Đang tải ghi chú...</Text>
         </View>
       ) : notes.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
-          <BookOpen size={48} color={theme.colors.textMuted} />
-          <Text className="text-base font-bold text-[#0f172a] mt-4">Chưa có ghi chú nào</Text>
-          <Text className="text-[13px] text-[#94a3b8] text-center mt-1.5 leading-[18px]">
+          <View className="w-16 h-16 rounded-full bg-primarySoft items-center justify-center mb-3">
+            <BookOpen size={32} color={theme.colors.primary} />
+          </View>
+          <Text className="text-base font-bold text-textPrimary">Chưa có ghi chú nào</Text>
+          <Text className="text-xs text-textSecondary text-center mt-1.5 leading-relaxed max-w-[280px]">
             {searchQuery
               ? 'Không tìm thấy ghi chú khớp với từ khóa tìm kiếm.'
               : 'Hãy nhấn nút "+" phía trên để ghi chép lại các kiến thức quan trọng!'}
@@ -243,7 +250,7 @@ export default function NotesScreen() {
           data={notes}
           keyExtractor={(item) => item.id}
           renderItem={renderNoteCard}
-          contentContainerClassName="p-4 gap-3"
+          contentContainerClassName="p-4 gap-3 pb-16"
           onRefresh={refresh}
           refreshing={isLoading}
         />
@@ -252,27 +259,27 @@ export default function NotesScreen() {
       <Modal visible={isModalVisible} animationType="slide" transparent>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          className="flex-1 bg-black/50 justify-end"
+          className="flex-1 bg-black/60 justify-end"
         >
-          <View className="bg-white rounded-t-3xl p-5 max-h-[85%]">
-            <View className="flex-row justify-between items-center mb-4">
-              <Text className="text-[17px] font-bold text-[#0f172a]">Thêm ghi chú mới</Text>
-              <TouchableOpacity onPress={() => setIsModalVisible(false)}>
-                <X size={22} color={theme.colors.textPrimary} />
+          <View className="bg-surface rounded-t-3xl p-5 max-h-[85%] border-t border-primary/10 shadow-lg">
+            <View className="flex-row justify-between items-center mb-4 pb-2 border-b border-primary/10">
+              <Text className="text-base font-bold text-textPrimary">Thêm ghi chú mới</Text>
+              <TouchableOpacity onPress={() => setIsModalVisible(false)} className="p-1.5 rounded-full bg-surfaceSubtle">
+                <X size={18} color={theme.colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
             <ScrollView className="mb-3" showsVerticalScrollIndicator={false}>
-              <Text className="text-[13px] font-semibold text-[#0f172a] mb-1.5 mt-2.5">Tiêu đề ghi chú</Text>
+              <Text className="text-xs font-bold text-textPrimary mb-1.5 mt-2">Tiêu đề ghi chú</Text>
               <TextInput
-                className="bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-3 h-11 text-sm text-[#0f172a]"
+                className="bg-surfaceSubtle border border-primary/15 rounded-2xl px-3.5 h-11 text-sm text-textPrimary"
                 placeholder="VD: Lưu ý thì hiện tại hoàn thành..."
-                placeholderTextColor={theme.colors.textMuted}
+                placeholderTextColor={theme.colors.textDisabled}
                 value={formTitle}
                 onChangeText={setFormTitle}
               />
 
-              <Text className="text-[13px] font-semibold text-[#0f172a] mb-1.5 mt-2.5">Phân loại</Text>
+              <Text className="text-xs font-bold text-textPrimary mb-1.5 mt-3">Phân loại</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row mb-1">
                 {(['VOCABULARY', 'GRAMMAR', 'IPA', 'PRACTICE_QUESTION', 'LISTENING_SEGMENT', 'SPEAKING_EXERCISE', 'WRITING_EXERCISE'] as NoteTargetType[]).map(
                   (t) => {
@@ -282,12 +289,13 @@ export default function NotesScreen() {
                         key={t}
                         onPress={() => setFormType(t)}
                         className={`px-3 py-1.5 rounded-2xl border mr-2 ${
-                          isSelected ? 'bg-[#0284c7] border-[#0284c7]' : 'bg-[#f8fafc] border-[#e2e8f0]'
+                          isSelected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-primary/10'
                         }`}
+                        activeOpacity={0.7}
                       >
                         <Text
                           className={`text-xs ${
-                            isSelected ? 'font-bold text-white' : 'font-semibold text-[#475569]'
+                            isSelected ? 'font-bold text-white' : 'font-semibold text-textSecondary'
                           }`}
                         >
                           {NOTE_TARGET_LABELS[t]}
@@ -298,11 +306,11 @@ export default function NotesScreen() {
                 )}
               </ScrollView>
 
-              <Text className="text-[13px] font-semibold text-[#0f172a] mb-1.5 mt-2.5">Nội dung chi tiết</Text>
+              <Text className="text-xs font-bold text-textPrimary mb-1.5 mt-3">Nội dung chi tiết</Text>
               <TextInput
-                className="bg-[#f8fafc] border border-[#e2e8f0] rounded-xl px-3 py-2.5 h-[120px] text-sm text-[#0f172a]"
+                className="bg-surfaceSubtle border border-primary/15 rounded-2xl px-3.5 py-2.5 h-[120px] text-sm text-textPrimary"
                 placeholder="Nhập kiến thức cần ghi nhớ, giải thích từ vựng hoặc công thức..."
-                placeholderTextColor={theme.colors.textMuted}
+                placeholderTextColor={theme.colors.textDisabled}
                 value={formContent}
                 onChangeText={setFormContent}
                 multiline
@@ -313,19 +321,20 @@ export default function NotesScreen() {
               <TouchableOpacity
                 onPress={() => setFormPinned(!formPinned)}
                 className="flex-row items-center my-3.5"
+                activeOpacity={0.7}
               >
                 <View
-                  className={`w-5 h-5 rounded border-[1.5px] mr-2.5 items-center justify-center ${
-                    formPinned ? 'bg-[#0284c7] border-[#0284c7]' : 'border-[#e2e8f0]'
+                  className={`w-5 h-5 rounded-md border items-center justify-center mr-2.5 ${
+                    formPinned ? 'bg-primary border-primary' : 'border-primary/20'
                   }`}
                 >
-                  {formPinned ? <Check size={14} color="#ffffff" /> : null}
+                  {formPinned ? <Check size={13} color="#ffffff" /> : null}
                 </View>
-                <Text className="text-[13px] text-[#0f172a]">Ghim ghi chú lên đầu trang</Text>
+                <Text className="text-xs font-semibold text-textPrimary">Ghim ghi chú lên đầu trang</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={handleSaveNote} className="bg-[#0284c7] py-3 rounded-xl items-center mt-2.5 mb-5">
-                <Text className="text-[15px] font-bold text-white">Lưu ghi chú</Text>
+              <TouchableOpacity onPress={handleSaveNote} className="bg-primary py-3.5 rounded-2xl items-center mt-2 mb-6 shadow-sm" activeOpacity={0.8}>
+                <Text className="text-sm font-bold text-white">Lưu ghi chú</Text>
               </TouchableOpacity>
             </ScrollView>
           </View>

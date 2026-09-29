@@ -117,18 +117,18 @@ export default function DictionaryLookupScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3 border-b border-border bg-card gap-2.5">
+      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70 gap-2.5">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center"
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+          <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1 flex-row items-center bg-background border border-border rounded-xl px-3 h-[42px]">
-          <Search size={18} color={theme.colors.textTertiary} />
+        <View className="flex-1 flex-row items-center bg-surfaceSubtle border border-border/80 rounded-2xl px-3.5 h-11">
+          <Search size={16} color={theme.colors.textTertiary} />
           <TextInput
-            className="flex-1 ml-2 text-[15px] text-textPrimary"
+            className="flex-1 ml-2 text-xs text-textPrimary"
             placeholder="Tra cứu từ vựng tiếng Anh..."
             placeholderTextColor={theme.colors.textTertiary}
             value={query}
@@ -139,10 +139,10 @@ export default function DictionaryLookupScreen() {
         </View>
         <TouchableOpacity
           onPress={() => router.push('/vocabulary/notebook')}
-          className="w-10 h-10 rounded-full bg-primaryLight items-center justify-center"
+          className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center border border-primary/20"
           activeOpacity={0.7}
         >
-          <Bookmark size={20} color={theme.colors.primary} />
+          <Bookmark size={17} color={theme.colors.primary} />
         </TouchableOpacity>
       </View>
 
@@ -151,11 +151,11 @@ export default function DictionaryLookupScreen() {
           {history.length > 0 ? (
             <View className="flex-row justify-between items-center mb-3">
               <View className="flex-row items-center gap-1.5">
-                <Clock size={16} color={theme.colors.textTertiary} />
-                <Text className="text-[13px] font-semibold text-textSecondary">Tìm kiếm gần đây</Text>
+                <Clock size={14} color={theme.colors.textTertiary} />
+                <Text className="text-xs font-bold text-textSecondary">Tìm kiếm gần đây</Text>
               </View>
-              <TouchableOpacity onPress={handleClearHistory} activeOpacity={0.7}>
-                <Trash2 size={15} color={theme.colors.textTertiary} />
+              <TouchableOpacity onPress={handleClearHistory} activeOpacity={0.7} className="p-1">
+                <Trash2 size={14} color={theme.colors.textTertiary} />
               </TouchableOpacity>
             </View>
           ) : null}
@@ -164,19 +164,21 @@ export default function DictionaryLookupScreen() {
             {history.map((word, idx) => (
               <TouchableOpacity
                 key={idx}
-                className="bg-card border border-border px-3 py-1.5 rounded-full"
+                className="bg-surface border border-border/80 px-3.5 py-1.5 rounded-full shadow-sm"
                 onPress={() => setQuery(word)}
                 activeOpacity={0.7}
               >
-                <Text className="text-[13px] text-textPrimary">{word}</Text>
+                <Text className="text-xs font-semibold text-textPrimary">{word}</Text>
               </TouchableOpacity>
             ))}
           </View>
 
-          <View className="mt-[60px] items-center px-8">
-            <BookOpen size={48} color={theme.colors.textTertiary} />
-            <Text className="text-base font-bold text-textPrimary mt-3">Tra cứu tức thì</Text>
-            <Text className="text-[13px] text-textSecondary text-center mt-1.5 leading-[18px]">
+          <View className="mt-16 items-center px-8">
+            <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
+              <BookOpen size={30} color={theme.colors.textTertiary} />
+            </View>
+            <Text className="text-base font-bold text-textPrimary">Tra cứu tức thì</Text>
+            <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
               Nhập từ cần tra để xem phiên âm IPA, nghĩa tiếng Việt, phân loại từ và lưu ngay vào sổ tay.
             </Text>
           </View>
@@ -184,12 +186,12 @@ export default function DictionaryLookupScreen() {
       ) : isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm text-textSecondary">Đang tra cứu từ điển...</Text>
+          <Text className="mt-2 text-xs text-textSecondary font-medium">Đang tra cứu từ điển...</Text>
         </View>
       ) : results.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
           <Text className="text-base font-bold text-textPrimary">Không tìm thấy kết quả</Text>
-          <Text className="text-[13px] text-textSecondary text-center mt-1.5">
+          <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
             Không tìm thấy từ "{query}". Thử kiểm tra chính tả hoặc tìm từ khóa khác.
           </Text>
         </View>
@@ -197,36 +199,39 @@ export default function DictionaryLookupScreen() {
         <FlatList
           data={results}
           keyExtractor={(item) => item.id}
-          contentContainerClassName="p-4 gap-3"
+          contentContainerClassName="p-4 gap-3 pb-8"
+          showsVerticalScrollIndicator={false}
           renderItem={({ item }) => {
             const isSaved = savedIds.has(item.id)
             const isItemSaving = savingId === item.id
 
             return (
-              <View className="bg-card rounded-xl p-3.5 border border-border">
+              <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
                 <View className="flex-row justify-between items-start">
-                  <View className="flex-1">
-                    <Text className="text-lg font-extrabold text-primary">{item.word}</Text>
+                  <View className="flex-1 mr-2">
+                    <Text className="text-lg font-black text-primary tracking-tight">{item.word}</Text>
                     {item.ipa ? (
-                      <Text className="text-[13px] text-textTertiary font-mono mt-0.5">/{item.ipa}/</Text>
+                      <Text className="text-xs text-textTertiary font-mono mt-0.5">/{item.ipa}/</Text>
                     ) : null}
                     <View className="flex-row gap-1.5 mt-1.5">
                       {item.pos?.map((p: string, idx: number) => (
-                        <View key={idx} className="bg-primaryLight px-2 py-0.5 rounded-md">
-                          <Text className="text-[11px] font-semibold text-primary">{p}</Text>
+                        <View key={idx} className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
+                          <Text className="text-[10px] font-extrabold text-primary">{p}</Text>
                         </View>
                       ))}
                       {item.cefr ? (
-                        <View className="bg-successLight px-2 py-0.5 rounded-md">
-                          <Text className="text-[11px] font-bold text-success">{item.cefr}</Text>
+                        <View className="bg-successSoft px-2 py-0.5 rounded-md border border-success/20">
+                          <Text className="text-[10px] font-extrabold text-success">{item.cefr}</Text>
                         </View>
                       ) : null}
                     </View>
                   </View>
 
                   <TouchableOpacity
-                    className={`w-[38px] h-[38px] rounded-full items-center justify-center ${
-                      isSaved ? 'bg-primary' : 'bg-primaryLight'
+                    className={`w-9 h-9 rounded-xl items-center justify-center border shadow-sm ${
+                      isSaved
+                        ? 'bg-primary border-primary'
+                        : 'bg-primarySoft border-primary/20'
                     }`}
                     onPress={() => handleToggleSave(item)}
                     disabled={isItemSaving}
@@ -239,7 +244,7 @@ export default function DictionaryLookupScreen() {
                       />
                     ) : (
                       <Bookmark
-                        size={18}
+                        size={16}
                         color={isSaved ? '#FFF' : theme.colors.primary}
                         fill={isSaved ? '#FFF' : 'transparent'}
                       />
@@ -248,7 +253,7 @@ export default function DictionaryLookupScreen() {
                 </View>
 
                 {item.meaning ? (
-                  <Text className="text-sm font-medium text-textPrimary mt-2.5 leading-5">{item.meaning}</Text>
+                  <Text className="text-xs font-medium text-textPrimary mt-2.5 leading-5">{item.meaning}</Text>
                 ) : null}
               </View>
             )

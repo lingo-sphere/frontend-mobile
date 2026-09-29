@@ -133,22 +133,32 @@ export default function ListeningPracticeScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text className="mt-3 text-sm text-[#64748b]">Đang tải bài nghe chép chính tả...</Text>
+      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
+        <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+        </View>
+        <Text className="text-xs text-textSecondary font-semibold">Đang chuẩn bị bài nghe chép chính tả...</Text>
       </SafeAreaView>
     )
   }
 
   if (isError) {
     return (
-      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
-        <AlertCircle size={44} color={theme.colors.error} />
-        <Text className="text-lg font-bold text-[#0f172a] mt-3">Không thể tải dữ liệu</Text>
-        <Text className="text-[13px] text-[#64748b] text-center mt-1.5 mb-4">Vui lòng kiểm tra kết nối mạng và thử lại</Text>
-        <TouchableOpacity className="flex-row items-center bg-[#059669] px-5 py-2.5 rounded-lg" onPress={() => refetch()} activeOpacity={0.8}>
-          <RefreshCw size={18} color="#ffffff" className="mr-1.5" />
-          <Text className="text-sm font-semibold text-white">Thử lại</Text>
+      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
+        <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
+          <AlertCircle size={30} color={theme.colors.error} />
+        </View>
+        <Text className="text-base font-bold text-textPrimary">Không thể tải dữ liệu bài nghe</Text>
+        <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
+          Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.
+        </Text>
+        <TouchableOpacity
+          className="flex-row items-center bg-primary px-6 py-3 rounded-2xl shadow-sm gap-2"
+          onPress={() => refetch()}
+          activeOpacity={0.85}
+        >
+          <RefreshCw size={16} color="#ffffff" />
+          <Text className="text-xs font-bold text-primaryForeground">Thử tải lại</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -156,12 +166,20 @@ export default function ListeningPracticeScreen() {
 
   if (!exercises || exercises.length === 0) {
     return (
-      <SafeAreaView className="flex-1 bg-[#f8fafc] items-center justify-center p-6">
-        <HelpCircle size={48} color={theme.colors.textTertiary} />
-        <Text className="text-lg font-bold text-[#0f172a] mt-3">Chưa có bài tập nghe</Text>
-        <Text className="text-[13px] text-[#64748b] text-center mt-1.5 mb-4">Các bài tập đang được cập nhật, bạn vui lòng quay lại sau.</Text>
-        <TouchableOpacity className="bg-white border border-[#e2e8f0] px-5 py-2.5 rounded-lg" onPress={() => router.back()} activeOpacity={0.8}>
-          <Text className="text-sm font-semibold text-[#0f172a]">Quay lại</Text>
+      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
+        <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
+          <HelpCircle size={30} color={theme.colors.textTertiary} />
+        </View>
+        <Text className="text-base font-bold text-textPrimary">Chưa có bài tập nghe</Text>
+        <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
+          Các bài tập đang được ban học thuật cập nhật, bạn vui lòng quay lại sau.
+        </Text>
+        <TouchableOpacity
+          className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
+          onPress={() => router.back()}
+          activeOpacity={0.85}
+        >
+          <Text className="text-xs font-bold text-primaryForeground">Quay lại</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -171,23 +189,27 @@ export default function ListeningPracticeScreen() {
   const hintString = rawTarget.slice(0, revealedHints)
 
   return (
-    <SafeAreaView className="flex-1 bg-[#f8fafc]">
-      <View className="flex-row items-center justify-between px-4 py-2 bg-white border-b border-[#e2e8f0]">
-        <TouchableOpacity onPress={() => router.back()} className="w-10 h-10 rounded-full items-center justify-center" activeOpacity={0.7}>
-          <ArrowLeft size={22} color={theme.colors.textPrimary} />
+    <SafeAreaView className="flex-1 bg-background">
+      <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+          activeOpacity={0.7}
+        >
+          <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 items-center mx-2">
-          <Text className="text-base font-bold text-[#0f172a]" numberOfLines={1}>
+          <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
             {activeExercise?.title || 'Nghe chép chính tả'}
           </Text>
-          <Text className="text-[11px] text-[#64748b] mt-0.5">
+          <Text className="text-[11px] text-textTertiary font-medium">
             CEFR {activeExercise?.cefr_level || 'A2'} • {activeExercise?.difficulty_level || 'EASY'}
           </Text>
         </View>
-        <View className="w-10" />
+        <View className="w-9" />
       </View>
 
-      <ScrollView contentContainerClassName="p-4 pb-12">
+      <ScrollView contentContainerClassName="p-4 pb-12" showsVerticalScrollIndicator={false}>
         <View className="mb-4">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
             {exercises.map((ex, index) => {
@@ -195,11 +217,13 @@ export default function ListeningPracticeScreen() {
               return (
                 <TouchableOpacity
                   key={ex._id}
-                  className={`px-3.5 py-2 rounded-full border ${isSelected ? 'bg-[#059669] border-[#059669]' : 'bg-white border-[#e2e8f0]'}`}
+                  className={`px-3.5 py-1.5 rounded-xl border ${
+                    isSelected ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-border/80'
+                  }`}
                   onPress={() => handleSelectExercise(ex)}
                   activeOpacity={0.8}
                 >
-                  <Text className={`text-[13px] font-semibold ${isSelected ? 'text-white' : 'text-[#64748b]'}`}>
+                  <Text className={`text-xs font-bold ${isSelected ? 'text-primaryForeground' : 'text-textSecondary'}`}>
                     Bài {index + 1}
                   </Text>
                 </TouchableOpacity>
@@ -208,66 +232,76 @@ export default function ListeningPracticeScreen() {
           </ScrollView>
         </View>
 
-        <View className="bg-white rounded-xl p-4 border border-[#e2e8f0] mb-4">
+        <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
           <View className="flex-row items-center justify-between mb-2.5">
             <View className="flex-row items-center gap-1.5">
-              <Volume2 size={20} color={theme.colors.primary} />
-              <Text className="text-[13px] font-semibold text-[#0f172a]">Audio bài nghe</Text>
+              <Volume2 size={18} color={theme.colors.primary} />
+              <Text className="text-xs font-extrabold text-textPrimary">Audio bài nghe Dictation</Text>
             </View>
-            <Text className="text-xs font-semibold text-[#64748b]">
+            <Text className="text-xs font-semibold text-textTertiary">
               {formatSeconds(playerStatus.currentTime)} / {formatSeconds(playerStatus.duration || (activeExercise?.duration_seconds || 0))}
             </Text>
           </View>
 
-          <View className="h-1.5 bg-[#e2e8f0] rounded overflow-hidden mb-4">
+          <View className="h-1.5 bg-surfaceSubtle rounded-full overflow-hidden mb-4 border border-border/40">
             <View
-              className="h-full bg-[#059669] rounded"
+              className="h-full bg-primary rounded-full"
               style={{
                 width: `${playerStatus.duration > 0 ? Math.min(100, (playerStatus.currentTime / playerStatus.duration) * 100) : 0}%`,
               }}
             />
           </View>
 
-          <View className="flex-row items-center justify-center gap-5">
-            <TouchableOpacity className="flex-row items-center gap-1 px-3 py-2 rounded-lg bg-[#f8fafc]" onPress={replayFiveSeconds} activeOpacity={0.8}>
-              <RotateCcw size={18} color={theme.colors.textPrimary} />
-              <Text className="text-xs font-semibold text-[#0f172a]">-5s</Text>
+          <View className="flex-row items-center justify-center gap-4">
+            <TouchableOpacity
+              className="flex-row items-center gap-1 px-3.5 py-2 rounded-xl bg-surfaceSubtle border border-border/60"
+              onPress={replayFiveSeconds}
+              activeOpacity={0.8}
+            >
+              <RotateCcw size={16} color={theme.colors.textPrimary} />
+              <Text className="text-xs font-bold text-textPrimary">-5s</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity className="w-[54px] h-[54px] rounded-full bg-[#059669] items-center justify-center shadow" onPress={togglePlayback} activeOpacity={0.85}>
+            <TouchableOpacity
+              className="w-14 h-14 rounded-2xl bg-primary items-center justify-center shadow-sm"
+              onPress={togglePlayback}
+              activeOpacity={0.85}
+            >
               {playerStatus.playing ? (
-                <Pause size={24} color="#ffffff" />
+                <Pause size={22} color="#ffffff" />
               ) : (
-                <Play size={24} color="#ffffff" className="ml-0.5" />
+                <Play size={22} color="#ffffff" className="ml-0.5" />
               )}
             </TouchableOpacity>
 
             <TouchableOpacity
-              className="flex-row items-center gap-1 px-3 py-2 rounded-lg bg-[#f8fafc]"
+              className="flex-row items-center gap-1 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25"
               onPress={handleHint}
               activeOpacity={0.8}
             >
-              <Lightbulb size={18} color={theme.colors.streak} />
-              <Text className="text-xs font-semibold text-[#f59e0b]">Gợi ý</Text>
+              <Lightbulb size={16} color={theme.colors.warning} />
+              <Text className="text-xs font-bold text-amber-800">Gợi ý</Text>
             </TouchableOpacity>
           </View>
         </View>
 
         {revealedHints > 0 && (
-          <View className="flex-row items-center gap-2 bg-[#fff7ed] p-2.5 rounded-lg mb-4 border border-[#fed7aa]">
-            <Sparkles size={16} color={theme.colors.streak} />
-            <Text className="text-[13px] text-[#ea580c]">
-              Gợi ý: <Text className="font-bold">{hintString}</Text>...
+          <View className="flex-row items-center gap-2 bg-amber-500/10 p-3 rounded-2xl mb-4 border border-amber-500/20">
+            <Sparkles size={16} color={theme.colors.warning} />
+            <Text className="text-xs text-amber-900 leading-4">
+              Gợi ý ký tự: <Text className="font-black text-amber-950">{hintString}</Text>...
             </Text>
           </View>
         )}
 
         <View className="mb-4">
-          <Text className="text-sm font-semibold text-[#0f172a] mb-2">Gõ lại những gì bạn nghe được:</Text>
+          <Text className="text-xs font-extrabold text-textPrimary mb-2 uppercase tracking-wide">
+            Gõ lại những gì bạn nghe được:
+          </Text>
           <TextInput
-            className="bg-white border border-[#e2e8f0] rounded-lg p-4 text-[15px] text-[#0f172a] min-h-[120px]"
+            className="bg-surface border border-border/80 rounded-2xl p-4 text-xs text-textPrimary min-h-[120px] leading-5 shadow-sm"
             multiline
-            placeholder="Gõ các từ nghe được tại đây..."
+            placeholder="Lắng nghe cẩn thận và gõ lại từng từ nghe được tại đây..."
             placeholderTextColor={theme.colors.textTertiary}
             value={userInput}
             onChangeText={(text) => {
@@ -280,44 +314,50 @@ export default function ListeningPracticeScreen() {
 
         {checkResult && (
           <View
-            className={`p-4 rounded-lg mb-4 border ${checkResult.isCorrect ? 'bg-[#f0fdf4] border-[#bbf7d0]' : 'bg-[#fefce8] border-[#fef08a]'}`}
+            className={`p-4 rounded-2xl mb-4 border shadow-sm ${
+              checkResult.isCorrect ? 'bg-successSoft border-success/30' : 'bg-warningSoft border-warning/30'
+            }`}
           >
             <View className="flex-row items-center gap-2 mb-2">
               {checkResult.isCorrect ? (
-                <CheckCircle2 size={24} color={theme.colors.success} />
+                <CheckCircle2 size={20} color={theme.colors.success} />
               ) : (
-                <XCircle size={24} color={theme.colors.warning} />
+                <XCircle size={20} color={theme.colors.warning} />
               )}
-              <Text className="text-[15px] font-bold text-[#0f172a]">
+              <Text className="text-xs font-black text-textPrimary">
                 {checkResult.isCorrect ? 'Chính xác xuất sắc!' : 'Cần cải thiện'} ({checkResult.accuracy}%)
               </Text>
             </View>
 
-            <Text className="text-xs font-semibold text-[#64748b] mb-1">Đáp án chuẩn của đoạn:</Text>
-            <Text className="text-sm font-semibold text-[#0f172a] leading-5">{checkResult.correctText}</Text>
+            <Text className="text-[10px] font-bold text-textTertiary uppercase mb-1">Đáp án chuẩn của đoạn:</Text>
+            <Text className="text-xs font-bold text-textPrimary leading-5">{checkResult.correctText}</Text>
           </View>
         )}
 
         {submittedSuccess && (
-          <View className="flex-row items-center gap-2 bg-[#f0fdf4] p-3 rounded-lg mb-4">
-            <CheckCircle2 size={20} color={theme.colors.success} />
-            <Text className="text-[13px] text-[#16a34a] font-semibold">Đã lưu kết quả bài làm vào hồ sơ học tập!</Text>
+          <View className="flex-row items-center gap-2 bg-successSoft p-3 rounded-2xl mb-4 border border-success/30">
+            <CheckCircle2 size={18} color={theme.colors.success} />
+            <Text className="text-xs text-success font-bold">Đã lưu kết quả bài làm vào hồ sơ học tập!</Text>
           </View>
         )}
 
-        <View className="mt-1.5">
+        <View className="mt-1">
           {!checkResult ? (
             <TouchableOpacity
-              className={`bg-[#059669] py-3.5 rounded-lg items-center justify-center ${!userInput.trim() ? 'opacity-50' : ''}`}
+              className={`bg-primary py-3.5 rounded-2xl items-center justify-center shadow-sm ${
+                !userInput.trim() ? 'opacity-40' : ''
+              }`}
               onPress={handleCheck}
               disabled={!userInput.trim()}
               activeOpacity={0.85}
             >
-              <Text className="text-[15px] font-bold text-white">Kiểm tra đáp án</Text>
+              <Text className="text-xs font-extrabold text-primaryForeground">Kiểm tra đáp án</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
-              className={`bg-[#059669] py-3.5 rounded-lg items-center justify-center ${(isSubmitting || submittedSuccess) ? 'opacity-50' : ''}`}
+              className={`bg-primary py-3.5 rounded-2xl items-center justify-center shadow-sm ${
+                (isSubmitting || submittedSuccess) ? 'opacity-40' : ''
+              }`}
               onPress={handleSubmitAttempt}
               disabled={isSubmitting || submittedSuccess}
               activeOpacity={0.85}
@@ -325,7 +365,7 @@ export default function ListeningPracticeScreen() {
               {isSubmitting ? (
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
-                <Text className="text-[15px] font-bold text-white">
+                <Text className="text-xs font-extrabold text-primaryForeground">
                   {submittedSuccess ? 'Đã hoàn thành' : 'Lưu kết quả & Tiếp tục'}
                 </Text>
               )}

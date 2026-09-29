@@ -79,33 +79,36 @@ export default function RegisterScreen() {
         <ScrollView
           contentContainerClassName="flex-grow px-6 py-4"
           keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
           <TouchableOpacity
             className="flex-row items-center mb-4"
             onPress={() => router.back()}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <ArrowLeft size={22} color={theme.colors.textPrimary} />
-            <Text className="text-sm font-semibold text-textPrimary ml-1.5">Quay lại</Text>
+            <View className="w-10 h-10 rounded-full bg-surface border border-borderLight items-center justify-center mr-2 shadow-xs">
+              <ArrowLeft size={18} color={theme.colors.textPrimary} />
+            </View>
+            <Text className="text-xs font-bold text-textPrimary">Quay lại</Text>
           </TouchableOpacity>
 
-          <View className="bg-surface rounded-2xl p-6 border border-border">
-            <Text className="text-[22px] font-bold text-textPrimary">Tạo tài khoản</Text>
-            <Text className="text-[13px] text-textSecondary mt-1 mb-4">Bắt đầu hành trình nâng band điểm TOEIC cùng LingoSphere</Text>
+          <View className="bg-surface rounded-3xl p-6 border border-border shadow-sm">
+            <Text className="text-xl font-extrabold text-textPrimary">Tạo tài khoản</Text>
+            <Text className="text-xs text-textTertiary mt-1 mb-4">Bắt đầu hành trình nâng band điểm TOEIC cùng LingoSphere</Text>
 
             {activeError && (
-              <View className="flex-row items-center bg-errorSoft rounded-md p-2 mb-4 border border-error">
+              <View className="flex-row items-center bg-errorSoft rounded-2xl p-3 mb-4 border border-[#fca5a5]">
                 <AlertCircle size={18} color={theme.colors.error} />
-                <Text className="flex-1 text-[13px] text-error ml-2">{activeError}</Text>
+                <Text className="flex-1 text-xs text-error font-medium ml-2">{activeError}</Text>
               </View>
             )}
 
-            <View className="mb-4">
-              <Text className="text-[13px] font-semibold text-textSecondary mb-1.5">Họ và tên</Text>
-              <View className="flex-row items-center bg-surfaceSubtle rounded-lg border border-border px-4 h-12">
-                <User size={20} color={theme.colors.textTertiary} className="mr-2.5" />
+            <View className="mb-3.5">
+              <Text className="text-xs font-bold text-textSecondary mb-1.5">Họ và tên</Text>
+              <View className="flex-row items-center bg-surfaceSubtle rounded-2xl border border-border px-3.5 h-12">
+                <User size={18} color={theme.colors.textTertiary} className="mr-2" />
                 <TextInput
-                  className="flex-1 text-sm text-textPrimary h-full"
+                  className="flex-1 text-xs text-textPrimary font-medium h-full"
                   placeholder="Nguyễn Văn A"
                   placeholderTextColor={theme.colors.textDisabled}
                   autoCorrect={false}
@@ -118,12 +121,12 @@ export default function RegisterScreen() {
               </View>
             </View>
 
-            <View className="mb-4">
-              <Text className="text-[13px] font-semibold text-textSecondary mb-1.5">Địa chỉ Email</Text>
-              <View className="flex-row items-center bg-surfaceSubtle rounded-lg border border-border px-4 h-12">
-                <Mail size={20} color={theme.colors.textTertiary} className="mr-2.5" />
+            <View className="mb-3.5">
+              <Text className="text-xs font-bold text-textSecondary mb-1.5">Địa chỉ Email</Text>
+              <View className="flex-row items-center bg-surfaceSubtle rounded-2xl border border-border px-3.5 h-12">
+                <Mail size={18} color={theme.colors.textTertiary} className="mr-2" />
                 <TextInput
-                  className="flex-1 text-sm text-textPrimary h-full"
+                  className="flex-1 text-xs text-textPrimary font-medium h-full"
                   placeholder="name@example.com"
                   placeholderTextColor={theme.colors.textDisabled}
                   keyboardType="email-address"
@@ -138,12 +141,12 @@ export default function RegisterScreen() {
               </View>
             </View>
 
-            <View className="mb-4">
-              <Text className="text-[13px] font-semibold text-textSecondary mb-1.5">Số điện thoại (Không bắt buộc)</Text>
-              <View className="flex-row items-center bg-surfaceSubtle rounded-lg border border-border px-4 h-12">
-                <Phone size={20} color={theme.colors.textTertiary} className="mr-2.5" />
+            <View className="mb-3.5">
+              <Text className="text-xs font-bold text-textSecondary mb-1.5">Số điện thoại (Không bắt buộc)</Text>
+              <View className="flex-row items-center bg-surfaceSubtle rounded-2xl border border-border px-3.5 h-12">
+                <Phone size={18} color={theme.colors.textTertiary} className="mr-2" />
                 <TextInput
-                  className="flex-1 text-sm text-textPrimary h-full"
+                  className="flex-1 text-xs text-textPrimary font-medium h-full"
                   placeholder="0912345678"
                   placeholderTextColor={theme.colors.textDisabled}
                   keyboardType="phone-pad"
@@ -154,11 +157,11 @@ export default function RegisterScreen() {
             </View>
 
             <View className="mb-4">
-              <Text className="text-[13px] font-semibold text-textSecondary mb-1.5">Mật khẩu</Text>
-              <View className="flex-row items-center bg-surfaceSubtle rounded-lg border border-border px-4 h-12">
-                <Lock size={20} color={theme.colors.textTertiary} className="mr-2.5" />
+              <Text className="text-xs font-bold text-textSecondary mb-1.5">Mật khẩu</Text>
+              <View className="flex-row items-center bg-surfaceSubtle rounded-2xl border border-border px-3.5 h-12">
+                <Lock size={18} color={theme.colors.textTertiary} className="mr-2" />
                 <TextInput
-                  className="flex-1 text-sm text-textPrimary h-full"
+                  className="flex-1 text-xs text-textPrimary font-medium h-full"
                   placeholder="Tối thiểu 6 ký tự"
                   placeholderTextColor={theme.colors.textDisabled}
                   secureTextEntry={!showPassword}
@@ -174,40 +177,40 @@ export default function RegisterScreen() {
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   {showPassword ? (
-                    <EyeOff size={20} color={theme.colors.textTertiary} />
+                    <EyeOff size={18} color={theme.colors.textTertiary} />
                   ) : (
-                    <Eye size={20} color={theme.colors.textTertiary} />
+                    <Eye size={18} color={theme.colors.textTertiary} />
                   )}
                 </TouchableOpacity>
               </View>
             </View>
 
             <TouchableOpacity
-              className={`bg-primary rounded-lg h-12 items-center justify-center mt-2 ${
+              className={`bg-primary rounded-2xl h-12 items-center justify-center mt-2 shadow-xs ${
                 isLoading ? 'opacity-70' : ''
               }`}
               onPress={handleRegister}
               disabled={isLoading}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               {isLoading ? (
                 <ActivityIndicator color={theme.colors.primaryForeground} />
               ) : (
                 <View className="flex-row items-center justify-center">
-                  <Text className="text-primaryForeground text-[15px] font-semibold mr-2">Đăng ký ngay</Text>
-                  <ArrowRight size={18} color={theme.colors.primaryForeground} />
+                  <Text className="text-primaryForeground text-sm font-extrabold mr-2">Đăng ký ngay</Text>
+                  <ArrowRight size={16} color={theme.colors.primaryForeground} />
                 </View>
               )}
             </TouchableOpacity>
 
             <View className="flex-row items-center my-4">
-              <View className="flex-1 h-[1px] bg-border" />
-              <Text className="text-xs text-textTertiary px-2 uppercase tracking-wider">Hoặc tiếp tục với</Text>
-              <View className="flex-1 h-[1px] bg-border" />
+              <View className="flex-1 h-[1px] bg-borderLight" />
+              <Text className="text-[11px] font-semibold text-textTertiary px-3 uppercase tracking-wider">Hoặc tiếp tục với</Text>
+              <View className="flex-1 h-[1px] bg-borderLight" />
             </View>
 
             <TouchableOpacity
-              className={`bg-surfaceSubtle rounded-lg border border-border h-12 items-center justify-center ${
+              className={`bg-white rounded-2xl border border-border h-12 items-center justify-center shadow-xs ${
                 !isPromptReady || isGoogleLoading || isLoading ? 'opacity-60' : ''
               }`}
               onPress={signInWithGoogle}
@@ -218,16 +221,16 @@ export default function RegisterScreen() {
                 <ActivityIndicator size="small" color={theme.colors.textPrimary} />
               ) : (
                 <View className="flex-row items-center justify-center">
-                  <GoogleIcon size={20} />
-                  <Text className="text-sm font-semibold text-textPrimary ml-2.5">Đăng ký với Google</Text>
+                  <GoogleIcon size={18} />
+                  <Text className="text-xs font-bold text-textPrimary ml-2.5">Đăng ký với Google</Text>
                 </View>
               )}
             </TouchableOpacity>
 
-            <View className="flex-row justify-center items-center mt-6">
-              <Text className="text-sm text-textSecondary">Đã có tài khoản?</Text>
+            <View className="flex-row justify-center items-center mt-5">
+              <Text className="text-xs text-textSecondary font-medium">Đã có tài khoản?</Text>
               <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
-                <Text className="text-sm font-bold text-primary ml-1.5">Đăng nhập</Text>
+                <Text className="text-xs font-bold text-primary ml-1.5">Đăng nhập</Text>
               </TouchableOpacity>
             </View>
           </View>

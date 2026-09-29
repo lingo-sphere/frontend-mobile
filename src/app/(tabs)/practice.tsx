@@ -17,6 +17,7 @@ import {
   Sparkles,
   BookOpenCheck,
   Award,
+  ArrowRight,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 
@@ -107,27 +108,36 @@ export default function PracticeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="px-6 pt-4 pb-12">
+      <ScrollView contentContainerClassName="px-5 pt-3 pb-12" showsVerticalScrollIndicator={false}>
         <View className="mb-4">
-          <Text className="text-[22px] font-bold text-textPrimary">Luyện Tập 4 Kỹ Năng</Text>
-          <Text className="text-[13px] text-textSecondary mt-0.5 leading-[18px]">
+          <Text className="text-xl font-extrabold text-textPrimary tracking-tight">Luyện Tập 4 Kỹ Năng</Text>
+          <Text className="text-xs text-textTertiary mt-0.5 leading-4">
             Hệ thống bài tập thực hành đa chiều giúp bạn phản xạ tiếng Anh tự nhiên
           </Text>
         </View>
 
         <TouchableOpacity
-          className="flex-row items-center bg-aiSoft rounded-xl p-4 border border-[#e9d5ff] mb-6"
+          className="flex-row items-center bg-surface rounded-3xl p-4 border border-[#e9d5ff] mb-5 shadow-xs"
           onPress={() => router.push('/ai/chat')}
-          activeOpacity={0.85}
+          activeOpacity={0.88}
         >
-          <Sparkles size={24} color={theme.colors.ai} />
-          <View className="flex-1 ml-2.5">
-            <Text className="text-sm font-bold text-ai">Gia sư AI Gemini luôn sẵn sàng</Text>
-            <Text className="text-xs text-textSecondary mt-0.5 leading-4">
-              Nhận phản hồi chi tiết về phát âm, từ vựng và giải thích đáp án
+          <View className="w-12 h-12 rounded-2xl bg-aiSoft items-center justify-center mr-3 border border-[#e9d5ff]">
+            <Sparkles size={24} color={theme.colors.ai} />
+          </View>
+          <View className="flex-1 mr-2">
+            <View className="flex-row items-center gap-1.5 mb-0.5">
+              <Text className="text-sm font-extrabold text-ai">Gia sư AI Gemini 24/7</Text>
+              <View className="bg-aiSoft px-2 py-0.5 rounded-full">
+                <Text className="text-[10px] font-bold text-ai">Trợ lý ảo</Text>
+              </View>
+            </View>
+            <Text className="text-xs text-textSecondary leading-4">
+              Nhận phản hồi chi tiết về phát âm, ngữ pháp và giải đáp thắc mắc
             </Text>
           </View>
-          <ChevronRight size={18} color={theme.colors.ai} />
+          <View className="bg-aiSoft w-8 h-8 rounded-full items-center justify-center">
+            <ArrowRight size={14} color={theme.colors.ai} />
+          </View>
         </TouchableOpacity>
 
         <View className="gap-2.5">
@@ -136,21 +146,23 @@ export default function PracticeScreen() {
             return (
               <TouchableOpacity
                 key={item.id}
-                className="flex-row items-center bg-surface p-4 rounded-xl border border-border"
+                className="flex-row items-center bg-surface p-4 rounded-3xl border border-border shadow-xs"
                 onPress={() => handlePressModule(item.id)}
-                activeOpacity={0.8}
+                activeOpacity={0.85}
               >
                 <View
                   style={{ backgroundColor: item.bgColor }}
-                  className="w-12 h-12 rounded-lg items-center justify-center mr-3"
+                  className="w-12 h-12 rounded-2xl items-center justify-center mr-3.5 shadow-2xs"
                 >
-                  <Icon size={24} color={item.color} />
+                  <Icon size={22} color={item.color} />
                 </View>
 
-                <View className="flex-1">
+                <View className="flex-1 mr-1">
                   <View className="flex-row items-center justify-between mb-1">
-                    <Text className="text-[15px] font-bold text-textPrimary flex-1">{item.title}</Text>
-                    <View style={{ backgroundColor: item.bgColor }} className="px-1.5 py-0.5 rounded-sm ml-1.5">
+                    <Text className="text-sm font-extrabold text-textPrimary flex-1 mr-2" numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <View style={{ backgroundColor: item.bgColor }} className="px-2 py-0.5 rounded-md">
                       <Text style={{ color: item.color }} className="text-[10px] font-bold">{item.tag}</Text>
                     </View>
                   </View>
@@ -159,7 +171,7 @@ export default function PracticeScreen() {
                   </Text>
                 </View>
 
-                <ChevronRight size={18} color={theme.colors.textTertiary} style={{ marginLeft: 6 }} />
+                <ChevronRight size={18} color={theme.colors.textTertiary} />
               </TouchableOpacity>
             )
           })}

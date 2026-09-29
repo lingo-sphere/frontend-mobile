@@ -27,65 +27,65 @@ export default function IndexScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-1 px-6 py-8 justify-between">
-        <View className="items-center mt-4">
-          <View className="w-[76px] h-[76px] rounded-2xl bg-surface border border-border items-center justify-center mb-4">
-            <Sparkles size={40} color={theme.colors.primary} />
+      <View className="flex-1 px-6 py-6 justify-between">
+        <View className="items-center mt-6">
+          <View className="w-20 h-20 rounded-3xl bg-surface border border-border items-center justify-center mb-4 shadow-sm">
+            <Sparkles size={42} color={theme.colors.primary} />
           </View>
-          <Text className="text-[30px] font-extrabold text-textPrimary tracking-tight">LingoSphere</Text>
-          <Text className="text-sm text-textSecondary text-center mt-2 leading-5 px-4">
-            Hệ sinh thái luyện thi TOEIC & nâng cao 4 kỹ năng tiếng Anh cá nhân hóa với Gia sư AI
+          <Text className="text-3xl font-black text-textPrimary tracking-tight">LingoSphere</Text>
+          <Text className="text-xs text-textSecondary text-center mt-2 leading-5 px-4 font-medium">
+            Hệ sinh thái luyện thi TOEIC & nâng cao 4 kỹ năng tiếng Anh cá nhân hóa cùng Gia sư AI
           </Text>
         </View>
 
-        <View className="my-6">
-          <View className="flex-row items-center bg-surface p-4 rounded-xl border border-border mb-3">
-            <View className="w-11 h-11 rounded-lg items-center justify-center mr-4 bg-primarySoft">
-              <BookOpen size={20} color={theme.colors.primary} />
+        <View className="my-6 gap-3">
+          <View className="flex-row items-center bg-surface p-4 rounded-3xl border border-border shadow-xs">
+            <View className="w-12 h-12 rounded-2xl items-center justify-center mr-3.5 bg-primarySoft">
+              <BookOpen size={22} color={theme.colors.primary} />
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-bold text-textPrimary">Đề thi TOEIC chuẩn ETS</Text>
-              <Text className="text-xs text-textSecondary mt-0.5 leading-4">7 Parts đầy đủ kèm bảng điểm 990 & giải thích chi tiết</Text>
+              <Text className="text-sm font-extrabold text-textPrimary">Đề thi TOEIC chuẩn ETS</Text>
+              <Text className="text-xs text-textSecondary mt-0.5 leading-4">7 Parts kèm bảng điểm 990 & lời giải chi tiết</Text>
             </View>
           </View>
 
-          <View className="flex-row items-center bg-surface p-4 rounded-xl border border-border mb-3">
-            <View className="w-11 h-11 rounded-lg items-center justify-center mr-4 bg-streakSoft">
-              <Flame size={20} color={theme.colors.streak} />
+          <View className="flex-row items-center bg-surface p-4 rounded-3xl border border-border shadow-xs">
+            <View className="w-12 h-12 rounded-2xl items-center justify-center mr-3.5 bg-streakSoft">
+              <Flame size={22} color={theme.colors.streak} />
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-bold text-textPrimary">Thẻ từ vựng SRS thông minh</Text>
-              <Text className="text-xs text-textSecondary mt-0.5 leading-4">Thuật toán lặp lại ngắt quãng giúp nhớ từ vựng dài lâu</Text>
+              <Text className="text-sm font-extrabold text-textPrimary">Thẻ từ vựng SRS thông minh</Text>
+              <Text className="text-xs text-textSecondary mt-0.5 leading-4">Thuật toán lặp lại ngắt quãng ghi nhớ dài lâu</Text>
             </View>
           </View>
 
-          <View className="flex-row items-center bg-surface p-4 rounded-xl border border-border mb-3">
-            <View className="w-11 h-11 rounded-lg items-center justify-center mr-4 bg-aiSoft">
-              <Award size={20} color={theme.colors.ai} />
+          <View className="flex-row items-center bg-surface p-4 rounded-3xl border border-border shadow-xs">
+            <View className="w-12 h-12 rounded-2xl items-center justify-center mr-3.5 bg-aiSoft">
+              <Award size={22} color={theme.colors.ai} />
             </View>
             <View className="flex-1">
-              <Text className="text-[15px] font-bold text-textPrimary">Luyện Nói & Viết cùng AI</Text>
-              <Text className="text-xs text-textSecondary mt-0.5 leading-4">Chấm phát âm và gợi ý sửa lỗi ngữ pháp tức thì</Text>
+              <Text className="text-sm font-extrabold text-textPrimary">Luyện Nói & Viết cùng AI</Text>
+              <Text className="text-xs text-textSecondary mt-0.5 leading-4">Chấm phát âm và phát hiện lỗi ngữ pháp tức thì</Text>
             </View>
           </View>
         </View>
 
-        <View className="mb-3">
+        <View className="mb-2">
           <TouchableOpacity
-            className="bg-primary h-[50px] rounded-lg flex-row items-center justify-center mb-3"
+            className="bg-primary h-13 rounded-2xl flex-row items-center justify-center mb-3 shadow-sm"
             onPress={() => router.push('/(auth)/register')}
             activeOpacity={0.85}
           >
-            <Text className="text-primaryForeground text-[15px] font-bold mr-2">Bắt đầu học ngay</Text>
+            <Text className="text-primaryForeground text-sm font-extrabold mr-2">Bắt đầu học ngay</Text>
             <ArrowRight size={18} color={theme.colors.primaryForeground} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="h-[46px] rounded-lg items-center justify-center bg-surfaceSubtle border border-border"
+            className="h-12 rounded-2xl items-center justify-center bg-surface border border-border shadow-xs"
             onPress={() => router.push('/(auth)/login')}
             activeOpacity={0.8}
           >
-            <Text className="text-textPrimary text-sm font-semibold">Đã có tài khoản? Đăng nhập</Text>
+            <Text className="text-textPrimary text-xs font-bold">Đã có tài khoản? Đăng nhập</Text>
           </TouchableOpacity>
         </View>
       </View>
