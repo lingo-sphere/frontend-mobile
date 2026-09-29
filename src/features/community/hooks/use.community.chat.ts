@@ -34,15 +34,16 @@ export function useCommunityChat() {
   const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const refreshData = useCallback(async () => {
+    if (!isAuthenticated) {
+      setEligibility({ is_eligible: false, status: 'UNAUTHORIZED' })
+      setIsLoading(false)
+      return
+    }
     setIsLoading(true)
     setErrorBanner(null)
     try {
-      if (isAuthenticated) {
-        const elig = await communityService.getEligibility().catch(() => ({ is_eligible: true } as EligibilityResponse))
-        setEligibility(elig)
-      } else {
-        setEligibility({ is_eligible: false, status: 'UNAUTHORIZED' })
-      }
+      const elig = await communityService.getEligibility().catch(() => ({ is_eligible: true } as EligibilityResponse))
+      setEligibility(elig)
 
       const [roomData, pinsData, msgData] = await Promise.all([
         communityService.getRoom().catch(() => null),
@@ -67,13 +68,17 @@ export function useCommunityChat() {
     setIsLoading(true)
 
     const loadData = async () => {
-      try {
-        if (isAuthenticated) {
-          const elig = await communityService.getEligibility().catch(() => ({ is_eligible: true } as EligibilityResponse))
-          if (isMounted) setEligibility(elig)
-        } else {
-          if (isMounted) setEligibility({ is_eligible: false, status: 'UNAUTHORIZED' })
+      if (!isAuthenticated) {
+        if (isMounted) {
+          setEligibility({ is_eligible: false, status: 'UNAUTHORIZED' })
+          setIsLoading(false)
         }
+        return
+      }
+
+      try {
+        const elig = await communityService.getEligibility().catch(() => ({ is_eligible: true } as EligibilityResponse))
+        if (isMounted) setEligibility(elig)
 
         const [roomData, pinsData, msgData] = await Promise.all([
           communityService.getRoom().catch(() => null),

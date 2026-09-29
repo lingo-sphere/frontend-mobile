@@ -1,10 +1,26 @@
 // Cấu hình thanh điều hướng đáy Bottom Tabs cho 5 phân hệ cốt lõi của ứng dụng di động
-import { Tabs } from 'expo-router'
-import { View, Platform } from 'react-native'
+import { Tabs, Redirect } from 'expo-router'
+import { View, Platform, ActivityIndicator } from 'react-native'
 import { Home, BookOpen, Layers, Dumbbell, User } from 'lucide-react-native'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
 
 export default function TabLayout() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const isHydrated = useAuthStore((state) => state.isHydrated)
+
+  if (!isHydrated) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#ffffff' }}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+      </View>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return <Redirect href="/(auth)/login" />
+  }
+
   return (
     <Tabs
       screenOptions={{

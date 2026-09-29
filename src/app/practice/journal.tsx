@@ -44,7 +44,6 @@ const MOODS = [
 ]
 
 export default function DailyJournalScreen() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const { data: promptData } = useDailyJournalPromptQuery()
 
   const [entryText, setEntryText] = useState('')
@@ -68,11 +67,6 @@ export default function DailyJournalScreen() {
       return
     }
 
-    if (!isAuthenticated) {
-      Alert.alert('Đăng nhập', 'Vui lòng đăng nhập để nộp bài và nhận phản hồi chi tiết từ Gia sư AI.')
-      return
-    }
-
     try {
       setIsSubmitting(true)
       const res = await practiceService.submitDailyJournal({
@@ -92,7 +86,6 @@ export default function DailyJournalScreen() {
   }
 
   const loadHistory = async () => {
-    if (!isAuthenticated) return
     try {
       setLoadingHistory(true)
       const res = await practiceService.getDailyJournalHistory({ limit: 15 })

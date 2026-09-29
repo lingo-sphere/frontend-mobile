@@ -12,9 +12,14 @@ export function useNotes() {
   const [searchQuery, setSearchQuery] = useState<string>('')
 
   const loadNotes = useCallback(async () => {
+    if (!user?.user_id) {
+      setNotes([])
+      setIsLoading(false)
+      return
+    }
     setIsLoading(true)
     try {
-      const data = await notesService.getNotes(user?.user_id || '')
+      const data = await notesService.getNotes(user.user_id)
       setNotes(data)
     } finally {
       setIsLoading(false)
@@ -43,7 +48,8 @@ export function useNotes() {
   }, [notes, selectedType, searchQuery])
 
   const addNote = async (form: CreateNoteForm) => {
-    const created = await notesService.createNote(user?.user_id || '', form)
+    if (!user?.user_id) return
+    const created = await notesService.createNote(user.user_id, form)
     setNotes((prev) => [created, ...prev])
   }
 

@@ -10,6 +10,7 @@ import type { User, LoginPayload, RegisterPayload, SocialLoginPayload } from '@/
 interface AuthState {
   user: User | null
   isAuthenticated: boolean
+  isHydrated: boolean
   isLoading: boolean
   error: string | null
   setUser: (user: User | null) => void
@@ -82,14 +83,15 @@ function create<T>(
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   isAuthenticated: false,
-  isLoading: false,
+  isHydrated: false,
+  isLoading: true,
   error: null,
 
   setUser: (user) => {
     if (user) {
       storage.set(STORAGE_KEYS.USER, user)
     }
-    set({ user, isAuthenticated: Boolean(user) })
+    set({ user, isAuthenticated: Boolean(user), isHydrated: true })
   },
 
   clearError: () => set({ error: null }),
@@ -112,6 +114,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({
         user: finalUser,
         isAuthenticated: true,
+        isHydrated: true,
         isLoading: false,
       })
     } catch (err: unknown) {
@@ -139,6 +142,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({
         user: finalUser,
         isAuthenticated: true,
+        isHydrated: true,
         isLoading: false,
       })
     } catch (err: unknown) {
@@ -168,6 +172,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       set({
         user: res.user || null,
         isAuthenticated: Boolean(res.user),
+        isHydrated: true,
         isLoading: false,
       })
     } catch (err: unknown) {
@@ -220,45 +225,62 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
     } finally {
       getQueryClient().clear()
-      set({ user: null, isAuthenticated: false, isLoading: false, error: null })
+      set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false, error: null })
     }
   },
 
   checkAuth: async () => {
-    const isAuth = await authService.isAuthenticated()
-    if (!isAuth) {
-      set({ user: null, isAuthenticated: false })
-      return
-    }
-
-    const cachedUser = await storage.get<User>(STORAGE_KEYS.USER)
-    if (cachedUser) {
-      set({ user: cachedUser, isAuthenticated: true })
-    }
-
     try {
-      const user = await authService.getCurrentUser()
-      let isPremium = Boolean(user?.is_premium)
-      let profileUser: Partial<User> = {}
+      const isAuth = await authService.isAuthenticated()
+      if (!isAuth) {
+        set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
+        return
+      }
+
+      const cachedUser = await storage.get<User>(STORAGE_KEYS.USER)
+      if (cachedUser) {
+        set({ user: cachedUser, isAuthenticated: true })
+      }
+
       try {
-        const profileRes = await userService.getProfile()
-        if (profileRes) {
-          if (profileRes.is_premium) isPremium = true
-          if (profileRes.profile) profileUser = profileRes.profile
+        const user = await authService.getCurrentUser()
+        let isPremium = Boolean(user?.is_premium)
+        let profileUser: Partial<User> = {}
+        try {
+          const profileRes = await userService.getProfile()
+          if (profileRes) {
+            if (profileRes.is_premium) isPremium = true
+            if (profileRes.profile) profileUser = profileRes.profile
+          }
+        } catch {}
+        const finalUser = { ...user, ...profileUser, is_premium: isPremium }
+        await storage.set(STORAGE_KEYS.USER, finalUser)
+        set({ user: finalUser, isAuthenticated: true, isHydrated: true, isLoading: false })
+      } catch (profileErr: unknown) {
+        const isAuthError =
+          profileErr instanceof Error &&
+          (profileErr.message.includes('401') ||
+            profileErr.message.includes('Unauthorized') ||
+            profileErr.message.includes('hết hạn') ||
+            profileErr.message.includes('không chính xác'))
+        if (isAuthError) {
+          await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+          await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+          await storage.remove(STORAGE_KEYS.USER)
+          set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
+        } else if (cachedUser) {
+          set({ user: cachedUser, isAuthenticated: true, isHydrated: true, isLoading: false })
+        } else {
+          set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
         }
-      } catch {}
-      const finalUser = { ...user, ...profileUser, is_premium: isPremium }
-      await storage.set(STORAGE_KEYS.USER, finalUser)
-      set({ user: finalUser, isAuthenticated: true })
+      }
     } catch {
-      await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
-      await storage.remove(STORAGE_KEYS.USER)
-      set({ user: null, isAuthenticated: false })
+      set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
     }
   },
 }))
 
 onUnauthorized(() => {
   getQueryClient().clear()
-  useAuthStore.setState({ user: null, isAuthenticated: false, error: null })
+  useAuthStore.setState({ user: null, isAuthenticated: false, isHydrated: true, error: null })
 })

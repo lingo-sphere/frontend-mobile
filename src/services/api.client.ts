@@ -37,6 +37,22 @@ apiClient.interceptors.request.use(
     if (config.headers && !config.headers['x-correlation-id']) {
       config.headers['x-correlation-id'] = `trace_mobile_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
     }
+
+    const isPublicAuthEndpoint =
+      config.url?.includes(API_CONFIG.ENDPOINTS.AUTH.LOGIN) ||
+      config.url?.includes(API_CONFIG.ENDPOINTS.AUTH.REGISTER) ||
+      config.url?.includes(API_CONFIG.ENDPOINTS.AUTH.VERIFY_EMAIL_OTP) ||
+      config.url?.includes(API_CONFIG.ENDPOINTS.AUTH.VERIFY_EMAIL_TOKEN) ||
+      config.url?.includes(API_CONFIG.ENDPOINTS.AUTH.RESEND_VERIFICATION_OTP) ||
+      config.url?.includes(API_CONFIG.ENDPOINTS.AUTH.FORGOT_PASSWORD) ||
+      config.url?.includes(API_CONFIG.ENDPOINTS.AUTH.RESET_PASSWORD) ||
+      config.url?.includes(API_CONFIG.ENDPOINTS.AUTH.SOCIAL_LOGIN) ||
+      config.url?.includes(API_CONFIG.ENDPOINTS.AUTH.REFRESH_TOKEN)
+
+    if (!token && !isPublicAuthEndpoint) {
+      return Promise.reject(new Error('Yêu cầu đăng nhập để truy cập tài nguyên'))
+    }
+
     return config
   },
   (error) => Promise.reject(error),

@@ -128,7 +128,6 @@ function SavedItemCard({
 }
 
 export default function VocabularyNotebookScreen() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id
 
@@ -140,13 +139,6 @@ export default function VocabularyNotebookScreen() {
   const [unsavingId, setUnsavingId] = useState<string | null>(null)
 
   const fetchSavedWords = useCallback(async (pageNum: number) => {
-    if (!isAuthenticated) {
-      setSavedItems([])
-      setTotalItems(0)
-      setIsLoading(false)
-      return
-    }
-
     try {
       setIsLoading(true)
       const res = await vocabularyService.getSavedVocabulary({
@@ -160,7 +152,7 @@ export default function VocabularyNotebookScreen() {
     } finally {
       setIsLoading(false)
     }
-  }, [isAuthenticated])
+  }, [])
 
   useEffect(() => {
     fetchSavedWords(page)
@@ -246,24 +238,7 @@ export default function VocabularyNotebookScreen() {
         </View>
       </View>
 
-      {!isAuthenticated ? (
-        <View className="flex-1 items-center justify-center px-8">
-          <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
-            <Bookmark size={30} color={theme.colors.textTertiary} />
-          </View>
-          <Text className="text-base font-bold text-textPrimary">Chưa đăng nhập</Text>
-          <Text className="text-xs text-textSecondary text-center mt-2 leading-5 max-w-[280px]">
-            Vui lòng đăng nhập để xem và quản lý sổ tay từ vựng cá nhân của bạn.
-          </Text>
-          <TouchableOpacity
-            className="bg-primary px-6 py-3 rounded-2xl mt-5 shadow-sm"
-            onPress={() => router.push('/(auth)/login')}
-            activeOpacity={0.85}
-          >
-            <Text className="text-primaryForeground text-xs font-bold">Đăng nhập ngay</Text>
-          </TouchableOpacity>
-        </View>
-      ) : isLoading ? (
+      {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text className="mt-2 text-xs text-textSecondary font-medium">Đang tải sổ tay từ vựng...</Text>
