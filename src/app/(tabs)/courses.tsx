@@ -19,6 +19,7 @@ import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { Course } from '@/types/api.types'
 import { theme } from '@/styles/theme'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 const CATEGORIES = [
   { id: 'all', label: 'Tất cả' },
@@ -75,65 +76,60 @@ export default function CoursesScreen() {
         activeOpacity={0.92}
         onPress={handleNavigate}
       >
-        <View className="relative w-full h-36 bg-[#0f4e48] justify-between p-3.5">
+        <View className="relative w-full h-44 bg-[#0f4e48] overflow-hidden">
           {item.thumbnail_url ? (
             <Image
-              source={{ uri: item.thumbnail_url }}
-              className="absolute inset-0 w-full h-full"
+              source={{ uri: resolveMediaUrl(item.thumbnail_url) }}
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
               resizeMode="cover"
             />
           ) : (
-            <View className="absolute inset-0 bg-[#0f4e48] items-center justify-center opacity-90">
+            <View className="w-full h-full bg-[#0f4e48] items-center justify-center opacity-90">
               <BookOpen size={48} color="#22a094" opacity={0.3} />
             </View>
           )}
 
-          <View className="flex-row justify-between items-center w-full z-10">
-            <View className="flex-row items-center gap-1.5">
-              <View className="bg-black/60 px-3 py-1 rounded-full border border-white/20">
-                <Text className="text-[10px] font-black text-white tracking-wider uppercase">
-                  {item.category || 'TOEIC'}
-                </Text>
-              </View>
-              {item.target_score ? (
-                <View className="flex-row items-center gap-1 bg-[#10b981] px-2.5 py-1 rounded-full shadow-xs">
-                  <Award size={11} color="#ffffff" />
-                  <Text className="text-[10px] font-black text-white">{item.target_score}+</Text>
-                </View>
-              ) : null}
+          <TouchableOpacity
+            onPress={() => {
+              if (!user) {
+                router.push('/login')
+                return
+              }
+              if (courseId) toggleWishlist(courseId)
+            }}
+            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/50 items-center justify-center border border-white/20 shadow-xs z-20"
+            activeOpacity={0.7}
+          >
+            <Heart
+              size={16}
+              color={isWishlisted ? theme.colors.error : '#ffffff'}
+              fill={isWishlisted ? theme.colors.error : 'transparent'}
+            />
+          </TouchableOpacity>
+        </View>
+
+        <View className="p-4 pt-3.5">
+          <View className="flex-row flex-wrap items-center gap-1.5 mb-2.5">
+            <View className="bg-primarySoft px-2.5 py-0.5 rounded-md">
+              <Text className="text-[10px] font-black text-primary tracking-wider uppercase">
+                {item.category || 'TOEIC'}
+              </Text>
             </View>
-
-            <TouchableOpacity
-              onPress={() => {
-                if (!user) {
-                  router.push('/login')
-                  return
-                }
-                if (courseId) toggleWishlist(courseId)
-              }}
-              className="w-9 h-9 rounded-full bg-black/50 items-center justify-center border border-white/20 shadow-xs"
-              activeOpacity={0.7}
-            >
-              <Heart
-                size={16}
-                color={isWishlisted ? theme.colors.error : '#ffffff'}
-                fill={isWishlisted ? theme.colors.error : 'transparent'}
-              />
-            </TouchableOpacity>
-          </View>
-
-          <View className="z-10 flex-row items-center gap-2">
+            {item.target_score ? (
+              <View className="flex-row items-center gap-1 bg-[#ecfdf5] border border-[#bbf7d0] px-2 py-0.5 rounded-full">
+                <Award size={11} color="#059669" />
+                <Text className="text-[10px] font-black text-[#059669]">{item.target_score}+</Text>
+              </View>
+            ) : null}
             {item.skills && item.skills.length > 0 ? (
-              <View className="bg-black/50 px-2.5 py-0.5 rounded-md border border-white/10">
-                <Text className="text-[9px] font-bold text-white/90">
+              <View className="bg-surfaceSubtle border border-borderLight px-2 py-0.5 rounded-md">
+                <Text className="text-[9px] font-bold text-textSecondary uppercase">
                   {item.skills.join(' • ')}
                 </Text>
               </View>
             ) : null}
           </View>
-        </View>
 
-        <View className="p-4 pt-3.5">
           <Text className="text-base font-black text-textPrimary leading-6 mb-1.5" numberOfLines={2}>
             {item.title}
           </Text>

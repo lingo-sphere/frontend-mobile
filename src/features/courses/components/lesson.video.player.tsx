@@ -78,40 +78,85 @@ export function LessonVideoPlayer({
   const lastTapRef = useRef<{ time: number; x: number }>({ time: 0, x: 0 })
   const barPageXRef = useRef(0)
   const barMeasureRef = useRef<View>(null)
-
   const playingEvent = useEvent(player, 'playingChange', { isPlaying: player.playing })
   const isPlaying = playingEvent?.isPlaying ?? player.playing
 
   const statusEvent = useEvent(player, 'statusChange', { status: player.status })
   const status = statusEvent?.status ?? player.status
 
-  const timeEvent = useEvent(player, 'timeUpdate', {
-    currentTime: player.currentTime || 0,
-    bufferedPosition: 0,
-    currentLiveTimestamp: null,
-    currentOffsetFromLive: null,
-  })
-  const currentTime = timeEvent?.currentTime ?? (player.currentTime || 0)
-
   const rateEvent = useEvent(player, 'playbackRateChange', { playbackRate: player.playbackRate || 1.0 })
   const playbackRate = rateEvent?.playbackRate ?? (player.playbackRate || 1.0)
 
-  const duration = useMemo(() => {
-    if (player.duration && player.duration > 0) return player.duration
-    return fallbackDuration > 0 ? fallbackDuration : 0
-  }, [player.duration, fallbackDuration])
+  const [internalCurrentTime, setInternalCurrentTime] = useState(player.currentTime || 0)
+  const [internalDuration, setInternalDuration] = useState(player.duration || fallbackDuration || 0)
+  const [isScrubbing, setIsScrubbing] = useState(false)
+  const [scrubPosition, setScrubPosition] = useState(0)
 
-  const progressRatio = duration > 0 ? Math.max(0, Math.min(1, currentTime / duration)) : 0
+  const isScrubbingRef = useRef(false)
+  const barWidthRef = useRef(1)
+  const durationRef = useRef(internalDuration)
 
   useEffect(() => {
-    if (duration > 0 && currentTime > 0) {
-      const pct = Math.round((currentTime / duration) * 100)
-      onProgress?.(pct, currentTime)
+    player.timeUpdateEventInterval = 0.25
+  }, [player])
+
+  useEventListener(player, 'timeUpdate', (payload) => {
+    if (!isScrubbingRef.current && typeof payload.currentTime === 'number') {
+      setInternalCurrentTime(payload.currentTime)
+    }
+  })
+
+  useEventListener(player, 'sourceLoad', (payload) => {
+    if (payload?.duration && payload.duration > 0) {
+      setInternalDuration(payload.duration)
+      durationRef.current = payload.duration
+    }
+  })
+
+  useEventListener(player, 'statusChange', () => {
+    if (player.duration && player.duration > 0) {
+      setInternalDuration(player.duration)
+      durationRef.current = player.duration
+    }
+  })
+
+  useEffect(() => {
+    if (fallbackDuration > 0 && internalDuration <= 0) {
+      setInternalDuration(fallbackDuration)
+      durationRef.current = fallbackDuration
+    }
+  }, [fallbackDuration, internalDuration])
+
+  useEffect(() => {
+    if (!isPlaying) return
+    const interval = setInterval(() => {
+      if (!isScrubbingRef.current && typeof player.currentTime === 'number') {
+        setInternalCurrentTime(player.currentTime)
+      }
+      if (player.duration && player.duration > 0 && player.duration !== internalDuration) {
+        setInternalDuration(player.duration)
+        durationRef.current = player.duration
+      }
+    }, 250)
+    return () => clearInterval(interval)
+  }, [isPlaying, player, internalDuration])
+
+  const duration = internalDuration > 0 ? internalDuration : (fallbackDuration > 0 ? fallbackDuration : 0)
+  durationRef.current = duration
+  barWidthRef.current = barWidth
+
+  const displayTime = isScrubbing ? scrubPosition : internalCurrentTime
+  const progressRatio = duration > 0 ? Math.max(0, Math.min(1, displayTime / duration)) : 0
+
+  useEffect(() => {
+    if (duration > 0 && internalCurrentTime > 0) {
+      const pct = Math.round((internalCurrentTime / duration) * 100)
+      onProgress?.(pct, internalCurrentTime)
       if (pct >= 95 && !hasEnded) {
         onComplete?.()
       }
     }
-  }, [currentTime, duration, hasEnded, onComplete, onProgress])
+  }, [internalCurrentTime, duration, hasEnded, onComplete, onProgress])
 
   useEventListener(player, 'playToEnd', () => {
     setHasEnded(true)
@@ -156,23 +201,25 @@ export function LessonVideoPlayer({
     resetControlsTimeout()
   }
 
+  const triggerFeedback = (type: 'rewind' | 'forward') => {
+    setSeekFeedback({ type, id: Date.now() })
+    setTimeout(() => {
+      setSeekFeedback(null)
+    }, 600)
+  }
+
   const handleRewind10 = () => {
     player.seekBy(-10)
+    setInternalCurrentTime((prev) => Math.max(0, prev - 10))
     triggerFeedback('rewind')
     resetControlsTimeout()
   }
 
   const handleForward10 = () => {
     player.seekBy(10)
+    setInternalCurrentTime((prev) => Math.min(duration, prev + 10))
     triggerFeedback('forward')
     resetControlsTimeout()
-  }
-
-  const triggerFeedback = (type: 'rewind' | 'forward') => {
-    setSeekFeedback({ type, id: Date.now() })
-    setTimeout(() => {
-      setSeekFeedback(null)
-    }, 600)
   }
 
   const handleCycleSpeed = () => {
@@ -212,12 +259,13 @@ export function LessonVideoPlayer({
       lastTapRef.current = { time: 0, x: 0 }
     } else {
       lastTapRef.current = { time: now, x }
-      if (!showControls) {
-        setShowControls(true)
-        resetControlsTimeout()
-      } else {
-        setShowControls(false)
-      }
+      setShowControls((prev) => {
+        const next = !prev
+        if (next) {
+          resetControlsTimeout()
+        }
+        return next
+      })
     }
   }
 
@@ -228,13 +276,23 @@ export function LessonVideoPlayer({
     resetControlsTimeout()
   }
 
-  const updateSeekFromPageX = (pageX: number) => {
-    if (duration > 0 && barWidth > 0) {
-      const relX = pageX - barPageXRef.current
-      const ratio = Math.max(0, Math.min(1, relX / barWidth))
-      player.currentTime = ratio * duration
+  const updateScrubFromEvent = useCallback((pageX: number, locationX?: number) => {
+    const d = durationRef.current
+    const bw = barWidthRef.current
+    if (d <= 0 || bw <= 0) return
+
+    let elementOriginX = barPageXRef.current
+    if (typeof locationX === 'number' && locationX >= 0) {
+      elementOriginX = pageX - locationX
+      barPageXRef.current = elementOriginX
     }
-  }
+
+    const relX = pageX - elementOriginX
+    const ratio = Math.max(0, Math.min(1, relX / bw))
+    const target = ratio * d
+    setScrubPosition(target)
+    setInternalCurrentTime(target)
+  }, [])
 
   const panResponder = useMemo(
     () =>
@@ -242,19 +300,35 @@ export function LessonVideoPlayer({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
         onPanResponderGrant: (evt) => {
-          updateSeekFromPageX(evt.nativeEvent.pageX)
+          isScrubbingRef.current = true
+          setIsScrubbing(true)
+          updateScrubFromEvent(evt.nativeEvent.pageX, evt.nativeEvent.locationX)
           resetControlsTimeout()
         },
         onPanResponderMove: (evt) => {
-          updateSeekFromPageX(evt.nativeEvent.pageX)
+          updateScrubFromEvent(evt.nativeEvent.pageX)
           resetControlsTimeout()
         },
         onPanResponderRelease: (evt) => {
-          updateSeekFromPageX(evt.nativeEvent.pageX)
+          const d = durationRef.current
+          const bw = barWidthRef.current
+          if (d > 0 && bw > 0) {
+            const relX = evt.nativeEvent.pageX - barPageXRef.current
+            const ratio = Math.max(0, Math.min(1, relX / bw))
+            const seekTime = ratio * d
+            player.currentTime = seekTime
+            setInternalCurrentTime(seekTime)
+          }
+          isScrubbingRef.current = false
+          setIsScrubbing(false)
           resetControlsTimeout()
         },
+        onPanResponderTerminate: () => {
+          isScrubbingRef.current = false
+          setIsScrubbing(false)
+        },
       }),
-    [duration, barWidth, resetControlsTimeout]
+    [player, updateScrubFromEvent, resetControlsTimeout]
   )
 
   if (!videoUrl) {
@@ -273,6 +347,8 @@ export function LessonVideoPlayer({
     )
   }
 
+  const isBuffering = status === 'loading' && !isPlaying
+
   return (
     <View
       className="relative w-full aspect-video bg-black overflow-hidden justify-center items-center"
@@ -288,11 +364,16 @@ export function LessonVideoPlayer({
         allowsPictureInPicture
       />
 
-      {status === 'loading' && (
-        <View pointerEvents="none" className="absolute z-20 items-center justify-center">
+      <Pressable
+        style={StyleSheet.absoluteFill}
+        onPress={(e) => handleTapScreen(e.nativeEvent.locationX)}
+      />
+
+      {isBuffering && !showControls ? (
+        <View pointerEvents="none" className="absolute z-10 items-center justify-center">
           <ActivityIndicator size="large" color="#10b981" />
         </View>
-      )}
+      ) : null}
 
       {seekFeedback ? (
         <View
@@ -352,141 +433,144 @@ export function LessonVideoPlayer({
         </View>
       ) : null}
 
-      <Pressable
-        style={StyleSheet.absoluteFill}
-        className="z-10"
-        onPress={(e) => handleTapScreen(e.nativeEvent.locationX)}
-      >
-        {showControls && !hasEnded ? (
-          <View pointerEvents="box-none" className="flex-1 bg-black/45 justify-between p-3.5">
-            <View pointerEvents="box-none" className="flex-row items-center justify-between">
-              <View className="flex-row items-center gap-2">
-                <View className="flex-row items-center gap-1.5 bg-black/60 px-3 py-1 rounded-full border border-white/15">
-                  <View className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-emerald-400' : 'bg-amber-400'}`} />
-                  <Text className="text-white text-[11px] font-extrabold">
-                    {lessonNumber && totalLessons ? `BÀI ${lessonNumber}/${totalLessons}` : 'BÀI HỌC'}
-                  </Text>
+      {showControls && !hasEnded ? (
+        <View pointerEvents="box-none" style={StyleSheet.absoluteFill} className="z-20 bg-black/45 justify-between p-3.5">
+          <View pointerEvents="box-none" className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2">
+              <View className="flex-row items-center gap-1.5 bg-black/60 px-3 py-1 rounded-full border border-white/15">
+                <View className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                <Text className="text-white text-[11px] font-extrabold">
+                  {lessonNumber && totalLessons ? `BÀI ${lessonNumber}/${totalLessons}` : 'BÀI HỌC'}
+                </Text>
+              </View>
+              {isFreePreview ? (
+                <View className="flex-row items-center gap-1 bg-emerald-500/80 px-2.5 py-0.5 rounded-full border border-emerald-300/30">
+                  <Sparkles size={10} color="#ffffff" />
+                  <Text className="text-white text-[10px] font-bold">Học thử</Text>
                 </View>
-                {isFreePreview ? (
-                  <View className="flex-row items-center gap-1 bg-emerald-500/80 px-2.5 py-0.5 rounded-full border border-emerald-300/30">
-                    <Sparkles size={10} color="#ffffff" />
-                    <Text className="text-white text-[10px] font-bold">Học thử</Text>
-                  </View>
-                ) : null}
-              </View>
-
-              <View className="flex-row items-center gap-1.5">
-                <TouchableOpacity
-                  className="px-2.5 py-1 rounded-full bg-black/60 border border-white/20 active:scale-95"
-                  onPress={handleCycleSpeed}
-                  activeOpacity={0.75}
-                >
-                  <Text className="text-white text-[11px] font-black">{playbackRate}x</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  className="w-8 h-8 rounded-full bg-black/60 border border-white/20 items-center justify-center active:scale-95"
-                  onPress={handleToggleMute}
-                  activeOpacity={0.75}
-                >
-                  {isMuted ? (
-                    <VolumeX size={15} color="#ef4444" />
-                  ) : (
-                    <Volume2 size={15} color="#ffffff" />
-                  )}
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  className="w-8 h-8 rounded-full bg-black/60 border border-white/20 items-center justify-center active:scale-95"
-                  onPress={handleToggleFullscreen}
-                  activeOpacity={0.75}
-                >
-                  <Maximize2 size={15} color="#ffffff" />
-                </TouchableOpacity>
-              </View>
+              ) : null}
             </View>
 
-            <View pointerEvents="box-none" className="flex-row items-center justify-center gap-6 my-auto">
+            <View className="flex-row items-center gap-1.5">
               <TouchableOpacity
-                className="w-11 h-11 rounded-full bg-black/55 border border-white/25 items-center justify-center active:scale-90 shadow-md"
-                onPress={handleRewind10}
-                activeOpacity={0.8}
+                className="px-2.5 py-1 rounded-full bg-black/60 border border-white/20 active:scale-95"
+                onPress={handleCycleSpeed}
+                activeOpacity={0.75}
               >
-                <RotateCcw size={19} color="#ffffff" />
-                <Text className="text-[9px] font-extrabold text-white/90 mt-[-2px]">10s</Text>
+                <Text className="text-white text-[11px] font-black">{playbackRate}x</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                className="w-14 h-14 rounded-full bg-white items-center justify-center shadow-xl active:scale-95 border-2 border-white/80"
-                onPress={handleTogglePlay}
-                activeOpacity={0.9}
+                className="w-8 h-8 rounded-full bg-black/60 border border-white/20 items-center justify-center active:scale-95"
+                onPress={handleToggleMute}
+                activeOpacity={0.75}
               >
-                {status === 'loading' ? (
-                  <ActivityIndicator size="small" color="#0f4e48" />
-                ) : isPlaying ? (
-                  <Pause size={24} color="#0f4e48" />
+                {isMuted ? (
+                  <VolumeX size={15} color="#ef4444" />
                 ) : (
-                  <Play size={24} color="#0f4e48" style={{ marginLeft: 3 }} />
+                  <Volume2 size={15} color="#ffffff" />
                 )}
               </TouchableOpacity>
 
               <TouchableOpacity
-                className="w-11 h-11 rounded-full bg-black/55 border border-white/25 items-center justify-center active:scale-90 shadow-md"
-                onPress={handleForward10}
-                activeOpacity={0.8}
+                className="w-8 h-8 rounded-full bg-black/60 border border-white/20 items-center justify-center active:scale-95"
+                onPress={handleToggleFullscreen}
+                activeOpacity={0.75}
               >
-                <RotateCw size={19} color="#ffffff" />
-                <Text className="text-[9px] font-extrabold text-white/90 mt-[-2px]">10s</Text>
+                <Maximize2 size={15} color="#ffffff" />
               </TouchableOpacity>
             </View>
+          </View>
 
-            <View pointerEvents="box-none" className="w-full">
-              <View className="flex-row items-center justify-between mb-1.5 px-0.5">
-                <Text className="text-white text-[11px] font-extrabold tracking-wide">
-                  {formatTime(currentTime)}
-                </Text>
-                <Text className="text-white/70 text-[11px] font-semibold tracking-wide">
-                  {formatTime(duration)}
-                </Text>
-              </View>
+          <View pointerEvents="box-none" className="flex-row items-center justify-center gap-6 my-auto">
+            <TouchableOpacity
+              className="w-11 h-11 rounded-full bg-black/55 border border-white/25 items-center justify-center active:scale-90 shadow-md"
+              onPress={handleRewind10}
+              activeOpacity={0.8}
+            >
+              <RotateCcw size={19} color="#ffffff" />
+              <Text className="text-[9px] font-extrabold text-white/90 mt-[-2px]">10s</Text>
+            </TouchableOpacity>
 
-              <View
-                ref={barMeasureRef}
-                {...panResponder.panHandlers}
-                className="h-6 justify-center w-full"
-                onLayout={() => {
-                  barMeasureRef.current?.measure((_x, _y, width, _h, pageX) => {
-                    barPageXRef.current = pageX
-                    if (width > 0) setBarWidth(width)
-                  })
-                }}
-              >
-                <View className="h-1.5 w-full bg-white/25 rounded-full overflow-hidden relative">
-                  <View
-                    className="absolute left-0 top-0 bottom-0 bg-[#10b981] rounded-full"
-                    style={{ width: `${Math.round(progressRatio * 100)}%` }}
-                  />
-                </View>
+            <TouchableOpacity
+              className="w-14 h-14 rounded-full bg-white items-center justify-center shadow-xl active:scale-95 border-2 border-white/80"
+              onPress={handleTogglePlay}
+              activeOpacity={0.9}
+            >
+              {isBuffering ? (
+                <ActivityIndicator size="small" color="#0f4e48" />
+              ) : isPlaying ? (
+                <Pause size={24} color="#0f4e48" />
+              ) : (
+                <Play size={24} color="#0f4e48" style={{ marginLeft: 3 }} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="w-11 h-11 rounded-full bg-black/55 border border-white/25 items-center justify-center active:scale-90 shadow-md"
+              onPress={handleForward10}
+              activeOpacity={0.8}
+            >
+              <RotateCw size={19} color="#ffffff" />
+              <Text className="text-[9px] font-extrabold text-white/90 mt-[-2px]">10s</Text>
+            </TouchableOpacity>
+          </View>
+
+          <View pointerEvents="box-none" className="w-full">
+            <View className="flex-row items-center justify-between mb-1.5 px-0.5">
+              <Text className="text-white text-[11px] font-extrabold tracking-wide">
+                {formatTime(displayTime)}
+              </Text>
+              <Text className="text-white/70 text-[11px] font-semibold tracking-wide">
+                {formatTime(duration)}
+              </Text>
+            </View>
+
+            <View
+              ref={barMeasureRef}
+              collapsable={false}
+              {...panResponder.panHandlers}
+              className="h-10 justify-center w-full"
+              onLayout={(e) => {
+                const w = e.nativeEvent.layout.width
+                if (w > 0) {
+                  setBarWidth(w)
+                  barWidthRef.current = w
+                }
+                barMeasureRef.current?.measureInWindow((x, _y, width) => {
+                  if (x !== undefined && !isNaN(x)) barPageXRef.current = x
+                  if (width > 0) {
+                    setBarWidth(width)
+                    barWidthRef.current = width
+                  }
+                })
+              }}
+            >
+              <View className="h-2 w-full bg-white/25 rounded-full overflow-hidden relative">
                 <View
-                  className="absolute w-3.5 h-3.5 rounded-full bg-white border-2 border-[#10b981] shadow-md"
-                  style={{
-                    left: Math.max(0, Math.min(barWidth - 14, barWidth * progressRatio - 7)),
-                  }}
+                  className="absolute left-0 top-0 bottom-0 bg-[#10b981] rounded-full"
+                  style={{ width: `${Math.round(progressRatio * 100)}%` }}
                 />
               </View>
+              <View
+                className="absolute w-4 h-4 rounded-full bg-white border-2 border-[#10b981] shadow-md"
+                style={{
+                  left: Math.max(0, Math.min(barWidth - 16, barWidth * progressRatio - 8)),
+                }}
+              />
             </View>
           </View>
-        ) : null}
+        </View>
+      ) : null}
 
-        {!showControls && !hasEnded && duration > 0 ? (
-          <View pointerEvents="none" className="absolute bottom-0 left-0 right-0 h-1 bg-black/40">
-            <View
-              className="h-full bg-[#10b981]"
-              style={{ width: `${Math.round(progressRatio * 100)}%` }}
-            />
-          </View>
-        ) : null}
-      </Pressable>
+      {!showControls && !hasEnded && duration > 0 ? (
+        <View pointerEvents="none" className="absolute bottom-0 left-0 right-0 h-1 bg-black/40 z-20">
+          <View
+            className="h-full bg-[#10b981]"
+            style={{ width: `${Math.round(progressRatio * 100)}%` }}
+          />
+        </View>
+      ) : null}
     </View>
   )
 }

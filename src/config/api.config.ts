@@ -8,7 +8,8 @@ export const API_CONFIG = {
   BASE_URL: apiBaseUrl,
   GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '',
   GOOGLE_ANDROID_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '',
-  APP_NAME: process.env.EXPO_PUBLIC_APP_NAME,
+  APP_NAME: 'LingoSphere',
+  DEFAULT_LANG: 'vi',
   TIMEOUT: 120000,
   STORAGE_KEYS: {
     ACCESS_TOKEN: 'lingosphere_user_access_token',

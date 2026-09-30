@@ -308,14 +308,14 @@ export default function ProfileScreen() {
 
           <TouchableOpacity
             className="flex-row items-center justify-between p-4 border-b border-surfaceSubtle"
-            onPress={() => router.push('/toeic/history')}
+            onPress={() => router.push('/exam-history/index')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
               <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-aiSoft">
                 <History size={18} color={theme.colors.ai} />
               </View>
-              <Text className="text-xs font-bold text-textPrimary">Lịch sử thi thử TOEIC</Text>
+              <Text className="text-xs font-bold text-textPrimary">Lịch sử kiểm tra & thi thử</Text>
             </View>
             <ChevronRight size={18} color={theme.colors.textTertiary} />
           </TouchableOpacity>

@@ -1,0 +1,438 @@
+// Màn hình Lịch sử bài kiểm tra và thi thử tổng hợp cho học viên trên ứng dụng di động
+import { useState } from 'react'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  FlatList,
+  TextInput,
+  RefreshControl,
+  ActivityIndicator,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { router } from 'expo-router'
+import {
+  ArrowLeft,
+  Award,
+  CheckCircle2,
+  Sparkles,
+  Trophy,
+  Search,
+  X,
+  RotateCcw,
+  Eye,
+  Clock,
+  Calendar,
+  FileQuestion,
+  BookOpen,
+  RefreshCw,
+} from 'lucide-react-native'
+import { theme } from '@/styles/theme'
+import {
+  useExamHistory,
+  type UnifiedTestAttempt,
+  type ExamHistoryTab,
+} from '@/features/toeic/hooks/use.exam.history'
+
+const TAB_CONFIG: Array<{ key: ExamHistoryTab; label: string }> = [
+  { key: 'ALL', label: 'Tất cả' },
+  { key: 'PLACEMENT', label: 'Test đầu vào' },
+  { key: 'TOEIC', label: 'Đề thi TOEIC' },
+  { key: 'CHAPTER_TEST', label: 'Kiểm tra chương' },
+  { key: 'FINAL_TEST', label: 'Tốt nghiệp' },
+]
+
+export default function ExamHistoryScreen() {
+  const {
+    isLoading,
+    activeTab,
+    setActiveTab,
+    searchQuery,
+    setSearchQuery,
+    stats,
+    counts,
+    filteredList,
+    refetch,
+    formatDuration,
+    formatDate,
+  } = useExamHistory()
+
+  const [isRefreshing, setIsRefreshing] = useState(false)
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true)
+    try {
+      await refetch()
+    } finally {
+      setIsRefreshing(false)
+    }
+  }
+
+  const handleNavigateDetail = (item: UnifiedTestAttempt) => {
+    if (item.sourceType === 'TOEIC') {
+      router.push({
+        pathname: '/toeic/attempt/[attemptId]',
+        params: { attemptId: item.id },
+      })
+    } else {
+      router.push({
+        pathname: '/exam-history/[attemptId]',
+        params: {
+          attemptId: item.id,
+          sourceType: item.sourceType,
+          testType: item.testType,
+          courseId: item.courseId || '',
+          moduleId: item.moduleId || '',
+          title: item.title,
+          score: item.scoreDisplay,
+          scoreVal: String(item.scoreValue),
+          correct: String(item.correctCount),
+          total: String(item.totalQuestions),
+          isPassed: String(item.isPassed),
+          submittedAt: item.submittedAt,
+          duration: String(item.durationSeconds || 0),
+        },
+      })
+    }
+  }
+
+  const handleRetake = (item: UnifiedTestAttempt) => {
+    if (item.sourceType === 'TOEIC') {
+      if (item.examId) {
+        router.push({
+          pathname: '/toeic/[examId]',
+          params: { examId: item.examId },
+        })
+      } else {
+        router.push('/toeic')
+      }
+    } else if (item.courseId) {
+      router.push({
+        pathname: '/course/[courseId]/exam',
+        params: {
+          courseId: item.courseId,
+          moduleId: item.moduleId || '',
+          type: item.testType,
+        },
+      })
+    }
+  }
+
+  const getBadgeStyle = (item: UnifiedTestAttempt) => {
+    if (item.testType === 'final-test') {
+      return {
+        bg: 'bg-purple-50',
+        border: 'border-purple-200',
+        text: 'text-purple-700',
+        label: 'Tốt nghiệp Exit Test',
+      }
+    }
+    if (item.testType === 'PLACEMENT') {
+      return {
+        bg: 'bg-indigo-50',
+        border: 'border-indigo-200',
+        text: 'text-indigo-700',
+        label: 'Test đầu vào',
+      }
+    }
+    if (item.sourceType === 'COURSE') {
+      return {
+        bg: 'bg-emerald-50',
+        border: 'border-emerald-200',
+        text: 'text-emerald-700',
+        label: 'Kiểm tra chương',
+      }
+    }
+    return {
+      bg: 'bg-amber-50',
+      border: 'border-amber-200',
+      text: 'text-amber-700',
+      label: 'Đề thi TOEIC',
+    }
+  }
+
+  const renderItem = ({ item }: { item: UnifiedTestAttempt }) => {
+    const badge = getBadgeStyle(item)
+    const isPassed = item.isPassed
+
+    return (
+      <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-xs mb-3">
+        <View className="flex-row items-start justify-between gap-3 mb-2.5">
+          <View className="flex-1">
+            <View className="flex-row items-center gap-1.5 flex-wrap mb-1.5">
+              <View className={`px-2.5 py-0.5 rounded-full border ${badge.bg} ${badge.border}`}>
+                <Text className={`text-[10px] font-black ${badge.text}`}>
+                  {badge.label}
+                </Text>
+              </View>
+              {item.isBestAttempt ? (
+                <View className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
+                  <Text className="text-[10px] font-bold text-amber-600">Điểm cao nhất</Text>
+                </View>
+              ) : null}
+            </View>
+
+            <Text className="text-sm font-black text-textPrimary leading-tight">
+              {item.title}
+            </Text>
+            {item.subtitle ? (
+              <Text className="text-xs text-textTertiary font-medium mt-0.5" numberOfLines={1}>
+                {item.subtitle}
+              </Text>
+            ) : null}
+          </View>
+
+          <View className="items-end bg-surfaceSubtle px-3 py-1.5 rounded-2xl border border-border/60">
+            <Text className="text-[10px] text-textTertiary font-semibold">Điểm số</Text>
+            <Text className={`text-base font-black ${isPassed ? 'text-primary' : 'text-textPrimary'}`}>
+              {item.scoreDisplay}
+            </Text>
+          </View>
+        </View>
+
+        <View className="flex-row items-center justify-between py-2 border-y border-surfaceSubtle my-1">
+          <View className="flex-row items-center gap-1">
+            <Calendar size={12} color={theme.colors.textTertiary} />
+            <Text className="text-[11px] text-textTertiary font-medium">
+              {formatDate(item.submittedAt)}
+            </Text>
+          </View>
+
+          <View className="flex-row items-center gap-1">
+            <Clock size={12} color={theme.colors.textTertiary} />
+            <Text className="text-[11px] text-textTertiary font-medium">
+              {formatDuration(item.durationSeconds)}
+            </Text>
+          </View>
+
+          <View className="flex-row items-center gap-1">
+            <FileQuestion size={12} color={theme.colors.textTertiary} />
+            <Text className="text-[11px] text-textTertiary font-medium">
+              {item.totalQuestions} câu
+            </Text>
+          </View>
+
+          <View className="flex-row items-center gap-1">
+            <Text className="text-[11px] font-bold text-emerald-600">✓ {item.correctCount}</Text>
+            <Text className="text-[11px] text-textTertiary">/</Text>
+            <Text className="text-[11px] font-bold text-rose-500">✗ {item.incorrectCount}</Text>
+          </View>
+        </View>
+
+        <View className="flex-row items-center gap-2 mt-2">
+          <TouchableOpacity
+            className="flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl bg-primary active:scale-95 shadow-xs"
+            onPress={() => handleNavigateDetail(item)}
+            activeOpacity={0.85}
+          >
+            <Eye size={14} color="#ffffff" />
+            <Text className="text-xs font-black text-white">Xem chi tiết</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="flex-row items-center justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-surfaceSubtle border border-border/80 active:scale-95"
+            onPress={() => handleRetake(item)}
+            activeOpacity={0.75}
+          >
+            <RotateCcw size={13} color={theme.colors.textPrimary} />
+            <Text className="text-xs font-bold text-textPrimary">Làm lại</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border/70">
+        <View className="flex-row items-center flex-1 mr-2">
+          <TouchableOpacity
+            onPress={() => router.back()}
+            className="w-9 h-9 rounded-2xl bg-surfaceSubtle items-center justify-center border border-border/70 mr-3"
+            activeOpacity={0.7}
+          >
+            <ArrowLeft size={18} color={theme.colors.textPrimary} />
+          </TouchableOpacity>
+          <View className="flex-1">
+            <Text className="text-[10px] font-black text-primary uppercase tracking-wider">
+              Đánh giá năng lực
+            </Text>
+            <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
+              Lịch Sử Bài Kiểm Tra & Thi Thử
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          onPress={handleRefresh}
+          className="w-9 h-9 rounded-2xl bg-surfaceSubtle items-center justify-center border border-border/70"
+          activeOpacity={0.7}
+        >
+          <RefreshCw size={15} color={theme.colors.textPrimary} />
+        </TouchableOpacity>
+      </View>
+
+      <FlatList
+        data={filteredList}
+        keyExtractor={(item) => item.id}
+        renderItem={renderItem}
+        contentContainerClassName="p-4 pb-12"
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={handleRefresh}
+            colors={[theme.colors.primary]}
+          />
+        }
+        ListHeaderComponent={
+          <>
+            <View className="flex-row flex-wrap gap-2.5 mb-4">
+              <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-[11px] font-bold text-textTertiary">Tổng lượt thi</Text>
+                  <View className="w-7 h-7 rounded-xl bg-emerald-50 items-center justify-center">
+                    <Award size={15} color="#059669" />
+                  </View>
+                </View>
+                <Text className="text-xl font-black text-textPrimary">{stats.total}</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">lần hoàn thành bài test</Text>
+              </View>
+
+              <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-[11px] font-bold text-textTertiary">Tỷ lệ đạt chuẩn</Text>
+                  <View className="w-7 h-7 rounded-xl bg-teal-50 items-center justify-center">
+                    <CheckCircle2 size={15} color="#0d9488" />
+                  </View>
+                </View>
+                <Text className="text-xl font-black text-primary">{stats.passRate}%</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{stats.passed} / {stats.total} bài đạt</Text>
+              </View>
+
+              <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-[11px] font-bold text-textTertiary">Tổng câu đúng</Text>
+                  <View className="w-7 h-7 rounded-xl bg-purple-50 items-center justify-center">
+                    <Sparkles size={15} color="#7c3aed" />
+                  </View>
+                </View>
+                <Text className="text-xl font-black text-textPrimary">{stats.totalCorrect}</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">câu trả lời chuẩn xác</Text>
+              </View>
+
+              <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
+                <View className="flex-row items-center justify-between mb-2">
+                  <Text className="text-[11px] font-bold text-textTertiary">Điểm trung bình</Text>
+                  <View className="w-7 h-7 rounded-xl bg-amber-50 items-center justify-center">
+                    <Trophy size={15} color="#d97706" />
+                  </View>
+                </View>
+                <Text className="text-xl font-black text-amber-600">{stats.avgScore}</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">điểm trung bình</Text>
+              </View>
+            </View>
+
+            <View className="flex-row items-center justify-between mb-3">
+              <TouchableOpacity
+                className="flex-row items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-primarySoft border border-primary/25 active:scale-95"
+                onPress={() => router.push('/toeic')}
+                activeOpacity={0.8}
+              >
+                <BookOpen size={13} color={theme.colors.primary} />
+                <Text className="text-xs font-black text-primary">Luyện đề TOEIC mới</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View className="flex-row items-center bg-surface rounded-2xl px-3.5 py-2 border border-border/80 mb-3 shadow-xs">
+              <Search size={16} color={theme.colors.textTertiary} />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Tìm kiếm bài thi..."
+                placeholderTextColor={theme.colors.textTertiary}
+                className="flex-1 ml-2 text-xs text-textPrimary py-0"
+              />
+              {searchQuery ? (
+                <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <X size={15} color={theme.colors.textTertiary} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+
+            <FlatList
+              horizontal
+              data={TAB_CONFIG}
+              keyExtractor={(tab) => tab.key}
+              showsHorizontalScrollIndicator={false}
+              contentContainerClassName="gap-2 mb-4"
+              renderItem={({ item: tab }) => {
+                const isActive = activeTab === tab.key
+                let count = counts.all
+                if (tab.key === 'PLACEMENT') count = counts.placement
+                else if (tab.key === 'TOEIC') count = counts.toeic
+                else if (tab.key === 'CHAPTER_TEST') count = counts.chapterTest
+                else if (tab.key === 'FINAL_TEST') count = counts.finalTest
+
+                return (
+                  <TouchableOpacity
+                    onPress={() => setActiveTab(tab.key)}
+                    className={`px-3 py-1.5 rounded-full flex-row items-center gap-1.5 border active:scale-95 ${
+                      isActive
+                        ? 'bg-primary border-primary shadow-xs'
+                        : 'bg-surface border-border/80'
+                    }`}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      className={`text-xs font-bold ${
+                        isActive ? 'text-white font-black' : 'text-textSecondary'
+                      }`}
+                    >
+                      {tab.label}
+                    </Text>
+                    <View
+                      className={`px-1.5 py-0.2 rounded-full ${
+                        isActive ? 'bg-white/20' : 'bg-surfaceSubtle'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[10px] font-extrabold ${
+                          isActive ? 'text-white' : 'text-textTertiary'
+                        }`}
+                      >
+                        {count}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                )
+              }}
+            />
+          </>
+        }
+        ListEmptyComponent={
+          isLoading ? (
+            <View className="py-16 items-center justify-center">
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+              <Text className="text-xs text-textTertiary font-medium mt-3">Đang tải lịch sử thi...</Text>
+            </View>
+          ) : (
+            <View className="bg-surface rounded-3xl p-8 items-center justify-center border border-border/80 mt-2">
+              <View className="w-14 h-14 rounded-full bg-surfaceSubtle items-center justify-center mb-3">
+                <FileQuestion size={28} color={theme.colors.textTertiary} />
+              </View>
+              <Text className="text-sm font-black text-textPrimary text-center">
+                Không tìm thấy bài làm nào
+              </Text>
+              <Text className="text-xs text-textTertiary text-center mt-1 max-w-[240px]">
+                {searchQuery
+                  ? 'Hãy thử thay đổi từ khóa tìm kiếm để tìm bài thi phù hợp.'
+                  : 'Bạn chưa có bài thi hoặc kiểm tra nào trong danh mục này.'}
+              </Text>
+            </View>
+          )
+        }
+      />
+    </SafeAreaView>
+  )
+}

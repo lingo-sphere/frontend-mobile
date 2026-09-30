@@ -102,7 +102,7 @@ export default function ToeicExamListScreen() {
           <Text className="text-[11px] text-textTertiary mt-0.5">Chuẩn cấu trúc ETS 200 câu • 120 phút</Text>
         </View>
         <TouchableOpacity
-          onPress={() => router.push('/toeic/history')}
+          onPress={() => router.push('/exam-history/index')}
           className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
           activeOpacity={0.7}
         >

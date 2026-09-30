@@ -15,6 +15,7 @@ import { ArrowLeft, Heart, ShoppingBag, Trash2 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
 import { cartService } from '@/features/cart/services/cart.service'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 export default function WishlistScreen() {
   const { items, isLoading, isError, refetch, removeFromWishlist, isRemoving } = useWishlist()
@@ -104,7 +105,7 @@ export default function WishlistScreen() {
               activeOpacity={0.8}
             >
               {item.thumbnail_url ? (
-                <Image source={{ uri: item.thumbnail_url }} className="w-20 h-16 rounded-xl" />
+                <Image source={{ uri: resolveMediaUrl(item.thumbnail_url) }} className="w-20 h-16 rounded-xl" />
               ) : (
                 <View className="w-20 h-16 rounded-xl bg-primarySoft items-center justify-center">
                   <Heart size={24} color={theme.colors.primary} />

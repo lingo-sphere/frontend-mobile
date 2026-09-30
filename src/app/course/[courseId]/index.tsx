@@ -52,6 +52,7 @@ import { cartService } from '@/features/cart/services/cart.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { Lesson, CourseModule } from '@/types/api.types'
 import { theme } from '@/styles/theme'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 export default function CourseDetailScreen() {
   const router = useRouter()
@@ -203,12 +204,13 @@ export default function CourseDetailScreen() {
   const modules: CourseModule[] = course?.curriculum || course?.modules || []
   const isFree = !course?.price || course.price === 0
   const formattedPrice = course?.price ? course.price.toLocaleString('vi-VN') + ' đ' : 'Miễn phí'
+  const hasAccess = isEnrolled || isFree
 
   const firstAvailableLesson = useMemo(() => {
     for (const mod of modules) {
       const modId = mod._id || mod.id || ''
       for (const les of mod.lessons || []) {
-        if (isEnrolled || les.is_free_preview || isFree) {
+        if (hasAccess || les.is_free_preview) {
           return { lesson: les, moduleId: modId }
         }
       }
@@ -289,8 +291,8 @@ export default function CourseDetailScreen() {
         >
           {course.thumbnail_url ? (
             <Image
-              source={{ uri: course.thumbnail_url }}
-              className="absolute inset-0 w-full h-full"
+              source={{ uri: resolveMediaUrl(course.thumbnail_url) }}
+              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
               resizeMode="cover"
             />
           ) : null}
@@ -374,25 +376,59 @@ export default function CourseDetailScreen() {
         </View>
 
         <TouchableOpacity
-          className="flex-row items-center bg-surface border border-primary rounded-3xl p-4 mb-4 gap-3 shadow-xs"
+          className={`flex-row items-center bg-surface border rounded-3xl p-4 mb-4 gap-3 shadow-xs ${
+            hasAccess ? 'border-primary' : 'border-border'
+          }`}
           activeOpacity={0.88}
-          onPress={() =>
-            router.push({
-              pathname: '/course/[courseId]/exam',
-              params: { courseId, type: 'final-test' },
-            })
-          }
+          onPress={() => {
+            if (hasAccess) {
+              router.push({
+                pathname: '/course/[courseId]/exam',
+                params: { courseId, type: 'final-test' },
+              })
+            } else {
+              Alert.alert(
+                'Khóa học tính phí',
+                'Bài thi tốt nghiệp chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa bài thi và nhận chứng chỉ.',
+                [
+                  { text: 'Đóng', style: 'cancel' },
+                  { text: 'Mua ngay', onPress: () => router.push('/cart') },
+                ]
+              )
+            }
+          }}
         >
-          <View className="w-12 h-12 rounded-2xl bg-primarySoft items-center justify-center border border-[#ccfbf1]">
-            <Award size={24} color={theme.colors.primary} />
+          <View
+            className={`w-12 h-12 rounded-2xl items-center justify-center border ${
+              hasAccess
+                ? 'bg-primarySoft border-[#ccfbf1]'
+                : 'bg-surfaceSubtle border-borderLight'
+            }`}
+          >
+            <Award size={24} color={hasAccess ? theme.colors.primary : theme.colors.textDisabled} />
           </View>
           <View className="flex-1 mr-2">
-            <Text className="text-sm font-extrabold text-primary">Bài thi tốt nghiệp kết khóa</Text>
-            <Text className="text-xs text-textSecondary mt-0.5 leading-4">Đánh giá tổng quan năng lực và cấp chứng nhận hoàn thành</Text>
+            <Text
+              className={`text-sm font-extrabold ${
+                hasAccess ? 'text-primary' : 'text-textPrimary'
+              }`}
+            >
+              Bài thi tốt nghiệp kết khóa
+            </Text>
+            <Text className="text-xs text-textSecondary mt-0.5 leading-4">
+              Đánh giá tổng quan năng lực và cấp chứng nhận hoàn thành
+            </Text>
           </View>
-          <View className="bg-primary px-3 py-1.5 rounded-xl shadow-xs">
-            <Text className="text-xs font-bold text-white">Vào thi</Text>
-          </View>
+          {hasAccess ? (
+            <View className="bg-primary px-3 py-1.5 rounded-xl shadow-xs">
+              <Text className="text-xs font-bold text-white">Vào thi</Text>
+            </View>
+          ) : (
+            <View className="bg-surfaceSubtle px-2.5 py-1.5 rounded-xl border border-borderLight flex-row items-center gap-1">
+              <Lock size={12} color={theme.colors.textDisabled} />
+              <Text className="text-xs font-bold text-textDisabled">Khóa</Text>
+            </View>
+          )}
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -452,31 +488,61 @@ export default function CourseDetailScreen() {
                   <TouchableOpacity
                     className="flex-row items-center p-3 bg-warningSoft gap-2.5 border-b border-borderLight"
                     activeOpacity={0.8}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/course/[courseId]/exam',
-                        params: { courseId, moduleId: modKey, type: 'challenge' },
-                      })
-                    }
+                    onPress={() => {
+                      if (hasAccess) {
+                        router.push({
+                          pathname: '/course/[courseId]/exam',
+                          params: { courseId, moduleId: modKey, type: 'challenge' },
+                        })
+                      } else {
+                        Alert.alert(
+                          'Khóa học tính phí',
+                          'Bài thử thách vượt cấp chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa.',
+                          [
+                            { text: 'Đóng', style: 'cancel' },
+                            { text: 'Mua ngay', onPress: () => router.push('/cart') },
+                          ]
+                        )
+                      }
+                    }}
                   >
                     <Zap size={15} color={theme.colors.warning} />
                     <Text className="text-xs font-bold text-warning flex-1">Làm bài thử thách vượt cấp chương</Text>
-                    <ArrowRight size={13} color={theme.colors.warning} />
+                    {hasAccess ? (
+                      <ArrowRight size={13} color={theme.colors.warning} />
+                    ) : (
+                      <Lock size={13} color={theme.colors.warning} />
+                    )}
                   </TouchableOpacity>
 
                   <TouchableOpacity
                     className="flex-row items-center p-3 bg-[#e0e7ff] gap-2.5 border-b border-borderLight"
                     activeOpacity={0.8}
-                    onPress={() =>
-                      router.push({
-                        pathname: '/course/[courseId]/exam',
-                        params: { courseId, moduleId: modKey, type: 'post-mini' },
-                      })
-                    }
+                    onPress={() => {
+                      if (hasAccess) {
+                        router.push({
+                          pathname: '/course/[courseId]/exam',
+                          params: { courseId, moduleId: modKey, type: 'post-mini' },
+                        })
+                      } else {
+                        Alert.alert(
+                          'Khóa học tính phí',
+                          'Bài Post-mini Test chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa.',
+                          [
+                            { text: 'Đóng', style: 'cancel' },
+                            { text: 'Mua ngay', onPress: () => router.push('/cart') },
+                          ]
+                        )
+                      }
+                    }}
                   >
                     <Award size={15} color="#4338ca" />
                     <Text className="text-xs font-bold text-[#4338ca] flex-1">Làm bài Post-mini Test cuối chương</Text>
-                    <ArrowRight size={13} color="#4338ca" />
+                    {hasAccess ? (
+                      <ArrowRight size={13} color="#4338ca" />
+                    ) : (
+                      <Lock size={13} color="#4338ca" />
+                    )}
                   </TouchableOpacity>
 
                   {lessons.map((lesson, lIdx) => {
@@ -489,7 +555,7 @@ export default function CourseDetailScreen() {
                         className="flex-row items-center p-3.5 border-b border-borderLight gap-3 bg-white"
                         activeOpacity={0.7}
                         onPress={() => {
-                          if (isEnrolled || lesson.is_free_preview || isFree) {
+                          if (hasAccess || lesson.is_free_preview) {
                             handleOpenLesson(lesson, modKey)
                           } else {
                             Alert.alert(

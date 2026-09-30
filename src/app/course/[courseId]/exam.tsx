@@ -23,8 +23,14 @@ import {
   X,
   BookOpen,
   LayoutGrid,
+  Lock,
 } from 'lucide-react-native'
-import { useCourseDetailQuery } from '@/features/courses/hooks/use.courses.query'
+import {
+  useCourseDetailQuery,
+  useCourseEnrollmentStatusQuery,
+  useUserEnrollments,
+} from '@/features/courses/hooks/use.courses.query'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import { courseService } from '@/features/courses/services/course.service'
 import { theme } from '@/styles/theme'
 
@@ -90,6 +96,16 @@ export default function CourseExamScreen() {
   const examType = params.type || 'final-test'
 
   const { data: course, isLoading } = useCourseDetailQuery(courseId)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const { isEnrolled: checkIsEnrolledByList } = useUserEnrollments(isAuthenticated)
+  const isEnrolledInList = checkIsEnrolledByList(courseId) || (course?.slug ? checkIsEnrolledByList(course.slug) : false)
+  const { data: enrollmentStatusRes, isLoading: isEnrollmentLoading } = useCourseEnrollmentStatusQuery(
+    courseId,
+    isAuthenticated && !isEnrolledInList
+  )
+  const isEnrolled = isEnrolledInList || Boolean(enrollmentStatusRes?.is_enrolled)
+  const isFree = !course?.price || course.price === 0
+  const hasAccess = isEnrolled || isFree
 
   const [currentIndex, setCurrentIndex] = useState(0)
   const [answers, setAnswers] = useState<Record<number, string>>({})
@@ -239,7 +255,7 @@ export default function CourseExamScreen() {
   }
 
   const handleSubmit = async () => {
-    if (questions.length === 0) return
+    if (questions.length === 0 || !hasAccess) return
     setIsSubmitting(true)
     try {
       let correct = 0
@@ -298,7 +314,7 @@ export default function CourseExamScreen() {
   }
 
   useEffect(() => {
-    if (examResult || questions.length === 0) return
+    if (examResult || questions.length === 0 || !hasAccess) return
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -381,13 +397,49 @@ export default function CourseExamScreen() {
     return `${m}:${s < 10 ? '0' : ''}${s}`
   }
 
-  if (isLoading) {
+  if (isLoading || isEnrollmentLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center">
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
         <Text className="text-xs text-textSecondary font-semibold">Đang chuẩn bị đề thi khóa học...</Text>
+      </SafeAreaView>
+    )
+  }
+
+  if (course && !hasAccess) {
+    return (
+      <SafeAreaView className="flex-1 bg-background">
+        <View className="flex-row items-center px-4 py-3 border-b border-border/70 bg-surface">
+          <TouchableOpacity onPress={() => router.back()} className="p-1.5 rounded-xl bg-surfaceSubtle">
+            <ArrowLeft size={18} color={theme.colors.textPrimary} />
+          </TouchableOpacity>
+          <Text className="text-sm font-extrabold text-textPrimary ml-3">Bài kiểm tra khóa học</Text>
+        </View>
+        <View className="flex-1 items-center justify-center p-8">
+          <View className="w-16 h-16 rounded-3xl bg-warningSoft items-center justify-center mb-4 border border-warning/20">
+            <Lock size={30} color={theme.colors.warning} />
+          </View>
+          <Text className="text-base font-extrabold text-textPrimary text-center">Khóa học chưa được mở khóa</Text>
+          <Text className="text-xs text-textSecondary text-center mt-2 max-w-[280px] leading-5">
+            Bài thi này chỉ dành cho học viên đã mua hoặc đăng ký khóa học. Vui lòng mở khóa khóa học để tham gia làm bài thi.
+          </Text>
+          <TouchableOpacity
+            className="mt-6 bg-primary px-6 py-3 rounded-2xl shadow-sm w-full max-w-[280px] items-center"
+            onPress={() => router.push('/cart')}
+            activeOpacity={0.85}
+          >
+            <Text className="text-primaryForeground text-xs font-bold">Mua khóa học ngay</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            className="mt-3 py-2 px-6 items-center"
+            onPress={() => router.back()}
+            activeOpacity={0.85}
+          >
+            <Text className="text-textSecondary text-xs font-semibold">Quay lại khóa học</Text>
+          </TouchableOpacity>
+        </View>
       </SafeAreaView>
     )
   }

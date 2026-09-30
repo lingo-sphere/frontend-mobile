@@ -23,6 +23,7 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { cartService } from '@/features/cart/services/cart.service'
+import { resolveMediaUrl } from '@/lib/media.utils'
 import type { Cart } from '@/features/cart/types/cart.types'
 import {
   subscriptionService,
@@ -197,7 +198,7 @@ export default function CartScreen() {
             renderItem={({ item }) => (
               <View className="flex-row items-center bg-surface rounded-2xl p-3 border border-border/80 shadow-sm gap-3">
                 {item.thumbnail_url ? (
-                  <Image source={{ uri: item.thumbnail_url }} className="w-20 h-16 rounded-xl" />
+                  <Image source={{ uri: resolveMediaUrl(item.thumbnail_url) }} className="w-20 h-16 rounded-xl" />
                 ) : (
                   <View className="w-20 h-16 rounded-xl bg-primarySoft items-center justify-center border border-primary/20">
                     <ShoppingCart size={22} color={theme.colors.primary} />

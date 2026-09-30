@@ -1,5 +1,5 @@
 // Màn hình học bài giảng chuyên biệt với trình phát video tùy biến hiện đại, giáo trình bài học, ghi chú và thảo luận cho ứng dụng di động
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import {
   View,
   Text,
@@ -43,7 +43,7 @@ import {
   type QnAAnswer,
 } from '@/features/courses/services/course.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { API_CONFIG } from '@/config/api.config'
+import { resolveMediaUrl } from '@/lib/media.utils'
 import type { Lesson, CourseModule, LessonQuestion } from '@/types/api.types'
 import { theme } from '@/styles/theme'
 
@@ -139,51 +139,36 @@ export default function CourseLearnScreen() {
   const hasPrevLesson = currentLessonIndex > 0
   const hasNextLesson = currentLessonIndex >= 0 && currentLessonIndex < allLessons.length - 1
 
-  const effectiveVideoUrl = useMemo(() => {
+  const rawVideoUrl = useMemo(() => {
     if (!currentLesson) return ''
-    const raw = (
+    return (
       currentLesson.video_url ||
       (currentLesson as { videoUrl?: string }).videoUrl ||
       ''
     ).trim()
-    if (!raw) return ''
+  }, [currentLesson?.video_url, (currentLesson as { videoUrl?: string })?.videoUrl])
 
-    const apiBase = (API_CONFIG.BASE_URL ?? '').replace(/\/+$/, '')
-    let finalUrl = raw
-
-    if (finalUrl.includes('localhost:') || finalUrl.includes('127.0.0.1:')) {
-      finalUrl = finalUrl.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/, apiBase)
-    } else if (
-      finalUrl.includes('pub-') ||
-      finalUrl.includes('r2.cloudflarestorage.com') ||
-      finalUrl.includes('.r2.dev')
-    ) {
-      try {
-        const parsed = new URL(finalUrl)
-        finalUrl = `${apiBase}/media/stream${parsed.pathname}`
-      } catch {
-      }
-    } else if (!finalUrl.startsWith('http://') && !finalUrl.startsWith('https://')) {
-      const clean = finalUrl.replace(/^\/+/, '')
-      if (clean.startsWith('media/stream/')) {
-        finalUrl = `${apiBase}/${clean}`
-      } else {
-        finalUrl = `${apiBase}/media/stream/${clean}`
-      }
-    }
-    return finalUrl
-  }, [currentLesson])
+  const effectiveVideoUrl = useMemo(() => {
+    if (!rawVideoUrl) return ''
+    return resolveMediaUrl(rawVideoUrl)
+  }, [rawVideoUrl])
 
   const player = useVideoPlayer(effectiveVideoUrl || null, (p) => {
     p.loop = false
+    p.timeUpdateEventInterval = 0.25
     if (effectiveVideoUrl) {
       p.play()
     }
   })
 
+  const currentLoadedUrlRef = useRef<string>(effectiveVideoUrl)
+
   useEffect(() => {
-    if (player && effectiveVideoUrl) {
-      player.replace(effectiveVideoUrl, true)
+    if (!player || !effectiveVideoUrl) return
+    player.timeUpdateEventInterval = 0.25
+    if (currentLoadedUrlRef.current !== effectiveVideoUrl) {
+      currentLoadedUrlRef.current = effectiveVideoUrl
+      player.replace(effectiveVideoUrl)
       player.play()
     }
   }, [player, effectiveVideoUrl])

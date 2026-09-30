@@ -293,5 +293,29 @@ export const courseService = {
   ): Promise<CourseScheduleResponse> {
     return api.post(`/progress/courses/${courseId}/schedule`, payload)
   },
+
+  async getMyCourseTestAttempts(): Promise<Array<{
+    attempt_id: string
+    test_type: string
+    course_id: string
+    course_title?: string
+    module_id?: string
+    order_index?: number
+    score: number
+    correct_count: number
+    total_questions: number
+    is_passed: boolean
+    submitted_at: string
+  }>> {
+    return api.get(API_CONFIG.ENDPOINTS.PROGRESS.TEST_ATTEMPTS)
+  },
+
+  async getCourseAttemptDetail(attemptId: string): Promise<Record<string, unknown> | null> {
+    try {
+      return await api.get(`/progress/attempts/${attemptId}`)
+    } catch {
+      return null
+    }
+  },
 }
 

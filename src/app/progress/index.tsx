@@ -23,6 +23,7 @@ import {
   Headphones,
   BookMarked,
   Sparkles,
+  ChevronRight,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -416,6 +417,22 @@ export default function ProgressScreen() {
 
             {activeTab === 'TESTS' ? (
               <View className="gap-3">
+                <TouchableOpacity
+                  onPress={() => router.push('/exam-history/index')}
+                  className="bg-primary/10 border border-primary/20 p-3.5 rounded-2xl flex-row items-center justify-between"
+                  activeOpacity={0.8}
+                >
+                  <View className="flex-row items-center gap-2.5 flex-1 mr-2">
+                    <View className="w-8 h-8 rounded-xl bg-primary/20 items-center justify-center">
+                      <Award size={16} color={theme.colors.primary} />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-xs font-black text-primary">Xem toàn bộ lịch sử thi & kiểm tra</Text>
+                      <Text className="text-[10px] text-textTertiary font-medium">Bao gồm đề thi TOEIC, test đầu vào và kiểm tra khóa học</Text>
+                    </View>
+                  </View>
+                  <ChevronRight size={16} color={theme.colors.primary} />
+                </TouchableOpacity>
                 {testAttempts.length === 0 && examHistory.length === 0 ? (
                   <View className="bg-surface rounded-3xl border border-border/80 p-8 items-center gap-2 shadow-sm">
                     <Clock size={36} color={theme.colors.textTertiary} />

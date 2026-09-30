@@ -79,6 +79,23 @@ export default function ToeicHistoryScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <>
+            <TouchableOpacity
+              onPress={() => router.push('/exam-history/index')}
+              className="flex-row items-center justify-between p-3.5 bg-primary/10 border border-primary/20 rounded-2xl mb-3.5"
+              activeOpacity={0.8}
+            >
+              <View className="flex-row items-center gap-2.5 flex-1 mr-2">
+                <View className="w-8 h-8 rounded-xl bg-primary/20 items-center justify-center">
+                  <TrendingUp size={16} color={theme.colors.primary} />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-xs font-black text-primary">Xem toàn bộ lịch sử thi & kiểm tra</Text>
+                  <Text className="text-[10px] text-textTertiary font-medium">Bao gồm cả bài kiểm tra chương và Exit Test</Text>
+                </View>
+              </View>
+              <ChevronRight size={16} color={theme.colors.primary} />
+            </TouchableOpacity>
+
             <View className="flex-row gap-2 mb-3.5">
               <View className="flex-1 bg-surface rounded-2xl p-3 items-center border border-border/80 shadow-sm">
                 <View className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center mb-1.5 border border-primary/20">
