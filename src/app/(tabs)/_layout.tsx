@@ -1,6 +1,6 @@
 // Cấu hình thanh điều hướng đáy Bottom Tabs cho 5 phân hệ cốt lõi của ứng dụng di động
 import { Tabs, Redirect } from 'expo-router'
-import { View, Platform, ActivityIndicator } from 'react-native'
+import { View, Text, TouchableOpacity, Platform, ActivityIndicator } from 'react-native'
 import { Home, BookOpen, Layers, Dumbbell, User } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
@@ -31,13 +31,14 @@ export default function TabLayout() {
           backgroundColor: '#ffffff',
           borderTopColor: '#edf2f1',
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 86 : 68,
+          height: Platform.OS === 'ios' ? 88 : 70,
           paddingBottom: Platform.OS === 'ios' ? 28 : 10,
           paddingTop: 8,
+          overflow: 'visible',
           elevation: 10,
           shadowColor: '#0f172a',
           shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.03,
+          shadowOpacity: 0.04,
           shadowRadius: 12,
         },
         tabBarLabelStyle: {
@@ -74,11 +75,56 @@ export default function TabLayout() {
         name="vocabulary"
         options={{
           title: 'Từ vựng',
-          tabBarIcon: ({ color, focused }) => (
-            <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
-              <Layers size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
-            </View>
-          ),
+          tabBarButton: ({ onPress, onLongPress, accessibilityState, style, testID }) => {
+            const isSelected = Boolean(accessibilityState?.selected)
+            return (
+              <TouchableOpacity
+                onPress={onPress ?? undefined}
+                onLongPress={onLongPress ?? undefined}
+                accessibilityState={accessibilityState}
+                testID={testID}
+                activeOpacity={0.85}
+                style={[
+                  style,
+                  {
+                    top: Platform.OS === 'ios' ? -16 : -14,
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                  },
+                ]}
+              >
+                <View
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: 26,
+                    backgroundColor: isSelected ? theme.colors.primary : '#1a7068',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    borderWidth: 4,
+                    borderColor: '#ffffff',
+                    elevation: 10,
+                    shadowColor: theme.colors.primary,
+                    shadowOffset: { width: 0, height: 6 },
+                    shadowOpacity: 0.4,
+                    shadowRadius: 10,
+                  }}
+                >
+                  <Layers size={23} color="#ffffff" strokeWidth={isSelected ? 2.5 : 2.1} />
+                </View>
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: isSelected ? '800' : '600',
+                    color: isSelected ? theme.colors.primary : theme.colors.textMuted,
+                    marginTop: 3,
+                  }}
+                >
+                  Từ vựng
+                </Text>
+              </TouchableOpacity>
+            )
+          },
         }}
       />
       <Tabs.Screen

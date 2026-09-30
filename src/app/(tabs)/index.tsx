@@ -107,27 +107,51 @@ export default function DashboardScreen() {
     return null
   }, [enrolledCourses, courses])
 
-  const heatmapDays = useMemo(() => {
-    const list = []
+  const calendarData = useMemo(() => {
     const now = new Date()
-    for (let i = 34; i >= 0; i--) {
-      const d = new Date(now)
-      d.setDate(d.getDate() - i)
-      const dateStr = d.toISOString().split('T')[0]
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+    const currentDayOfWeek = (now.getDay() + 6) % 7
+    const currentWeekMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - currentDayOfWeek)
+    const startDate = new Date(currentWeekMonday.getFullYear(), currentWeekMonday.getMonth(), currentWeekMonday.getDate() - 28)
+
+    const days = []
+    let activeDaysCount = 0
+
+    for (let i = 0; i < 35; i++) {
+      const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i)
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      const isToday = dateStr === todayStr
+      const isFuture = d.getTime() > now.getTime() && !isToday
+
       const hasAct = dailyActivities.some((a) => {
-        const aDate = (a.date || a.created_at || '') as string
+        const aDate = (a.activity_date || a.date || a.created_at || '') as string
         return aDate.startsWith(dateStr)
       })
-      const isStreakDay = streakCount > 0 && i < streakCount
-      const active = hasAct || isStreakDay
-      list.push({
+
+      const daysDiffFromToday = Math.round((new Date(todayStr).getTime() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24))
+      const isStreakDay = streakCount > 0 && daysDiffFromToday >= 0 && daysDiffFromToday < streakCount
+      const active = !isFuture && (hasAct || isStreakDay)
+      if (active) activeDaysCount++
+
+      days.push({
         date: dateStr,
         dayNum: d.getDate(),
+        isToday,
+        isFuture,
         active,
-        isToday: i === 0,
       })
     }
-    return list
+
+    const elapsedDays = Math.max(1, 35 - (6 - currentDayOfWeek))
+    const completionRate = Math.min(100, Math.round((activeDaysCount / elapsedDays) * 100))
+    const todayStudied = Boolean(days.find((d) => d.isToday)?.active)
+
+    return {
+      days,
+      activeDaysCount,
+      completionRate,
+      todayStudied,
+    }
   }, [dailyActivities, streakCount])
 
   const completedGoalsCount = Object.values(completedTasks).filter(Boolean).length
@@ -523,58 +547,173 @@ export default function DashboardScreen() {
         </View>
 
         <View className="bg-surface rounded-3xl p-5 border border-border/80 mb-5 shadow-xs">
-          <View className="flex-row items-center justify-between mb-4">
-            <View className="flex-row items-center gap-2">
-              <View className="w-8 h-8 rounded-xl bg-streakSoft items-center justify-center">
-                <Calendar size={18} color={theme.colors.streak} />
+          <View className="flex-row items-center justify-between mb-3.5">
+            <View className="flex-row items-center gap-2.5">
+              <View className="w-10 h-10 rounded-2xl bg-streakSoft items-center justify-center border border-streak/20">
+                <Flame size={20} color={theme.colors.streak} />
               </View>
               <View>
-                <Text className="text-base font-extrabold text-textPrimary">Chuỗi 35 ngày hoạt động</Text>
-                <Text className="text-[11px] text-textTertiary">Tần suất học tập tích cực gần đây</Text>
+                <Text className="text-base font-extrabold text-textPrimary">Lịch học tập & Chuỗi ngày</Text>
+                <Text className="text-[11px] text-textTertiary">5 tuần gần đây • Tần suất hoạt động</Text>
               </View>
             </View>
-            <View className="flex-row items-center gap-1 bg-streakSoft px-2.5 py-1 rounded-full border border-streak/20">
-              <Flame size={12} color={theme.colors.streak} />
-              <Text className="text-xs font-bold text-streak">{streakCount} ngày</Text>
+            <View className="flex-row items-center gap-1.5 bg-streakSoft px-3 py-1.5 rounded-full border border-streak/20 shadow-xs">
+              <Flame size={13} color={theme.colors.streak} />
+              <Text className="text-xs font-black text-streak">{streakCount} ngày</Text>
             </View>
           </View>
 
-          <View className="flex-row flex-wrap gap-1.5 justify-between py-1">
-            {heatmapDays.map((item) => (
-              <View
-                key={item.date}
-                className={`w-[11.5%] aspect-square rounded-xl items-center justify-center ${
-                  item.isToday
-                    ? 'border-2 border-primary bg-primary'
-                    : item.active
-                      ? 'bg-success'
-                      : 'bg-surfaceSubtle'
+          <View className="flex-row items-center justify-between bg-surfaceSubtle/70 rounded-2xl p-3 mb-4 border border-border/50">
+            <View className="flex-1 items-center">
+              <Text className="text-[10px] font-bold text-textTertiary uppercase">Đã học</Text>
+              <Text className="text-sm font-black text-textPrimary mt-0.5">{calendarData.activeDaysCount} ngày</Text>
+            </View>
+            <View className="w-[1px] h-6 bg-border/70" />
+            <View className="flex-1 items-center">
+              <Text className="text-[10px] font-bold text-textTertiary uppercase">Chuyên cần</Text>
+              <Text className="text-sm font-black text-primary mt-0.5">{calendarData.completionRate}%</Text>
+            </View>
+            <View className="w-[1px] h-6 bg-border/70" />
+            <View className="flex-1 items-center">
+              <Text className="text-[10px] font-bold text-textTertiary uppercase">Hôm nay</Text>
+              <Text
+                className={`text-sm font-black mt-0.5 ${
+                  calendarData.todayStudied ? 'text-success' : 'text-streak'
                 }`}
               >
-                <Text
-                  className={`text-[9px] font-bold ${
-                    item.active || item.isToday ? 'text-white' : 'text-textTertiary'
-                  }`}
-                >
-                  {item.dayNum}
-                </Text>
+                {calendarData.todayStudied ? 'Đã học' : 'Chưa học'}
+              </Text>
+            </View>
+          </View>
+
+          <View className="flex-row justify-between mb-2 px-1">
+            {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((label, idx) => {
+              const isTodayCol = (new Date().getDay() + 6) % 7 === idx
+              return (
+                <View key={label} className="w-[12%] items-center">
+                  <Text
+                    className={`text-[11px] ${
+                      isTodayCol ? 'font-black text-primary' : 'font-semibold text-textTertiary'
+                    }`}
+                  >
+                    {label}
+                  </Text>
+                </View>
+              )
+            })}
+          </View>
+
+          <View className="gap-1.5">
+            {[0, 1, 2, 3, 4].map((weekIdx) => (
+              <View key={weekIdx} className="flex-row justify-between">
+                {calendarData.days.slice(weekIdx * 7, weekIdx * 7 + 7).map((item) => (
+                  <View
+                    key={item.date}
+                    className={`w-[12%] aspect-square rounded-xl items-center justify-center ${
+                      item.isToday
+                        ? item.active
+                          ? 'bg-primary border-2 border-primary shadow-xs'
+                          : 'bg-primarySoft border-2 border-primary shadow-xs'
+                        : item.active
+                          ? 'bg-success border border-success/40 shadow-xs'
+                          : item.isFuture
+                            ? 'bg-surface border border-dashed border-border/70 opacity-40'
+                            : 'bg-surfaceSubtle border border-border/50'
+                    }`}
+                  >
+                    <Text
+                      className={`text-xs ${
+                        item.isToday
+                          ? item.active
+                            ? 'font-black text-white'
+                            : 'font-black text-primary'
+                          : item.active
+                            ? 'font-bold text-white'
+                            : item.isFuture
+                              ? 'font-medium text-textTertiary'
+                              : 'font-semibold text-textSecondary'
+                      }`}
+                    >
+                      {item.dayNum}
+                    </Text>
+                    {item.active && (
+                      <View
+                        className={`w-1 h-1 rounded-full mt-0.5 ${
+                          item.isToday && !item.active ? 'bg-primary' : 'bg-white/80'
+                        }`}
+                      />
+                    )}
+                    {item.isToday && !item.active && (
+                      <View className="w-1.5 h-1.5 rounded-full bg-primary mt-0.5" />
+                    )}
+                  </View>
+                ))}
               </View>
             ))}
           </View>
 
-          <View className="flex-row items-center justify-end gap-3 mt-4 pt-3 border-t border-surfaceSubtle">
+          <View className="flex-row items-center justify-between mt-4 pt-3 border-t border-surfaceSubtle flex-wrap gap-y-2">
             <View className="flex-row items-center gap-1.5">
-              <View className="w-2.5 h-2.5 rounded-sm bg-surfaceSubtle border border-border" />
-              <Text className="text-[10px] font-medium text-textTertiary">Chưa học</Text>
-            </View>
-            <View className="flex-row items-center gap-1.5">
-              <View className="w-2.5 h-2.5 rounded-sm bg-success" />
+              <View className="w-2.5 h-2.5 rounded-full bg-success" />
               <Text className="text-[10px] font-medium text-textTertiary">Đã học</Text>
             </View>
             <View className="flex-row items-center gap-1.5">
-              <View className="w-2.5 h-2.5 rounded-sm bg-primary" />
+              <View className="w-2.5 h-2.5 rounded-full bg-primarySoft border border-primary" />
               <Text className="text-[10px] font-medium text-textTertiary">Hôm nay</Text>
             </View>
+            <View className="flex-row items-center gap-1.5">
+              <View className="w-2.5 h-2.5 rounded-full bg-surfaceSubtle border border-border" />
+              <Text className="text-[10px] font-medium text-textTertiary">Chưa học</Text>
+            </View>
+            <View className="flex-row items-center gap-1.5">
+              <View className="w-2.5 h-2.5 rounded-full border border-dashed border-border" />
+              <Text className="text-[10px] font-medium text-textTertiary">Sắp tới</Text>
+            </View>
+          </View>
+
+          <View className="mt-3.5 pt-3 border-t border-border/60 flex-row items-center justify-between">
+            {calendarData.todayStudied ? (
+              <>
+                <View className="flex-row items-center gap-2 flex-1 mr-2">
+                  <View className="w-7 h-7 rounded-full bg-successSoft items-center justify-center">
+                    <CheckCircle2 size={15} color={theme.colors.success} />
+                  </View>
+                  <Text className="text-xs font-bold text-success flex-1" numberOfLines={1}>
+                    Đã hoàn thành mục tiêu học hôm nay!
+                  </Text>
+                </View>
+                <View className="bg-successSoft px-2.5 py-1 rounded-lg border border-success/20">
+                  <Text className="text-[10px] font-extrabold text-success">Đã thắp sáng</Text>
+                </View>
+              </>
+            ) : (
+              <>
+                <View className="flex-row items-center gap-2 flex-1 mr-2">
+                  <View className="w-7 h-7 rounded-full bg-streakSoft items-center justify-center">
+                    <Flame size={15} color={theme.colors.streak} />
+                  </View>
+                  <Text className="text-xs font-bold text-streak flex-1" numberOfLines={1}>
+                    Học ngay để duy trì ngọn lửa!
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  className="bg-primary px-3 py-1.5 rounded-xl shadow-xs"
+                  onPress={() => {
+                    if (continueCourseData?.id) {
+                      router.push({
+                        pathname: '/course/[courseId]',
+                        params: { courseId: continueCourseData.id },
+                      })
+                    } else {
+                      router.push('/(tabs)/courses')
+                    }
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text className="text-xs font-bold text-white">Học ngay</Text>
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         </View>
 
