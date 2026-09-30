@@ -217,12 +217,7 @@ export function AppAlertDialog() {
   const isConfirm = alertType === 'confirm'
   const visuals = resolveAlertVisuals(currentAlert)
 
-  const isStacked =
-    currentAlert.buttonLayout === 'column' ||
-    Boolean(
-      (currentAlert.confirmText?.length || 0) > 13 ||
-      (currentAlert.cancelText?.length || 0) > 13,
-    )
+  const isStacked = currentAlert.buttonLayout === 'column'
 
   const handleConfirmPress = async () => {
     if (currentAlert.onConfirm) {
@@ -271,13 +266,13 @@ export function AppAlertDialog() {
         <Animated.View
           style={[
             {
-              width: '88%',
-              maxWidth: 336,
+              width: '90%',
+              maxWidth: 348,
               backgroundColor: '#ffffff',
               borderRadius: 28,
               paddingTop: 28,
               paddingBottom: 22,
-              paddingHorizontal: 22,
+              paddingHorizontal: 20,
               alignItems: 'center',
               borderWidth: 1,
               borderColor: 'rgba(226, 232, 240, 0.85)',
@@ -376,7 +371,12 @@ export function AppAlertDialog() {
                   disabled={isProcessing}
                   activeOpacity={0.75}
                 >
-                  <Text className="text-xs font-bold text-textPrimary">
+                  <Text
+                    className="text-[13px] font-bold text-textPrimary text-center px-1"
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                  >
                     {currentAlert.cancelText || 'Hủy'}
                   </Text>
                 </TouchableOpacity>
@@ -391,7 +391,12 @@ export function AppAlertDialog() {
                   {isProcessing ? (
                     <ActivityIndicator size="small" color="#ffffff" />
                   ) : (
-                    <Text className="text-xs font-bold text-white">
+                    <Text
+                      className="text-[13px] font-bold text-white text-center px-1"
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.85}
+                    >
                       {currentAlert.confirmText || 'Xác nhận'}
                     </Text>
                   )}

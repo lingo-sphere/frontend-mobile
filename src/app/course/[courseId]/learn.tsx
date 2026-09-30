@@ -385,7 +385,8 @@ export default function CourseLearnScreen() {
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
-          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 shrink-0"
+          style={{ flexShrink: 0 }}
           onPress={() => router.back()}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           activeOpacity={0.7}
@@ -393,27 +394,37 @@ export default function CourseLearnScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
 
-        <View className="flex-1 mx-3">
-          <View className="flex-row items-center gap-1.5">
-            <Text className="text-[11px] font-semibold text-textTertiary" numberOfLines={1}>
+        <View className="flex-1 mx-3 min-w-0 justify-center" style={{ minWidth: 0 }}>
+          <View className="flex-row items-center gap-1.5 min-w-0" style={{ minWidth: 0 }}>
+            <Text
+              className="text-[11px] font-semibold text-textTertiary shrink"
+              style={{ flexShrink: 1 }}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
               {course.title}
             </Text>
-            <Text className="text-[10px] text-textTertiary">•</Text>
-            <Text className="text-[10px] font-bold text-primary">
+            <Text className="text-[10px] text-textTertiary shrink-0" style={{ flexShrink: 0 }}>•</Text>
+            <Text className="text-[10px] font-bold text-primary shrink-0" style={{ flexShrink: 0 }}>
               {progressRatio}%
             </Text>
           </View>
-          <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>
+          <Text className="text-xs font-bold text-textPrimary" numberOfLines={1} ellipsizeMode="tail">
             {currentLesson?.title || 'Đang tải bài giảng...'}
           </Text>
         </View>
 
         <TouchableOpacity
-          className="w-9 h-9 rounded-xl bg-primarySoft/60 items-center justify-center border border-primary/20"
-          onPress={() => setActiveTab('syllabus')}
+          className={`w-9 h-9 rounded-xl items-center justify-center border shrink-0 ${
+            activeTab === 'syllabus'
+              ? 'bg-primary border-primary'
+              : 'bg-primarySoft/60 border-primary/20'
+          }`}
+          style={{ flexShrink: 0 }}
+          onPress={() => setActiveTab(activeTab === 'syllabus' ? 'content' : 'syllabus')}
           activeOpacity={0.75}
         >
-          <List size={17} color={theme.colors.primary} />
+          <List size={17} color={activeTab === 'syllabus' ? '#ffffff' : theme.colors.primary} />
         </TouchableOpacity>
       </View>
 
