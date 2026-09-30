@@ -6,10 +6,16 @@ import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-rout
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { QueryClientProvider } from '@tanstack/react-query'
 import * as WebBrowser from 'expo-web-browser'
+import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated'
 import { getQueryClient } from '@/config/query.config'
 import { initMobileLanguage } from '@/i18n/i18n.config'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
+
+configureReanimatedLogger({
+  level: ReanimatedLogLevel.warn,
+  strict: false,
+})
 
 if (Platform.OS === 'web') {
   WebBrowser.maybeCompleteAuthSession()

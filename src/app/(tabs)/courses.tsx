@@ -72,20 +72,20 @@ export default function CoursesScreen() {
 
     return (
       <TouchableOpacity
-        className="bg-surface rounded-3xl overflow-hidden border border-border/80 mb-5 shadow-xs"
+        className="bg-surface rounded-2xl overflow-hidden border border-border/80 mb-3.5 shadow-xs"
         activeOpacity={0.92}
         onPress={handleNavigate}
       >
-        <View className="relative w-full h-44 bg-[#0f4e48] overflow-hidden">
+        <View className="relative w-full bg-[#0f4e48] overflow-hidden" style={{ aspectRatio: 16 / 9 }}>
           {item.thumbnail_url ? (
             <Image
               source={{ uri: resolveMediaUrl(item.thumbnail_url) }}
-              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
+              style={{ width: '100%', height: '100%' }}
               resizeMode="cover"
             />
           ) : (
             <View className="w-full h-full bg-[#0f4e48] items-center justify-center opacity-90">
-              <BookOpen size={48} color="#22a094" opacity={0.3} />
+              <BookOpen size={40} color="#22a094" opacity={0.3} />
             </View>
           )}
 
@@ -97,32 +97,32 @@ export default function CoursesScreen() {
               }
               if (courseId) toggleWishlist(courseId)
             }}
-            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/50 items-center justify-center border border-white/20 shadow-xs z-20"
+            className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/50 items-center justify-center border border-white/20 shadow-xs z-20"
             activeOpacity={0.7}
           >
             <Heart
-              size={16}
+              size={15}
               color={isWishlisted ? theme.colors.error : '#ffffff'}
               fill={isWishlisted ? theme.colors.error : 'transparent'}
             />
           </TouchableOpacity>
         </View>
 
-        <View className="p-4 pt-3.5">
-          <View className="flex-row flex-wrap items-center gap-1.5 mb-2.5">
-            <View className="bg-primarySoft px-2.5 py-0.5 rounded-md">
+        <View className="p-3 pt-2.5">
+          <View className="flex-row flex-wrap items-center gap-1.5 mb-1.5">
+            <View className="bg-primarySoft px-2 py-0.5 rounded">
               <Text className="text-[10px] font-black text-primary tracking-wider uppercase">
                 {item.category || 'TOEIC'}
               </Text>
             </View>
             {item.target_score ? (
-              <View className="flex-row items-center gap-1 bg-[#ecfdf5] border border-[#bbf7d0] px-2 py-0.5 rounded-full">
-                <Award size={11} color="#059669" />
+              <View className="flex-row items-center gap-1 bg-[#ecfdf5] border border-[#bbf7d0] px-1.5 py-0.5 rounded-full">
+                <Award size={10} color="#059669" />
                 <Text className="text-[10px] font-black text-[#059669]">{item.target_score}+</Text>
               </View>
             ) : null}
             {item.skills && item.skills.length > 0 ? (
-              <View className="bg-surfaceSubtle border border-borderLight px-2 py-0.5 rounded-md">
+              <View className="bg-surfaceSubtle border border-borderLight px-1.5 py-0.5 rounded">
                 <Text className="text-[9px] font-bold text-textSecondary uppercase">
                   {item.skills.join(' • ')}
                 </Text>
@@ -130,54 +130,54 @@ export default function CoursesScreen() {
             ) : null}
           </View>
 
-          <Text className="text-base font-black text-textPrimary leading-6 mb-1.5" numberOfLines={2}>
+          <Text className="text-[15px] font-bold text-textPrimary leading-5 mb-1" numberOfLines={2}>
             {item.title}
           </Text>
-          <Text className="text-xs text-textSecondary leading-5 mb-3.5" numberOfLines={2}>
+          <Text className="text-xs text-textSecondary leading-4 mb-2" numberOfLines={1}>
             {item.description || 'Chương trình học bám sát cấu trúc đề thi thực tế chuẩn ETS'}
           </Text>
 
-          <View className="flex-row items-center gap-3 mb-4">
-            <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-lg">
-              <BookOpen size={12} color={theme.colors.textSecondary} />
-              <Text className="text-[11px] font-bold text-textSecondary">{item.total_lessons} bài học</Text>
+          <View className="flex-row items-center gap-2 mb-2.5">
+            <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2 py-0.5 rounded-md">
+              <BookOpen size={11} color={theme.colors.textSecondary} />
+              <Text className="text-[10px] font-bold text-textSecondary">{item.total_lessons} bài học</Text>
             </View>
-            <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-lg">
-              <Star size={12} color="#f59e0b" fill="#f59e0b" />
-              <Text className="text-[11px] font-black text-textPrimary">{item.rating_avg || 5}</Text>
-              <Text className="text-[10px] text-textTertiary">({item.rating_count || 0})</Text>
+            <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2 py-0.5 rounded-md">
+              <Star size={11} color="#f59e0b" fill="#f59e0b" />
+              <Text className="text-[10px] font-black text-textPrimary">{item.rating_avg || 5}</Text>
+              <Text className="text-[9px] text-textTertiary">({item.rating_count || 0})</Text>
             </View>
-            <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-lg">
-              <Users size={12} color={theme.colors.textSecondary} />
-              <Text className="text-[11px] font-medium text-textSecondary">{item.students_count || 0} học viên</Text>
+            <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2 py-0.5 rounded-md">
+              <Users size={11} color={theme.colors.textSecondary} />
+              <Text className="text-[10px] font-medium text-textSecondary">{item.students_count || 0} học viên</Text>
             </View>
           </View>
 
-          <View className="flex-row justify-between items-center pt-3 border-t border-surfaceSubtle">
+          <View className="flex-row justify-between items-center pt-2.5 border-t border-surfaceSubtle">
             {isOwned ? (
-              <View className="bg-successSoft px-3.5 py-1.5 rounded-full border border-success/20">
+              <View className="bg-successSoft px-3 py-1 rounded-full border border-success/20">
                 <Text className="text-xs font-black text-success">Đã sở hữu</Text>
               </View>
             ) : (
-              <View className="flex-row items-baseline gap-1.5">
-                <Text className={`text-base font-black ${isFree ? 'text-success' : 'text-primary'}`}>
+              <View className="flex-row items-baseline gap-1">
+                <Text className={`text-sm font-black ${isFree ? 'text-success' : 'text-primary'}`}>
                   {formattedDiscount || formattedPrice}
                 </Text>
                 {formattedDiscount && (
-                  <Text className="text-xs text-textTertiary line-through">{formattedPrice}</Text>
+                  <Text className="text-[11px] text-textTertiary line-through">{formattedPrice}</Text>
                 )}
               </View>
             )}
 
             <TouchableOpacity
-              className={`${isOwned ? 'bg-success' : 'bg-primary'} px-4 py-2.5 rounded-2xl flex-row items-center gap-1.5 shadow-xs`}
+              className={`${isOwned ? 'bg-success' : 'bg-primary'} px-3.5 py-1.5 rounded-xl flex-row items-center gap-1 shadow-xs`}
               activeOpacity={0.88}
               onPress={handleNavigate}
             >
               <Text className="text-xs font-bold text-white">
                 {isOwned ? 'Vào học' : isFree ? 'Học ngay' : 'Chi tiết'}
               </Text>
-              <ArrowRight size={13} color="#ffffff" />
+              <ArrowRight size={12} color="#ffffff" />
             </TouchableOpacity>
           </View>
         </View>

@@ -9,6 +9,8 @@ import {
   ActivityIndicator,
   Modal,
   Alert,
+  ScrollView,
+  Clipboard,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -20,6 +22,9 @@ import {
   CheckCircle2,
   X,
   Heart,
+  Copy,
+  Check,
+  ArrowRight,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { cartService } from '@/features/cart/services/cart.service'
@@ -36,7 +41,15 @@ export default function CartScreen() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [order, setOrder] = useState<PaymentOrderResponse | null>(null)
   const [isPaid, setIsPaid] = useState(false)
+  const [copiedField, setCopiedField] = useState<string | null>(null)
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const handleCopyText = (text: string, field: string) => {
+    if (!text) return
+    Clipboard.setString(text)
+    setCopiedField(field)
+    setTimeout(() => setCopiedField(null), 2000)
+  }
 
   const fetchCart = async () => {
     try {
@@ -125,6 +138,7 @@ export default function CartScreen() {
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
     setOrder(null)
     setIsPaid(false)
+    setCopiedField(null)
   }
 
   const items = cart?.items || []
@@ -259,83 +273,156 @@ export default function CartScreen() {
 
       {order ? (
         <Modal visible transparent animationType="fade" onRequestClose={closeQrModal}>
-          <View className="flex-1 bg-black/60 justify-center items-center p-5">
-            <View className="w-full max-w-[420px] bg-surface rounded-3xl p-5 border border-border/80 shadow-xl">
-              <View className="flex-row justify-between items-center mb-3">
-                <View className="flex-row items-center gap-2">
-                  <QrCode size={18} color={theme.colors.primary} />
-                  <Text className="text-sm font-extrabold text-textPrimary">Quét mã VietQR 24/7</Text>
+          <View className="flex-1 bg-black/65 justify-center items-center p-4">
+            <View className="w-full max-w-[420px] max-h-[92%] bg-surface rounded-3xl border border-border shadow-2xl overflow-hidden flex-col">
+              <View className="flex-row justify-between items-center px-5 pt-4 pb-3 border-b border-borderLight bg-surface">
+                <View className="flex-row items-center gap-2.5">
+                  <View className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center border border-primary/20">
+                    <QrCode size={19} color={theme.colors.primary} />
+                  </View>
+                  <View>
+                    <Text className="text-sm font-extrabold text-textPrimary">Thanh toán VietQR 24/7</Text>
+                    <Text className="text-[10px] text-textTertiary font-medium">Chuyển khoản quét mã kích hoạt tự động</Text>
+                  </View>
                 </View>
-                <TouchableOpacity onPress={closeQrModal} className="p-1 rounded-xl bg-surfaceSubtle" activeOpacity={0.7}>
-                  <X size={18} color={theme.colors.textTertiary} />
+                <TouchableOpacity
+                  onPress={closeQrModal}
+                  className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
+                  activeOpacity={0.7}
+                >
+                  <X size={16} color={theme.colors.textSecondary} />
                 </TouchableOpacity>
               </View>
 
-              {isPaid ? (
-                <View className="items-center py-5 gap-2">
-                  <View className="w-16 h-16 rounded-full bg-successSoft items-center justify-center mb-1 border border-success/30">
-                    <CheckCircle2 size={44} color={theme.colors.success} />
+              <ScrollView
+                className="flex-1 px-5 pt-3.5"
+                contentContainerStyle={{ paddingBottom: 24 }}
+                showsVerticalScrollIndicator={false}
+              >
+                {isPaid ? (
+                  <View className="items-center py-6 gap-2.5">
+                    <View className="w-16 h-16 rounded-full bg-successSoft items-center justify-center mb-1 border border-success/30">
+                      <CheckCircle2 size={42} color={theme.colors.success} />
+                    </View>
+                    <Text className="text-lg font-black text-success">Thanh toán thành công!</Text>
+                    <Text className="text-xs text-textSecondary text-center leading-5 max-w-[280px]">
+                      Toàn bộ khóa học trong giỏ hàng đã được kích hoạt thành công vào tài khoản của bạn.
+                    </Text>
+                    <TouchableOpacity
+                      className="mt-4 bg-primary px-7 py-3 rounded-2xl shadow-sm flex-row items-center gap-2"
+                      onPress={() => {
+                        closeQrModal()
+                        router.push('/(tabs)/courses')
+                      }}
+                      activeOpacity={0.85}
+                    >
+                      <Text className="text-primaryForeground text-xs font-bold">Xem khóa học đã mua</Text>
+                      <ArrowRight size={14} color="#ffffff" />
+                    </TouchableOpacity>
                   </View>
-                  <Text className="text-base font-extrabold text-success">Thanh toán thành công!</Text>
-                  <Text className="text-xs text-textSecondary text-center leading-5 max-w-[260px]">
-                    Khóa học đã được kích hoạt tự động vào tài khoản học viên của bạn.
-                  </Text>
-                  <TouchableOpacity
-                    className="mt-4 bg-primary px-6 py-3 rounded-2xl shadow-sm"
-                    onPress={() => {
-                      closeQrModal()
-                      router.push('/(tabs)/courses')
-                    }}
-                    activeOpacity={0.85}
-                  >
-                    <Text className="text-primaryForeground text-xs font-bold">Vào học ngay</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <View className="items-center gap-3">
-                  <Text className="text-xs text-textSecondary text-center">
-                    Mở ứng dụng Ngân hàng bất kỳ và quét mã bên dưới để thanh toán tự động:
-                  </Text>
+                ) : (
+                  <View className="items-center gap-3.5">
+                    <View className="w-full items-center bg-surfaceSubtle/60 rounded-2xl p-3 border border-borderLight">
+                      <Text className="text-[11px] text-textSecondary font-medium text-center mb-2.5">
+                        Mở App Ngân hàng bất kỳ để quét mã QR chuyển khoản:
+                      </Text>
+                      <View className="bg-white p-2.5 rounded-2xl shadow-sm border border-border/80 items-center justify-center">
+                        {order.qr_url ? (
+                          <Image
+                            source={{ uri: order.qr_url }}
+                            style={{ width: 220, height: 260 }}
+                            resizeMode="contain"
+                          />
+                        ) : (
+                          <View style={{ width: 220, height: 260 }} className="items-center justify-center">
+                            <ActivityIndicator size="large" color={theme.colors.primary} />
+                          </View>
+                        )}
+                      </View>
+                    </View>
 
-                  {order.qr_url ? (
-                    <Image source={{ uri: order.qr_url }} className="w-[200px] h-[200px] rounded-2xl border border-border/60" />
-                  ) : (
-                    <ActivityIndicator size="large" color={theme.colors.primary} />
-                  )}
+                    <View className="w-full bg-surfaceSubtle rounded-2xl p-3.5 border border-border/70 gap-2.5">
+                      <View className="flex-row justify-between items-center">
+                        <Text className="text-[11px] text-textTertiary">Ngân hàng:</Text>
+                        <Text className="text-[11px] font-bold text-textPrimary">
+                          {order.bank_info?.bank_name}
+                        </Text>
+                      </View>
 
-                  <View className="w-full bg-surfaceSubtle rounded-2xl p-3.5 gap-1.5 border border-border/60">
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-textTertiary">Ngân hàng:</Text>
-                      <Text className="text-xs font-semibold text-textPrimary">{order.bank_info?.bank_name}</Text>
+                      <View className="flex-row justify-between items-center">
+                        <Text className="text-[11px] text-textTertiary">Số tài khoản:</Text>
+                        <TouchableOpacity
+                          className="flex-row items-center gap-1.5 bg-surface px-2.5 py-1 rounded-lg border border-borderLight"
+                          onPress={() => handleCopyText(order.bank_info?.account_number || '', 'account')}
+                          activeOpacity={0.7}
+                        >
+                          <Text className="text-xs font-black text-textPrimary font-mono">
+                            {order.bank_info?.account_number}
+                          </Text>
+                          {copiedField === 'account' ? (
+                            <Check size={12} color={theme.colors.success} />
+                          ) : (
+                            <Copy size={12} color={theme.colors.textSecondary} />
+                          )}
+                        </TouchableOpacity>
+                      </View>
+
+                      <View className="flex-row justify-between items-center">
+                        <Text className="text-[11px] text-textTertiary">Chủ tài khoản:</Text>
+                        <Text className="text-[11px] font-bold text-textPrimary uppercase">
+                          {order.bank_info?.account_name}
+                        </Text>
+                      </View>
+
+                      <View className="flex-row justify-between items-center">
+                        <Text className="text-[11px] text-textTertiary">Số tiền:</Text>
+                        <TouchableOpacity
+                          className="flex-row items-center gap-1.5 bg-primarySoft px-2.5 py-1 rounded-lg border border-primary/20"
+                          onPress={() => handleCopyText(String(order.amount || 0), 'amount')}
+                          activeOpacity={0.7}
+                        >
+                          <Text className="text-sm font-black text-primary">
+                            {order.amount?.toLocaleString('vi-VN')} đ
+                          </Text>
+                          {copiedField === 'amount' ? (
+                            <Check size={12} color={theme.colors.primary} />
+                          ) : (
+                            <Copy size={12} color={theme.colors.primary} />
+                          )}
+                        </TouchableOpacity>
+                      </View>
+
+                      <View className="flex-row justify-between items-center pt-1 border-t border-borderLight/80">
+                        <View>
+                          <Text className="text-[11px] text-textTertiary font-semibold">Nội dung CK:</Text>
+                          <Text className="text-[9px] text-error font-medium">Bắt buộc nhập chính xác</Text>
+                        </View>
+                        <TouchableOpacity
+                          className="flex-row items-center gap-1.5 bg-[#fef3c7] px-2.5 py-1.5 rounded-lg border border-[#fde68a]"
+                          onPress={() => handleCopyText(order.order_code || '', 'code')}
+                          activeOpacity={0.7}
+                        >
+                          <Text className="text-xs font-black text-[#b45309] font-mono">
+                            {order.order_code}
+                          </Text>
+                          {copiedField === 'code' ? (
+                            <Check size={12} color="#b45309" />
+                          ) : (
+                            <Copy size={12} color="#b45309" />
+                          )}
+                        </TouchableOpacity>
+                      </View>
                     </View>
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-textTertiary">Số tài khoản:</Text>
-                      <Text className="text-xs font-black text-textPrimary font-mono">{order.bank_info?.account_number}</Text>
-                    </View>
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-textTertiary">Chủ tài khoản:</Text>
-                      <Text className="text-xs font-semibold text-textPrimary">{order.bank_info?.account_name}</Text>
-                    </View>
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-textTertiary">Số tiền:</Text>
-                      <Text className="text-xs font-black text-primary">
-                        {order.amount?.toLocaleString('vi-VN')} đ
+
+                    <View className="w-full flex-row items-center justify-center gap-2 py-2 px-3 rounded-xl bg-surfaceSubtle/40 border border-borderLight/60">
+                      <ActivityIndicator size="small" color={theme.colors.primary} />
+                      <Text className="text-[11px] text-textSecondary font-medium text-center">
+                        Hệ thống tự động kích hoạt ngay khi nhận được tín hiệu chuyển khoản...
                       </Text>
                     </View>
-                    <View className="flex-row justify-between">
-                      <Text className="text-xs text-textTertiary">Nội dung CK:</Text>
-                      <Text className="text-xs font-black text-streak font-mono">{order.order_code}</Text>
-                    </View>
                   </View>
-
-                  <View className="flex-row items-center gap-2 mt-1">
-                    <ActivityIndicator size="small" color={theme.colors.primary} />
-                    <Text className="text-[10px] text-textTertiary flex-1">
-                      Hệ thống tự động kích hoạt ngay khi nhận được tín hiệu chuyển khoản...
-                    </Text>
-                  </View>
-                </View>
-              )}
+                )}
+              </ScrollView>
             </View>
           </View>
         </Modal>
