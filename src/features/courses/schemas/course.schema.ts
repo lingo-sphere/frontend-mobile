@@ -1,6 +1,20 @@
 // Định nghĩa lược đồ xác thực dữ liệu khóa học bằng Zod cho ứng dụng di động
 import { z } from 'zod'
 
+export const LessonQuestionSchema = z.object({
+  _id: z.string().optional(),
+  id: z.string().optional(),
+  question_text: z.string().optional(),
+  prompt: z.string().optional(),
+  options: z.array(z.union([z.string(), z.object({ key: z.string(), text: z.string() }).passthrough()])).default([]),
+  correct_answer: z.string().optional(),
+  correct_option: z.string().optional(),
+  explanation: z.string().nullable().optional(),
+  media_url: z.string().nullable().optional(),
+  audio_url: z.string().nullable().optional(),
+  image_url: z.string().nullable().optional(),
+}).passthrough()
+
 export const LessonSchema = z.object({
   _id: z.string().default(''),
   id: z.string().optional(),
@@ -17,6 +31,7 @@ export const LessonSchema = z.object({
   order_index: z.number().nullable().optional().transform((v) => v ?? 1),
   is_free_preview: z.boolean().nullable().optional().transform((v) => v ?? false),
   lesson_notes: z.string().nullable().optional().transform((v) => v ?? undefined),
+  questions: z.array(LessonQuestionSchema).nullable().optional().transform((v) => v ?? undefined),
 }).passthrough()
 
 export const CourseModuleSchema = z.object({
@@ -29,6 +44,8 @@ export const CourseModuleSchema = z.object({
   theory_file_name: z.string().nullable().optional().transform((v) => v ?? undefined),
   order_index: z.number().nullable().optional().transform((v) => v ?? 1),
   is_free_preview: z.boolean().nullable().optional().transform((v) => v ?? undefined),
+  challenge_questions: z.array(z.record(z.string(), z.unknown())).nullable().optional().transform((v) => v ?? undefined),
+  post_mini_questions: z.array(z.record(z.string(), z.unknown())).nullable().optional().transform((v) => v ?? undefined),
   lessons: z.array(LessonSchema).nullable().optional().transform((v) => v ?? []),
 }).passthrough()
 

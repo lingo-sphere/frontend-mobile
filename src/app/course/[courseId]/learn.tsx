@@ -600,7 +600,19 @@ export default function CourseLearnScreen() {
               <View className="flex-row gap-2.5">
                 <TouchableOpacity
                   className="flex-1 bg-amber-500/10 border border-amber-500/25 p-3 rounded-2xl flex-row items-center gap-2.5"
-                  onPress={() =>
+                  onPress={() => {
+                    const hasChallenge = Boolean(
+                      (Array.isArray(currentModule.challenge_questions) && currentModule.challenge_questions.length > 0) ||
+                      ((currentModule.lessons || []).some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
+                    )
+                    if (!hasChallenge) {
+                      showAlert({
+                        title: 'Thử thách đang cập nhật',
+                        message: 'Nội dung bài kiểm tra thử thách vượt cấp cho chương này đang được hoàn thiện. Vui lòng quay lại sau!',
+                        type: 'info',
+                      })
+                      return
+                    }
                     router.push({
                       pathname: '/course/[courseId]/exam',
                       params: {
@@ -609,7 +621,7 @@ export default function CourseLearnScreen() {
                         type: 'challenge',
                       },
                     })
-                  }
+                  }}
                   activeOpacity={0.8}
                 >
                   <View className="w-8 h-8 rounded-xl bg-amber-500/20 items-center justify-center">
@@ -623,7 +635,19 @@ export default function CourseLearnScreen() {
 
                 <TouchableOpacity
                   className="flex-1 bg-indigo-500/10 border border-indigo-500/25 p-3 rounded-2xl flex-row items-center gap-2.5"
-                  onPress={() =>
+                  onPress={() => {
+                    const hasPostMini = Boolean(
+                      (Array.isArray(currentModule.post_mini_questions) && currentModule.post_mini_questions.length > 0) ||
+                      ((currentModule.lessons || []).some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
+                    )
+                    if (!hasPostMini) {
+                      showAlert({
+                        title: 'Bài kiểm tra đang cập nhật',
+                        message: 'Nội dung bài Post-mini Test cho chương này đang được hoàn thiện. Vui lòng quay lại sau!',
+                        type: 'info',
+                      })
+                      return
+                    }
                     router.push({
                       pathname: '/course/[courseId]/exam',
                       params: {
@@ -632,7 +656,7 @@ export default function CourseLearnScreen() {
                         type: 'post-mini',
                       },
                     })
-                  }
+                  }}
                   activeOpacity={0.8}
                 >
                   <View className="w-8 h-8 rounded-xl bg-indigo-500/20 items-center justify-center">

@@ -508,6 +508,21 @@ export default function CourseDetailScreen() {
           activeOpacity={0.88}
           onPress={() => {
             if (hasAccess) {
+              const hasFinalQuestions = Boolean(
+                (Array.isArray(course?.final_test_questions) && course.final_test_questions.length > 0) ||
+                ((course?.curriculum || course?.modules || []).some((m) =>
+                  (m.lessons || []).some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0)
+                ))
+              )
+              if (!hasFinalQuestions) {
+                showAlert({
+                  title: 'Bài thi đang cập nhật',
+                  message:
+                    'Nội dung bài thi tốt nghiệp của khóa học này đang được ban học thuật hoàn thiện. Vui lòng quay lại sau!',
+                  type: 'info',
+                })
+                return
+              }
               router.push({
                 pathname: '/course/[courseId]/exam',
                 params: { courseId, type: 'final-test' },
@@ -616,6 +631,19 @@ export default function CourseDetailScreen() {
                     activeOpacity={0.8}
                     onPress={() => {
                       if (hasAccess) {
+                        const hasChallengeQuestions = Boolean(
+                          (Array.isArray(module.challenge_questions) && module.challenge_questions.length > 0) ||
+                          (lessons.some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
+                        )
+                        if (!hasChallengeQuestions) {
+                          showAlert({
+                            title: 'Thử thách đang cập nhật',
+                            message:
+                              'Nội dung bài kiểm tra thử thách vượt cấp cho chương này đang được hoàn thiện. Vui lòng quay lại sau!',
+                            type: 'info',
+                          })
+                          return
+                        }
                         router.push({
                           pathname: '/course/[courseId]/exam',
                           params: { courseId, moduleId: modKey, type: 'challenge' },
@@ -646,6 +674,19 @@ export default function CourseDetailScreen() {
                     activeOpacity={0.8}
                     onPress={() => {
                       if (hasAccess) {
+                        const hasPostMiniQuestions = Boolean(
+                          (Array.isArray(module.post_mini_questions) && module.post_mini_questions.length > 0) ||
+                          (lessons.some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
+                        )
+                        if (!hasPostMiniQuestions) {
+                          showAlert({
+                            title: 'Bài kiểm tra đang cập nhật',
+                            message:
+                              'Nội dung bài Post-mini Test cho chương này đang được hoàn thiện. Vui lòng quay lại sau!',
+                            type: 'info',
+                          })
+                          return
+                        }
                         router.push({
                           pathname: '/course/[courseId]/exam',
                           params: { courseId, moduleId: modKey, type: 'post-mini' },

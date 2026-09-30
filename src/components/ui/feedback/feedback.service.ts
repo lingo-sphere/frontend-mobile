@@ -1,4 +1,6 @@
 // Hệ thống quản lý và kích hoạt phản hồi người dùng toàn cục (Toast, Alert, Confirm Dialog)
+import type React from 'react'
+
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
 export interface ToastPayload {
@@ -18,6 +20,8 @@ export interface AlertPayload {
   confirmText?: string
   cancelText?: string
   variant?: 'primary' | 'destructive'
+  icon?: React.ReactNode
+  buttonLayout?: 'row' | 'column'
   onConfirm?: () => void | Promise<void>
   onCancel?: () => void
 }

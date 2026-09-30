@@ -29,6 +29,7 @@ import {
   X,
   Volume2,
   Bookmark,
+  BookOpen,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useToeicExamDetailQuery } from '@/features/toeic/hooks/use.toeic.query'
@@ -100,6 +101,44 @@ export default function ToeicExamRoomScreen() {
       list.sort((a, b) => a.questionNumber - b.questionNumber)
       return list
     }
+
+    if (exam.questions && Array.isArray(exam.questions) && exam.questions.length > 0) {
+      const list: FlatQuestion[] = []
+      exam.questions.forEach((rawQ, idx) => {
+        const q = rawQ as Record<string, unknown>
+        const partNum = typeof q.part_number === 'number' ? q.part_number : 1
+        const qNum = typeof q.question_number === 'number' ? q.question_number : idx + 1
+        const rawOpts = Array.isArray(q.options) ? q.options : []
+        const parsedOpts = rawOpts.map((opt: unknown, optIdx: number) => {
+          const fallbackKey = String.fromCharCode(65 + optIdx)
+          if (typeof opt === 'string') return { key: fallbackKey, text: opt }
+          if (opt && typeof opt === 'object') {
+            const o = opt as Record<string, unknown>
+            return {
+              key: String(o.key || fallbackKey),
+              text: String(o.text || o.text_en || o.text_vi || o.content || o.label || ''),
+            }
+          }
+          return { key: fallbackKey, text: String(opt ?? '') }
+        })
+
+        list.push({
+          id: String(q._id || q.id || `${partNum}_${qNum}`),
+          questionNumber: qNum,
+          partNumber: partNum,
+          partTitle: String(q.part_title || `Part ${partNum}`),
+          imageUrl: typeof q.image_url === 'string' ? q.image_url : undefined,
+          audioUrl: typeof q.audio_url === 'string' ? q.audio_url : undefined,
+          questionText: typeof q.question_text === 'string' ? q.question_text : undefined,
+          options: parsedOpts,
+          correctAnswer: typeof q.correct_answer === 'string' ? q.correct_answer : undefined,
+          explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
+        })
+      })
+      list.sort((a, b) => a.questionNumber - b.questionNumber)
+      return list
+    }
+
     return []
   }, [exam])
 
@@ -116,7 +155,7 @@ export default function ToeicExamRoomScreen() {
 
   useEffect(() => {
     const initSession = async () => {
-      if (!examId) return
+      if (!examId || !exam || flatQuestions.length === 0) return
       try {
         const active = await examService.getActiveExamAttempt(examId)
         if (active && !active.is_expired && active.status === 'IN_PROGRESS') {
@@ -147,9 +186,10 @@ export default function ToeicExamRoomScreen() {
     }
 
     initSession()
-  }, [examId])
+  }, [examId, exam, flatQuestions.length])
 
   useEffect(() => {
+    if (flatQuestions.length === 0) return
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -160,11 +200,11 @@ export default function ToeicExamRoomScreen() {
       })
     }, 1000)
     return () => clearInterval(timer)
-  }, [])
+  }, [flatQuestions.length])
 
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', (e) => {
-      if (examResult) {
+      if (examResult || flatQuestions.length === 0) {
         return
       }
       e.preventDefault()
@@ -179,7 +219,7 @@ export default function ToeicExamRoomScreen() {
     })
 
     return unsubscribe
-  }, [navigation, examResult])
+  }, [navigation, examResult, flatQuestions.length])
 
   useEffect(() => {
     if (!attemptId) return
@@ -372,6 +412,29 @@ export default function ToeicExamRoomScreen() {
           activeOpacity={0.85}
         >
           <Text className="text-xs font-bold text-primaryForeground">Quay lại</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    )
+  }
+
+  if (flatQuestions.length === 0) {
+    return (
+      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
+        <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
+          <BookOpen size={30} color={theme.colors.textTertiary} />
+        </View>
+        <Text className="text-base font-extrabold text-textPrimary mb-1 text-center">
+          Đề thi đang được cập nhật
+        </Text>
+        <Text className="text-xs text-textSecondary text-center mb-6 leading-5 max-w-[280px]">
+          Nội dung câu hỏi của bộ đề thi này hiện đang được ban học thuật kiểm duyệt và hoàn thiện. Vui lòng quay lại sau!
+        </Text>
+        <TouchableOpacity
+          className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
+          onPress={() => router.back()}
+          activeOpacity={0.85}
+        >
+          <Text className="text-xs font-bold text-primaryForeground">Quay lại danh sách đề thi</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
