@@ -7,7 +7,6 @@ import {
   FlatList,
   Image,
   ActivityIndicator,
-  Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -16,6 +15,7 @@ import { theme } from '@/styles/theme'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
 import { cartService } from '@/features/cart/services/cart.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function WishlistScreen() {
   const { items, isLoading, isError, refetch, removeFromWishlist, isRemoving } = useWishlist()
@@ -23,20 +23,36 @@ export default function WishlistScreen() {
   const handleAddToCart = async (courseId: string) => {
     try {
       await cartService.addToCart(courseId)
-      Alert.alert('Thành công', 'Đã thêm khóa học vào giỏ hàng!', [
-        { text: 'Tiếp tục xem', style: 'cancel' },
-        { text: 'Xem giỏ hàng', onPress: () => router.push('/cart') },
-      ])
+      showConfirm({
+        title: 'Thành công',
+        message: 'Đã thêm khóa học vào giỏ hàng!',
+        confirmText: 'Xem giỏ hàng',
+        cancelText: 'Tiếp tục xem',
+        onConfirm: () => router.push('/cart'),
+      })
     } catch {
-      Alert.alert('Lỗi', 'Không thể thêm khóa học vào giỏ hàng.')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể thêm khóa học vào giỏ hàng.',
+        type: 'error',
+      })
     }
   }
 
   const handleRemove = async (courseId: string) => {
     try {
       await removeFromWishlist(courseId)
+      showToast({
+        type: 'info',
+        title: 'Đã xóa',
+        message: 'Đã xóa khóa học khỏi danh sách yêu thích.',
+      })
     } catch {
-      Alert.alert('Lỗi', 'Không thể xóa khóa học khỏi danh sách yêu thích.')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể xóa khóa học khỏi danh sách yêu thích.',
+        type: 'error',
+      })
     }
   }
 

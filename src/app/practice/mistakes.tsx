@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
-  Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -28,6 +27,7 @@ import {
   useReviewMistakeMutation,
   useDeleteMistakeMutation,
 } from '@/features/practice/hooks/use.mistake.query'
+import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 import {
   MistakeStatus,
   type UserMistakeItem,
@@ -63,14 +63,24 @@ export default function MistakesScreen() {
   })
 
   const handleDeleteMistake = (id: string) => {
-    Alert.alert('Xóa câu sai', 'Bạn có chắc muốn xóa câu hỏi này khỏi sổ tay?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Xóa',
-        style: 'destructive',
-        onPress: () => deleteMutation.mutate(id),
+    showConfirm({
+      title: 'Xóa câu sai',
+      message: 'Bạn có chắc muốn xóa câu hỏi này khỏi sổ tay?',
+      confirmText: 'Xóa',
+      cancelText: 'Hủy',
+      variant: 'destructive',
+      onConfirm: () => {
+        deleteMutation.mutate(id, {
+          onSuccess: () => {
+            showToast({
+              type: 'info',
+              title: 'Đã xóa',
+              message: 'Đã xóa câu hỏi khỏi sổ tay câu sai.',
+            })
+          },
+        })
       },
-    ])
+    })
   }
 
   const handleReviewAnswer = (item: UserMistakeItem, option: string) => {

@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   TextInput,
-  Alert,
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -46,6 +45,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import type { Lesson, CourseModule, LessonQuestion } from '@/types/api.types'
 import { theme } from '@/styles/theme'
+import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
 
 export default function CourseLearnScreen() {
   const router = useRouter()
@@ -221,9 +221,17 @@ export default function CourseLearnScreen() {
         is_completed: true,
       })
       setCompletedLessons((prev) => new Set(prev).add(lesId))
-      Alert.alert('Chúc mừng!', 'Bạn đã hoàn thành bài học này.')
+      showToast({
+        type: 'success',
+        title: 'Chúc mừng!',
+        message: 'Bạn đã hoàn thành bài học này.',
+      })
     } catch {
-      Alert.alert('Thông báo', 'Không thể cập nhật tiến độ bài học. Vui lòng thử lại.')
+      showAlert({
+        title: 'Thông báo',
+        message: 'Không thể cập nhật tiến độ bài học. Vui lòng thử lại.',
+        type: 'error',
+      })
     } finally {
       setIsCompleting(false)
     }
@@ -241,8 +249,17 @@ export default function CourseLearnScreen() {
       })
       setLessonNotes((prev) => [created, ...prev])
       setNewNoteContent('')
+      showToast({
+        type: 'success',
+        title: 'Thành công',
+        message: 'Đã thêm ghi chú bài học.',
+      })
     } catch {
-      Alert.alert('Lỗi', 'Không thể thêm ghi chú. Vui lòng thử lại.')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể thêm ghi chú. Vui lòng thử lại.',
+        type: 'error',
+      })
     } finally {
       setIsAddingNote(false)
     }
@@ -261,8 +278,17 @@ export default function CourseLearnScreen() {
       setLessonQnA((prev) => [created, ...prev])
       setNewQnATitle('')
       setNewQnABody('')
+      showToast({
+        type: 'success',
+        title: 'Thành công',
+        message: 'Đã gửi câu hỏi thảo luận.',
+      })
     } catch {
-      Alert.alert('Lỗi', 'Không thể đăng câu hỏi. Vui lòng thử lại.')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể đăng câu hỏi. Vui lòng thử lại.',
+        type: 'error',
+      })
     } finally {
       setIsAskingQnA(false)
     }
@@ -297,8 +323,17 @@ export default function CourseLearnScreen() {
       )
       setReplyText('')
       setReplyingQnAId(null)
+      showToast({
+        type: 'success',
+        title: 'Thành công',
+        message: 'Đã gửi câu trả lời.',
+      })
     } catch {
-      Alert.alert('Lỗi', 'Không thể gửi câu trả lời. Vui lòng thử lại.')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể gửi câu trả lời. Vui lòng thử lại.',
+        type: 'error',
+      })
     } finally {
       setIsSubmittingReply(false)
     }

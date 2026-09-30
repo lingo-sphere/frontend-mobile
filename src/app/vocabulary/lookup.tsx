@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
-  Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -25,6 +24,7 @@ import {
   vocabularyService,
   type LookupResultItem,
 } from '@/features/vocabulary/services/vocabulary.service'
+import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
 
 export default function DictionaryLookupScreen() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
@@ -81,7 +81,11 @@ export default function DictionaryLookupScreen() {
 
   const handleToggleSave = async (item: LookupResultItem) => {
     if (!userId) {
-      Alert.alert('Đăng nhập', 'Vui lòng đăng nhập để lưu từ vựng vào sổ tay cá nhân.')
+      showAlert({
+        title: 'Đăng nhập',
+        message: 'Vui lòng đăng nhập để lưu từ vựng vào sổ tay cá nhân.',
+        type: 'info',
+      })
       return
     }
 
@@ -96,12 +100,26 @@ export default function DictionaryLookupScreen() {
           next.delete(item.id)
           return next
         })
+        showToast({
+          type: 'info',
+          title: 'Đã bỏ lưu',
+          message: `Đã xóa "${item.word}" khỏi sổ tay.`,
+        })
       } else {
         await vocabularyService.saveVocabulary(userId, item.id, 0)
         setSavedIds((prev) => new Set(prev).add(item.id))
+        showToast({
+          type: 'success',
+          title: 'Đã lưu',
+          message: `Đã thêm "${item.word}" vào sổ tay từ vựng.`,
+        })
       }
     } catch {
-      Alert.alert('Lỗi', 'Không thể cập nhật trạng thái lưu từ')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể cập nhật trạng thái lưu từ',
+        type: 'error',
+      })
     } finally {
       setSavingId(null)
     }

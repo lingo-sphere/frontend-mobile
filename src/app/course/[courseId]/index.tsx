@@ -6,9 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Modal,
   TextInput,
-  Alert,
   Image,
   Clipboard,
   useWindowDimensions,
@@ -63,6 +61,8 @@ import type { Lesson, CourseModule } from '@/types/api.types'
 import { theme } from '@/styles/theme'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { CoursePlacementPromptModal } from '@/features/courses/components/course.placement.prompt.modal'
+import { AppModal } from '@/components/ui/modal/app.modal'
+import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function CourseDetailScreen() {
   const router = useRouter()
@@ -206,7 +206,11 @@ export default function CourseDetailScreen() {
       })
       setPaymentOrder(order)
     } catch {
-      Alert.alert('Lỗi thanh toán', 'Không thể khởi tạo đơn hàng thanh toán VietQR. Vui lòng thử lại.')
+      showAlert({
+        title: 'Lỗi thanh toán',
+        message: 'Không thể khởi tạo đơn hàng thanh toán VietQR. Vui lòng thử lại.',
+        type: 'error',
+      })
     } finally {
       setIsProcessingPayment(false)
     }
@@ -257,12 +261,19 @@ export default function CourseDetailScreen() {
   const handleAddToCart = async () => {
     try {
       await cartService.addToCart(courseId)
-      Alert.alert('Thành công', 'Đã thêm khóa học vào giỏ hàng!', [
-        { text: 'Ở lại', style: 'cancel' },
-        { text: 'Xem giỏ hàng', onPress: () => router.push('/cart') },
-      ])
+      showConfirm({
+        title: 'Thành công',
+        message: 'Đã thêm khóa học vào giỏ hàng!',
+        confirmText: 'Xem giỏ hàng',
+        cancelText: 'Ở lại',
+        onConfirm: () => router.push('/cart'),
+      })
     } catch {
-      Alert.alert('Lỗi', 'Không thể thêm khóa học vào giỏ hàng.')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể thêm khóa học vào giỏ hàng.',
+        type: 'error',
+      })
     }
   }
 
@@ -276,9 +287,17 @@ export default function CourseDetailScreen() {
       })
       if (res?.schedule) setSchedule(res.schedule)
       setScheduleModalVisible(false)
-      Alert.alert('Thành công', 'Đã lưu cài đặt lịch học & nhắc nhở!')
+      showToast({
+        type: 'success',
+        title: 'Thành công',
+        message: 'Đã lưu cài đặt lịch học & nhắc nhở!',
+      })
     } catch {
-      Alert.alert('Lỗi', 'Không thể lưu cài đặt lịch học lúc này.')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể lưu cài đặt lịch học lúc này.',
+        type: 'error',
+      })
     } finally {
       setIsSavingSchedule(false)
     }
@@ -297,7 +316,11 @@ export default function CourseDetailScreen() {
       }
       setReviewModalVisible(false)
       setReviewContent('')
-      Alert.alert('Cảm ơn bạn', 'Đánh giá của bạn đã được đăng thành công!')
+      showToast({
+        type: 'success',
+        title: 'Cảm ơn bạn',
+        message: 'Đánh giá của bạn đã được đăng thành công!',
+      })
     } catch {
     } finally {
       setSubmittingReview(false)
@@ -490,14 +513,14 @@ export default function CourseDetailScreen() {
                 params: { courseId, type: 'final-test' },
               })
             } else {
-              Alert.alert(
-                'Khóa học tính phí',
-                'Bài thi tốt nghiệp chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa bài thi và nhận chứng chỉ.',
-                [
-                  { text: 'Đóng', style: 'cancel' },
-                  { text: 'Mua ngay', onPress: handleBuyNow },
-                ]
-              )
+              showConfirm({
+                title: 'Khóa học tính phí',
+                message:
+                  'Bài thi tốt nghiệp chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa bài thi và nhận chứng chỉ.',
+                confirmText: 'Mua ngay',
+                cancelText: 'Đóng',
+                onConfirm: handleBuyNow,
+              })
             }
           }}
         >
@@ -598,14 +621,14 @@ export default function CourseDetailScreen() {
                           params: { courseId, moduleId: modKey, type: 'challenge' },
                         })
                       } else {
-                        Alert.alert(
-                          'Khóa học tính phí',
-                          'Bài thử thách vượt cấp chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa.',
-                          [
-                            { text: 'Đóng', style: 'cancel' },
-                            { text: 'Mua ngay', onPress: handleBuyNow },
-                          ]
-                        )
+                        showConfirm({
+                          title: 'Khóa học tính phí',
+                          message:
+                            'Bài thử thách vượt cấp chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa.',
+                          confirmText: 'Mua ngay',
+                          cancelText: 'Đóng',
+                          onConfirm: handleBuyNow,
+                        })
                       }
                     }}
                   >
@@ -628,14 +651,14 @@ export default function CourseDetailScreen() {
                           params: { courseId, moduleId: modKey, type: 'post-mini' },
                         })
                       } else {
-                        Alert.alert(
-                          'Khóa học tính phí',
-                          'Bài Post-mini Test chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa.',
-                          [
-                            { text: 'Đóng', style: 'cancel' },
-                            { text: 'Mua ngay', onPress: handleBuyNow },
-                          ]
-                        )
+                        showConfirm({
+                          title: 'Khóa học tính phí',
+                          message:
+                            'Bài Post-mini Test chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa.',
+                          confirmText: 'Mua ngay',
+                          cancelText: 'Đóng',
+                          onConfirm: handleBuyNow,
+                        })
                       }
                     }}
                   >
@@ -661,14 +684,13 @@ export default function CourseDetailScreen() {
                           if (hasAccess || lesson.is_free_preview) {
                             handleOpenLesson(lesson, modKey)
                           } else {
-                            Alert.alert(
-                              'Khóa học tính phí',
-                              'Vui lòng đăng ký hoặc mua khóa học để mở khóa toàn bộ bài giảng.',
-                              [
-                                { text: 'Đóng', style: 'cancel' },
-                                { text: 'Mua ngay', onPress: handleBuyNow },
-                              ]
-                            )
+                            showConfirm({
+                              title: 'Khóa học tính phí',
+                              message: 'Vui lòng đăng ký hoặc mua khóa học để mở khóa toàn bộ bài giảng.',
+                              confirmText: 'Mua ngay',
+                              cancelText: 'Đóng',
+                              onConfirm: handleBuyNow,
+                            })
                           }
                         }}
                       >
@@ -795,315 +817,259 @@ export default function CourseDetailScreen() {
         </View>
       </View>
 
-      <Modal
+      <AppModal
         visible={reviewModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setReviewModalVisible(false)}
+        onClose={() => setReviewModalVisible(false)}
+        title="Đánh giá khóa học"
+        icon={<Star size={18} color="#f59e0b" fill="#f59e0b" />}
       >
-        <View className="flex-1 bg-black/50 justify-center items-center p-6">
-          <View className="w-full bg-surface rounded-3xl p-6 border border-border shadow-lg">
-            <View className="flex-row justify-between items-center mb-4">
-              <Text className="text-base font-extrabold text-textPrimary">Đánh giá khóa học</Text>
-              <TouchableOpacity onPress={() => setReviewModalVisible(false)}>
-                <X size={20} color={theme.colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            <View className="flex-row justify-center gap-3 mb-4">
-              {[1, 2, 3, 4, 5].map((st) => (
-                <TouchableOpacity key={st} onPress={() => setReviewRating(st)}>
-                  <Star
-                    size={28}
-                    color="#f59e0b"
-                    fill={st <= reviewRating ? '#f59e0b' : 'transparent'}
-                  />
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            <TextInput
-              className="bg-surfaceSubtle border border-border rounded-2xl p-4 h-[90px] text-xs text-textPrimary mb-4"
-              placeholder="Chia sẻ cảm nhận của bạn về khóa học..."
-              placeholderTextColor={theme.colors.textDisabled}
-              multiline
-              numberOfLines={4}
-              value={reviewContent}
-              onChangeText={setReviewContent}
-            />
-
-            <TouchableOpacity
-              className="bg-primary rounded-2xl py-3 items-center shadow-xs"
-              onPress={handleSubmitReview}
-              disabled={submittingReview}
-              activeOpacity={0.85}
-            >
-              {submittingReview ? (
-                <ActivityIndicator size="small" color="#ffffff" />
-              ) : (
-                <Text className="text-primaryForeground text-xs font-bold">Gửi đánh giá</Text>
-              )}
+        <View className="flex-row justify-center gap-3 my-4">
+          {[1, 2, 3, 4, 5].map((st) => (
+            <TouchableOpacity key={st} onPress={() => setReviewRating(st)}>
+              <Star
+                size={28}
+                color="#f59e0b"
+                fill={st <= reviewRating ? '#f59e0b' : 'transparent'}
+              />
             </TouchableOpacity>
-          </View>
+          ))}
         </View>
-      </Modal>
 
-      <Modal
+        <TextInput
+          className="bg-surfaceSubtle border border-border rounded-2xl p-4 h-[90px] text-xs text-textPrimary mb-4"
+          placeholder="Chia sẻ cảm nhận của bạn về khóa học..."
+          placeholderTextColor={theme.colors.textDisabled}
+          multiline
+          numberOfLines={4}
+          value={reviewContent}
+          onChangeText={setReviewContent}
+        />
+
+        <TouchableOpacity
+          className="bg-primary rounded-2xl py-3 items-center shadow-xs"
+          onPress={handleSubmitReview}
+          disabled={submittingReview}
+          activeOpacity={0.85}
+        >
+          {submittingReview ? (
+            <ActivityIndicator size="small" color="#ffffff" />
+          ) : (
+            <Text className="text-primaryForeground text-xs font-bold">Gửi đánh giá</Text>
+          )}
+        </TouchableOpacity>
+      </AppModal>
+
+      <AppModal
         visible={scheduleModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setScheduleModalVisible(false)}
+        onClose={() => setScheduleModalVisible(false)}
+        title="Cài đặt lịch nhắc học"
+        icon={<Calendar size={18} color={theme.colors.primary} />}
       >
-        <View className="flex-1 bg-black/50 justify-center items-center p-6">
-          <View className="w-full bg-surface rounded-3xl p-6 border border-border shadow-lg">
-            <View className="flex-row justify-between items-center mb-4">
-              <View className="flex-row items-center gap-2">
-                <Calendar size={20} color={theme.colors.primary} />
-                <Text className="text-base font-extrabold text-textPrimary">Cài đặt lịch nhắc học</Text>
-              </View>
-              <TouchableOpacity onPress={() => setScheduleModalVisible(false)}>
-                <X size={20} color={theme.colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
+        <TouchableOpacity
+          onPress={() => setIsReminderEnabled(!isReminderEnabled)}
+          className="flex-row justify-between items-center bg-surfaceSubtle p-3.5 rounded-2xl mb-4 border border-border mt-2"
+        >
+          <Text className="text-xs font-bold text-textPrimary">Bật thông báo nhắc nhở</Text>
+          <View
+            className={`w-5 h-5 rounded-md items-center justify-center ${
+              isReminderEnabled ? 'bg-primary' : 'bg-surface border border-border'
+            }`}
+          >
+            {isReminderEnabled && <CheckCircle2 size={16} color="#fff" />}
+          </View>
+        </TouchableOpacity>
 
-            <TouchableOpacity
-              onPress={() => setIsReminderEnabled(!isReminderEnabled)}
-              className="flex-row justify-between items-center bg-surfaceSubtle p-3.5 rounded-2xl mb-4 border border-border"
-            >
-              <Text className="text-xs font-bold text-textPrimary">Bật thông báo nhắc nhở</Text>
-              <View
-                className={`w-5 h-5 rounded-md items-center justify-center ${
-                  isReminderEnabled ? 'bg-primary' : 'bg-surface border border-border'
+        <Text className="text-xs font-bold text-textSecondary mb-1.5">Giờ nhắc học (HH:mm):</Text>
+        <TextInput
+          className="bg-surfaceSubtle border border-border rounded-2xl px-3.5 py-2.5 text-xs text-textPrimary mb-4 font-mono font-bold"
+          placeholder="VD: 20:00"
+          placeholderTextColor={theme.colors.textDisabled}
+          value={reminderTime}
+          onChangeText={setReminderTime}
+        />
+
+        <Text className="text-xs font-bold text-textSecondary mb-2">Các ngày trong tuần:</Text>
+        <View className="flex-row justify-between mb-5">
+          {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => {
+            const isSelected = selectedDays.includes(d)
+            return (
+              <TouchableOpacity
+                key={d}
+                onPress={() => {
+                  setSelectedDays((prev) =>
+                    isSelected ? prev.filter((x) => x !== d) : [...prev, d]
+                  )
+                }}
+                className={`w-9 h-9 rounded-full items-center justify-center border ${
+                  isSelected ? 'bg-primary border-primary shadow-xs' : 'bg-surfaceSubtle border-border'
                 }`}
               >
-                {isReminderEnabled && <CheckCircle2 size={16} color="#fff" />}
-              </View>
-            </TouchableOpacity>
-
-            <Text className="text-xs font-bold text-textSecondary mb-1.5">Giờ nhắc học (HH:mm):</Text>
-            <TextInput
-              className="bg-surfaceSubtle border border-border rounded-2xl px-3.5 py-2.5 text-xs text-textPrimary mb-4 font-mono font-bold"
-              placeholder="VD: 20:00"
-              placeholderTextColor={theme.colors.textDisabled}
-              value={reminderTime}
-              onChangeText={setReminderTime}
-            />
-
-            <Text className="text-xs font-bold text-textSecondary mb-2">Các ngày trong tuần:</Text>
-            <View className="flex-row justify-between mb-5">
-              {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => {
-                const isSelected = selectedDays.includes(d)
-                return (
-                  <TouchableOpacity
-                    key={d}
-                    onPress={() => {
-                      setSelectedDays((prev) =>
-                        isSelected ? prev.filter((x) => x !== d) : [...prev, d]
-                      )
-                    }}
-                    className={`w-9 h-9 rounded-full items-center justify-center border ${
-                      isSelected ? 'bg-primary border-primary shadow-xs' : 'bg-surfaceSubtle border-border'
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        isSelected ? 'text-white' : 'text-textSecondary'
-                      }`}
-                    >
-                      {d}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </View>
-
-            <TouchableOpacity
-              className="bg-primary rounded-2xl py-3 items-center shadow-xs"
-              onPress={handleSaveSchedule}
-              disabled={isSavingSchedule}
-              activeOpacity={0.85}
-            >
-              {isSavingSchedule ? (
-                <ActivityIndicator size="small" color="#ffffff" />
-              ) : (
-                <Text className="text-primaryForeground text-xs font-bold">Lưu lịch học</Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-      {paymentOrder ? (
-        <Modal visible transparent animationType="fade" onRequestClose={closePaymentModal}>
-          <View className="flex-1 bg-black/65 justify-center items-center p-4">
-            <View
-              className="w-[90%] max-w-[360px] bg-surface rounded-2xl border border-border shadow-2xl overflow-hidden flex-col"
-              style={{ height: modalHeight }}
-            >
-              <View className="flex-row justify-between items-center px-3.5 py-2.5 border-b border-borderLight bg-surface">
-                <View className="flex-row items-center gap-2">
-                  <View className="w-7 h-7 rounded-lg bg-primarySoft items-center justify-center border border-primary/20">
-                    <QrCode size={15} color={theme.colors.primary} />
-                  </View>
-                  <View>
-                    <Text className="text-xs font-black text-textPrimary">Thanh toán VietQR 24/7</Text>
-                    <Text className="text-[9px] text-textTertiary font-medium">Quét mã kích hoạt tự động</Text>
-                  </View>
-                </View>
-                <TouchableOpacity
-                  onPress={closePaymentModal}
-                  className="w-7 h-7 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
-                  activeOpacity={0.7}
+                <Text
+                  className={`text-xs font-bold ${
+                    isSelected ? 'text-white' : 'text-textSecondary'
+                  }`}
                 >
-                  <X size={13} color={theme.colors.textSecondary} />
-                </TouchableOpacity>
+                  {d}
+                </Text>
+              </TouchableOpacity>
+            )
+          })}
+        </View>
+
+        <TouchableOpacity
+          className="bg-primary rounded-2xl py-3 items-center shadow-xs"
+          onPress={handleSaveSchedule}
+          disabled={isSavingSchedule}
+          activeOpacity={0.85}
+        >
+          {isSavingSchedule ? (
+            <ActivityIndicator size="small" color="#ffffff" />
+          ) : (
+            <Text className="text-primaryForeground text-xs font-bold">Lưu lịch học</Text>
+          )}
+        </TouchableOpacity>
+      </AppModal>
+
+      {paymentOrder ? (
+        <AppModal
+          visible={Boolean(paymentOrder)}
+          onClose={closePaymentModal}
+          title="Thanh toán VietQR 24/7"
+          subtitle="Quét mã kích hoạt tự động"
+          icon={<QrCode size={18} color={theme.colors.primary} />}
+          maxWidth={380}
+        >
+          {isPaid ? (
+            <View className="items-center py-5 gap-2">
+              <View className="w-14 h-14 rounded-full bg-successSoft items-center justify-center mb-0.5 border border-success/30">
+                <CheckCircle2 size={36} color={theme.colors.success} />
+              </View>
+              <Text className="text-base font-black text-success">Thanh toán thành công!</Text>
+              <Text className="text-[11px] text-textSecondary text-center leading-4 max-w-[260px]">
+                Khóa học đã được kích hoạt thành công vào tài khoản của bạn.
+              </Text>
+              <TouchableOpacity
+                className="mt-3 bg-primary px-6 py-2.5 rounded-xl shadow-sm flex-row items-center gap-1.5"
+                onPress={() => {
+                  closePaymentModal()
+                  handleWatchPreviewVideo()
+                }}
+                activeOpacity={0.85}
+              >
+                <Text className="text-primaryForeground text-xs font-bold">Vào học ngay</Text>
+                <ArrowRight size={13} color="#ffffff" />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View className="items-center gap-2">
+              <View className="w-full items-center bg-surfaceSubtle/60 rounded-xl p-2 border border-borderLight">
+                <Text className="text-[10px] text-textSecondary font-medium text-center mb-1.5">
+                  Quét mã QR bằng App Ngân hàng để thanh toán:
+                </Text>
+                <View className="bg-white p-1.5 rounded-xl shadow-sm border border-border/80 items-center justify-center">
+                  {paymentOrder.qr_url ? (
+                    <Image
+                      source={{ uri: paymentOrder.qr_url }}
+                      style={{ width: 145, height: 175 }}
+                      resizeMode="contain"
+                    />
+                  ) : (
+                    <View style={{ width: 145, height: 175 }} className="items-center justify-center">
+                      <ActivityIndicator size="small" color={theme.colors.primary} />
+                    </View>
+                  )}
+                </View>
               </View>
 
-              <ScrollView
-                style={{ flex: 1 }}
-                contentContainerStyle={{
-                  paddingHorizontal: 12,
-                  paddingTop: 8,
-                  paddingBottom: 16,
-                  gap: 8,
-                  flexGrow: isPaid ? 1 : 0,
-                  justifyContent: isPaid ? 'center' : 'flex-start',
-                }}
-                showsVerticalScrollIndicator={false}
-              >
-                {isPaid ? (
-                  <View className="items-center py-5 gap-2">
-                    <View className="w-14 h-14 rounded-full bg-successSoft items-center justify-center mb-0.5 border border-success/30">
-                      <CheckCircle2 size={36} color={theme.colors.success} />
-                    </View>
-                    <Text className="text-base font-black text-success">Thanh toán thành công!</Text>
-                    <Text className="text-[11px] text-textSecondary text-center leading-4 max-w-[260px]">
-                      Khóa học đã được kích hoạt thành công vào tài khoản của bạn.
+              <View className="w-full bg-surfaceSubtle rounded-xl p-2.5 border border-border/70 gap-1.5">
+                <View className="pb-1.5 border-b border-borderLight/80">
+                  <Text className="text-[9px] text-textTertiary font-semibold mb-0.5">Khóa học đăng ký:</Text>
+                  <Text className="text-[11px] font-bold text-textPrimary leading-4" numberOfLines={2}>
+                    {course?.title}
+                  </Text>
+                </View>
+
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-[10px] text-textTertiary">Ngân hàng:</Text>
+                  <Text className="text-[10px] font-bold text-textPrimary text-right flex-1 ml-2" numberOfLines={1}>
+                    {paymentOrder.bank_info?.bank_name}
+                  </Text>
+                </View>
+
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-[10px] text-textTertiary">Số tài khoản:</Text>
+                  <TouchableOpacity
+                    className="flex-row items-center gap-1 bg-surface px-2 py-0.5 rounded-md border border-borderLight"
+                    onPress={() => handleCopyText(paymentOrder.bank_info?.account_number || '', 'account')}
+                    activeOpacity={0.7}
+                  >
+                    <Text className="text-[11px] font-black text-textPrimary font-mono">
+                      {paymentOrder.bank_info?.account_number}
                     </Text>
-                    <TouchableOpacity
-                      className="mt-3 bg-primary px-6 py-2.5 rounded-xl shadow-sm flex-row items-center gap-1.5"
-                      onPress={() => {
-                        closePaymentModal()
-                        handleWatchPreviewVideo()
-                      }}
-                      activeOpacity={0.85}
-                    >
-                      <Text className="text-primaryForeground text-xs font-bold">Vào học ngay</Text>
-                      <ArrowRight size={13} color="#ffffff" />
-                    </TouchableOpacity>
+                    {copiedField === 'account' ? (
+                      <Check size={11} color={theme.colors.success} />
+                    ) : (
+                      <Copy size={11} color={theme.colors.textSecondary} />
+                    )}
+                  </TouchableOpacity>
+                </View>
+
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-[10px] text-textTertiary">Chủ tài khoản:</Text>
+                  <Text className="text-[10px] font-bold text-textPrimary uppercase text-right flex-1 ml-2" numberOfLines={1}>
+                    {paymentOrder.bank_info?.account_name}
+                  </Text>
+                </View>
+
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-[10px] text-textTertiary">Số tiền:</Text>
+                  <TouchableOpacity
+                    className="flex-row items-center gap-1 bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20"
+                    onPress={() => handleCopyText(String(paymentOrder.amount || 0), 'amount')}
+                    activeOpacity={0.7}
+                  >
+                    <Text className="text-xs font-black text-primary">
+                      {paymentOrder.amount?.toLocaleString('vi-VN')} đ
+                    </Text>
+                    {copiedField === 'amount' ? (
+                      <Check size={11} color={theme.colors.primary} />
+                    ) : (
+                      <Copy size={11} color={theme.colors.primary} />
+                    )}
+                  </TouchableOpacity>
+                </View>
+
+                <View className="flex-row justify-between items-center pt-1 border-t border-borderLight/80">
+                  <View>
+                    <Text className="text-[10px] text-textTertiary font-semibold">Nội dung CK:</Text>
+                    <Text className="text-[8px] text-error font-medium">Bắt buộc chính xác</Text>
                   </View>
-                ) : (
-                  <View className="items-center gap-2">
-                    <View className="w-full items-center bg-surfaceSubtle/60 rounded-xl p-2 border border-borderLight">
-                      <Text className="text-[10px] text-textSecondary font-medium text-center mb-1.5">
-                        Quét mã QR bằng App Ngân hàng để thanh toán:
-                      </Text>
-                      <View className="bg-white p-1.5 rounded-xl shadow-sm border border-border/80 items-center justify-center">
-                        {paymentOrder.qr_url ? (
-                          <Image
-                            source={{ uri: paymentOrder.qr_url }}
-                            style={{ width: 145, height: 175 }}
-                            resizeMode="contain"
-                          />
-                        ) : (
-                          <View style={{ width: 145, height: 175 }} className="items-center justify-center">
-                            <ActivityIndicator size="small" color={theme.colors.primary} />
-                          </View>
-                        )}
-                      </View>
-                    </View>
+                  <TouchableOpacity
+                    className="flex-row items-center gap-1 bg-[#fef3c7] px-2 py-1 rounded-md border border-[#fde68a]"
+                    onPress={() => handleCopyText(paymentOrder.order_code || '', 'code')}
+                    activeOpacity={0.7}
+                  >
+                    <Text className="text-[11px] font-black text-[#b45309] font-mono">
+                      {paymentOrder.order_code}
+                    </Text>
+                    {copiedField === 'code' ? (
+                      <Check size={11} color="#b45309" />
+                    ) : (
+                      <Copy size={11} color="#b45309" />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
 
-                    <View className="w-full bg-surfaceSubtle rounded-xl p-2.5 border border-border/70 gap-1.5">
-                      <View className="pb-1.5 border-b border-borderLight/80">
-                        <Text className="text-[9px] text-textTertiary font-semibold mb-0.5">Khóa học đăng ký:</Text>
-                        <Text className="text-[11px] font-bold text-textPrimary leading-4" numberOfLines={2}>
-                          {course?.title}
-                        </Text>
-                      </View>
-
-                      <View className="flex-row justify-between items-center">
-                        <Text className="text-[10px] text-textTertiary">Ngân hàng:</Text>
-                        <Text className="text-[10px] font-bold text-textPrimary text-right flex-1 ml-2" numberOfLines={1}>
-                          {paymentOrder.bank_info?.bank_name}
-                        </Text>
-                      </View>
-
-                      <View className="flex-row justify-between items-center">
-                        <Text className="text-[10px] text-textTertiary">Số tài khoản:</Text>
-                        <TouchableOpacity
-                          className="flex-row items-center gap-1 bg-surface px-2 py-0.5 rounded-md border border-borderLight"
-                          onPress={() => handleCopyText(paymentOrder.bank_info?.account_number || '', 'account')}
-                          activeOpacity={0.7}
-                        >
-                          <Text className="text-[11px] font-black text-textPrimary font-mono">
-                            {paymentOrder.bank_info?.account_number}
-                          </Text>
-                          {copiedField === 'account' ? (
-                            <Check size={11} color={theme.colors.success} />
-                          ) : (
-                            <Copy size={11} color={theme.colors.textSecondary} />
-                          )}
-                        </TouchableOpacity>
-                      </View>
-
-                      <View className="flex-row justify-between items-center">
-                        <Text className="text-[10px] text-textTertiary">Chủ tài khoản:</Text>
-                        <Text className="text-[10px] font-bold text-textPrimary uppercase text-right flex-1 ml-2" numberOfLines={1}>
-                          {paymentOrder.bank_info?.account_name}
-                        </Text>
-                      </View>
-
-                      <View className="flex-row justify-between items-center">
-                        <Text className="text-[10px] text-textTertiary">Số tiền:</Text>
-                        <TouchableOpacity
-                          className="flex-row items-center gap-1 bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20"
-                          onPress={() => handleCopyText(String(paymentOrder.amount || 0), 'amount')}
-                          activeOpacity={0.7}
-                        >
-                          <Text className="text-xs font-black text-primary">
-                            {paymentOrder.amount?.toLocaleString('vi-VN')} đ
-                          </Text>
-                          {copiedField === 'amount' ? (
-                            <Check size={11} color={theme.colors.primary} />
-                          ) : (
-                            <Copy size={11} color={theme.colors.primary} />
-                          )}
-                        </TouchableOpacity>
-                      </View>
-
-                      <View className="flex-row justify-between items-center pt-1 border-t border-borderLight/80">
-                        <View>
-                          <Text className="text-[10px] text-textTertiary font-semibold">Nội dung CK:</Text>
-                          <Text className="text-[8px] text-error font-medium">Bắt buộc chính xác</Text>
-                        </View>
-                        <TouchableOpacity
-                          className="flex-row items-center gap-1 bg-[#fef3c7] px-2 py-1 rounded-md border border-[#fde68a]"
-                          onPress={() => handleCopyText(paymentOrder.order_code || '', 'code')}
-                          activeOpacity={0.7}
-                        >
-                          <Text className="text-[11px] font-black text-[#b45309] font-mono">
-                            {paymentOrder.order_code}
-                          </Text>
-                          {copiedField === 'code' ? (
-                            <Check size={11} color="#b45309" />
-                          ) : (
-                            <Copy size={11} color="#b45309" />
-                          )}
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-
-                    <View className="w-full flex-row items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-surfaceSubtle/40 border border-borderLight/60">
-                      <ActivityIndicator size="small" color={theme.colors.primary} />
-                      <Text className="text-[10px] text-textSecondary font-medium text-center">
-                        Tự động kích hoạt ngay sau khi chuyển khoản
-                      </Text>
-                    </View>
-                  </View>
-                )}
-              </ScrollView>
+              <View className="w-full flex-row items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-surfaceSubtle/40 border border-borderLight/60">
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+                <Text className="text-[10px] text-textSecondary font-medium text-center">
+                  Tự động kích hoạt ngay sau khi chuyển khoản
+                </Text>
+              </View>
             </View>
-          </View>
-        </Modal>
+          )}
+        </AppModal>
       ) : null}
       <CoursePlacementPromptModal
         open={showPlacementPromptModal}

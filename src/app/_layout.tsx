@@ -11,6 +11,7 @@ import { getQueryClient } from '@/config/query.config'
 import { initMobileLanguage } from '@/i18n/i18n.config'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
+import { AppFeedbackProvider } from '@/components/ui/feedback/app.feedback.provider'
 
 configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
@@ -65,12 +66,14 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <NavigationWatcher />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        </Stack>
+        <AppFeedbackProvider>
+          <NavigationWatcher />
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          </Stack>
+        </AppFeedbackProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   )

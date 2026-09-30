@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   Switch,
-  Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -25,6 +24,7 @@ import {
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
+import { showAlert } from '@/components/ui/feedback/feedback.service'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
 
 export default function SettingsScreen() {
@@ -181,10 +181,11 @@ export default function SettingsScreen() {
             <TouchableOpacity
               className="flex-row justify-between items-center px-4 py-3.5"
               onPress={() =>
-                Alert.alert(
-                  'Hỗ trợ',
-                  'Liên hệ đội ngũ hỗ trợ LingoSphere qua email: support@lingosphere.vn',
-                )
+                showAlert({
+                  title: 'Trung tâm trợ giúp',
+                  message: 'Liên hệ đội ngũ hỗ trợ LingoSphere qua email: support@lingosphere.vn',
+                  type: 'info',
+                })
               }
               activeOpacity={0.7}
             >

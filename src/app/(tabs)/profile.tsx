@@ -5,7 +5,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Alert,
   ActivityIndicator,
 } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -37,6 +36,7 @@ import { changeLanguage, getCurrentLanguage } from '@/i18n/i18n.config'
 import { theme } from '@/styles/theme'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
 import { UserScoreEditModal } from '@/features/user/components/user.score.edit.modal'
+import { showConfirm, showAlert } from '@/components/ui/feedback/feedback.service'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
 import { useMyXpLogsQuery, useMyAchievementsQuery } from '@/features/user/hooks/use.user.query'
 
@@ -58,21 +58,17 @@ export default function ProfileScreen() {
   }
 
   const handleLogout = () => {
-    Alert.alert(
-      'Đăng xuất',
-      'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản LingoSphere?',
-      [
-        { text: 'Hủy', style: 'cancel' },
-        {
-          text: 'Đăng xuất',
-          style: 'destructive',
-          onPress: async () => {
-            await logout()
-            router.replace('/(auth)/login')
-          },
-        },
-      ],
-    )
+    showConfirm({
+      title: 'Đăng xuất',
+      message: 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản LingoSphere?',
+      confirmText: 'Đăng xuất',
+      cancelText: 'Hủy',
+      variant: 'destructive',
+      onConfirm: async () => {
+        await logout()
+        router.replace('/(auth)/login')
+      },
+    })
   }
 
   const isPremium = Boolean(user?.is_premium)
@@ -461,10 +457,11 @@ export default function ProfileScreen() {
           <TouchableOpacity
             className="flex-row items-center justify-between p-4"
             onPress={() =>
-              Alert.alert(
-                'Hỗ trợ',
-                'Liên hệ đội ngũ hỗ trợ LingoSphere qua email: support@lingosphere.vn',
-              )
+              showAlert({
+                title: 'Trợ giúp & Hỗ trợ',
+                message: 'Liên hệ đội ngũ hỗ trợ LingoSphere qua email: support@lingosphere.vn',
+                type: 'info',
+              })
             }
             activeOpacity={0.7}
           >

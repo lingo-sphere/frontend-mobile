@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
-  Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -27,6 +26,7 @@ import {
   vocabularyService,
   type SavedMeaningItem,
 } from '@/features/vocabulary/services/vocabulary.service'
+import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 const ITEMS_PER_PAGE = 20
 
@@ -148,7 +148,11 @@ export default function VocabularyNotebookScreen() {
       setSavedItems(res.items || [])
       setTotalItems(res.pagination?.total || 0)
     } catch {
-      Alert.alert('Lỗi', 'Không thể tải danh sách từ vựng đã lưu')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể tải danh sách từ vựng đã lưu',
+        type: 'error',
+      })
     } finally {
       setIsLoading(false)
     }
@@ -160,37 +164,46 @@ export default function VocabularyNotebookScreen() {
 
   const handleUnsave = (item: SavedMeaningItem) => {
     if (!userId) {
-      Alert.alert('Yêu cầu đăng nhập', 'Vui lòng đăng nhập để thao tác')
+      showAlert({
+        title: 'Yêu cầu đăng nhập',
+        message: 'Vui lòng đăng nhập để thao tác',
+        type: 'info',
+      })
       return
     }
 
-    Alert.alert(
-      'Bỏ lưu từ',
-      `Bạn có chắc chắn muốn xóa "${item.word}" khỏi sổ tay?`,
-      [
-        { text: 'Hủy', style: 'cancel' },
-        {
-          text: 'Xóa',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setUnsavingId(item.saved_id)
-              await vocabularyService.unsaveVocabulary(
-                userId,
-                item.lexical_item_id,
-                item.meaning_index,
-              )
-              setSavedItems((prev) => prev.filter((i) => i.saved_id !== item.saved_id))
-              setTotalItems((prev) => Math.max(0, prev - 1))
-            } catch {
-              Alert.alert('Lỗi', 'Không thể bỏ lưu từ này')
-            } finally {
-              setUnsavingId(null)
-            }
-          },
-        },
-      ],
-    )
+    showConfirm({
+      title: 'Bỏ lưu từ',
+      message: `Bạn có chắc chắn muốn xóa "${item.word}" khỏi sổ tay?`,
+      confirmText: 'Xóa',
+      cancelText: 'Hủy',
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          setUnsavingId(item.saved_id)
+          await vocabularyService.unsaveVocabulary(
+            userId,
+            item.lexical_item_id,
+            item.meaning_index,
+          )
+          setSavedItems((prev) => prev.filter((i) => i.saved_id !== item.saved_id))
+          setTotalItems((prev) => Math.max(0, prev - 1))
+          showToast({
+            type: 'info',
+            title: 'Đã xóa',
+            message: `Đã bỏ lưu "${item.word}" khỏi sổ tay.`,
+          })
+        } catch {
+          showAlert({
+            title: 'Lỗi',
+            message: 'Không thể bỏ lưu từ này',
+            type: 'error',
+          })
+        } finally {
+          setUnsavingId(null)
+        }
+      },
+    })
   }
 
   const filteredItems = searchQuery.trim()

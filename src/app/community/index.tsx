@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -25,11 +24,14 @@ import {
   Award,
   Crown,
   Sparkles,
+  Trash2,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useCommunityChat } from '@/features/community/hooks/use.community.chat'
 import type { ChatMessage } from '@/features/community/types/community.types'
+import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
+import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 const QUICK_EMOJIS = ['👍', '❤️', '🔥', '🎉', '💡', '👏']
 
@@ -37,6 +39,7 @@ export default function CommunityScreen() {
   const currentUser = useAuthStore((s) => s.user)
   const [inputText, setInputText] = useState('')
   const [activeReactionMsgId, setActiveReactionMsgId] = useState<string | null>(null)
+  const [actionMessage, setActionMessage] = useState<ChatMessage | null>(null)
   const flatListRef = useRef<FlatList<ChatMessage>>(null)
 
   const {
@@ -146,25 +149,7 @@ export default function CommunityScreen() {
 
           <TouchableOpacity
             activeOpacity={0.9}
-            onLongPress={() => {
-              Alert.alert('Thao tác', 'Chọn hành động cho tin nhắn:', [
-                { text: 'Trả lời', onPress: () => setReplyTo(item) },
-                {
-                  text: 'Bày tỏ cảm xúc',
-                  onPress: () => setActiveReactionMsgId(isReactionActive ? null : item._id),
-                },
-                ...(isMe
-                  ? [
-                      {
-                        text: 'Xóa tin nhắn',
-                        style: 'destructive' as const,
-                        onPress: () => deleteMessage(item._id),
-                      },
-                    ]
-                  : []),
-                { text: 'Hủy', style: 'cancel' },
-              ])
-            }}
+            onLongPress={() => setActionMessage(item)}
             className={`p-3.5 rounded-2xl shadow-sm ${
               isMe ? 'bg-primary rounded-tr-none' : 'bg-surface rounded-tl-none border border-primary/10'
             }`}
@@ -363,6 +348,77 @@ export default function CommunityScreen() {
           </View>
         </KeyboardAvoidingView>
       )}
+
+      <AppBottomSheet
+        visible={Boolean(actionMessage)}
+        onClose={() => setActionMessage(null)}
+        title="Thao tác tin nhắn"
+      >
+        {actionMessage ? (
+          <View className="py-2 gap-2">
+            <TouchableOpacity
+              className="flex-row items-center gap-3 p-3.5 rounded-2xl bg-surfaceSubtle border border-border"
+              onPress={() => {
+                const target = actionMessage
+                setActionMessage(null)
+                setReplyTo(target)
+              }}
+              activeOpacity={0.7}
+            >
+              <View className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center">
+                <Reply size={18} color={theme.colors.primary} />
+              </View>
+              <Text className="text-sm font-bold text-textPrimary">Trả lời tin nhắn</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="flex-row items-center gap-3 p-3.5 rounded-2xl bg-surfaceSubtle border border-border"
+              onPress={() => {
+                const targetId = actionMessage._id
+                setActionMessage(null)
+                setActiveReactionMsgId(activeReactionMsgId === targetId ? null : targetId)
+              }}
+              activeOpacity={0.7}
+            >
+              <View className="w-9 h-9 rounded-xl bg-warningSoft items-center justify-center">
+                <Smile size={18} color={theme.colors.warning} />
+              </View>
+              <Text className="text-sm font-bold text-textPrimary">Bày tỏ cảm xúc</Text>
+            </TouchableOpacity>
+
+            {actionMessage.sender_id === myUserId && !actionMessage.is_deleted ? (
+              <TouchableOpacity
+                className="flex-row items-center gap-3 p-3.5 rounded-2xl bg-error/10 border border-error/20"
+                onPress={() => {
+                  const targetId = actionMessage._id
+                  setActionMessage(null)
+                  showConfirm({
+                    title: 'Xóa tin nhắn',
+                    message: 'Bạn có chắc chắn muốn xóa tin nhắn này không?',
+                    confirmText: 'Xóa',
+                    cancelText: 'Hủy',
+                    variant: 'destructive',
+                    onConfirm: () => {
+                      deleteMessage(targetId)
+                      showToast({
+                        type: 'info',
+                        title: 'Đã xóa',
+                        message: 'Tin nhắn đã được gỡ bỏ.',
+                      })
+                    },
+                  })
+                }}
+                activeOpacity={0.7}
+              >
+                <View className="w-9 h-9 rounded-xl bg-error/15 items-center justify-center">
+                  <Trash2 size={18} color={theme.colors.error} />
+                </View>
+                <Text className="text-sm font-bold text-error">Xóa tin nhắn</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : null}
+      </AppBottomSheet>
     </SafeAreaView>
   )
 }

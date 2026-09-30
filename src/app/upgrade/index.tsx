@@ -7,8 +7,6 @@ import {
   ScrollView,
   Image,
   ActivityIndicator,
-  Modal,
-  Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -18,7 +16,6 @@ import {
   Sparkles,
   QrCode,
   CheckCircle2,
-  X,
   Zap,
   BookOpen,
   Headphones,
@@ -29,6 +26,8 @@ import {
   subscriptionService,
   type PaymentOrderResponse,
 } from '@/features/upgrade/services/subscription.service'
+import { AppModal } from '@/components/ui/modal/app.modal'
+import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 const PLANS = [
   {
@@ -126,7 +125,11 @@ export default function UpgradeVipScreen() {
       })
       setOrder(res)
     } catch {
-      Alert.alert('Lỗi', 'Không thể khởi tạo đơn hàng VIP qua VietQR. Vui lòng thử lại.')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể khởi tạo đơn hàng VIP qua VietQR. Vui lòng thử lại.',
+        type: 'error',
+      })
     } finally {
       setIsProcessing(false)
     }
@@ -135,31 +138,36 @@ export default function UpgradeVipScreen() {
   const [isCancelling, setIsCancelling] = useState(false)
 
   const handleCancelSubscription = () => {
-    Alert.alert(
-      'Hủy gia hạn gói VIP',
-      'Bạn có chắc chắn muốn hủy gia hạn tự động gói VIP không? Bạn vẫn sẽ giữ nguyên mọi đặc quyền VIP cho đến khi hết hạn gói hiện tại.',
-      [
-        { text: 'Giữ lại gói', style: 'cancel' },
-        {
-          text: 'Xác nhận hủy',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setIsCancelling(true)
-              await subscriptionService.cancelSubscription('User requested cancel from mobile app')
-              Alert.alert('Đã hủy thành công', 'Bạn đã hủy gia hạn tự động gói VIP.')
-              if (user) {
-                setUser({ ...user, is_premium: false })
-              }
-            } catch {
-              Alert.alert('Lỗi', 'Không thể hủy gói lúc này. Vui lòng liên hệ bộ phận hỗ trợ.')
-            } finally {
-              setIsCancelling(false)
-            }
-          },
-        },
-      ],
-    )
+    showConfirm({
+      title: 'Hủy gia hạn gói VIP',
+      message:
+        'Bạn có chắc chắn muốn hủy gia hạn tự động gói VIP không? Bạn vẫn sẽ giữ nguyên mọi đặc quyền VIP cho đến khi hết hạn gói hiện tại.',
+      confirmText: 'Xác nhận hủy',
+      cancelText: 'Giữ lại gói',
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          setIsCancelling(true)
+          await subscriptionService.cancelSubscription('User requested cancel from mobile app')
+          showToast({
+            type: 'success',
+            title: 'Đã hủy thành công',
+            message: 'Bạn đã hủy gia hạn tự động gói VIP.',
+          })
+          if (user) {
+            setUser({ ...user, is_premium: false })
+          }
+        } catch {
+          showAlert({
+            title: 'Lỗi',
+            message: 'Không thể hủy gói lúc này. Vui lòng liên hệ bộ phận hỗ trợ.',
+            type: 'error',
+          })
+        } finally {
+          setIsCancelling(false)
+        }
+      },
+    })
   }
 
   const closeQrModal = () => {
@@ -316,91 +324,80 @@ export default function UpgradeVipScreen() {
       </ScrollView>
 
       {order ? (
-        <Modal visible transparent animationType="fade" onRequestClose={closeQrModal}>
-          <View className="flex-1 bg-black/60 justify-center items-center p-5">
-            <View className="w-full max-w-[420px] bg-surface rounded-3xl p-5 border border-primary/10 shadow-lg">
-              <View className="flex-row justify-between items-center mb-4 pb-3 border-b border-primary/10">
-                <View className="flex-row items-center gap-2.5">
-                  <View className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center">
-                    <QrCode size={18} color={theme.colors.primary} />
-                  </View>
-                  <Text className="text-base font-bold text-textPrimary">Thanh toán VietQR VIP</Text>
-                </View>
-                <TouchableOpacity onPress={closeQrModal} className="p-1.5 rounded-full bg-surfaceSubtle" activeOpacity={0.7}>
-                  <X size={18} color={theme.colors.textSecondary} />
-                </TouchableOpacity>
+        <AppModal
+          visible={Boolean(order)}
+          onClose={closeQrModal}
+          title="Thanh toán VietQR VIP"
+          icon={<QrCode size={18} color={theme.colors.primary} />}
+        >
+          {isPaid ? (
+            <View className="items-center py-6 gap-3">
+              <View className="w-16 h-16 rounded-full bg-primarySoft items-center justify-center mb-1">
+                <CheckCircle2 size={40} color={theme.colors.primary} />
               </View>
+              <Text className="text-xl font-black text-textPrimary">Chào mừng bạn đến với VIP!</Text>
+              <Text className="text-sm text-textSecondary text-center leading-relaxed">
+                Gói tài khoản VIP PRO đã được kích hoạt thành công trên toàn bộ hệ thống.
+              </Text>
+              <TouchableOpacity
+                className="mt-4 bg-primary px-6 py-3.5 rounded-2xl shadow-sm w-full items-center"
+                onPress={() => {
+                  closeQrModal()
+                  router.replace('/(tabs)/profile')
+                }}
+                activeOpacity={0.8}
+              >
+                <Text className="text-white text-sm font-bold">Bắt đầu trải nghiệm</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View className="items-center gap-3.5">
+              <Text className="text-xs text-textSecondary text-center leading-relaxed">
+                Quét mã VietQR bằng ứng dụng ngân hàng bất kỳ để kích hoạt tài khoản tức thì:
+              </Text>
 
-              {isPaid ? (
-                <View className="items-center py-6 gap-3">
-                  <View className="w-16 h-16 rounded-full bg-primarySoft items-center justify-center mb-1">
-                    <CheckCircle2 size={40} color={theme.colors.primary} />
-                  </View>
-                  <Text className="text-xl font-black text-textPrimary">Chào mừng bạn đến với VIP!</Text>
-                  <Text className="text-sm text-textSecondary text-center leading-relaxed">
-                    Gói tài khoản VIP PRO đã được kích hoạt thành công trên toàn bộ hệ thống.
-                  </Text>
-                  <TouchableOpacity
-                    className="mt-4 bg-primary px-6 py-3.5 rounded-2xl shadow-sm w-full items-center"
-                    onPress={() => {
-                      closeQrModal()
-                      router.replace('/(tabs)/profile')
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Text className="text-white text-sm font-bold">Bắt đầu trải nghiệm</Text>
-                  </TouchableOpacity>
+              {order.qr_url ? (
+                <View className="p-2 bg-white rounded-2xl border border-primary/10 shadow-sm">
+                  <Image source={{ uri: order.qr_url }} className="w-[210px] h-[210px] rounded-xl" />
                 </View>
               ) : (
-                <View className="items-center gap-3.5">
-                  <Text className="text-xs text-textSecondary text-center leading-relaxed">
-                    Quét mã VietQR bằng ứng dụng ngân hàng bất kỳ để kích hoạt tài khoản tức thì:
-                  </Text>
-
-                  {order.qr_url ? (
-                    <View className="p-2 bg-white rounded-2xl border border-primary/10 shadow-sm">
-                      <Image source={{ uri: order.qr_url }} className="w-[210px] h-[210px] rounded-xl" />
-                    </View>
-                  ) : (
-                    <ActivityIndicator size="large" color={theme.colors.primary} />
-                  )}
-
-                  <View className="w-full bg-surfaceSubtle rounded-2xl p-3.5 gap-2 border border-primary/10">
-                    <View className="flex-row justify-between items-center">
-                      <Text className="text-xs text-textSecondary">Ngân hàng:</Text>
-                      <Text className="text-xs font-bold text-textPrimary">{order.bank_info?.bank_name}</Text>
-                    </View>
-                    <View className="flex-row justify-between items-center">
-                      <Text className="text-xs text-textSecondary">Số tài khoản:</Text>
-                      <Text className="text-sm font-black text-textPrimary font-mono">{order.bank_info?.account_number}</Text>
-                    </View>
-                    <View className="flex-row justify-between items-center">
-                      <Text className="text-xs text-textSecondary">Chủ tài khoản:</Text>
-                      <Text className="text-xs font-bold text-textPrimary">{order.bank_info?.account_name}</Text>
-                    </View>
-                    <View className="flex-row justify-between items-center">
-                      <Text className="text-xs text-textSecondary">Số tiền:</Text>
-                      <Text className="text-sm font-black text-primary">
-                        {order.amount?.toLocaleString('vi-VN')} đ
-                      </Text>
-                    </View>
-                    <View className="flex-row justify-between items-center">
-                      <Text className="text-xs text-textSecondary">Nội dung:</Text>
-                      <Text className="text-sm font-black text-streak font-mono">{order.order_code}</Text>
-                    </View>
-                  </View>
-
-                  <View className="flex-row items-center gap-2 mt-1">
-                    <ActivityIndicator size="small" color={theme.colors.primary} />
-                    <Text className="text-xs text-textSecondary flex-1">
-                      Hệ thống tự động kích hoạt ngay sau khi nhận được chuyển khoản...
-                    </Text>
-                  </View>
-                </View>
+                <ActivityIndicator size="large" color={theme.colors.primary} />
               )}
+
+              <View className="w-full bg-surfaceSubtle rounded-2xl p-3.5 gap-2 border border-primary/10">
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-xs text-textSecondary">Ngân hàng:</Text>
+                  <Text className="text-xs font-bold text-textPrimary">{order.bank_info?.bank_name}</Text>
+                </View>
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-xs text-textSecondary">Số tài khoản:</Text>
+                  <Text className="text-sm font-black text-textPrimary font-mono">{order.bank_info?.account_number}</Text>
+                </View>
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-xs text-textSecondary">Chủ tài khoản:</Text>
+                  <Text className="text-xs font-bold text-textPrimary">{order.bank_info?.account_name}</Text>
+                </View>
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-xs text-textSecondary">Số tiền:</Text>
+                  <Text className="text-sm font-black text-primary">
+                    {order.amount?.toLocaleString('vi-VN')} đ
+                  </Text>
+                </View>
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-xs text-textSecondary">Nội dung:</Text>
+                  <Text className="text-sm font-black text-streak font-mono">{order.order_code}</Text>
+                </View>
+              </View>
+
+              <View className="flex-row items-center gap-2 mt-1">
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+                <Text className="text-xs text-textSecondary flex-1">
+                  Hệ thống tự động kích hoạt ngay sau khi nhận được chuyển khoản...
+                </Text>
+              </View>
             </View>
-          </View>
-        </Modal>
+          )}
+        </AppModal>
       ) : null}
     </SafeAreaView>
   )

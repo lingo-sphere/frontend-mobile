@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
   useWindowDimensions,
   Platform,
   UIManager,
@@ -35,6 +34,7 @@ import { theme } from '@/styles/theme'
 import { userService } from '@/features/user/services/user.service'
 import { examService } from '@/features/toeic/services/exam.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true)
@@ -237,11 +237,19 @@ export function CoursePlacementPromptModal({
     const r = Number(readingScore)
 
     if (isNaN(l) || l < 0 || l > 495) {
-      Alert.alert('Điểm không hợp lệ', 'Điểm Nghe (Listening) phải từ 0 đến 495.')
+      showAlert({
+        title: 'Điểm không hợp lệ',
+        message: 'Điểm Nghe (Listening) phải từ 0 đến 495.',
+        type: 'warning',
+      })
       return
     }
     if (isNaN(r) || r < 0 || r > 495) {
-      Alert.alert('Điểm không hợp lệ', 'Điểm Đọc (Reading) phải từ 0 đến 495.')
+      showAlert({
+        title: 'Điểm không hợp lệ',
+        message: 'Điểm Đọc (Reading) phải từ 0 đến 495.',
+        type: 'warning',
+      })
       return
     }
 
@@ -251,18 +259,30 @@ export function CoursePlacementPromptModal({
       s = Number(speakingScore)
       w = Number(writingScore)
       if (isNaN(s) || s < 0 || s > 200) {
-        Alert.alert('Điểm không hợp lệ', 'Điểm Nói (Speaking) phải từ 0 đến 200.')
+        showAlert({
+          title: 'Điểm không hợp lệ',
+          message: 'Điểm Nói (Speaking) phải từ 0 đến 200.',
+          type: 'warning',
+        })
         return
       }
       if (isNaN(w) || w < 0 || w > 200) {
-        Alert.alert('Điểm không hợp lệ', 'Điểm Viết (Writing) phải từ 0 đến 200.')
+        showAlert({
+          title: 'Điểm không hợp lệ',
+          message: 'Điểm Viết (Writing) phải từ 0 đến 200.',
+          type: 'warning',
+        })
         return
       }
     }
 
     const { isAuthenticated, user, setUser } = useAuthStore.getState()
     if (!isAuthenticated) {
-      Alert.alert('Đăng nhập', 'Vui lòng đăng nhập để lưu điểm đầu vào vào tài khoản.')
+      showAlert({
+        title: 'Đăng nhập',
+        message: 'Vui lòng đăng nhập để lưu điểm đầu vào vào tài khoản.',
+        type: 'info',
+      })
       return
     }
 
@@ -291,10 +311,18 @@ export function CoursePlacementPromptModal({
         })
       }
 
-      Alert.alert('Thành công', 'Đã lưu điểm đầu vào thành công!')
+      showToast({
+        type: 'success',
+        title: 'Thành công',
+        message: 'Đã lưu điểm đầu vào thành công!',
+      })
       handleCloseInternal(onProceedPurchase)
     } catch {
-      Alert.alert('Lỗi', 'Không thể lưu điểm đầu vào, vui lòng thử lại.')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể lưu điểm đầu vào, vui lòng thử lại.',
+        type: 'error',
+      })
     } finally {
       setIsSavingScore(false)
     }

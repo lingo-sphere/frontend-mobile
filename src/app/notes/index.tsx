@@ -6,11 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
   FlatList,
-  Modal,
-  Alert,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -22,11 +18,13 @@ import {
   Pin,
   Trash2,
   BookOpen,
-  X,
   Check,
+  X,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useNotes } from '@/features/notes/hooks/use.notes'
+import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
+import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 import {
   NOTE_TARGET_LABELS,
   type NoteTargetType,
@@ -76,7 +74,7 @@ export default function NotesScreen() {
 
   const handleSaveNote = async () => {
     if (!formContent.trim()) {
-      Alert.alert('Thông báo', 'Vui lòng nhập nội dung ghi chú!')
+      showToast({ type: 'warning', message: 'Vui lòng nhập nội dung ghi chú!' })
       return
     }
 
@@ -88,22 +86,22 @@ export default function NotesScreen() {
     }
 
     await addNote(payload)
+    showToast({ type: 'success', message: 'Đã lưu ghi chú thành công!' })
     setIsModalVisible(false)
   }
 
   const handleDeleteConfirm = (note: UserNote) => {
-    Alert.alert(
-      'Xóa ghi chú',
-      'Bạn có chắc chắn muốn xóa ghi chú này không?',
-      [
-        { text: 'Hủy', style: 'cancel' },
-        {
-          text: 'Xóa',
-          style: 'destructive',
-          onPress: () => removeNote(note.id),
-        },
-      ]
-    )
+    showConfirm({
+      title: 'Xóa ghi chú',
+      message: 'Bạn có chắc chắn muốn xóa ghi chú này không?',
+      confirmText: 'Xóa',
+      cancelText: 'Hủy',
+      variant: 'destructive',
+      onConfirm: () => {
+        removeNote(note.id)
+        showToast({ type: 'success', message: 'Đã xóa ghi chú' })
+      },
+    })
   }
 
   const formatDate = (iso: string) => {
@@ -256,90 +254,92 @@ export default function NotesScreen() {
         />
       )}
 
-      <Modal visible={isModalVisible} animationType="slide" transparent>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          className="flex-1 bg-black/60 justify-end"
-        >
-          <View className="bg-surface rounded-t-3xl p-5 max-h-[85%] border-t border-primary/10 shadow-lg">
-            <View className="flex-row justify-between items-center mb-4 pb-2 border-b border-primary/10">
-              <Text className="text-base font-bold text-textPrimary">Thêm ghi chú mới</Text>
-              <TouchableOpacity onPress={() => setIsModalVisible(false)} className="p-1.5 rounded-full bg-surfaceSubtle">
-                <X size={18} color={theme.colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
+      <AppBottomSheet
+        visible={isModalVisible}
+        onClose={() => setIsModalVisible(false)}
+        title="Thêm ghi chú mới"
+        subtitle="Lưu lại kiến thức quan trọng trong quá trình học tập"
+        footer={
+          <TouchableOpacity
+            onPress={handleSaveNote}
+            className="bg-primary py-3.5 rounded-2xl items-center shadow-xs"
+            activeOpacity={0.85}
+          >
+            <Text className="text-xs font-bold text-white">Lưu ghi chú</Text>
+          </TouchableOpacity>
+        }
+      >
+        <View className="gap-3 pb-2">
+          <View className="gap-1">
+            <Text className="text-xs font-bold text-textPrimary">Tiêu đề ghi chú</Text>
+            <TextInput
+              className="bg-surfaceSubtle border border-border rounded-xl px-3.5 h-11 text-xs font-semibold text-textPrimary"
+              placeholder="VD: Lưu ý thì hiện tại hoàn thành..."
+              placeholderTextColor={theme.colors.textDisabled}
+              value={formTitle}
+              onChangeText={setFormTitle}
+            />
+          </View>
 
-            <ScrollView className="mb-3" showsVerticalScrollIndicator={false}>
-              <Text className="text-xs font-bold text-textPrimary mb-1.5 mt-2">Tiêu đề ghi chú</Text>
-              <TextInput
-                className="bg-surfaceSubtle border border-primary/15 rounded-2xl px-3.5 h-11 text-sm text-textPrimary"
-                placeholder="VD: Lưu ý thì hiện tại hoàn thành..."
-                placeholderTextColor={theme.colors.textDisabled}
-                value={formTitle}
-                onChangeText={setFormTitle}
-              />
-
-              <Text className="text-xs font-bold text-textPrimary mb-1.5 mt-3">Phân loại</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row mb-1">
-                {(['VOCABULARY', 'GRAMMAR', 'IPA', 'PRACTICE_QUESTION', 'LISTENING_SEGMENT', 'SPEAKING_EXERCISE', 'WRITING_EXERCISE'] as NoteTargetType[]).map(
-                  (t) => {
-                    const isSelected = formType === t
-                    return (
-                      <TouchableOpacity
-                        key={t}
-                        onPress={() => setFormType(t)}
-                        className={`px-3 py-1.5 rounded-2xl border mr-2 ${
-                          isSelected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-primary/10'
+          <View className="gap-1">
+            <Text className="text-xs font-bold text-textPrimary">Phân loại</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row py-1">
+              {(['VOCABULARY', 'GRAMMAR', 'IPA', 'PRACTICE_QUESTION', 'LISTENING_SEGMENT', 'SPEAKING_EXERCISE', 'WRITING_EXERCISE'] as NoteTargetType[]).map(
+                (t) => {
+                  const isSelected = formType === t
+                  return (
+                    <TouchableOpacity
+                      key={t}
+                      onPress={() => setFormType(t)}
+                      className={`px-3 py-1.5 rounded-xl border mr-2 ${
+                        isSelected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border'
+                      }`}
+                      activeOpacity={0.7}
+                    >
+                      <Text
+                        className={`text-xs ${
+                          isSelected ? 'font-bold text-white' : 'font-semibold text-textSecondary'
                         }`}
-                        activeOpacity={0.7}
                       >
-                        <Text
-                          className={`text-xs ${
-                            isSelected ? 'font-bold text-white' : 'font-semibold text-textSecondary'
-                          }`}
-                        >
-                          {NOTE_TARGET_LABELS[t]}
-                        </Text>
-                      </TouchableOpacity>
-                    )
-                  }
-                )}
-              </ScrollView>
-
-              <Text className="text-xs font-bold text-textPrimary mb-1.5 mt-3">Nội dung chi tiết</Text>
-              <TextInput
-                className="bg-surfaceSubtle border border-primary/15 rounded-2xl px-3.5 py-2.5 h-[120px] text-sm text-textPrimary"
-                placeholder="Nhập kiến thức cần ghi nhớ, giải thích từ vựng hoặc công thức..."
-                placeholderTextColor={theme.colors.textDisabled}
-                value={formContent}
-                onChangeText={setFormContent}
-                multiline
-                numberOfLines={6}
-                textAlignVertical="top"
-              />
-
-              <TouchableOpacity
-                onPress={() => setFormPinned(!formPinned)}
-                className="flex-row items-center my-3.5"
-                activeOpacity={0.7}
-              >
-                <View
-                  className={`w-5 h-5 rounded-md border items-center justify-center mr-2.5 ${
-                    formPinned ? 'bg-primary border-primary' : 'border-primary/20'
-                  }`}
-                >
-                  {formPinned ? <Check size={13} color="#ffffff" /> : null}
-                </View>
-                <Text className="text-xs font-semibold text-textPrimary">Ghim ghi chú lên đầu trang</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity onPress={handleSaveNote} className="bg-primary py-3.5 rounded-2xl items-center mt-2 mb-6 shadow-sm" activeOpacity={0.8}>
-                <Text className="text-sm font-bold text-white">Lưu ghi chú</Text>
-              </TouchableOpacity>
+                        {NOTE_TARGET_LABELS[t]}
+                      </Text>
+                    </TouchableOpacity>
+                  )
+                }
+              )}
             </ScrollView>
           </View>
-        </KeyboardAvoidingView>
-      </Modal>
+
+          <View className="gap-1">
+            <Text className="text-xs font-bold text-textPrimary">Nội dung chi tiết</Text>
+            <TextInput
+              className="bg-surfaceSubtle border border-border rounded-2xl px-3.5 py-2.5 h-[110px] text-xs font-medium text-textPrimary"
+              placeholder="Nhập kiến thức cần ghi nhớ, giải thích từ vựng hoặc công thức..."
+              placeholderTextColor={theme.colors.textDisabled}
+              value={formContent}
+              onChangeText={setFormContent}
+              multiline
+              numberOfLines={5}
+              textAlignVertical="top"
+            />
+          </View>
+
+          <TouchableOpacity
+            onPress={() => setFormPinned(!formPinned)}
+            className="flex-row items-center py-1"
+            activeOpacity={0.7}
+          >
+            <View
+              className={`w-5 h-5 rounded-md border items-center justify-center mr-2.5 ${
+                formPinned ? 'bg-primary border-primary' : 'border-border'
+              }`}
+            >
+              {formPinned ? <Check size={13} color="#ffffff" /> : null}
+            </View>
+            <Text className="text-xs font-semibold text-textPrimary">Ghim ghi chú lên đầu trang</Text>
+          </TouchableOpacity>
+        </View>
+      </AppBottomSheet>
     </SafeAreaView>
   )
 }

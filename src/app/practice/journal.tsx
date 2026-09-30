@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -25,6 +24,7 @@ import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { practiceService } from '@/features/practice/services/practice.service'
 import { useDailyJournalPromptQuery } from '@/features/practice/hooks/use.practice.query'
+import { showAlert } from '@/components/ui/feedback/feedback.service'
 
 interface JournalEvaluation {
   overall_score?: number
@@ -63,7 +63,11 @@ export default function DailyJournalScreen() {
 
   const handleSubmit = async () => {
     if (wordCount < 10) {
-      Alert.alert('Chưa đủ độ dài', 'Vui lòng viết tối thiểu 10 từ tiếng Anh để AI có thể đánh giá chuẩn xác.')
+      showAlert({
+        title: 'Chưa đủ độ dài',
+        message: 'Vui lòng viết tối thiểu 10 từ tiếng Anh để AI có thể đánh giá chuẩn xác.',
+        type: 'warning',
+      })
       return
     }
 
@@ -79,7 +83,11 @@ export default function DailyJournalScreen() {
         setEvaluation(res as unknown as JournalEvaluation)
       }
     } catch {
-      Alert.alert('Lỗi', 'Không thể kết nối đến hệ thống đánh giá AI. Vui lòng thử lại sau.')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể kết nối đến hệ thống đánh giá AI. Vui lòng thử lại sau.',
+        type: 'error',
+      })
     } finally {
       setIsSubmitting(false)
     }
@@ -91,7 +99,11 @@ export default function DailyJournalScreen() {
       const res = await practiceService.getDailyJournalHistory({ limit: 15 })
       setHistoryList(res || [])
     } catch {
-      Alert.alert('Lỗi', 'Không thể tải lịch sử nhật ký')
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể tải lịch sử nhật ký',
+        type: 'error',
+      })
     } finally {
       setLoadingHistory(false)
     }

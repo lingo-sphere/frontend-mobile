@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -27,6 +26,7 @@ import {
   aiService,
   type TranslationResponse,
 } from '@/features/ai-learning/services/ai.service'
+import { showAlert } from '@/components/ui/feedback/feedback.service'
 
 const TONES = [
   { id: 'standard', label: 'Tiêu chuẩn' },
@@ -75,10 +75,11 @@ export default function AiTranslationScreen() {
         setResult(res)
       }
     } catch {
-      Alert.alert(
-        'Lỗi dịch thuật',
-        'Hệ thống AI đang bận hoặc văn bản quá dài. Vui lòng thử lại sau.',
-      )
+      showAlert({
+        title: 'Lỗi dịch thuật',
+        message: 'Hệ thống AI đang bận hoặc văn bản quá dài. Vui lòng thử lại sau.',
+        type: 'error',
+      })
     } finally {
       setIsLoading(false)
     }

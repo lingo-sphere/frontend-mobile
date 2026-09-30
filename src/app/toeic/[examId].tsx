@@ -8,7 +8,6 @@ import {
   Image,
   Modal,
   ActivityIndicator,
-  Alert,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router, useNavigation } from 'expo-router'
@@ -34,6 +33,8 @@ import {
 import { theme } from '@/styles/theme'
 import { useToeicExamDetailQuery } from '@/features/toeic/hooks/use.toeic.query'
 import { examService, type ExamResult } from '@/features/toeic/services/exam.service'
+import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
+import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 
 interface FlatQuestion {
   id: string
@@ -167,18 +168,14 @@ export default function ToeicExamRoomScreen() {
         return
       }
       e.preventDefault()
-      Alert.alert(
-        'Rời phòng thi TOEIC?',
-        'Bạn đang trong phòng thi. Nếu thoát bây giờ, bài thi của bạn sẽ không được hoàn thành. Bạn có chắc chắn muốn rời đi?',
-        [
-          { text: 'Làm tiếp', style: 'cancel' },
-          {
-            text: 'Thoát phòng thi',
-            style: 'destructive',
-            onPress: () => navigation.dispatch(e.data.action),
-          },
-        ],
-      )
+      showConfirm({
+        title: 'Rời phòng thi TOEIC?',
+        message: 'Bạn đang trong phòng thi. Nếu thoát bây giờ, bài thi của bạn sẽ không được hoàn thành. Bạn có chắc chắn muốn rời đi?',
+        confirmText: 'Thoát phòng thi',
+        cancelText: 'Làm tiếp',
+        variant: 'destructive',
+        onConfirm: () => navigation.dispatch(e.data.action),
+      })
     })
 
     return unsubscribe
@@ -254,14 +251,14 @@ export default function ToeicExamRoomScreen() {
 
   const confirmSubmit = () => {
     const unanswered = totalQuestions - answeredCount
-    Alert.alert(
-      'Nộp bài thi',
-      `Bạn đã làm ${answeredCount}/${totalQuestions} câu. Còn ${unanswered} câu chưa làm. Bạn có chắc muốn nộp bài?`,
-      [
-        { text: 'Làm tiếp', style: 'cancel' },
-        { text: 'Nộp bài ngay', style: 'destructive', onPress: submitExam },
-      ]
-    )
+    showConfirm({
+      title: 'Nộp bài thi',
+      message: `Bạn đã làm ${answeredCount}/${totalQuestions} câu. Còn ${unanswered} câu chưa làm. Bạn có chắc muốn nộp bài?`,
+      confirmText: 'Nộp bài ngay',
+      cancelText: 'Làm tiếp',
+      variant: 'primary',
+      onConfirm: submitExam,
+    })
   }
 
   const submitExam = async () => {
@@ -310,7 +307,7 @@ export default function ToeicExamRoomScreen() {
 
       setExamResult(computedResult)
     } catch {
-      Alert.alert('Thông báo', 'Đã chấm điểm kết quả bài thi!')
+      showToast({ type: 'info', message: 'Đã chấm điểm kết quả bài thi!' })
     } finally {
       setIsSubmitting(false)
     }
@@ -571,79 +568,70 @@ export default function ToeicExamRoomScreen() {
         </View>
       </View>
 
-      <Modal visible={isPaletteVisible} animationType="slide" transparent>
-        <View className="flex-1 bg-black/50 justify-end">
-          <View className="bg-surface rounded-t-3xl p-5 max-h-[75%]">
-            <View className="flex-row items-center justify-between mb-2.5 pb-2.5 border-b border-border/60">
-              <View>
-                <Text className="text-sm font-black text-textPrimary">Bảng câu hỏi (Answer Palette)</Text>
-                <Text className="text-xs text-textTertiary mt-0.5">
-                  Đã làm {answeredCount} / {totalQuestions} câu
-                </Text>
-              </View>
-              <TouchableOpacity onPress={() => setIsPaletteVisible(false)} className="p-1.5 rounded-xl bg-surfaceSubtle">
-                <X size={18} color={theme.colors.textPrimary} />
-              </TouchableOpacity>
+      <AppBottomSheet
+        visible={isPaletteVisible}
+        onClose={() => setIsPaletteVisible(false)}
+        title="Bảng câu hỏi (Answer Palette)"
+        subtitle={`Đã làm ${answeredCount} / ${totalQuestions} câu`}
+      >
+        <View className="pb-4">
+          <View className="flex-row items-center justify-around py-2 mb-3 bg-surfaceSubtle rounded-2xl border border-border/60">
+            <View className="flex-row items-center gap-1.5">
+              <View className="w-2.5 h-2.5 rounded-full bg-primary" />
+              <Text className="text-[10px] font-semibold text-textSecondary">Đã làm</Text>
             </View>
-
-            <View className="flex-row items-center justify-around py-2 mb-3 bg-surfaceSubtle rounded-2xl border border-border/60">
-              <View className="flex-row items-center gap-1.5">
-                <View className="w-2.5 h-2.5 rounded-full bg-primary" />
-                <Text className="text-[10px] font-semibold text-textSecondary">Đã làm</Text>
-              </View>
-              <View className="flex-row items-center gap-1.5">
-                <View className="w-2.5 h-2.5 rounded-full bg-surface border border-border" />
-                <Text className="text-[10px] font-semibold text-textSecondary">Chưa làm</Text>
-              </View>
-              <View className="flex-row items-center gap-1.5">
-                <View className="w-2.5 h-2.5 rounded-full border-2 border-warning bg-surface" />
-                <Text className="text-[10px] font-semibold text-textSecondary">Đang xem</Text>
-              </View>
-              <View className="flex-row items-center gap-1.5">
-                <View className="w-2.5 h-2.5 rounded-full bg-streak" />
-                <Text className="text-[10px] font-semibold text-textSecondary">Ghim ({Object.values(flaggedQuestions).filter(Boolean).length})</Text>
-              </View>
+            <View className="flex-row items-center gap-1.5">
+              <View className="w-2.5 h-2.5 rounded-full bg-surface border border-border" />
+              <Text className="text-[10px] font-semibold text-textSecondary">Chưa làm</Text>
             </View>
+            <View className="flex-row items-center gap-1.5">
+              <View className="w-2.5 h-2.5 rounded-full border-2 border-warning bg-surface" />
+              <Text className="text-[10px] font-semibold text-textSecondary">Đang xem</Text>
+            </View>
+            <View className="flex-row items-center gap-1.5">
+              <View className="w-2.5 h-2.5 rounded-full bg-streak" />
+              <Text className="text-[10px] font-semibold text-textSecondary">Ghim ({Object.values(flaggedQuestions).filter(Boolean).length})</Text>
+            </View>
+          </View>
 
-            <ScrollView contentContainerClassName="flex-row flex-wrap gap-2 pb-6" showsVerticalScrollIndicator={false}>
-              {flatQuestions.map((q, idx) => {
-                const isAnswered = Boolean(answers[q.questionNumber])
-                const isFlagged = Boolean(flaggedQuestions[q.questionNumber])
-                const isCurrent = idx === currentIndex
-                return (
-                  <TouchableOpacity
-                    key={q.id}
-                    className={`w-[17%] aspect-square rounded-xl items-center justify-center relative border ${
+          <View className="flex-row flex-wrap gap-2">
+            {flatQuestions.map((q, idx) => {
+              const isAnswered = Boolean(answers[q.questionNumber])
+              const isFlagged = Boolean(flaggedQuestions[q.questionNumber])
+              const isCurrent = idx === currentIndex
+              return (
+                <TouchableOpacity
+                  key={q.id}
+                  className={`w-[17%] aspect-square rounded-xl items-center justify-center relative border ${
+                    isCurrent
+                      ? 'border-2 border-warning bg-surface'
+                      : isAnswered
+                        ? 'bg-primary border-primary'
+                        : 'bg-surfaceSubtle border-border'
+                  }`}
+                  onPress={() => handleJumpToQuestion(idx)}
+                  activeOpacity={0.75}
+                >
+                  {isFlagged && (
+                    <View className="absolute top-1 right-1 w-2 h-2 rounded-full bg-streak" />
+                  )}
+                  <Text
+                    className={`text-xs font-black ${
                       isCurrent
-                        ? 'border-2 border-warning bg-surface'
+                        ? 'text-warning'
                         : isAnswered
-                          ? 'bg-primary border-primary'
-                          : 'bg-surfaceSubtle border-border'
+                          ? 'text-primaryForeground'
+                          : 'text-textPrimary'
                     }`}
-                    onPress={() => handleJumpToQuestion(idx)}
-                    activeOpacity={0.75}
                   >
-                    {isFlagged && (
-                      <View className="absolute top-1 right-1 w-2 h-2 rounded-full bg-streak" />
-                    )}
-                    <Text
-                      className={`text-xs font-black ${
-                        isCurrent
-                          ? 'text-warning'
-                          : isAnswered
-                            ? 'text-primaryForeground'
-                            : 'text-textPrimary'
-                      }`}
-                    >
-                      {q.questionNumber}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </ScrollView>
+                    {q.questionNumber}
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
           </View>
         </View>
-      </Modal>
+      </AppBottomSheet>
 
       {examResult && (
         <Modal visible={Boolean(examResult)} animationType="fade">
