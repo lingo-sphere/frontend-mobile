@@ -11,6 +11,7 @@ import {
   Alert,
   Image,
   Clipboard,
+  useWindowDimensions,
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -61,13 +62,17 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { Lesson, CourseModule } from '@/types/api.types'
 import { theme } from '@/styles/theme'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { CoursePlacementPromptModal } from '@/features/courses/components/course.placement.prompt.modal'
 
 export default function CourseDetailScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const { height: screenHeight } = useWindowDimensions()
   const params = useLocalSearchParams<{ courseId: string }>()
   const courseId = params.courseId || ''
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const user = useAuthStore((s) => s.user)
+  const [showPlacementPromptModal, setShowPlacementPromptModal] = useState(false)
 
   const { data: course, isLoading, isError, refetch } = useCourseDetailQuery(courseId)
   const { isInWishlist, toggleWishlist } = useWishlist()
@@ -141,6 +146,7 @@ export default function CourseDetailScreen() {
   const [isPaid, setIsPaid] = useState(false)
   const [copiedField, setCopiedField] = useState<string | null>(null)
   const paymentPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const modalHeight = Math.min(Math.round(screenHeight * (isPaid ? 0.38 : 0.68)), 530)
 
   useEffect(() => {
     if (paymentOrder && !isPaid) {
@@ -187,18 +193,8 @@ export default function CourseDetailScreen() {
     }
   }
 
-  const handleBuyNow = async () => {
-    if (!isAuthenticated) {
-      router.push('/login')
-      return
-    }
+  const proceedToPurchase = async () => {
     if (!course || !courseId) return
-
-    if (isFree) {
-      handleEnroll()
-      return
-    }
-
     try {
       setIsProcessingPayment(true)
       const amount = course.discount_price || course.price || 0
@@ -214,6 +210,33 @@ export default function CourseDetailScreen() {
     } finally {
       setIsProcessingPayment(false)
     }
+  }
+
+  const handleBuyNow = async () => {
+    if (!isAuthenticated) {
+      router.push('/login')
+      return
+    }
+    if (!course || !courseId) return
+
+    if (isFree) {
+      handleEnroll()
+      return
+    }
+
+    const hasPlacementScore = Boolean(
+      (user?.placement_test_score && Number(user.placement_test_score) > 0) ||
+      (user?.current_estimated_score && Number(user.current_estimated_score) > 0) ||
+      (user?.target_toeic_score && Number(user.target_toeic_score) > 0) ||
+      user?.placement_tested_at
+    )
+
+    if (!hasPlacementScore) {
+      setShowPlacementPromptModal(true)
+      return
+    }
+
+    proceedToPurchase()
   }
 
   const closePaymentModal = () => {
@@ -912,42 +935,52 @@ export default function CourseDetailScreen() {
       {paymentOrder ? (
         <Modal visible transparent animationType="fade" onRequestClose={closePaymentModal}>
           <View className="flex-1 bg-black/65 justify-center items-center p-4">
-            <View className="w-full max-w-[420px] max-h-[92%] bg-surface rounded-3xl border border-border shadow-2xl overflow-hidden flex-col">
-              <View className="flex-row justify-between items-center px-5 pt-4 pb-3 border-b border-borderLight bg-surface">
-                <View className="flex-row items-center gap-2.5">
-                  <View className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center border border-primary/20">
-                    <QrCode size={19} color={theme.colors.primary} />
+            <View
+              className="w-[90%] max-w-[360px] bg-surface rounded-2xl border border-border shadow-2xl overflow-hidden flex-col"
+              style={{ height: modalHeight }}
+            >
+              <View className="flex-row justify-between items-center px-3.5 py-2.5 border-b border-borderLight bg-surface">
+                <View className="flex-row items-center gap-2">
+                  <View className="w-7 h-7 rounded-lg bg-primarySoft items-center justify-center border border-primary/20">
+                    <QrCode size={15} color={theme.colors.primary} />
                   </View>
                   <View>
-                    <Text className="text-sm font-extrabold text-textPrimary">Thanh toán VietQR 24/7</Text>
-                    <Text className="text-[10px] text-textTertiary font-medium">Chuyển khoản quét mã kích hoạt tự động</Text>
+                    <Text className="text-xs font-black text-textPrimary">Thanh toán VietQR 24/7</Text>
+                    <Text className="text-[9px] text-textTertiary font-medium">Quét mã kích hoạt tự động</Text>
                   </View>
                 </View>
                 <TouchableOpacity
                   onPress={closePaymentModal}
-                  className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
+                  className="w-7 h-7 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
                   activeOpacity={0.7}
                 >
-                  <X size={16} color={theme.colors.textSecondary} />
+                  <X size={13} color={theme.colors.textSecondary} />
                 </TouchableOpacity>
               </View>
 
               <ScrollView
-                className="flex-1 px-5 pt-3.5"
-                contentContainerStyle={{ paddingBottom: 24 }}
+                style={{ flex: 1 }}
+                contentContainerStyle={{
+                  paddingHorizontal: 12,
+                  paddingTop: 8,
+                  paddingBottom: 16,
+                  gap: 8,
+                  flexGrow: isPaid ? 1 : 0,
+                  justifyContent: isPaid ? 'center' : 'flex-start',
+                }}
                 showsVerticalScrollIndicator={false}
               >
                 {isPaid ? (
-                  <View className="items-center py-6 gap-2.5">
-                    <View className="w-16 h-16 rounded-full bg-successSoft items-center justify-center mb-1 border border-success/30">
-                      <CheckCircle2 size={42} color={theme.colors.success} />
+                  <View className="items-center py-5 gap-2">
+                    <View className="w-14 h-14 rounded-full bg-successSoft items-center justify-center mb-0.5 border border-success/30">
+                      <CheckCircle2 size={36} color={theme.colors.success} />
                     </View>
-                    <Text className="text-lg font-black text-success">Thanh toán thành công!</Text>
-                    <Text className="text-xs text-textSecondary text-center leading-5 max-w-[280px]">
+                    <Text className="text-base font-black text-success">Thanh toán thành công!</Text>
+                    <Text className="text-[11px] text-textSecondary text-center leading-4 max-w-[260px]">
                       Khóa học đã được kích hoạt thành công vào tài khoản của bạn.
                     </Text>
                     <TouchableOpacity
-                      className="mt-4 bg-primary px-7 py-3 rounded-2xl shadow-sm flex-row items-center gap-2"
+                      className="mt-3 bg-primary px-6 py-2.5 rounded-xl shadow-sm flex-row items-center gap-1.5"
                       onPress={() => {
                         closePaymentModal()
                         handleWatchPreviewVideo()
@@ -955,114 +988,114 @@ export default function CourseDetailScreen() {
                       activeOpacity={0.85}
                     >
                       <Text className="text-primaryForeground text-xs font-bold">Vào học ngay</Text>
-                      <ArrowRight size={14} color="#ffffff" />
+                      <ArrowRight size={13} color="#ffffff" />
                     </TouchableOpacity>
                   </View>
                 ) : (
-                  <View className="items-center gap-3.5">
-                    <View className="w-full items-center bg-surfaceSubtle/60 rounded-2xl p-3 border border-borderLight">
-                      <Text className="text-[11px] text-textSecondary font-medium text-center mb-2.5">
-                        Mở App Ngân hàng bất kỳ để quét mã QR chuyển khoản:
+                  <View className="items-center gap-2">
+                    <View className="w-full items-center bg-surfaceSubtle/60 rounded-xl p-2 border border-borderLight">
+                      <Text className="text-[10px] text-textSecondary font-medium text-center mb-1.5">
+                        Quét mã QR bằng App Ngân hàng để thanh toán:
                       </Text>
-                      <View className="bg-white p-2.5 rounded-2xl shadow-sm border border-border/80 items-center justify-center">
+                      <View className="bg-white p-1.5 rounded-xl shadow-sm border border-border/80 items-center justify-center">
                         {paymentOrder.qr_url ? (
                           <Image
                             source={{ uri: paymentOrder.qr_url }}
-                            style={{ width: 220, height: 260 }}
+                            style={{ width: 145, height: 175 }}
                             resizeMode="contain"
                           />
                         ) : (
-                          <View style={{ width: 220, height: 260 }} className="items-center justify-center">
-                            <ActivityIndicator size="large" color={theme.colors.primary} />
+                          <View style={{ width: 145, height: 175 }} className="items-center justify-center">
+                            <ActivityIndicator size="small" color={theme.colors.primary} />
                           </View>
                         )}
                       </View>
                     </View>
 
-                    <View className="w-full bg-surfaceSubtle rounded-2xl p-3.5 border border-border/70 gap-2.5">
-                      <View className="pb-2 border-b border-borderLight/80">
-                        <Text className="text-[10px] text-textTertiary font-semibold mb-0.5">Khóa học đăng ký:</Text>
-                        <Text className="text-xs font-bold text-textPrimary leading-4" numberOfLines={2}>
+                    <View className="w-full bg-surfaceSubtle rounded-xl p-2.5 border border-border/70 gap-1.5">
+                      <View className="pb-1.5 border-b border-borderLight/80">
+                        <Text className="text-[9px] text-textTertiary font-semibold mb-0.5">Khóa học đăng ký:</Text>
+                        <Text className="text-[11px] font-bold text-textPrimary leading-4" numberOfLines={2}>
                           {course?.title}
                         </Text>
                       </View>
 
                       <View className="flex-row justify-between items-center">
-                        <Text className="text-[11px] text-textTertiary">Ngân hàng:</Text>
-                        <Text className="text-[11px] font-bold text-textPrimary">
+                        <Text className="text-[10px] text-textTertiary">Ngân hàng:</Text>
+                        <Text className="text-[10px] font-bold text-textPrimary text-right flex-1 ml-2" numberOfLines={1}>
                           {paymentOrder.bank_info?.bank_name}
                         </Text>
                       </View>
 
                       <View className="flex-row justify-between items-center">
-                        <Text className="text-[11px] text-textTertiary">Số tài khoản:</Text>
+                        <Text className="text-[10px] text-textTertiary">Số tài khoản:</Text>
                         <TouchableOpacity
-                          className="flex-row items-center gap-1.5 bg-surface px-2.5 py-1 rounded-lg border border-borderLight"
+                          className="flex-row items-center gap-1 bg-surface px-2 py-0.5 rounded-md border border-borderLight"
                           onPress={() => handleCopyText(paymentOrder.bank_info?.account_number || '', 'account')}
                           activeOpacity={0.7}
                         >
-                          <Text className="text-xs font-black text-textPrimary font-mono">
+                          <Text className="text-[11px] font-black text-textPrimary font-mono">
                             {paymentOrder.bank_info?.account_number}
                           </Text>
                           {copiedField === 'account' ? (
-                            <Check size={12} color={theme.colors.success} />
+                            <Check size={11} color={theme.colors.success} />
                           ) : (
-                            <Copy size={12} color={theme.colors.textSecondary} />
+                            <Copy size={11} color={theme.colors.textSecondary} />
                           )}
                         </TouchableOpacity>
                       </View>
 
                       <View className="flex-row justify-between items-center">
-                        <Text className="text-[11px] text-textTertiary">Chủ tài khoản:</Text>
-                        <Text className="text-[11px] font-bold text-textPrimary uppercase">
+                        <Text className="text-[10px] text-textTertiary">Chủ tài khoản:</Text>
+                        <Text className="text-[10px] font-bold text-textPrimary uppercase text-right flex-1 ml-2" numberOfLines={1}>
                           {paymentOrder.bank_info?.account_name}
                         </Text>
                       </View>
 
                       <View className="flex-row justify-between items-center">
-                        <Text className="text-[11px] text-textTertiary">Số tiền:</Text>
+                        <Text className="text-[10px] text-textTertiary">Số tiền:</Text>
                         <TouchableOpacity
-                          className="flex-row items-center gap-1.5 bg-primarySoft px-2.5 py-1 rounded-lg border border-primary/20"
+                          className="flex-row items-center gap-1 bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20"
                           onPress={() => handleCopyText(String(paymentOrder.amount || 0), 'amount')}
                           activeOpacity={0.7}
                         >
-                          <Text className="text-sm font-black text-primary">
+                          <Text className="text-xs font-black text-primary">
                             {paymentOrder.amount?.toLocaleString('vi-VN')} đ
                           </Text>
                           {copiedField === 'amount' ? (
-                            <Check size={12} color={theme.colors.primary} />
+                            <Check size={11} color={theme.colors.primary} />
                           ) : (
-                            <Copy size={12} color={theme.colors.primary} />
+                            <Copy size={11} color={theme.colors.primary} />
                           )}
                         </TouchableOpacity>
                       </View>
 
                       <View className="flex-row justify-between items-center pt-1 border-t border-borderLight/80">
                         <View>
-                          <Text className="text-[11px] text-textTertiary font-semibold">Nội dung CK:</Text>
-                          <Text className="text-[9px] text-error font-medium">Bắt buộc nhập chính xác</Text>
+                          <Text className="text-[10px] text-textTertiary font-semibold">Nội dung CK:</Text>
+                          <Text className="text-[8px] text-error font-medium">Bắt buộc chính xác</Text>
                         </View>
                         <TouchableOpacity
-                          className="flex-row items-center gap-1.5 bg-[#fef3c7] px-2.5 py-1.5 rounded-lg border border-[#fde68a]"
+                          className="flex-row items-center gap-1 bg-[#fef3c7] px-2 py-1 rounded-md border border-[#fde68a]"
                           onPress={() => handleCopyText(paymentOrder.order_code || '', 'code')}
                           activeOpacity={0.7}
                         >
-                          <Text className="text-xs font-black text-[#b45309] font-mono">
+                          <Text className="text-[11px] font-black text-[#b45309] font-mono">
                             {paymentOrder.order_code}
                           </Text>
                           {copiedField === 'code' ? (
-                            <Check size={12} color="#b45309" />
+                            <Check size={11} color="#b45309" />
                           ) : (
-                            <Copy size={12} color="#b45309" />
+                            <Copy size={11} color="#b45309" />
                           )}
                         </TouchableOpacity>
                       </View>
                     </View>
 
-                    <View className="w-full flex-row items-center justify-center gap-2 py-2 px-3 rounded-xl bg-surfaceSubtle/40 border border-borderLight/60">
+                    <View className="w-full flex-row items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-surfaceSubtle/40 border border-borderLight/60">
                       <ActivityIndicator size="small" color={theme.colors.primary} />
-                      <Text className="text-[11px] text-textSecondary font-medium text-center">
-                        Hệ thống tự động kích hoạt ngay khi nhận được tín hiệu chuyển khoản...
+                      <Text className="text-[10px] text-textSecondary font-medium text-center">
+                        Tự động kích hoạt ngay sau khi chuyển khoản
                       </Text>
                     </View>
                   </View>
@@ -1072,6 +1105,18 @@ export default function CourseDetailScreen() {
           </View>
         </Modal>
       ) : null}
+      <CoursePlacementPromptModal
+        open={showPlacementPromptModal}
+        onClose={() => setShowPlacementPromptModal(false)}
+        onProceedPurchase={() => {
+          setShowPlacementPromptModal(false)
+          proceedToPurchase()
+        }}
+        courseTitle={course?.title}
+        courseCategory={course?.category}
+        courseSkills={course?.skills}
+        courseTargetScore={course?.target_score}
+      />
     </SafeAreaView>
   )
 }
