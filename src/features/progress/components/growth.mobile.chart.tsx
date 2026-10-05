@@ -122,9 +122,15 @@ export function GrowthMobileChart({
       const p2 = coords[i + 1]
       const p3 = coords[i + 2 < coords.length ? i + 2 : i + 1]
 
-      const cp1x = p1.x + (p2.x - p0.x) * 0.18
+      const dx = p2.x - p1.x
+      if (dx <= 0.5) {
+        d += ` L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`
+        continue
+      }
+
+      const cp1x = p1.x + dx * 0.36
+      const cp2x = p2.x - dx * 0.36
       const cp1y = p1.y + (p2.y - p0.y) * 0.18
-      const cp2x = p2.x - (p3.x - p1.x) * 0.18
       const cp2y = p2.y - (p3.y - p1.y) * 0.18
 
       d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`

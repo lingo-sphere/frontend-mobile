@@ -143,15 +143,18 @@ export function useProgressGrowthAnalytics({
   const mapTestAttemptToPoint = (
     item: TestAttemptItem,
     idx: number,
-    isFilterAll: boolean
+    isFilterAll: boolean,
+    currentAttempt: number = 1,
+    totalForChapter: number = 1
   ): GrowthChartDataPoint => {
     const courseMeta = coursesMap.get(item.course_id)
     const courseTitle = courseMeta?.title || 'Khóa học'
 
-    let stageLabel = `Bài ${idx + 1}`
+    const attemptSuffix = totalForChapter > 1 ? ` (L${currentAttempt})` : ''
+    let stageLabel = `Bài ${idx + 1}${attemptSuffix}`
     let meta = item.test_type === 'challenge' ? 'Thử thách chương' : 'Mini-test'
     if (typeof item.order_index === 'number') {
-      stageLabel = `Chương ${item.order_index + 1}`
+      stageLabel = `Chương ${item.order_index + 1}${attemptSuffix}`
     }
     if (isFilterAll) {
       meta = `${courseTitle} • ${meta}`
@@ -165,6 +168,24 @@ export function useProgressGrowthAnalytics({
       metaLabel: meta,
       tooltipExtra: `${item.correct_count}/${item.total_questions} câu đúng (${item.is_passed ? 'Đạt' : 'Chưa đạt'})`,
     }
+  }
+
+  const mapAttemptsWithAttemptCount = (list: TestAttemptItem[], isFilterAll: boolean) => {
+    const totalCountPerChapter = new Map<number, number>()
+    list.forEach((item, idx) => {
+      const orderNum = item.order_index ?? idx
+      totalCountPerChapter.set(orderNum, (totalCountPerChapter.get(orderNum) || 0) + 1)
+    })
+
+    const runningIndexPerChapter = new Map<number, number>()
+    return list.map((item, idx) => {
+      const orderNum = item.order_index ?? idx
+      const currentAttempt = (runningIndexPerChapter.get(orderNum) || 0) + 1
+      runningIndexPerChapter.set(orderNum, currentAttempt)
+      const totalForThisChapter = totalCountPerChapter.get(orderNum) || 1
+
+      return mapTestAttemptToPoint(item, idx, isFilterAll, currentAttempt, totalForThisChapter)
+    })
   }
 
   const {
@@ -184,21 +205,21 @@ export function useProgressGrowthAnalytics({
       selectedChapterCourseId === 'all'
         ? sortedAll
         : sortedAll.filter((t) => t.course_id === selectedChapterCourseId)
-    const allPts = allFiltered.map((item, idx) => mapTestAttemptToPoint(item, idx, selectedChapterCourseId === 'all'))
+    const allPts = mapAttemptsWithAttemptCount(allFiltered, selectedChapterCourseId === 'all')
 
     const attempts2K = sortedAll.filter((t) => !isCourse4Skills(coursesMap.get(t.course_id)))
     const filtered2K =
       selected2SkillsCourseId === 'all'
         ? attempts2K
         : attempts2K.filter((t) => t.course_id === selected2SkillsCourseId)
-    const pts2K = filtered2K.map((item, idx) => mapTestAttemptToPoint(item, idx, selected2SkillsCourseId === 'all'))
+    const pts2K = mapAttemptsWithAttemptCount(filtered2K, selected2SkillsCourseId === 'all')
 
     const attempts4K = sortedAll.filter((t) => isCourse4Skills(coursesMap.get(t.course_id)))
     const filtered4K =
       selected4SkillsCourseId === 'all'
         ? attempts4K
         : attempts4K.filter((t) => t.course_id === selected4SkillsCourseId)
-    const pts4K = filtered4K.map((item, idx) => mapTestAttemptToPoint(item, idx, selected4SkillsCourseId === 'all'))
+    const pts4K = mapAttemptsWithAttemptCount(filtered4K, selected4SkillsCourseId === 'all')
 
     const computeStats = (pts: GrowthChartDataPoint[]) => {
       if (pts.length === 0) {
