@@ -18,7 +18,6 @@ import {
   ChevronRight,
   Sparkles,
   Bot,
-  X,
   BookOpen,
   LayoutGrid,
   Lock,
@@ -34,6 +33,9 @@ import { theme } from '@/styles/theme'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { UserScoreUpgradeModal } from '@/features/user/components/user.score.upgrade.modal'
+import { userService } from '@/features/user/services/user.service'
+import type { UpdateUserProfilePayload } from '@/types/api.types'
 
 interface QuestionItem {
   id: string
@@ -118,6 +120,12 @@ export default function CourseExamScreen() {
     passed: boolean
     correctCount: number
     totalQuestions: number
+  } | null>(null)
+  const user = useAuthStore((state) => state.user)
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+  const [upgradeData, setUpgradeData] = useState<{
+    convertedToeicScore: number
+    courseTargetScore: number
   } | null>(null)
 
   const [isLoadingAi, setIsLoadingAi] = useState(false)
@@ -295,6 +303,25 @@ export default function CourseExamScreen() {
         correctCount: correct,
         totalQuestions: questions.length,
       })
+
+      if (examType === 'final-test' && passed) {
+        const courseTarget = course?.target_score || 990
+        const convertedToeicScore =
+          score > 100 ? score : Math.round((Math.max(0, score) / 100) * courseTarget)
+
+        const currentTotal = Number(
+          user?.placement_test_score ??
+          (Number(user?.placement_listening_score || 0) + Number(user?.placement_reading_score || 0))
+        )
+
+        if (convertedToeicScore > currentTotal) {
+          setUpgradeData({
+            convertedToeicScore,
+            courseTargetScore: courseTarget,
+          })
+          setShowUpgradeModal(true)
+        }
+      }
     } catch {
       let correct = 0
       questions.forEach((q) => {
@@ -312,6 +339,28 @@ export default function CourseExamScreen() {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  const handleConfirmFinalUpgrade = async () => {
+    if (!upgradeData) return
+    const payload: UpdateUserProfilePayload = {
+      placement_test_score: upgradeData.convertedToeicScore,
+      current_estimated_score: upgradeData.convertedToeicScore,
+      is_score_manually_edited: false,
+      placement_tested_at: new Date().toISOString(),
+      ...(user?.target_toeic_score && user.target_toeic_score <= upgradeData.convertedToeicScore
+        ? { target_toeic_score: Math.min(990, Math.ceil((upgradeData.convertedToeicScore + 50) / 10) * 10) }
+        : {}),
+    }
+    const updatedUser = await userService.updateProfile(payload)
+    const currentUser = useAuthStore.getState().user
+    if (currentUser) {
+      useAuthStore.getState().setUser({ ...currentUser, ...payload, ...(updatedUser || {}) })
+    }
+    showToast({
+      type: 'success',
+      message: `Đã cập nhật kỷ lục mới (${upgradeData.convertedToeicScore}đ) vào hồ sơ!`,
+    })
   }
 
   useEffect(() => {
@@ -803,6 +852,29 @@ export default function CourseExamScreen() {
           })}
         </View>
       </AppBottomSheet>
+
+      {showUpgradeModal && upgradeData && (
+        <UserScoreUpgradeModal
+          visible={showUpgradeModal}
+          onClose={() => setShowUpgradeModal(false)}
+          examTitle={`Bài thi cuối khóa • ${course?.title || 'Khóa học'}`}
+          currentScores={{
+            total: Number(
+              user?.placement_test_score ??
+              (Number(user?.placement_listening_score || 0) + Number(user?.placement_reading_score || 0))
+            ),
+            listening: user?.placement_listening_score ? Number(user.placement_listening_score) : undefined,
+            reading: user?.placement_reading_score ? Number(user.placement_reading_score) : undefined,
+            skillsType: '2SKILLS',
+          }}
+          newScores={{
+            total: upgradeData.convertedToeicScore,
+            skillsType: '2SKILLS',
+          }}
+          currentTargetScore={Number(user?.target_toeic_score) || undefined}
+          onConfirm={handleConfirmFinalUpgrade}
+        />
+      )}
     </SafeAreaView>
   )
 }

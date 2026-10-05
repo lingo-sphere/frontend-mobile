@@ -36,6 +36,10 @@ import { useToeicExamDetailQuery } from '@/features/toeic/hooks/use.toeic.query'
 import { examService, type ExamResult } from '@/features/toeic/services/exam.service'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
+import { UserScoreUpgradeModal } from '@/features/user/components/user.score.upgrade.modal'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { userService } from '@/features/user/services/user.service'
+import type { UpdateUserProfilePayload } from '@/types/api.types'
 
 interface FlatQuestion {
   id: string
@@ -64,6 +68,13 @@ export default function ToeicExamRoomScreen() {
   const [isPaletteVisible, setIsPaletteVisible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [examResult, setExamResult] = useState<ExamResult | null>(null)
+  const user = useAuthStore((state) => state.user)
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+  const [upgradeData, setUpgradeData] = useState<{
+    newTotal: number
+    newListening: number
+    newReading: number
+  } | null>(null)
 
   const flatQuestions: FlatQuestion[] = useMemo(() => {
     if (!exam) return []
@@ -301,6 +312,56 @@ export default function ToeicExamRoomScreen() {
     })
   }
 
+  const checkScoreUpgrade = (result: ExamResult) => {
+    const total = Number(result.total_scaled_score || result.total_score || 0)
+    const listening = Number(result.listening_scaled_score || result.listening_score || 0)
+    const reading = Number(result.reading_scaled_score || result.reading_score || 0)
+
+    const currentTotal = Number(
+      user?.placement_test_score ??
+      (Number(user?.placement_listening_score || 0) + Number(user?.placement_reading_score || 0))
+    )
+    const currentListening = Number(user?.placement_listening_score || 0)
+    const currentReading = Number(user?.placement_reading_score || 0)
+
+    const isHigher =
+      total > currentTotal ||
+      listening > currentListening ||
+      reading > currentReading
+
+    if (isHigher && total > 0) {
+      setUpgradeData({
+        newTotal: total,
+        newListening: listening,
+        newReading: reading,
+      })
+      setShowUpgradeModal(true)
+    }
+  }
+
+  const handleConfirmUpgrade = async () => {
+    if (!upgradeData) return
+    const payload: UpdateUserProfilePayload = {
+      placement_test_score: upgradeData.newTotal,
+      placement_listening_score: upgradeData.newListening,
+      placement_reading_score: upgradeData.newReading,
+      placement_skills_type: '2SKILLS',
+      target_toeic_score:
+        user?.target_toeic_score && user.target_toeic_score > upgradeData.newTotal
+          ? user.target_toeic_score
+          : Math.min(990, Math.ceil((upgradeData.newTotal + 50) / 10) * 10),
+      current_estimated_score: upgradeData.newTotal,
+      is_score_manually_edited: false,
+      placement_tested_at: new Date().toISOString(),
+    }
+    const updatedUser = await userService.updateProfile(payload)
+    const currentUser = useAuthStore.getState().user
+    if (currentUser) {
+      useAuthStore.getState().setUser({ ...currentUser, ...payload, ...(updatedUser || {}) })
+    }
+    showToast({ type: 'success', message: `Đã cập nhật kỷ lục mới (${upgradeData.newTotal}đ) vào hồ sơ!` })
+  }
+
   const submitExam = async () => {
     setIsSubmitting(true)
     try {
@@ -315,6 +376,7 @@ export default function ToeicExamRoomScreen() {
       if (attemptId) {
         const res = await examService.submitExamAttempt(attemptId, formattedAnswers, Math.max(0, timeSpent))
         setExamResult(res)
+        checkScoreUpgrade(res)
         return
       }
 
@@ -346,6 +408,7 @@ export default function ToeicExamRoomScreen() {
       }
 
       setExamResult(computedResult)
+      checkScoreUpgrade(computedResult)
     } catch {
       showToast({ type: 'info', message: 'Đã chấm điểm kết quả bài thi!' })
     } finally {
@@ -755,6 +818,31 @@ export default function ToeicExamRoomScreen() {
             </TouchableOpacity>
           </SafeAreaView>
         </Modal>
+      )}
+
+      {showUpgradeModal && upgradeData && (
+        <UserScoreUpgradeModal
+          visible={showUpgradeModal}
+          onClose={() => setShowUpgradeModal(false)}
+          examTitle={exam?.title || 'Đề thi TOEIC'}
+          currentScores={{
+            total: Number(
+              user?.placement_test_score ??
+              (Number(user?.placement_listening_score || 0) + Number(user?.placement_reading_score || 0))
+            ),
+            listening: Number(user?.placement_listening_score || 0),
+            reading: Number(user?.placement_reading_score || 0),
+            skillsType: '2SKILLS',
+          }}
+          newScores={{
+            total: upgradeData.newTotal,
+            listening: upgradeData.newListening,
+            reading: upgradeData.newReading,
+            skillsType: '2SKILLS',
+          }}
+          currentTargetScore={Number(user?.target_toeic_score) || undefined}
+          onConfirm={handleConfirmUpgrade}
+        />
       )}
     </SafeAreaView>
   )
