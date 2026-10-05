@@ -83,7 +83,8 @@ export default function ProgressScreen() {
   const examProfile = examProfileQuery.data
   const vocabRaw = vocabProgressQuery.data as Record<string, unknown> | undefined
 
-  const [isCourseFilterModalOpen, setIsCourseFilterModalOpen] = useState(false)
+  const [isCourse2SkillsFilterModalOpen, setIsCourse2SkillsFilterModalOpen] = useState(false)
+  const [isCourse4SkillsFilterModalOpen, setIsCourse4SkillsFilterModalOpen] = useState(false)
 
   const growth = useProgressGrowthAnalytics({
     enrollments,
@@ -98,13 +99,22 @@ export default function ProgressScreen() {
           : Number(examProfile?.profile?.estimated_score || 0),
     listeningScore: Number(user?.placement_listening_score || 0),
     readingScore: Number(user?.placement_reading_score || 0),
+    speakingScore: Number(user?.placement_speaking_score || 0),
+    writingScore: Number(user?.placement_writing_score || 0),
+    placementSkillsType: user?.placement_skills_type || '2SKILLS',
   })
 
-  const selectedCourseLabel = useMemo(() => {
-    if (growth.selectedChapterCourseId === 'all') return 'Tất cả'
-    const found = growth.enrolledCourseList.find((c) => c.course_id === growth.selectedChapterCourseId)
-    return found?.title || 'Khóa học'
-  }, [growth.selectedChapterCourseId, growth.enrolledCourseList])
+  const selected2SkillsCourseLabel = useMemo(() => {
+    if (growth.selected2SkillsCourseId === 'all') return 'Tất cả 2KN'
+    const found = growth.enrolled2SkillsList.find((c) => c.course_id === growth.selected2SkillsCourseId)
+    return found?.title || 'Khóa 2KN'
+  }, [growth.selected2SkillsCourseId, growth.enrolled2SkillsList])
+
+  const selected4SkillsCourseLabel = useMemo(() => {
+    if (growth.selected4SkillsCourseId === 'all') return 'Tất cả 4KN'
+    const found = growth.enrolled4SkillsList.find((c) => c.course_id === growth.selected4SkillsCourseId)
+    return found?.title || 'Khóa 4KN'
+  }, [growth.selected4SkillsCourseId, growth.enrolled4SkillsList])
 
   const metrics = useMemo(() => {
     const totalCourses = enrollments.length
@@ -529,22 +539,22 @@ export default function ProgressScreen() {
                 <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-xs">
                   <View className="flex-row items-center justify-between mb-2">
                     <View className="flex-row items-center gap-2 flex-1 pr-2">
-                      <View className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center">
-                        <BookOpen size={17} color={theme.colors.primary} />
+                      <View className="w-8 h-8 rounded-xl bg-emerald-500/10 items-center justify-center">
+                        <BookOpen size={17} color="#10b981" />
                       </View>
                       <View className="flex-1">
                         <Text className="text-sm font-extrabold text-textPrimary">
-                          Điểm kiểm tra từng chương
+                          Điểm kiểm tra từng chương - 2 Kỹ Năng
                         </Text>
                         <Text className="text-[11px] text-textTertiary">
-                          Thang điểm thực tế (0% - 100%)
+                          Khóa Listening & Reading (0% - 100%)
                         </Text>
                       </View>
                     </View>
 
                     <TouchableOpacity
                       className="flex-row items-center gap-1.5 bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-border"
-                      onPress={() => setIsCourseFilterModalOpen(true)}
+                      onPress={() => setIsCourse2SkillsFilterModalOpen(true)}
                       activeOpacity={0.7}
                     >
                       <Filter size={12} color={theme.colors.textSecondary} />
@@ -552,7 +562,7 @@ export default function ProgressScreen() {
                         className="text-xs font-bold text-textSecondary max-w-[90px]"
                         numberOfLines={1}
                       >
-                        {selectedCourseLabel}
+                        {selected2SkillsCourseLabel}
                       </Text>
                       <ChevronDown size={13} color={theme.colors.textSecondary} />
                     </TouchableOpacity>
@@ -564,7 +574,7 @@ export default function ProgressScreen() {
                         Cao nhất
                       </Text>
                       <Text className="text-base font-black text-textPrimary mt-0.5">
-                        {growth.chapterStats.maxScore}%
+                        {growth.chapter2SkillsStats.maxScore}%
                       </Text>
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
@@ -572,37 +582,106 @@ export default function ProgressScreen() {
                         Trung bình
                       </Text>
                       <Text className="text-base font-black text-textPrimary mt-0.5">
-                        {growth.chapterStats.avgScore}%
+                        {growth.chapter2SkillsStats.avgScore}%
                       </Text>
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         Tỷ lệ đạt
                       </Text>
-                      <Text className="text-base font-black text-primary mt-0.5">
-                        {growth.chapterStats.passRate}%
+                      <Text className="text-base font-black text-emerald-600 mt-0.5">
+                        {growth.chapter2SkillsStats.passRate}%
                       </Text>
                     </View>
                   </View>
 
                   <GrowthMobileChart
-                    data={growth.chapterTimelinePoints}
+                    data={growth.chapter2SkillsPoints}
                     unit="%"
                     maxScore={100}
                     targetScore={70}
-                    accentColor="#1b7a72"
-                    emptyMessage="Chưa có dữ liệu bài kiểm tra chương. Hãy hoàn thành thử thách chương trong khóa học!"
+                    accentColor="#10b981"
+                    emptyMessage="Chưa có dữ liệu bài kiểm tra chương khóa 2 Kỹ Năng."
+                  />
+                </View>
+
+                <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-xs">
+                  <View className="flex-row items-center justify-between mb-2">
+                    <View className="flex-row items-center gap-2 flex-1 pr-2">
+                      <View className="w-8 h-8 rounded-xl bg-teal-500/10 items-center justify-center">
+                        <BookOpen size={17} color="#0d9488" />
+                      </View>
+                      <View className="flex-1">
+                        <Text className="text-sm font-extrabold text-textPrimary">
+                          Điểm kiểm tra từng chương - 4 Kỹ Năng
+                        </Text>
+                        <Text className="text-[11px] text-textTertiary">
+                          Khóa Full 4 Kỹ Năng (0% - 100%)
+                        </Text>
+                      </View>
+                    </View>
+
+                    <TouchableOpacity
+                      className="flex-row items-center gap-1.5 bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-border"
+                      onPress={() => setIsCourse4SkillsFilterModalOpen(true)}
+                      activeOpacity={0.7}
+                    >
+                      <Filter size={12} color={theme.colors.textSecondary} />
+                      <Text
+                        className="text-xs font-bold text-textSecondary max-w-[90px]"
+                        numberOfLines={1}
+                      >
+                        {selected4SkillsCourseLabel}
+                      </Text>
+                      <ChevronDown size={13} color={theme.colors.textSecondary} />
+                    </TouchableOpacity>
+                  </View>
+
+                  <View className="flex-row gap-2 my-2.5">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                        Cao nhất
+                      </Text>
+                      <Text className="text-base font-black text-textPrimary mt-0.5">
+                        {growth.chapter4SkillsStats.maxScore}%
+                      </Text>
+                    </View>
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                        Trung bình
+                      </Text>
+                      <Text className="text-base font-black text-textPrimary mt-0.5">
+                        {growth.chapter4SkillsStats.avgScore}%
+                      </Text>
+                    </View>
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                        Tỷ lệ đạt
+                      </Text>
+                      <Text className="text-base font-black text-teal-600 mt-0.5">
+                        {growth.chapter4SkillsStats.passRate}%
+                      </Text>
+                    </View>
+                  </View>
+
+                  <GrowthMobileChart
+                    data={growth.chapter4SkillsPoints}
+                    unit="%"
+                    maxScore={100}
+                    targetScore={70}
+                    accentColor="#0d9488"
+                    emptyMessage="Chưa có dữ liệu bài kiểm tra chương khóa 4 Kỹ Năng."
                   />
                 </View>
 
                 <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-xs">
                   <View className="flex-row items-center gap-2 mb-1">
-                    <View className="w-8 h-8 rounded-xl bg-sky-500/10 items-center justify-center">
-                      <TrendingUp size={17} color="#0284c7" />
+                    <View className="w-8 h-8 rounded-xl bg-indigo-500/10 items-center justify-center">
+                      <TrendingUp size={17} color="#4f46e5" />
                     </View>
                     <View className="flex-1">
                       <Text className="text-sm font-extrabold text-textPrimary">
-                        Tiến trình bứt phá điểm TOEIC
+                        Tiến trình điểm TOEIC - Hệ 2 Kỹ Năng
                       </Text>
                       <Text className="text-[11px] text-textTertiary">
                         Thang điểm chuẩn TOEIC (0 - 990 điểm)
@@ -611,24 +690,24 @@ export default function ProgressScreen() {
                   </View>
 
                   <Text className="text-xs text-textSecondary leading-4 mb-3">
-                    Kết hợp điểm bài thi đầu vào (Baseline), các lần làm đề TOEIC và điểm bài thi cuối khóa quy đổi.
+                    Điểm đầu vào 2KN (Baseline), luyện đề Listening & Reading và tốt nghiệp cuối khóa 2KN.
                   </Text>
 
                   <View className="flex-row gap-2 mb-2.5">
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Đầu vào
+                        Đầu vào 2KN
                       </Text>
                       <Text className="text-base font-black text-textSecondary mt-0.5">
-                        {growth.toeicStats.startScore > 0 ? `${growth.toeicStats.startScore}đ` : '—'}
+                        {growth.toeic2SkillsStats.startScore > 0 ? `${growth.toeic2SkillsStats.startScore}đ` : '—'}
                       </Text>
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         Kỷ lục
                       </Text>
-                      <Text className="text-base font-black text-sky-600 mt-0.5">
-                        {growth.toeicStats.bestTestScore > 0 ? `${growth.toeicStats.bestTestScore}đ` : '—'}
+                      <Text className="text-base font-black text-indigo-600 mt-0.5">
+                        {growth.toeic2SkillsStats.bestTestScore > 0 ? `${growth.toeic2SkillsStats.bestTestScore}đ` : '—'}
                       </Text>
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
@@ -636,35 +715,109 @@ export default function ProgressScreen() {
                         Tăng trưởng
                       </Text>
                       <Text className="text-base font-black text-emerald-600 mt-0.5">
-                        {growth.toeicStats.netGrowth >= 0
-                          ? `+${growth.toeicStats.netGrowth}đ`
-                          : `${growth.toeicStats.netGrowth}đ`}
+                        {growth.toeic2SkillsStats.netGrowth >= 0
+                          ? `+${growth.toeic2SkillsStats.netGrowth}đ`
+                          : `${growth.toeic2SkillsStats.netGrowth}đ`}
                       </Text>
                     </View>
                   </View>
 
                   <GrowthMobileChart
-                    data={growth.toeicTimelinePoints}
+                    data={growth.toeic2SkillsPoints}
                     unit="đ"
                     maxScore={990}
-                    baselineScore={growth.toeicStats.startScore > 0 ? growth.toeicStats.startScore : undefined}
+                    baselineScore={growth.toeic2SkillsStats.startScore > 0 ? growth.toeic2SkillsStats.startScore : undefined}
                     targetScore={Number(user?.target_toeic_score) || 750}
-                    accentColor="#0284c7"
-                    emptyMessage="Chưa có dữ liệu bài thi TOEIC. Hãy tham gia thi thử hoặc bài thi đầu vào!"
+                    accentColor="#4f46e5"
+                    emptyMessage="Chưa có dữ liệu bài thi TOEIC 2 Kỹ Năng. Hãy làm bài thi thử hoặc đầu vào!"
                   />
 
                   <View className="flex-row flex-wrap items-center gap-3 pt-3 mt-3 border-t border-border/60">
                     <View className="flex-row items-center gap-1.5">
                       <View className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                      <Text className="text-[10px] font-medium text-textTertiary">Điểm đầu vào (Baseline)</Text>
+                      <Text className="text-[10px] font-medium text-textTertiary">Điểm đầu vào 2KN</Text>
                     </View>
                     <View className="flex-row items-center gap-1.5">
-                      <View className="w-2.5 h-2.5 rounded-full bg-sky-500" />
-                      <Text className="text-[10px] font-medium text-textTertiary">Luyện đề TOEIC</Text>
+                      <View className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
+                      <Text className="text-[10px] font-medium text-textTertiary">Luyện đề TOEIC 2KN</Text>
                     </View>
                     <View className="flex-row items-center gap-1.5">
                       <View className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                      <Text className="text-[10px] font-medium text-textTertiary">Thi cuối khóa (Quy đổi)</Text>
+                      <Text className="text-[10px] font-medium text-textTertiary">Cuối khóa 2KN</Text>
+                    </View>
+                  </View>
+                </View>
+
+                <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-xs">
+                  <View className="flex-row items-center gap-2 mb-1">
+                    <View className="w-8 h-8 rounded-xl bg-purple-500/10 items-center justify-center">
+                      <TrendingUp size={17} color="#7c3aed" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-sm font-extrabold text-textPrimary">
+                        Tiến trình điểm TOEIC - Hệ 4 Kỹ Năng
+                      </Text>
+                      <Text className="text-[11px] text-textTertiary">
+                        Thang điểm chuẩn TOEIC (0 - 990 điểm)
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text className="text-xs text-textSecondary leading-4 mb-3">
+                    Điểm đầu vào 4KN (Baseline), luyện đề Speaking & Writing và tốt nghiệp cuối khóa 4KN.
+                  </Text>
+
+                  <View className="flex-row gap-2 mb-2.5">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                        Đầu vào 4KN
+                      </Text>
+                      <Text className="text-base font-black text-textSecondary mt-0.5">
+                        {growth.toeic4SkillsStats.startScore > 0 ? `${growth.toeic4SkillsStats.startScore}đ` : '—'}
+                      </Text>
+                    </View>
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                        Kỷ lục
+                      </Text>
+                      <Text className="text-base font-black text-purple-600 mt-0.5">
+                        {growth.toeic4SkillsStats.bestTestScore > 0 ? `${growth.toeic4SkillsStats.bestTestScore}đ` : '—'}
+                      </Text>
+                    </View>
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                        Tăng trưởng
+                      </Text>
+                      <Text className="text-base font-black text-emerald-600 mt-0.5">
+                        {growth.toeic4SkillsStats.netGrowth >= 0
+                          ? `+${growth.toeic4SkillsStats.netGrowth}đ`
+                          : `${growth.toeic4SkillsStats.netGrowth}đ`}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <GrowthMobileChart
+                    data={growth.toeic4SkillsPoints}
+                    unit="đ"
+                    maxScore={990}
+                    baselineScore={growth.toeic4SkillsStats.startScore > 0 ? growth.toeic4SkillsStats.startScore : undefined}
+                    targetScore={Number(user?.target_toeic_score) || 750}
+                    accentColor="#7c3aed"
+                    emptyMessage="Chưa có dữ liệu bài thi TOEIC 4 Kỹ Năng. Hãy làm bài thi thử hoặc đầu vào 4KN!"
+                  />
+
+                  <View className="flex-row flex-wrap items-center gap-3 pt-3 mt-3 border-t border-border/60">
+                    <View className="flex-row items-center gap-1.5">
+                      <View className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+                      <Text className="text-[10px] font-medium text-textTertiary">Điểm đầu vào 4KN</Text>
+                    </View>
+                    <View className="flex-row items-center gap-1.5">
+                      <View className="w-2.5 h-2.5 rounded-full bg-purple-500" />
+                      <Text className="text-[10px] font-medium text-textTertiary">Luyện đề 4 Kỹ Năng</Text>
+                    </View>
+                    <View className="flex-row items-center gap-1.5">
+                      <View className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                      <Text className="text-[10px] font-medium text-textTertiary">Cuối khóa 4KN</Text>
                     </View>
                   </View>
                 </View>
@@ -675,11 +828,23 @@ export default function ProgressScreen() {
       </ScrollView>
 
       <ProgressCourseFilterModal
-        visible={isCourseFilterModalOpen}
-        onClose={() => setIsCourseFilterModalOpen(false)}
-        courses={growth.enrolledCourseList}
-        selectedCourseId={growth.selectedChapterCourseId}
-        onSelectCourse={growth.setSelectedChapterCourseId}
+        visible={isCourse2SkillsFilterModalOpen}
+        onClose={() => setIsCourse2SkillsFilterModalOpen(false)}
+        courses={growth.enrolled2SkillsList}
+        selectedCourseId={growth.selected2SkillsCourseId}
+        onSelectCourse={growth.setSelected2SkillsCourseId}
+        title="Lọc khóa 2 Kỹ Năng"
+        allLabel="Tất cả khóa 2KN"
+      />
+
+      <ProgressCourseFilterModal
+        visible={isCourse4SkillsFilterModalOpen}
+        onClose={() => setIsCourse4SkillsFilterModalOpen(false)}
+        courses={growth.enrolled4SkillsList}
+        selectedCourseId={growth.selected4SkillsCourseId}
+        onSelectCourse={growth.setSelected4SkillsCourseId}
+        title="Lọc khóa 4 Kỹ Năng"
+        allLabel="Tất cả khóa 4KN"
       />
     </SafeAreaView>
   )

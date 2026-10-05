@@ -16,6 +16,8 @@ interface ProgressCourseFilterModalProps {
   courses: CourseFilterItem[]
   selectedCourseId: string
   onSelectCourse: (courseId: string) => void
+  title?: string
+  allLabel?: string
 }
 
 export function ProgressCourseFilterModal({
@@ -24,6 +26,8 @@ export function ProgressCourseFilterModal({
   courses,
   selectedCourseId,
   onSelectCourse,
+  title = 'Lọc theo khóa học',
+  allLabel = 'Tất cả khóa học',
 }: ProgressCourseFilterModalProps) {
   const handleSelect = (courseId: string) => {
     onSelectCourse(courseId)
@@ -34,7 +38,7 @@ export function ProgressCourseFilterModal({
     <AppBottomSheet
       visible={visible}
       onClose={onClose}
-      title="Lọc theo khóa học"
+      title={title}
       subtitle="Chọn khóa học để xem chi tiết điểm số các bài kiểm tra từng chương"
     >
       <ScrollView className="max-h-[380px] pb-4 gap-2">
@@ -64,7 +68,7 @@ export function ProgressCourseFilterModal({
                   selectedCourseId === 'all' ? 'text-primary' : 'text-textPrimary'
                 }`}
               >
-                Tất cả khóa học
+                {allLabel}
               </Text>
               <Text className="text-[10px] text-textTertiary mt-0.5">
                 Xem toàn bộ bài kiểm tra chương của mọi khóa đã đăng ký
