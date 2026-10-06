@@ -1,5 +1,5 @@
 // Màn hình lật thẻ flashcard 3D và chấm điểm lặp lại ngắt quãng SRS cho học viên trên ứng dụng di động
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import {
   View,
   Text,
@@ -15,11 +15,23 @@ import { useDeckDetailQuery } from '@/features/vocabulary/hooks/use.vocabulary.q
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import type { LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { theme } from '@/styles/theme'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 
 export default function SrsReviewScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ deckId?: string }>()
   const deckId = params.deckId || ''
+
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const isAuthLoading = useAuthStore((state) => state.isLoading)
+
+  useEffect(() => {
+    if (!isAuthLoading && !isAuthenticated) {
+      showToast({ type: 'error', message: 'Vui lòng đăng nhập để thực hiện ôn tập SRS!' })
+      router.replace('/(auth)/login')
+    }
+  }, [isAuthLoading, isAuthenticated, router])
 
   const { data: deck, isLoading: deckLoading } = useDeckDetailQuery(deckId)
   const cards: LexicalItem[] = deck?.cards || []
@@ -105,6 +117,7 @@ export default function SrsReviewScreen() {
           }
         }
       } catch {
+        showToast({ type: 'error', message: 'Không thể đồng bộ kết quả ôn tập lên máy chủ!' })
       } finally {
         setSubmitting(false)
       }

@@ -70,12 +70,21 @@ export default function ToeicExamRoomScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [examResult, setExamResult] = useState<ExamResult | null>(null)
   const user = useAuthStore((state) => state.user)
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const isAuthLoading = useAuthStore((state) => state.isLoading)
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
   const [upgradeData, setUpgradeData] = useState<{
     newTotal: number
     newListening: number
     newReading: number
   } | null>(null)
+
+  useEffect(() => {
+    if (!isAuthLoading && !isAuthenticated) {
+      showToast({ type: 'error', message: 'Vui lòng đăng nhập để bắt đầu bài thi TOEIC!' })
+      router.replace('/(auth)/login')
+    }
+  }, [isAuthLoading, isAuthenticated])
 
   const flatQuestions: FlatQuestion[] = useMemo(() => {
     if (!exam) return []
@@ -198,7 +207,10 @@ export default function ToeicExamRoomScreen() {
         if (startRes?.attempt_id) {
           setAttemptId(startRes.attempt_id)
         }
-      } catch {}
+      } catch {
+        showToast({ type: 'error', message: 'Không thể khởi tạo phiên làm bài. Vui lòng thử lại!' })
+        router.back()
+      }
     }
 
     initSession()
@@ -378,44 +390,16 @@ export default function ToeicExamRoomScreen() {
           selected_option: answers[q.questionNumber],
         }))
 
-      if (attemptId) {
-        const res = await examService.submitExamAttempt(attemptId, formattedAnswers, Math.max(0, timeSpent))
-        setExamResult(res)
-        checkScoreUpgrade(res)
+      if (!attemptId) {
+        showToast({ type: 'error', message: 'Không tìm thấy phiên làm bài hợp lệ. Vui lòng đăng nhập và thử lại.' })
         return
       }
 
-      let correctCount = 0
-      flatQuestions.forEach((q) => {
-        if (q.correctAnswer && answers[q.questionNumber] === q.correctAnswer) {
-          correctCount += 1
-        }
-      })
-
-      const accuracy = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0
-      const scaledScore = Math.min(990, Math.round(correctCount * 4.95))
-      const listeningScaled = Math.round(scaledScore * 0.5)
-      const readingScaled = scaledScore - listeningScaled
-
-      const computedResult: ExamResult = {
-        listening_score: listeningScaled,
-        reading_score: readingScaled,
-        total_skipped: Math.max(0, totalQuestions - answeredCount),
-        total_correct: correctCount,
-        total_incorrect: totalQuestions - correctCount,
-        accuracy_percent: accuracy,
-        total_scaled_score: scaledScore,
-        listening_scaled_score: listeningScaled,
-        reading_scaled_score: readingScaled,
-        total_score: scaledScore,
-        completed_at: new Date().toISOString(),
-        part_breakdown: {},
-      }
-
-      setExamResult(computedResult)
-      checkScoreUpgrade(computedResult)
+      const res = await examService.submitExamAttempt(attemptId, formattedAnswers, Math.max(0, timeSpent))
+      setExamResult(res)
+      checkScoreUpgrade(res)
     } catch {
-      showToast({ type: 'info', message: 'Đã chấm điểm kết quả bài thi!' })
+      showToast({ type: 'error', message: 'Nộp bài thi thất bại. Vui lòng kiểm tra kết nối và thử lại!' })
     } finally {
       setIsSubmitting(false)
     }
