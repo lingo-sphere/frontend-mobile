@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -32,6 +33,7 @@ import { useCommunityChat } from '@/features/community/hooks/use.community.chat'
 import type { ChatMessage } from '@/features/community/types/community.types'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 const QUICK_EMOJIS = ['👍', '❤️', '🔥', '🎉', '💡', '👏']
 
@@ -159,9 +161,23 @@ export default function CommunityScreen() {
                 Tin nhắn đã bị gỡ bỏ
               </Text>
             ) : (
-              <Text className={`text-sm leading-snug ${isMe ? 'text-white font-medium' : 'text-textPrimary'}`}>
-                {item.content}
-              </Text>
+              <>
+                <Text className={`text-sm leading-snug ${isMe ? 'text-white font-medium' : 'text-textPrimary'}`}>
+                  {item.content}
+                </Text>
+                {item.attachments && item.attachments.length > 0 ? (
+                  <View className="mt-2 gap-1.5">
+                    {item.attachments.map((att, attIdx) => (
+                      <Image
+                        key={attIdx}
+                        source={{ uri: resolveMediaUrl(att) }}
+                        className="w-48 h-36 rounded-xl bg-surfaceSubtle"
+                        resizeMode="cover"
+                      />
+                    ))}
+                  </View>
+                ) : null}
+              </>
             )}
 
             <View className={`flex-row items-center gap-1 mt-1.5 ${isMe ? 'justify-end' : 'justify-start'}`}>

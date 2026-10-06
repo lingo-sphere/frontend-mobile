@@ -6,9 +6,11 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from 'react-native'
 import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useAudioPlayer } from 'expo-audio'
 import {
   ArrowLeft,
   Clock,
@@ -21,6 +23,7 @@ import {
   BookOpen,
   LayoutGrid,
   Lock,
+  Volume2,
 } from 'lucide-react-native'
 import {
   useCourseDetailQuery,
@@ -36,6 +39,7 @@ import { showToast, showConfirm } from '@/components/ui/feedback/feedback.servic
 import { UserScoreUpgradeModal } from '@/features/user/components/user.score.upgrade.modal'
 import { userService } from '@/features/user/services/user.service'
 import type { UpdateUserProfilePayload } from '@/types/api.types'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface QuestionItem {
   id: string
@@ -45,6 +49,8 @@ interface QuestionItem {
   correctAnswer?: string
   explanation?: string
   category?: string
+  imageUrl?: string
+  audioUrl?: string
 }
 
 function parseOption(opt: unknown, optIdx: number): { key: string; text: string } {
@@ -146,6 +152,16 @@ export default function CourseExamScreen() {
   } | null>(null)
   const [isAiModalVisible, setIsAiModalVisible] = useState(false)
 
+  const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const player = useAudioPlayer(audioUrl)
+
+  const handlePlayAudio = (url?: string) => {
+    if (!url) return
+    setAudioUrl(url)
+    player.replace(url)
+    player.play()
+  }
+
   const questions: QuestionItem[] = useMemo(() => {
     if (!course) return []
     const rawList: QuestionItem[] = []
@@ -169,6 +185,10 @@ export default function CourseExamScreen() {
               { key: 'D', text: 'Đáp án D' },
             ]
 
+        const rawQ = q as Record<string, unknown>
+        const img = rawQ.image_url || rawQ.media_url
+        const aud = rawQ.audio_url
+
         rawList.push({
           id: String(q._id || q.id || qCount),
           questionNumber: qCount,
@@ -177,6 +197,8 @@ export default function CourseExamScreen() {
           correctAnswer: q.correct_answer ? String(q.correct_answer) : 'A',
           explanation: q.explanation ? String(q.explanation) : undefined,
           category: q.category ? String(q.category) : undefined,
+          imageUrl: img ? resolveMediaUrl(String(img)) : undefined,
+          audioUrl: aud ? resolveMediaUrl(String(aud)) : undefined,
         })
         qCount++
       })
@@ -185,7 +207,7 @@ export default function CourseExamScreen() {
 
     const allModules = course.curriculum || course.modules || []
     const targetModules = moduleId
-      ? allModules.filter((m) => (m._id || m.id) === moduleId)
+      ? allModules.filter((m) => m._id === moduleId)
       : allModules
 
     targetModules.forEach((m) => {
@@ -209,6 +231,10 @@ export default function CourseExamScreen() {
                 { key: 'D', text: 'Đáp án D' },
               ]
 
+          const rawQ = q as Record<string, unknown>
+          const img = rawQ.image_url || rawQ.media_url
+          const aud = rawQ.audio_url
+
           rawList.push({
             id: String(q._id || q.id || qCount),
             questionNumber: qCount,
@@ -217,6 +243,8 @@ export default function CourseExamScreen() {
             correctAnswer: q.correct_answer ? String(q.correct_answer) : 'A',
             explanation: q.explanation ? String(q.explanation) : undefined,
             category: q.category ? String(q.category) : undefined,
+            imageUrl: img ? resolveMediaUrl(String(img)) : undefined,
+            audioUrl: aud ? resolveMediaUrl(String(aud)) : undefined,
           })
           qCount++
         })
@@ -235,6 +263,10 @@ export default function CourseExamScreen() {
                     { key: 'D', text: 'Đáp án D' },
                   ]
 
+              const rawQ = q as unknown as Record<string, unknown>
+              const img = rawQ.image_url || rawQ.media_url
+              const aud = rawQ.audio_url
+
               rawList.push({
                 id: `${qCount}`,
                 questionNumber: qCount,
@@ -242,6 +274,8 @@ export default function CourseExamScreen() {
                 options: opts,
                 correctAnswer: q.correct_answer ? String(q.correct_answer) : 'A',
                 explanation: q.explanation || undefined,
+                imageUrl: img ? resolveMediaUrl(String(img)) : undefined,
+                audioUrl: aud ? resolveMediaUrl(String(aud)) : undefined,
               })
               qCount++
             })
@@ -736,6 +770,25 @@ export default function CourseExamScreen() {
           <Text className="text-sm font-bold text-textPrimary leading-6 mb-5">
             {currentQuestion?.questionText}
           </Text>
+
+          {currentQuestion?.imageUrl ? (
+            <Image
+              source={{ uri: currentQuestion.imageUrl }}
+              className="w-full h-44 rounded-2xl mb-4 bg-surfaceSubtle"
+              resizeMode="contain"
+            />
+          ) : null}
+
+          {currentQuestion?.audioUrl ? (
+            <TouchableOpacity
+              className="flex-row items-center bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20 gap-1.5 self-start mb-4"
+              onPress={() => handlePlayAudio(currentQuestion.audioUrl)}
+              activeOpacity={0.7}
+            >
+              <Volume2 size={15} color={theme.colors.primary} />
+              <Text className="text-xs font-bold text-primary">Nghe audio câu hỏi</Text>
+            </TouchableOpacity>
+          ) : null}
 
           <View className="gap-2.5">
             {currentQuestion?.options.map((opt) => {

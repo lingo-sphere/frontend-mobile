@@ -61,7 +61,7 @@ export default function IpaScreen() {
   const consonants = ipaSymbols.filter((s) => s.symbol_type === 'CONSONANT')
 
   const handlePlaySound = (symbol: BackendIpaSymbol) => {
-    const soundKey = symbol._id || symbol.id
+    const soundKey = symbol.id
     setPlayingId(soundKey)
 
     const url = symbol.audio_url || symbol.example_audio_url
@@ -127,9 +127,9 @@ export default function IpaScreen() {
             <View className="flex-row flex-wrap gap-2">
               {vowels.map((item, idx) => (
                 <IpaCard
-                  key={item._id || item.id || `vowel-${idx}`}
+                  key={item.id}
                   item={item}
-                  isPlaying={playingId === (item._id || item.id)}
+                  isPlaying={playingId === item.id}
                   onPlay={handlePlaySound}
                 />
               ))}
@@ -146,9 +146,9 @@ export default function IpaScreen() {
             <View className="flex-row flex-wrap gap-2">
               {diphthongs.map((item, idx) => (
                 <IpaCard
-                  key={item._id || item.id || `diph-${idx}`}
+                  key={item.id}
                   item={item}
-                  isPlaying={playingId === (item._id || item.id)}
+                  isPlaying={playingId === item.id}
                   onPlay={handlePlaySound}
                 />
               ))}
@@ -165,9 +165,9 @@ export default function IpaScreen() {
             <View className="flex-row flex-wrap gap-2">
               {consonants.map((item, idx) => (
                 <IpaCard
-                  key={item._id || item.id || `cons-${idx}`}
+                  key={item.id}
                   item={item}
-                  isPlaying={playingId === (item._id || item.id)}
+                  isPlaying={playingId === item.id}
                   onPlay={handlePlaySound}
                 />
               ))}

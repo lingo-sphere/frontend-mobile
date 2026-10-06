@@ -87,7 +87,7 @@ export default function DashboardScreen() {
     if (enrolledCourses && enrolledCourses.length > 0) {
       const enrollment = enrolledCourses[0]
       const courseObj = enrollment.course
-      const courseId = enrollment.course_id || courseObj?._id || courseObj?.id || ''
+      const courseId = enrollment.course_id || courseObj?._id || ''
       return {
         id: courseId,
         title: courseObj?.title || 'Khóa học đang tiếp tục',
@@ -98,7 +98,7 @@ export default function DashboardScreen() {
     if (courses && courses.length > 0) {
       const course = courses[0]
       return {
-        id: course._id || course.id || '',
+        id: course._id,
         title: course.title,
         description: course.description || 'Lộ trình bài giảng và luyện tập chuyên sâu',
         progress: 0,
@@ -194,7 +194,7 @@ export default function DashboardScreen() {
               <Bell size={18} color={theme.colors.textSecondary} />
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => router.push(user ? '/cart' : '/login')}
+              onPress={() => router.push(user ? '/cart' : '/(auth)/login')}
               className="w-10 h-10 rounded-full bg-surface border border-border items-center justify-center shadow-xs"
               activeOpacity={0.7}
             >
@@ -729,11 +729,11 @@ export default function DashboardScreen() {
         ) : courses.length > 0 ? (
           courses.slice(0, 3).map((item) => (
             <TouchableOpacity
-              key={item._id || item.id}
+              key={item._id}
               className="flex-row items-center bg-surface p-4 rounded-3xl border border-border/80 mb-2.5 shadow-xs"
               activeOpacity={0.7}
               onPress={() => {
-                const cId = item._id || item.id
+                const cId = item._id
                 if (cId) {
                   router.push({
                     pathname: '/course/[courseId]',
@@ -789,7 +789,7 @@ export default function DashboardScreen() {
           <View className="bg-surface rounded-3xl border border-border/80 p-2 mb-4 shadow-xs">
             {leaderboard.slice(0, 3).map((entry, idx) => (
               <TouchableOpacity
-                key={entry.user_id || `lb-${idx}`}
+                key={entry.user_id}
                 className={`flex-row items-center p-3 rounded-2xl ${idx !== 0 ? 'border-t border-surfaceSubtle' : ''}`}
                 activeOpacity={0.8}
                 onPress={() => router.push('/leaderboard')}

@@ -57,7 +57,7 @@ export default function CoursesScreen() {
     const isFree = !item.price || item.price === 0
     const formattedPrice = item.price ? item.price.toLocaleString('vi-VN') + ' đ' : 'Miễn phí'
     const formattedDiscount = item.discount_price ? item.discount_price.toLocaleString('vi-VN') + ' đ' : null
-    const courseId = item._id || item.id
+    const courseId = item._id
     const isWishlisted = courseId ? isInWishlist(courseId) : false
     const isOwned = Boolean(courseId && isEnrolled(courseId)) || Boolean(item.slug && isEnrolled(item.slug))
 
@@ -92,7 +92,7 @@ export default function CoursesScreen() {
           <TouchableOpacity
             onPress={() => {
               if (!user) {
-                router.push('/login')
+                router.push('/(auth)/login')
                 return
               }
               if (courseId) toggleWishlist(courseId)
@@ -195,14 +195,14 @@ export default function CoursesScreen() {
           </View>
           <View className="flex-row items-center gap-2">
             <TouchableOpacity
-              onPress={() => router.push(user ? '/wishlist' : '/login')}
+              onPress={() => router.push(user ? '/wishlist' : '/(auth)/login')}
               className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-border shadow-xs"
               activeOpacity={0.7}
             >
               <Heart size={18} color={theme.colors.textSecondary} />
             </TouchableOpacity>
             <TouchableOpacity
-              onPress={() => router.push(user ? '/cart' : '/login')}
+              onPress={() => router.push(user ? '/cart' : '/(auth)/login')}
               className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-border shadow-xs"
               activeOpacity={0.7}
             >
@@ -268,7 +268,7 @@ export default function CoursesScreen() {
         <FlatList
           data={courses}
           renderItem={renderCourseCard}
-          keyExtractor={(item) => item._id || item.id || Math.random().toString()}
+          keyExtractor={(item) => item._id}
           contentContainerClassName="p-5 pb-16"
           showsVerticalScrollIndicator={false}
           refreshControl={

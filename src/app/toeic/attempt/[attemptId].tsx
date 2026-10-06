@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
+  Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useExamAttemptResultQuery } from '@/features/toeic/hooks/use.toeic.query'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface QuestionAnswerItem {
   question_number: number
@@ -33,6 +35,7 @@ interface QuestionAnswerItem {
   options?: Array<{ key: string; text: string }>
   explanation?: string
   audio_url?: string
+  image_url?: string
 }
 
 function QuestionReviewCard({
@@ -68,6 +71,14 @@ function QuestionReviewCard({
           )}
         </View>
       </View>
+
+      {item.image_url ? (
+        <Image
+          source={{ uri: item.image_url }}
+          className="w-full h-44 rounded-2xl mb-3 bg-surfaceSubtle"
+          resizeMode="contain"
+        />
+      ) : null}
 
       {item.audio_url ? (
         <TouchableOpacity
@@ -179,7 +190,8 @@ export default function ExamAttemptDetailScreen() {
           question_text: String(qObj.question_text_en || qObj.question_text || ''),
           options: options.length > 0 ? options : undefined,
           explanation: String(qObj.explanation_vi || qObj.explanation_en || a.explanation || ''),
-          audio_url: (qObj.audio_url || qObj.media_url) as string | undefined,
+          audio_url: (qObj.audio_url || qObj.media_url) ? resolveMediaUrl(String(qObj.audio_url || qObj.media_url)) : undefined,
+          image_url: qObj.image_url ? resolveMediaUrl(String(qObj.image_url)) : undefined,
         }
       })
     : []

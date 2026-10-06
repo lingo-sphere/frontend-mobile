@@ -482,24 +482,23 @@ export default function ProgressScreen() {
                   <>
                     {examHistory.slice(0, 5).map((exam: {
                       _id?: string
-                      id?: string
                       exam_title?: string
                       total_scaled_score?: number
                       correct_questions?: number
                       total_questions?: number
                       submitted_at?: string
-                    }) => (
-                      <View key={exam._id || exam.id} className="bg-surface rounded-2xl border border-border/80 p-3.5 shadow-sm">
+                    }, index: number) => (
+                      <View key={exam._id || `exam-${index}`} className="bg-surface rounded-2xl border border-border/80 p-3.5 shadow-sm">
                         <View className="flex-row justify-between items-center mb-1">
-                          <Text className="text-xs font-bold text-textPrimary">{exam.exam_title || 'Đề thi TOEIC'}</Text>
+                          <Text className="text-xs font-bold text-textPrimary">{exam.exam_title}</Text>
                           <View className="bg-primarySoft px-2 py-0.5 rounded-md">
                             <Text className="text-xs font-black text-primary">
-                              {exam.total_scaled_score || 0} điểm
+                              {exam.total_scaled_score ?? 0} điểm
                             </Text>
                           </View>
                         </View>
                         <Text className="text-xs text-textSecondary mb-1 font-medium">
-                          Số câu đúng: {exam.correct_questions || 0}/{exam.total_questions || 200}
+                          Số câu đúng: {exam.correct_questions ?? 0}/{exam.total_questions}
                         </Text>
                         <Text className="text-[10px] text-textTertiary">{formatDate(exam.submitted_at)}</Text>
                       </View>

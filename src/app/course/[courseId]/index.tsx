@@ -218,7 +218,7 @@ export default function CourseDetailScreen() {
 
   const handleBuyNow = async () => {
     if (!isAuthenticated) {
-      router.push('/login')
+      router.push('/(auth)/login')
       return
     }
     if (!course || !courseId) return
@@ -251,7 +251,7 @@ export default function CourseDetailScreen() {
   }
 
   const handleOpenLesson = (lesson: Lesson, moduleId: string) => {
-    const lesId = lesson._id || lesson.id || ''
+    const lesId = lesson._id
     router.push({
       pathname: '/course/[courseId]/learn',
       params: { courseId, lessonId: lesId, moduleId },
@@ -334,7 +334,7 @@ export default function CourseDetailScreen() {
 
   const firstAvailableLesson = useMemo(() => {
     for (const mod of modules) {
-      const modId = mod._id || mod.id || ''
+      const modId = mod._id
       for (const les of mod.lessons || []) {
         if (hasAccess || les.is_free_preview) {
           return { lesson: les, moduleId: modId }
@@ -343,7 +343,7 @@ export default function CourseDetailScreen() {
     }
     const firstMod = modules[0]
     if (firstMod && firstMod.lessons && firstMod.lessons.length > 0) {
-      return { lesson: firstMod.lessons[0], moduleId: firstMod._id || firstMod.id || '' }
+      return { lesson: firstMod.lessons[0], moduleId: firstMod._id }
     }
     return null
   }, [modules, isEnrolled, isFree])
@@ -598,7 +598,7 @@ export default function CourseDetailScreen() {
         </View>
 
         {modules.map((module, mIdx) => {
-          const modKey = module._id || module.id || `mod-${mIdx}`
+          const modKey = module._id
           const isExpanded = expandedModules[modKey] !== false
           const lessons: Lesson[] = module.lessons || []
 
@@ -713,7 +713,7 @@ export default function CourseDetailScreen() {
                   </TouchableOpacity>
 
                   {lessons.map((lesson, lIdx) => {
-                    const lesKey = lesson._id || lesson.id || `les-${lIdx}`
+                    const lesKey = lesson._id
                     const isDone = completedLessons.has(lesKey)
 
                     return (

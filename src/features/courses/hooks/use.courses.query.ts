@@ -82,7 +82,7 @@ export function useUserEnrollments(enabled = true) {
   const isEnrolled = useCallback(
     (courseIdOrSlug: string) => {
       if (!courseIdOrSlug || !currentUser) return false
-      if (currentUser?.is_premium || currentUser?.role === 'ADMIN' || currentUser?.role === 'INSTRUCTOR') {
+      if (currentUser?.is_premium || currentUser?.role === 'INSTRUCTOR') {
         return true
       }
       return enrolledCourseIds.includes(String(courseIdOrSlug))

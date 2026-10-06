@@ -40,6 +40,7 @@ import { UserScoreUpgradeModal } from '@/features/user/components/user.score.upg
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { userService } from '@/features/user/services/user.service'
 import type { UpdateUserProfilePayload } from '@/types/api.types'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface FlatQuestion {
   id: string
@@ -87,8 +88,8 @@ export default function ToeicExamRoomScreen() {
             questionNumber: q.question_number,
             partNumber: part.part_number,
             partTitle: part.title,
-            imageUrl: q.image_url,
-            audioUrl: q.audio_url,
+            imageUrl: q.image_url ? resolveMediaUrl(q.image_url) : undefined,
+            audioUrl: q.audio_url ? resolveMediaUrl(q.audio_url) : undefined,
             questionText: q.question_text,
             options: Array.isArray(q.options)
               ? q.options.map((opt: unknown, optIdx: number) => {
@@ -133,13 +134,16 @@ export default function ToeicExamRoomScreen() {
           return { key: fallbackKey, text: String(opt ?? '') }
         })
 
+        const rawImg = typeof q.image_url === 'string' ? q.image_url : undefined
+        const rawAud = typeof q.audio_url === 'string' ? q.audio_url : undefined
+
         list.push({
-          id: String(q._id || q.id || `${partNum}_${qNum}`),
+          id: String(q._id || `${partNum}_${qNum}`),
           questionNumber: qNum,
           partNumber: partNum,
           partTitle: String(q.part_title || `Part ${partNum}`),
-          imageUrl: typeof q.image_url === 'string' ? q.image_url : undefined,
-          audioUrl: typeof q.audio_url === 'string' ? q.audio_url : undefined,
+          imageUrl: rawImg ? resolveMediaUrl(rawImg) : undefined,
+          audioUrl: rawAud ? resolveMediaUrl(rawAud) : undefined,
           questionText: typeof q.question_text === 'string' ? q.question_text : undefined,
           options: parsedOpts,
           correctAnswer: typeof q.correct_answer === 'string' ? q.correct_answer : undefined,
@@ -154,7 +158,8 @@ export default function ToeicExamRoomScreen() {
   }, [exam])
 
   const currentQuestion = flatQuestions[currentIndex] || null
-  const audioSource = currentQuestion?.audioUrl || exam?.audio_full_url || exam?.audio_url || null
+  const rawAudio = currentQuestion?.audioUrl || exam?.audio_full_url || exam?.audio_url || null
+  const audioSource = rawAudio ? resolveMediaUrl(rawAudio) : null
   const player = useAudioPlayer(audioSource)
   const playerStatus = useAudioPlayerStatus(player)
 

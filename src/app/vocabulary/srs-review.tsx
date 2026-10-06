@@ -77,8 +77,8 @@ export default function SrsReviewScreen() {
     const timeSpent = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000))
 
     const newResult = {
-      card_id: currentCard?.id || currentCard?._id,
-      lexical_item_id: currentCard?._id || currentCard?.id,
+      card_id: currentCard?._id,
+      lexical_item_id: currentCard?._id,
       is_correct: isCorrect,
       time_spent_seconds: timeSpent,
     }

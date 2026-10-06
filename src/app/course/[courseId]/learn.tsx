@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   TextInput,
+  Linking,
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -29,6 +30,8 @@ import {
   Clock,
   Sparkles,
   Check,
+  FileText,
+  ExternalLink,
 } from 'lucide-react-native'
 import {
   useCourseDetailQuery,
@@ -71,7 +74,7 @@ export default function CourseLearnScreen() {
   const allLessons = useMemo(() => {
     const list: Array<{ lesson: Lesson; moduleId: string }> = []
     modules.forEach((mod) => {
-      const modId = mod._id || mod.id || ''
+      const modId = mod._id
       ;(mod.lessons || []).forEach((les) => {
         list.push({ lesson: les, moduleId: modId })
       })
@@ -84,7 +87,7 @@ export default function CourseLearnScreen() {
   const [completedLessons, setCompletedLessons] = useState<Set<string>>(new Set())
   const [isCompleting, setIsCompleting] = useState(false)
 
-  const activeLessonId = selectedLessonId || (allLessons[0]?.lesson._id || allLessons[0]?.lesson.id || '')
+  const activeLessonId = selectedLessonId || (allLessons[0]?.lesson._id || '')
 
   const [activeTab, setActiveTab] = useState<'content' | 'notes' | 'qna' | 'syllabus'>('content')
   const [lessonNotes, setLessonNotes] = useState<CourseNoteItem[]>([])
@@ -117,7 +120,7 @@ export default function CourseLearnScreen() {
 
   const currentLessonIndex = useMemo(() => {
     return allLessons.findIndex(
-      (item) => (item.lesson._id || item.lesson.id) === activeLessonId
+      (item) => item.lesson._id === activeLessonId
     )
   }, [allLessons, activeLessonId])
 
@@ -131,7 +134,7 @@ export default function CourseLearnScreen() {
   const currentModule = useMemo(() => {
     if (currentLessonIndex >= 0) {
       const modId = allLessons[currentLessonIndex].moduleId
-      return modules.find((m) => (m._id || m.id) === modId) || null
+      return modules.find((m) => m._id === modId) || null
     }
     return modules[0] || null
   }, [allLessons, currentLessonIndex, modules])
@@ -174,7 +177,7 @@ export default function CourseLearnScreen() {
   }, [player, effectiveVideoUrl])
 
   useEffect(() => {
-    const lesId = currentLesson?._id || currentLesson?.id
+    const lesId = currentLesson?._id
     if (courseId && lesId) {
       courseService
         .getCourseNotes(courseId, lesId)
@@ -188,7 +191,7 @@ export default function CourseLearnScreen() {
   }, [courseId, currentLesson])
 
   const handleSelectLesson = (lesson: Lesson, moduleId: string) => {
-    const lesId = lesson._id || lesson.id || ''
+    const lesId = lesson._id
     setSelectedLessonId(lesId)
     setActiveModuleId(moduleId)
     setQuizAnswers({})
@@ -211,7 +214,7 @@ export default function CourseLearnScreen() {
 
   const handleCompleteLesson = async () => {
     if (!currentLesson) return
-    const lesId = currentLesson._id || currentLesson.id || ''
+    const lesId = currentLesson._id
     setIsCompleting(true)
     try {
       await courseService.completeLesson({
@@ -239,7 +242,7 @@ export default function CourseLearnScreen() {
 
   const handleAddNote = async () => {
     if (!newNoteContent.trim() || !currentLesson) return
-    const lesId = currentLesson._id || currentLesson.id || ''
+    const lesId = currentLesson._id
     setIsAddingNote(true)
     try {
       const created = await courseService.createCourseNote(courseId, {
@@ -267,7 +270,7 @@ export default function CourseLearnScreen() {
 
   const handleCreateQnA = async () => {
     if (!newQnATitle.trim() || !currentLesson) return
-    const lesId = currentLesson._id || currentLesson.id || ''
+    const lesId = currentLesson._id
     setIsAskingQnA(true)
     try {
       const created = await courseService.createCourseQnA(courseId, {
@@ -374,7 +377,7 @@ export default function CourseLearnScreen() {
   }
 
   const isCurrentLessonDone = currentLesson
-    ? completedLessons.has(currentLesson._id || currentLesson.id || '')
+    ? completedLessons.has(currentLesson._id)
     : false
 
   const completedCount = completedLessons.size
@@ -456,7 +459,7 @@ export default function CourseLearnScreen() {
         onNextLesson={handleNextLesson}
         onComplete={() => {
           if (currentLesson) {
-            const lesId = currentLesson._id || currentLesson.id || ''
+            const lesId = currentLesson._id
             if (lesId && !completedLessons.has(lesId)) {
               handleCompleteLesson()
             }
@@ -605,6 +608,25 @@ export default function CourseLearnScreen() {
                   currentLesson?.content_html ||
                   'Nội dung lý thuyết chuyên sâu và bài tập củng cố được đính kèm trong bài giảng.'}
               </Text>
+
+              {currentLesson?.theory_file_url ? (
+                <TouchableOpacity
+                  className="flex-row items-center gap-2 bg-primarySoft px-3.5 py-2.5 rounded-xl border border-primary/20 mt-3 self-start"
+                  onPress={() => {
+                    const url = resolveMediaUrl(currentLesson.theory_file_url)
+                    if (url) {
+                      Linking.openURL(url).catch(() => {
+                        showToast({ message: 'Không thể mở tài liệu đính kèm', type: 'error' })
+                      })
+                    }
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <FileText size={16} color={theme.colors.primary} />
+                  <Text className="text-xs font-bold text-primary">Xem tài liệu lý thuyết bài học</Text>
+                  <ExternalLink size={13} color={theme.colors.primary} />
+                </TouchableOpacity>
+              ) : null}
             </View>
 
             {currentModule && (
@@ -628,7 +650,7 @@ export default function CourseLearnScreen() {
                       pathname: '/course/[courseId]/exam',
                       params: {
                         courseId,
-                        moduleId: currentModule._id || currentModule.id,
+                        moduleId: currentModule._id,
                         type: 'challenge',
                       },
                     })
@@ -663,7 +685,7 @@ export default function CourseLearnScreen() {
                       pathname: '/course/[courseId]/exam',
                       params: {
                         courseId,
-                        moduleId: currentModule._id || currentModule.id,
+                        moduleId: currentModule._id,
                         type: 'post-mini',
                       },
                     })
@@ -959,7 +981,7 @@ export default function CourseLearnScreen() {
         {activeTab === 'syllabus' && (
           <View className="gap-3">
             {modules.map((mod, mIdx) => {
-              const modKey = mod._id || mod.id || `mod-${mIdx}`
+              const modKey = mod._id
               const modLessons = mod.lessons || []
               return (
                 <View key={modKey} className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
@@ -975,7 +997,7 @@ export default function CourseLearnScreen() {
                   </View>
                   <View className="gap-1.5 mt-2.5">
                     {modLessons.map((les, lIdx) => {
-                      const lesKey = les._id || les.id || `les-${lIdx}`
+                      const lesKey = les._id
                       const isCurrent = lesKey === activeLessonId
                       const isDone = completedLessons.has(lesKey)
                       return (

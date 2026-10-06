@@ -151,7 +151,7 @@ export default function LeaderboardScreen() {
       ) : (
         <FlatList
           data={restEntries}
-          keyExtractor={(item, idx) => item.user_id || `rank-${idx + 4}`}
+          keyExtractor={(item) => item.user_id}
           refreshControl={
             <RefreshControl
               refreshing={isLoading}

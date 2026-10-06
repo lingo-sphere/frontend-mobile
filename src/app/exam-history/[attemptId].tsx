@@ -6,10 +6,12 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
+import { useAudioPlayer } from 'expo-audio'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -23,10 +25,12 @@ import {
   FileQuestion,
   Check,
   X,
+  Volume2,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { courseService } from '@/features/courses/services/course.service'
 import { useExamAttemptResultQuery } from '@/features/toeic/hooks/use.toeic.query'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface NormalizedQuestion {
   questionNumber: number
@@ -36,6 +40,8 @@ interface NormalizedQuestion {
   correctKey: string
   isCorrect: boolean
   explanation?: string
+  imageUrl?: string
+  audioUrl?: string
 }
 
 export default function ExamAttemptDetailScreen() {
@@ -58,6 +64,15 @@ export default function ExamAttemptDetailScreen() {
   const attemptId = params.attemptId || ''
   const isCourseTest = params.sourceType === 'COURSE' || attemptId.startsWith('att')
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'CORRECT' | 'INCORRECT'>('ALL')
+  const [audioUrl, setAudioUrl] = useState<string | null>(null)
+  const player = useAudioPlayer(audioUrl)
+
+  const handlePlayAudio = (url?: string) => {
+    if (!url) return
+    setAudioUrl(url)
+    player.replace(url)
+    player.play()
+  }
 
   const toeicQuery = useExamAttemptResultQuery(attemptId, Boolean(!isCourseTest && attemptId))
   const courseQuery = useQuery({
@@ -104,6 +119,8 @@ export default function ExamAttemptDetailScreen() {
           correctKey: correctAns,
           isCorrect,
           explanation: qRecord.explanation ? String(qRecord.explanation) : undefined,
+          imageUrl: (qRecord.image_url || qRecord.media_url) ? resolveMediaUrl(String(qRecord.image_url || qRecord.media_url)) : undefined,
+          audioUrl: qRecord.audio_url ? resolveMediaUrl(String(qRecord.audio_url)) : undefined,
         }
       })
     }
@@ -131,6 +148,8 @@ export default function ExamAttemptDetailScreen() {
         correctKey: correctAns,
         isCorrect,
         explanation: typeof ans.explanation === 'string' ? ans.explanation : (typeof qObj.explanation === 'string' ? qObj.explanation : undefined),
+        imageUrl: (qObj.image_url || ans.image_url) ? resolveMediaUrl(String(qObj.image_url || ans.image_url)) : undefined,
+        audioUrl: (qObj.audio_url || qObj.media_url || ans.audio_url) ? resolveMediaUrl(String(qObj.audio_url || qObj.media_url || ans.audio_url)) : undefined,
       }
     })
   }, [isCourseTest, courseQuery.data, toeicQuery.data])
@@ -331,6 +350,25 @@ export default function ExamAttemptDetailScreen() {
                 <Text className="text-xs font-bold text-textPrimary mb-3 leading-relaxed">
                   {q.questionText}
                 </Text>
+
+                {q.imageUrl ? (
+                  <Image
+                    source={{ uri: q.imageUrl }}
+                    className="w-full h-44 rounded-2xl mb-3 bg-surfaceSubtle"
+                    resizeMode="contain"
+                  />
+                ) : null}
+
+                {q.audioUrl ? (
+                  <TouchableOpacity
+                    className="flex-row items-center bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20 gap-1.5 self-start mb-3"
+                    onPress={() => handlePlayAudio(q.audioUrl)}
+                    activeOpacity={0.7}
+                  >
+                    <Volume2 size={15} color={theme.colors.primary} />
+                    <Text className="text-xs font-bold text-primary">Nghe audio câu hỏi</Text>
+                  </TouchableOpacity>
+                ) : null}
 
                 <View className="gap-2 mb-3">
                   {q.options.map((opt) => {

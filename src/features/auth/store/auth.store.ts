@@ -88,6 +88,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   error: null,
 
   setUser: (user) => {
+    if (user?.role === 'ADMIN') {
+      storage.remove(STORAGE_KEYS.USER)
+      set({ user: null, isAuthenticated: false, isHydrated: true })
+      return
+    }
     if (user) {
       storage.set(STORAGE_KEYS.USER, user)
     }
@@ -100,6 +105,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoading: true, error: null })
     try {
       const res = await authService.login(payload)
+      if (res.user?.role === 'ADMIN') {
+        await authService.logout().catch(() => {})
+        await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+        await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+        await storage.remove(STORAGE_KEYS.USER)
+        set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
+        throw new Error('Tài khoản Quản trị viên (ADMIN) không được phép sử dụng ứng dụng di động. Vui lòng đăng nhập trên hệ thống Admin Web.')
+      }
       let isPremium = Boolean(res.user?.is_premium)
       let profileUser: Partial<User> = {}
       try {
@@ -128,6 +141,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoading: true, error: null })
     try {
       const res = await authService.socialLogin(payload)
+      if (res.user?.role === 'ADMIN') {
+        await authService.logout().catch(() => {})
+        await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+        await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+        await storage.remove(STORAGE_KEYS.USER)
+        set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
+        throw new Error('Tài khoản Quản trị viên (ADMIN) không được phép sử dụng ứng dụng di động. Vui lòng đăng nhập trên hệ thống Admin Web.')
+      }
       let isPremium = Boolean(res.user?.is_premium)
       let profileUser: Partial<User> = {}
       try {
@@ -169,6 +190,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoading: true, error: null })
     try {
       const res = await authService.verifyEmailOtp(payload)
+      if (res.user?.role === 'ADMIN') {
+        await authService.logout().catch(() => {})
+        await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+        await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+        await storage.remove(STORAGE_KEYS.USER)
+        set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
+        throw new Error('Tài khoản Quản trị viên (ADMIN) không được phép sử dụng ứng dụng di động. Vui lòng đăng nhập trên hệ thống Admin Web.')
+      }
       set({
         user: res.user || null,
         isAuthenticated: Boolean(res.user),
@@ -238,12 +267,28 @@ export const useAuthStore = create<AuthState>((set) => ({
       }
 
       const cachedUser = await storage.get<User>(STORAGE_KEYS.USER)
+      if (cachedUser?.role === 'ADMIN') {
+        await authService.logout().catch(() => {})
+        await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+        await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+        await storage.remove(STORAGE_KEYS.USER)
+        set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
+        return
+      }
       if (cachedUser) {
         set({ user: cachedUser, isAuthenticated: true })
       }
 
       try {
         const user = await authService.getCurrentUser()
+        if (user?.role === 'ADMIN') {
+          await authService.logout().catch(() => {})
+          await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+          await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+          await storage.remove(STORAGE_KEYS.USER)
+          set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
+          return
+        }
         let isPremium = Boolean(user?.is_premium)
         let profileUser: Partial<User> = {}
         try {

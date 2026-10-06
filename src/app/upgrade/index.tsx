@@ -1,5 +1,5 @@
 // Màn hình Nâng cấp tài khoản VIP Premium và thanh toán tự động qua mã VietQR
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import {
   View,
   Text,
@@ -26,22 +26,36 @@ import {
   subscriptionService,
   type PaymentOrderResponse,
 } from '@/features/upgrade/services/subscription.service'
+import { useSubscriptionPlansQuery } from '@/features/upgrade/hooks/use.subscription.query'
+import type { SubscriptionPlanDto } from '@/features/upgrade/schemas/subscription.schema'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
-const PLANS = [
+export interface DisplayPlan {
+  slug: string
+  billing_cycle: 'MONTHLY' | 'YEARLY' | 'LIFETIME'
+  title: string
+  price: number
+  priceLabel: string
+  period: string
+  badge: string | null
+  isPopular: boolean
+}
+
+const DEFAULT_PLANS: DisplayPlan[] = [
   {
     slug: 'vip-monthly',
-    billing_cycle: 'MONTHLY',
+    billing_cycle: 'MONTHLY' as const,
     title: 'Gói 1 Tháng',
     price: 199000,
     priceLabel: '199.000 đ',
     period: '/ tháng',
     badge: null,
+    isPopular: false,
   },
   {
     slug: 'vip-yearly',
-    billing_cycle: 'YEARLY',
+    billing_cycle: 'YEARLY' as const,
     title: 'Gói 1 Năm',
     price: 1490000,
     priceLabel: '1.490.000 đ',
@@ -51,12 +65,13 @@ const PLANS = [
   },
   {
     slug: 'vip-lifetime',
-    billing_cycle: 'LIFETIME',
+    billing_cycle: 'LIFETIME' as const,
     title: 'Gói Trọn Đời',
     price: 2990000,
     priceLabel: '2.990.000 đ',
     period: 'trọn đời',
     badge: 'ƯU ĐÃI LỚN',
+    isPopular: false,
   },
 ]
 
@@ -87,7 +102,46 @@ export default function UpgradeVipScreen() {
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
 
-  const [selectedPlan, setSelectedPlan] = useState(PLANS[1])
+  const { data: remotePlans = [] } = useSubscriptionPlansQuery()
+
+  const plans = useMemo<DisplayPlan[]>(() => {
+    if (remotePlans && remotePlans.length > 0) {
+      return remotePlans.map((p: SubscriptionPlanDto) => {
+        const effectivePrice =
+          typeof p.discount_price === 'number' && p.discount_price > 0 && p.discount_price < p.price
+            ? p.discount_price
+            : p.price
+        return {
+          slug: p.slug,
+          billing_cycle: (p.billing_cycle || 'MONTHLY') as 'MONTHLY' | 'YEARLY' | 'LIFETIME',
+          title:
+            p.name_vi ||
+            p.name ||
+            (p.billing_cycle === 'YEARLY'
+              ? 'Gói 1 Năm'
+              : p.billing_cycle === 'LIFETIME'
+                ? 'Gói Trọn Đời'
+                : 'Gói 1 Tháng'),
+          price: effectivePrice,
+          priceLabel: `${effectivePrice.toLocaleString('vi-VN')} đ`,
+          period:
+            p.billing_cycle === 'YEARLY'
+              ? '/ năm'
+              : p.billing_cycle === 'LIFETIME'
+                ? 'trọn đời'
+                : '/ tháng',
+          badge: p.badge || (p.is_popular ? 'TIẾT KIỆM' : null),
+          isPopular: Boolean(p.is_popular),
+        }
+      })
+    }
+    return DEFAULT_PLANS
+  }, [remotePlans])
+
+  const [selectedPlanSlug, setSelectedPlanSlug] = useState<string>('vip-yearly')
+  const selectedPlan = useMemo<DisplayPlan>(() => {
+    return plans.find((p: DisplayPlan) => p.slug === selectedPlanSlug) || plans[1] || plans[0]
+  }, [plans, selectedPlanSlug])
   const [isProcessing, setIsProcessing] = useState(false)
   const [order, setOrder] = useState<PaymentOrderResponse | null>(null)
   const [isPaid, setIsPaid] = useState(false)
@@ -267,7 +321,7 @@ export default function UpgradeVipScreen() {
         <View className="gap-3">
           <Text className="text-base font-bold text-textPrimary">Chọn gói đăng ký phù hợp</Text>
           <View className="gap-3">
-            {PLANS.map((plan) => {
+            {plans.map((plan: DisplayPlan) => {
               const isSelected = selectedPlan.slug === plan.slug
 
               return (
@@ -280,7 +334,7 @@ export default function UpgradeVipScreen() {
                         ? 'border-warning/50'
                         : 'border-primary/10'
                   }`}
-                  onPress={() => setSelectedPlan(plan)}
+                  onPress={() => setSelectedPlanSlug(plan.slug)}
                   activeOpacity={0.8}
                 >
                   {plan.badge ? (

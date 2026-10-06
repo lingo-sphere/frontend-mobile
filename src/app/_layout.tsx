@@ -34,6 +34,13 @@ function NavigationWatcher() {
   useEffect(() => {
     if (!navigationState?.key || !isHydrated) return
 
+    const currentUser = useAuthStore.getState().user
+    if (currentUser?.role === 'ADMIN') {
+      useAuthStore.getState().logout()
+      router.replace('/(auth)/login')
+      return
+    }
+
     const inAuthGroup = segments[0] === '(auth)'
 
     if (!isAuthenticated && !inAuthGroup) {

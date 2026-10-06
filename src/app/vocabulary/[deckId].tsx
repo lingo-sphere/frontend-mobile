@@ -126,7 +126,7 @@ export default function DeckDetailScreen() {
           <FlatList
             data={cards}
             renderItem={renderCardItem}
-            keyExtractor={(item, index) => item._id || item.id || `card-${index}`}
+            keyExtractor={(item, index) => item._id || `card-${index}`}
             contentContainerClassName="px-4 pb-28"
             ListEmptyComponent={
               <View className="py-12 items-center">
