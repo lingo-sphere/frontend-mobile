@@ -14,6 +14,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ShieldCheck, Mail, AlertCircle, ArrowLeft, RefreshCw, CheckCircle2 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { AuthBackground } from '@/features/auth/components/auth.background'
 import { theme } from '@/styles/theme'
 
 export default function VerifyOtpScreen() {
@@ -70,48 +71,56 @@ export default function VerifyOtpScreen() {
   const activeError = clientError || error
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-[#FAFCFB]" edges={['top']}>
+      <AuthBackground />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
       >
         <ScrollView
-          contentContainerClassName="flex-grow px-5 py-4"
+          contentContainerClassName="flex-grow px-6 py-4 justify-center"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <TouchableOpacity
-            className="flex-row items-center mb-4"
+            className="w-10 h-10 rounded-full bg-white border border-slate-200/90 items-center justify-center shadow-xs mb-4"
             onPress={() => router.replace('/(auth)/login')}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
           >
-            <View className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10 mr-2">
-              <ArrowLeft size={20} color={theme.colors.textPrimary} />
-            </View>
-            <Text className="text-sm font-bold text-textPrimary">Quay lại Đăng nhập</Text>
+            <ArrowLeft size={18} color="#0f172a" />
           </TouchableOpacity>
 
-          <View className="bg-surface rounded-3xl p-6 border border-primary/10 shadow-sm items-center">
-            <View className="w-20 h-20 rounded-full bg-primarySoft items-center justify-center mb-4">
-              <ShieldCheck size={40} color={theme.colors.primary} />
+          <View
+            className="bg-white rounded-[32px] p-6 border border-slate-100 shadow-xl items-center"
+            style={{
+              shadowColor: '#0f172a',
+              shadowOffset: { width: 0, height: 8 },
+              shadowOpacity: 0.05,
+              shadowRadius: 20,
+              elevation: 4,
+            }}
+          >
+            <View className="w-18 h-18 rounded-3xl bg-emerald-50 border border-emerald-200/60 items-center justify-center mb-4">
+              <ShieldCheck size={36} color="#059669" />
             </View>
 
-            <Text className="text-xl font-black text-textPrimary text-center">Xác thực mã OTP</Text>
-            <Text className="text-xs text-textSecondary text-center mt-1 mb-4 leading-relaxed max-w-[280px]">
+            <Text className="text-xl font-black text-slate-900 text-center">Xác thực mã OTP</Text>
+            <Text className="text-xs text-slate-500 text-center mt-1 mb-4 leading-relaxed max-w-[280px]">
               Mã xác nhận gồm 6 chữ số đã được gửi tới địa chỉ email của bạn
             </Text>
 
             {targetEmail ? (
-              <View className="flex-row items-center bg-primarySoft rounded-full px-3.5 py-1.5 mb-4 border border-primary/20">
-                <Mail size={15} color={theme.colors.primary} />
-                <Text className="text-xs font-bold text-primary ml-1.5">{targetEmail}</Text>
+              <View className="flex-row items-center bg-emerald-50 rounded-full px-3.5 py-1.5 mb-4 border border-emerald-200/60">
+                <Mail size={14} color="#059669" />
+                <Text className="text-xs font-extrabold text-emerald-800 ml-1.5">{targetEmail}</Text>
               </View>
             ) : null}
 
             {activeError && (
-              <View className="w-full flex-row items-center bg-error/10 rounded-2xl p-3 mb-4 border border-error/20">
-                <AlertCircle size={18} color={theme.colors.error} />
-                <Text className="flex-1 text-xs text-error font-medium ml-2.5">{activeError}</Text>
+              <View className="w-full flex-row items-center bg-red-50 rounded-2xl p-3 mb-4 border border-red-200">
+                <AlertCircle size={18} color="#ef4444" />
+                <Text className="flex-1 text-xs text-red-600 font-semibold ml-2.5">{activeError}</Text>
               </View>
             )}
 

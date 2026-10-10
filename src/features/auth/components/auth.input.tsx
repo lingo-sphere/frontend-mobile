@@ -23,7 +23,7 @@ export function AuthInput({
   renderIcon,
   rightElement,
   labelRight,
-  containerClassName = 'mb-3.5',
+  containerClassName = 'mb-4',
   isError = false,
   ...inputProps
 }: AuthInputProps) {
@@ -33,30 +33,35 @@ export function AuthInput({
     ? theme.colors.error
     : isFocused
       ? theme.colors.primary
-      : theme.colors.textTertiary
+      : '#94a3b8'
 
   return (
     <View className={containerClassName}>
-      <View className="flex-row items-center justify-between mb-1.5">
-        <Text className="text-xs font-bold text-textSecondary">{label}</Text>
+      <View className="flex-row items-center justify-between mb-1.5 px-0.5">
+        <Text className="text-xs font-bold text-slate-700 tracking-tight">{label}</Text>
         {labelRight}
       </View>
 
       <View
-        className="flex-row items-center rounded-2xl px-4 border"
+        className="flex-row items-center rounded-2xl px-3.5 border transition-all"
         style={[
           styles.container,
           {
             borderColor: isError
-              ? theme.colors.error
+              ? '#ef4444'
               : isFocused
-                ? theme.colors.primary
-                : '#E2E8F0',
+                ? '#10b981'
+                : '#e2e8f0',
             backgroundColor: isError
-              ? '#FEF2F2'
+              ? '#fef2f2'
               : isFocused
-                ? '#FFFFFF'
-                : '#F8FAFC',
+                ? '#ffffff'
+                : '#f8fafc',
+            shadowColor: isFocused ? '#10b981' : 'transparent',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: isFocused ? 0.08 : 0,
+            shadowRadius: 6,
+            elevation: isFocused ? 2 : 0,
           },
         ]}
       >
@@ -66,8 +71,8 @@ export function AuthInput({
 
         <TextInput
           {...inputProps}
-          className="flex-1 text-sm text-textPrimary font-medium h-full"
-          placeholderTextColor="#94A3B8"
+          className="flex-1 text-sm text-slate-900 font-semibold h-full"
+          placeholderTextColor="#94a3b8"
           onFocus={(e) => {
             setIsFocused(true)
             inputProps.onFocus?.(e)
@@ -93,10 +98,10 @@ const styles = StyleSheet.create({
     height: 52,
   },
   iconContainer: {
-    width: 22,
+    width: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
+    marginRight: 10,
   },
   rightElementContainer: {
     marginLeft: 8,

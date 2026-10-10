@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { KeyRound, Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { AuthInput } from '@/features/auth/components/auth.input'
+import { AuthBackground } from '@/features/auth/components/auth.background'
 import { theme } from '@/styles/theme'
 
 export default function ForgotPasswordScreen() {
@@ -76,18 +77,19 @@ export default function ForgotPasswordScreen() {
   const activeError = clientError || error
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-[#FAFCFB]" edges={['top']}>
+      <AuthBackground />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
       >
         <ScrollView
-          contentContainerClassName="flex-grow px-5 py-4"
+          contentContainerClassName="flex-grow px-6 py-4 justify-center"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <TouchableOpacity
-            className="flex-row items-center mb-4"
+            className="w-10 h-10 rounded-full bg-white border border-slate-200/90 items-center justify-center shadow-xs mb-4"
             onPress={() => {
               if (isSent && !isResetSuccess) {
                 setIsSent(false)
@@ -95,22 +97,29 @@ export default function ForgotPasswordScreen() {
                 router.back()
               }
             }}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
           >
-            <View className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10 mr-2">
-              <ArrowLeft size={20} color={theme.colors.textPrimary} />
-            </View>
-            <Text className="text-sm font-bold text-textPrimary">Quay lại</Text>
+            <ArrowLeft size={18} color="#0f172a" />
           </TouchableOpacity>
 
-          <View className="bg-surface rounded-3xl p-6 border border-primary/10 shadow-sm items-center">
-            <View className="w-20 h-20 rounded-full bg-primarySoft items-center justify-center mb-4">
+          <View
+            className="bg-white rounded-[32px] p-6 border border-slate-100 shadow-xl items-center"
+            style={{
+              shadowColor: '#0f172a',
+              shadowOffset: { width: 0, height: 8 },
+              shadowOpacity: 0.05,
+              shadowRadius: 20,
+              elevation: 4,
+            }}
+          >
+            <View className="w-18 h-18 rounded-3xl bg-emerald-50 border border-emerald-200/60 items-center justify-center mb-4">
               {isResetSuccess ? (
-                <CheckCircle2 size={40} color={theme.colors.primary} />
+                <CheckCircle2 size={36} color="#059669" />
               ) : isSent ? (
-                <ShieldCheck size={40} color={theme.colors.primary} />
+                <ShieldCheck size={36} color="#059669" />
               ) : (
-                <KeyRound size={40} color={theme.colors.primary} />
+                <KeyRound size={36} color="#059669" />
               )}
             </View>
 
