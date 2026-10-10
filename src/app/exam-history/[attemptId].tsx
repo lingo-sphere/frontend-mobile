@@ -244,14 +244,14 @@ export default function ExamAttemptDetailScreen() {
 
           <View className="flex-row items-center justify-between pt-3 border-t border-surfaceSubtle">
             <View className="flex-row items-center gap-1.5">
-              <CheckCircle2 size={15} color="#059669" />
+              <CheckCircle2 size={15} color={theme.colors.primary} />
               <Text className="text-xs font-bold text-textPrimary">
                 {counts.correct} câu đúng
               </Text>
             </View>
 
             <View className="flex-row items-center gap-1.5">
-              <XCircle size={15} color="#e11d48" />
+              <XCircle size={15} color={theme.colors.error} />
               <Text className="text-xs font-bold text-textPrimary">
                 {counts.incorrect} câu sai
               </Text>
@@ -335,12 +335,12 @@ export default function ExamAttemptDetailScreen() {
                   }`}>
                     {q.isCorrect ? (
                       <>
-                        <Check size={12} color="#059669" strokeWidth={3} />
+                        <Check size={12} color={theme.colors.primary} strokeWidth={3} />
                         <Text className="text-[11px] font-bold text-emerald-700">Chính xác</Text>
                       </>
                     ) : (
                       <>
-                        <X size={12} color="#e11d48" strokeWidth={3} />
+                        <X size={12} color={theme.colors.error} strokeWidth={3} />
                         <Text className="text-[11px] font-bold text-rose-700">Chưa chính xác</Text>
                       </>
                     )}
@@ -401,9 +401,9 @@ export default function ExamAttemptDetailScreen() {
                           {opt.text}
                         </Text>
                         {isCorrectAnswer ? (
-                          <CheckCircle2 size={16} color="#059669" />
+                          <CheckCircle2 size={16} color={theme.colors.primary} />
                         ) : isUserChoice && !q.isCorrect ? (
-                          <XCircle size={16} color="#e11d48" />
+                          <XCircle size={16} color={theme.colors.error} />
                         ) : null}
                       </View>
                     )
@@ -412,7 +412,7 @@ export default function ExamAttemptDetailScreen() {
 
                 {q.explanation ? (
                   <View className="bg-amber-500/10 rounded-2xl p-3 border border-amber-500/20 flex-row items-start gap-2">
-                    <Lightbulb size={16} color="#d97706" style={{ marginTop: 1 }} />
+                    <Lightbulb size={16} color={theme.colors.warning} style={{ marginTop: 1 }} />
                     <View className="flex-1">
                       <Text className="text-[11px] font-bold text-amber-800 mb-0.5">
                         Giải thích chi tiết:

@@ -33,7 +33,7 @@ export function AuthInput({
     ? theme.colors.error
     : isFocused
       ? theme.colors.primary
-      : '#94a3b8'
+      : theme.colors.textDisabled
 
   return (
     <View className={containerClassName}>
@@ -48,16 +48,16 @@ export function AuthInput({
           styles.container,
           {
             borderColor: isError
-              ? '#ef4444'
+              ? theme.colors.error
               : isFocused
-                ? '#10b981'
-                : '#e2e8f0',
+                ? theme.colors.primary
+                : theme.colors.border,
             backgroundColor: isError
-              ? '#fef2f2'
+              ? theme.colors.errorSoft
               : isFocused
-                ? '#ffffff'
-                : '#f8fafc',
-            shadowColor: isFocused ? '#10b981' : 'transparent',
+                ? theme.colors.surface
+                : theme.colors.background,
+            shadowColor: isFocused ? theme.colors.primary : 'transparent',
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: isFocused ? 0.08 : 0,
             shadowRadius: 6,
@@ -72,7 +72,7 @@ export function AuthInput({
         <TextInput
           {...inputProps}
           className="flex-1 text-sm text-slate-900 font-semibold h-full"
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor={theme.colors.textDisabled}
           onFocus={(e) => {
             setIsFocused(true)
             inputProps.onFocus?.(e)

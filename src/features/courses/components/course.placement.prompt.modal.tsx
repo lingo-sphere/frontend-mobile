@@ -405,13 +405,13 @@ export function CoursePlacementPromptModal({
             bounces={false}
             keyboardShouldPersistTaps="handled"
           >
-            <View className="p-3 rounded-2xl bg-[#fffbeb] border border-[#fde68a] flex-row items-start gap-2.5">
-              <AlertTriangle size={18} color="#d97706" style={{ marginTop: 2 }} />
+            <View className="p-3 rounded-2xl bg-warningSoft border border-amber-200 flex-row items-start gap-2.5">
+              <AlertTriangle size={18} color={theme.colors.warning} style={{ marginTop: 2 }} />
               <View className="flex-1 gap-1">
-                <Text className="text-[11px] font-bold text-[#92400e]">
+                <Text className="text-[11px] font-bold text-amber-900">
                   Bạn chưa có điểm đánh giá năng lực đầu vào
                 </Text>
-                <Text className="text-[10px] text-[#b45309] leading-4">
+                <Text className="text-[10px] text-amber-800 leading-4">
                   Để bài học trong khóa{' '}
                   <Text className="font-bold">"{courseTitle || 'này'}"</Text> được cá
                   nhân hóa chính xác, bạn nên thi bài test đầu vào hoặc nhập điểm hiện

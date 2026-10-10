@@ -558,8 +558,8 @@ export default function ToeicExamRoomScreen() {
                 >
                   <Bookmark
                     size={12}
-                    color={flaggedQuestions[currentQuestion.questionNumber] ? '#d97745' : '#94a3b8'}
-                    fill={flaggedQuestions[currentQuestion.questionNumber] ? '#d97745' : 'transparent'}
+                    color={flaggedQuestions[currentQuestion.questionNumber] ? theme.colors.streak : theme.colors.textDisabled}
+                    fill={flaggedQuestions[currentQuestion.questionNumber] ? theme.colors.streak : 'transparent'}
                   />
                   <Text
                     className={`text-[11px] font-bold ${

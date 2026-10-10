@@ -633,13 +633,13 @@ export default function CourseExamScreen() {
             onClose={() => setIsAiModalVisible(false)}
             title="Gia sư AI giải thích lỗi sai"
             subtitle="Phân tích chi tiết câu hỏi và gợi ý cải thiện"
-            icon={<Bot size={18} color="#4f46e5" />}
+            icon={<Bot size={18} color={theme.colors.ai} />}
           >
             <View className="gap-3.5 pb-2">
               {aiExplanations.overall_advice && (
-                <View className="bg-indigo-500/10 border border-indigo-500/20 rounded-2xl p-4">
-                  <Text className="text-xs font-extrabold text-indigo-900 mb-1">Lời khuyên cải thiện:</Text>
-                  <Text className="text-xs text-indigo-800 leading-5">
+                <View className="bg-aiSoft border border-purple-200/80 rounded-2xl p-4">
+                  <Text className="text-xs font-extrabold text-purple-900 mb-1">Lời khuyên cải thiện:</Text>
+                  <Text className="text-xs text-purple-800 leading-5">
                     {aiExplanations.overall_advice}
                   </Text>
                 </View>

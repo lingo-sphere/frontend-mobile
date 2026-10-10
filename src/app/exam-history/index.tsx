@@ -291,8 +291,8 @@ export default function ExamHistoryScreen() {
               <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
                 <View className="flex-row items-center justify-between mb-2">
                   <Text className="text-[11px] font-bold text-textTertiary">Tổng lượt thi</Text>
-                  <View className="w-7 h-7 rounded-xl bg-emerald-50 items-center justify-center">
-                    <Award size={15} color="#059669" />
+                  <View className="w-7 h-7 rounded-xl bg-primarySoft items-center justify-center">
+                    <Award size={15} color={theme.colors.primary} />
                   </View>
                 </View>
                 <Text className="text-xl font-black text-textPrimary">{stats.total}</Text>
@@ -314,7 +314,7 @@ export default function ExamHistoryScreen() {
                 <View className="flex-row items-center justify-between mb-2">
                   <Text className="text-[11px] font-bold text-textTertiary">Tổng câu đúng</Text>
                   <View className="w-7 h-7 rounded-xl bg-purple-50 items-center justify-center">
-                    <Sparkles size={15} color="#7c3aed" />
+                    <Sparkles size={15} color={theme.colors.ai} />
                   </View>
                 </View>
                 <Text className="text-xl font-black text-textPrimary">{stats.totalCorrect}</Text>
@@ -324,11 +324,11 @@ export default function ExamHistoryScreen() {
               <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
                 <View className="flex-row items-center justify-between mb-2">
                   <Text className="text-[11px] font-bold text-textTertiary">Điểm trung bình</Text>
-                  <View className="w-7 h-7 rounded-xl bg-amber-50 items-center justify-center">
-                    <Trophy size={15} color="#d97706" />
+                  <View className="w-7 h-7 rounded-xl bg-warningSoft items-center justify-center">
+                    <Trophy size={15} color={theme.colors.warning} />
                   </View>
                 </View>
-                <Text className="text-xl font-black text-amber-600">{stats.avgScore}</Text>
+                <Text className="text-xl font-black text-warning">{stats.avgScore}</Text>
                 <Text className="text-[10px] text-textTertiary font-medium mt-0.5">điểm trung bình</Text>
               </View>
             </View>

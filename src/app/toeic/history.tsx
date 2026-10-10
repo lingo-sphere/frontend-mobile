@@ -106,8 +106,8 @@ export default function ToeicHistoryScreen() {
               </View>
 
               <View className="flex-1 bg-surface rounded-2xl p-3 items-center border border-border/80 shadow-sm">
-                <View className="w-8 h-8 rounded-xl bg-indigo-500/10 items-center justify-center mb-1.5 border border-indigo-500/20">
-                  <Headphones size={16} color="#4f46e5" />
+                <View className="w-8 h-8 rounded-xl bg-infoSoft items-center justify-center mb-1.5 border border-info/20">
+                  <Headphones size={16} color={theme.colors.info} />
                 </View>
                 <Text className="text-base font-black text-textPrimary">{highestListening || 0}</Text>
                 <Text className="text-[10px] text-textTertiary font-medium mt-0.5">LC max</Text>
@@ -217,7 +217,7 @@ export default function ToeicHistoryScreen() {
 
               <View className="flex-row flex-wrap gap-3 mt-3 pt-2.5 border-t border-border/60">
                 <View className="flex-row items-center gap-1">
-                  <Headphones size={12} color="#4f46e5" />
+                  <Headphones size={12} color={theme.colors.info} />
                   <Text className="text-[11px] font-semibold text-textSecondary">
                     LC: {item.listening_scaled_score || 0}
                   </Text>

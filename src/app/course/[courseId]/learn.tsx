@@ -658,7 +658,7 @@ export default function CourseLearnScreen() {
                   activeOpacity={0.8}
                 >
                   <View className="w-8 h-8 rounded-xl bg-amber-500/20 items-center justify-center">
-                    <Zap size={16} color="#d97706" />
+                    <Zap size={16} color={theme.colors.warning} />
                   </View>
                   <View className="flex-1">
                     <Text className="text-xs font-extrabold text-amber-900">Thử thách vượt cấp</Text>
@@ -667,7 +667,7 @@ export default function CourseLearnScreen() {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  className="flex-1 bg-indigo-500/10 border border-indigo-500/25 p-3 rounded-2xl flex-row items-center gap-2.5"
+                  className="flex-1 bg-primarySoft border border-primary/20 p-3 rounded-2xl flex-row items-center gap-2.5"
                   onPress={() => {
                     const hasPostMini = Boolean(
                       (Array.isArray(currentModule.post_mini_questions) && currentModule.post_mini_questions.length > 0) ||
@@ -692,12 +692,12 @@ export default function CourseLearnScreen() {
                   }}
                   activeOpacity={0.8}
                 >
-                  <View className="w-8 h-8 rounded-xl bg-indigo-500/20 items-center justify-center">
-                    <Award size={16} color="#4f46e5" />
+                  <View className="w-8 h-8 rounded-xl bg-primary/10 items-center justify-center">
+                    <Award size={16} color={theme.colors.primary} />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-xs font-extrabold text-indigo-900">Post-mini Test</Text>
-                    <Text className="text-[10px] font-semibold text-indigo-700">Đánh giá cuối chương</Text>
+                    <Text className="text-xs font-extrabold text-primary">Post-mini Test</Text>
+                    <Text className="text-[10px] font-semibold text-primary/70">Đánh giá cuối chương</Text>
                   </View>
                 </TouchableOpacity>
               </View>

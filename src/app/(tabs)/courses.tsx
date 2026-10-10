@@ -76,7 +76,7 @@ export default function CoursesScreen() {
         activeOpacity={0.92}
         onPress={handleNavigate}
       >
-        <View className="relative w-full bg-[#0f4e48] overflow-hidden" style={{ aspectRatio: 16 / 9 }}>
+        <View className="relative w-full bg-surfaceSubtle overflow-hidden" style={{ aspectRatio: 16 / 9 }}>
           {item.thumbnail_url ? (
             <Image
               source={{ uri: resolveMediaUrl(item.thumbnail_url) }}
@@ -84,8 +84,8 @@ export default function CoursesScreen() {
               resizeMode="cover"
             />
           ) : (
-            <View className="w-full h-full bg-[#0f4e48] items-center justify-center opacity-90">
-              <BookOpen size={40} color="#22a094" opacity={0.3} />
+            <View className="w-full h-full bg-primarySoft items-center justify-center">
+              <BookOpen size={40} color={theme.colors.primary} opacity={0.6} />
             </View>
           )}
 

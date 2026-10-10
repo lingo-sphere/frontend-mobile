@@ -221,7 +221,7 @@ export default function RoadmapScreen() {
                       size={15}
                       color={
                         isCompleted || isInProgress
-                          ? '#ffffff'
+                          ? theme.colors.white
                           : theme.colors.textTertiary
                       }
                     />

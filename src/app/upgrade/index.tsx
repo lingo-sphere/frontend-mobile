@@ -367,10 +367,10 @@ export default function UpgradeVipScreen() {
           activeOpacity={0.8}
         >
           {isProcessing ? (
-            <ActivityIndicator size="small" color="#FFF" />
+            <ActivityIndicator size="small" color={theme.colors.white} />
           ) : (
             <View className="flex-row items-center gap-2">
-              <QrCode size={20} color="#FFF" />
+              <QrCode size={20} color={theme.colors.white} />
               <Text className="text-white text-base font-bold">Nâng cấp qua VietQR ({selectedPlan.priceLabel})</Text>
             </View>
           )}

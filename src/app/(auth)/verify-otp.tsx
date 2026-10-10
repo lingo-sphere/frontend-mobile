@@ -71,7 +71,7 @@ export default function VerifyOtpScreen() {
   const activeError = clientError || error
 
   return (
-    <SafeAreaView className="flex-1 bg-[#FAFCFB]" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <AuthBackground />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -88,7 +88,7 @@ export default function VerifyOtpScreen() {
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
           >
-            <ArrowLeft size={18} color="#0f172a" />
+            <ArrowLeft size={18} color={theme.colors.textPrimary} />
           </TouchableOpacity>
 
           <View
@@ -102,7 +102,7 @@ export default function VerifyOtpScreen() {
             }}
           >
             <View className="w-18 h-18 rounded-3xl bg-emerald-50 border border-emerald-200/60 items-center justify-center mb-4">
-              <ShieldCheck size={36} color="#059669" />
+              <ShieldCheck size={36} color={theme.colors.primary} />
             </View>
 
             <Text className="text-xl font-black text-slate-900 text-center">Xác thực mã OTP</Text>
@@ -112,14 +112,14 @@ export default function VerifyOtpScreen() {
 
             {targetEmail ? (
               <View className="flex-row items-center bg-emerald-50 rounded-full px-3.5 py-1.5 mb-4 border border-emerald-200/60">
-                <Mail size={14} color="#059669" />
+                <Mail size={14} color={theme.colors.primary} />
                 <Text className="text-xs font-extrabold text-emerald-800 ml-1.5">{targetEmail}</Text>
               </View>
             ) : null}
 
             {activeError && (
               <View className="w-full flex-row items-center bg-red-50 rounded-2xl p-3 mb-4 border border-red-200">
-                <AlertCircle size={18} color="#ef4444" />
+                <AlertCircle size={18} color={theme.colors.error} />
                 <Text className="flex-1 text-xs text-red-600 font-semibold ml-2.5">{activeError}</Text>
               </View>
             )}

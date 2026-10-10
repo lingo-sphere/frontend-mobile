@@ -87,10 +87,10 @@ export function UserScoreUpgradeModal({
             activeOpacity={0.85}
           >
             {isSubmitting ? (
-              <ActivityIndicator size="small" color="#FFF" />
+              <ActivityIndicator size="small" color={theme.colors.white} />
             ) : (
               <>
-                <Sparkles size={15} color="#FFF" />
+                <Sparkles size={15} color={theme.colors.white} />
                 <Text className="text-xs font-bold text-white">Cập nhật hồ sơ</Text>
               </>
             )}

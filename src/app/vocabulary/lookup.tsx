@@ -258,13 +258,13 @@ export default function DictionaryLookupScreen() {
                     {isItemSaving ? (
                       <ActivityIndicator
                         size="small"
-                        color={isSaved ? '#FFF' : theme.colors.primary}
+                        color={isSaved ? theme.colors.white : theme.colors.primary}
                       />
                     ) : (
                       <Bookmark
                         size={16}
-                        color={isSaved ? '#FFF' : theme.colors.primary}
-                        fill={isSaved ? '#FFF' : 'transparent'}
+                        color={isSaved ? theme.colors.white : theme.colors.primary}
+                        fill={isSaved ? theme.colors.white : 'transparent'}
                       />
                     )}
                   </TouchableOpacity>

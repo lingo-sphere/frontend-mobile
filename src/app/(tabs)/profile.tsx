@@ -146,17 +146,17 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <View className="bg-surface rounded-3xl p-5 border border-[#c7d2fe] mb-5 shadow-xs">
+        <View className="bg-surface rounded-3xl p-5 border border-primary/20 mb-5 shadow-xs">
           <View className="flex-row items-center justify-between mb-3">
             <View className="flex-row items-center gap-2">
-              <View className="w-9 h-9 rounded-2xl bg-[#e0e7ff] items-center justify-center">
-                <Award size={18} color="#4338ca" />
+              <View className="w-9 h-9 rounded-2xl bg-primarySoft items-center justify-center">
+                <Award size={18} color={theme.colors.primary} />
               </View>
               <Text className="text-sm font-black text-textPrimary">Đánh Giá Đầu Vào</Text>
             </View>
             <TouchableOpacity
               onPress={() => router.push('/toeic')}
-              className="bg-[#4338ca] px-3.5 py-1.5 rounded-xl shadow-xs"
+              className="bg-primary px-3.5 py-1.5 rounded-xl shadow-xs"
               activeOpacity={0.8}
             >
               <Text className="text-[11px] font-bold text-white">
@@ -168,7 +168,7 @@ export default function ProfileScreen() {
           {user?.placement_test_score ? (
             <View className="flex-row items-center justify-around bg-surfaceSubtle py-3 rounded-2xl border border-border/60">
               <View className="items-center">
-                <Text className="text-lg font-black text-[#4338ca]">{user.placement_test_score}</Text>
+                <Text className="text-lg font-black text-primary">{user.placement_test_score}</Text>
                 <Text className="text-[10px] font-bold text-textTertiary mt-0.5">Tổng điểm</Text>
               </View>
               <View className="w-[1px] h-7 bg-border" />
@@ -195,7 +195,7 @@ export default function ProfileScreen() {
           activeOpacity={0.88}
         >
           <View className="w-12 h-12 rounded-2xl bg-warningSoft items-center justify-center mr-3.5">
-            <Award size={22} color="#d97706" />
+            <Award size={22} color={theme.colors.warning} />
           </View>
           <View className="flex-1 mr-2">
             <Text className="text-sm font-extrabold text-textPrimary">Bảng Vinh Danh Học Viên</Text>
@@ -216,7 +216,7 @@ export default function ProfileScreen() {
                 className="w-28 bg-surface rounded-2xl p-3 items-center border border-border/80 shadow-xs"
               >
                 <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-amber-50">
-                  <Award size={20} color="#d97706" />
+                  <Award size={20} color={theme.colors.warning} />
                 </View>
                 <Text className="text-xs font-bold text-textPrimary text-center" numberOfLines={1}>
                   {(ach.title as string) || (ach.name as string) || 'Huy hiệu'}
@@ -238,8 +238,8 @@ export default function ProfileScreen() {
             </View>
 
             <View className="flex-1 bg-surface rounded-2xl p-3 items-center border border-border/80 shadow-xs">
-              <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-[#e0e7ff]">
-                <Zap size={20} color="#4f46e5" />
+              <View className="w-10 h-10 rounded-full items-center justify-center mb-1.5 bg-warningSoft">
+                <Zap size={20} color={theme.colors.warning} />
               </View>
               <Text className="text-xs font-bold text-textPrimary">Tích Cực</Text>
               <Text className="text-[10px] text-textTertiary mt-0.5 text-center">{user?.xp || 0} XP</Text>
@@ -336,8 +336,8 @@ export default function ProfileScreen() {
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-[#fef2f2]">
-                <Heart size={18} color="#ef4444" />
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-errorSoft">
+                <Heart size={18} color={theme.colors.error} />
               </View>
               <Text className="text-xs font-bold text-textPrimary">Khóa học yêu thích</Text>
             </View>
@@ -351,13 +351,13 @@ export default function ProfileScreen() {
           >
             <View className="flex-row items-center flex-1 mr-2">
               <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-warningSoft">
-                <Crown size={18} color="#d97706" />
+                <Crown size={18} color={theme.colors.warning} />
               </View>
               <Text className="text-xs font-bold text-textPrimary">Nâng cấp tài khoản VIP PRO</Text>
             </View>
             <View className="flex-row items-center gap-1 bg-amber-100 px-2.5 py-1 rounded-full">
               <Text className="text-[10px] font-black text-amber-800">PRO</Text>
-              <ArrowRight size={12} color="#92400e" />
+              <ArrowRight size={12} color={theme.colors.warning} />
             </View>
           </TouchableOpacity>
         </View>
@@ -380,7 +380,7 @@ export default function ProfileScreen() {
                 >
                   <View className="flex-row items-center flex-1 mr-2">
                     <View className="w-8 h-8 rounded-full bg-warningSoft items-center justify-center mr-2.5">
-                      <Zap size={14} color="#d97706" />
+                      <Zap size={14} color={theme.colors.warning} />
                     </View>
                     <View className="flex-1">
                       <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>

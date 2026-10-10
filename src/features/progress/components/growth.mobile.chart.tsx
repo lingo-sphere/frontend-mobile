@@ -251,7 +251,7 @@ export function GrowthMobileChart({
                 y1={rawTargetY}
                 x2={paddingLeft + plotWidth + 6}
                 y2={rawTargetY}
-                stroke="#10b981"
+                stroke={theme.colors.primary}
                 strokeDasharray="4,3"
                 strokeWidth="1.2"
               />
@@ -263,14 +263,14 @@ export function GrowthMobileChart({
                     width={56}
                     height={16}
                     rx={4}
-                    fill="#10b981"
+                    fill={theme.colors.primary}
                     opacity={0.12}
                   />
                   <SvgText
                     x={paddingLeft + plotWidth + 34}
                     y={targetBadgeY + 3.5}
                     fontSize="8.5"
-                    fill="#10b981"
+                    fill={theme.colors.primary}
                     fontWeight="700"
                     textAnchor="middle"
                   >

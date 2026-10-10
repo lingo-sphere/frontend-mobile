@@ -272,7 +272,7 @@ export default function VocabularyNotebookScreen() {
             onPress={() => router.push('/vocabulary/lookup')}
             activeOpacity={0.85}
           >
-            <Sparkles size={16} color="#FFF" />
+            <Sparkles size={16} color={theme.colors.white} />
             <Text className="text-primaryForeground text-xs font-bold">Tra từ điển ngay</Text>
           </TouchableOpacity>
         </View>

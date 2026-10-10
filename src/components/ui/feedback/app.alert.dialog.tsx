@@ -38,10 +38,10 @@ function resolveAlertVisuals(alert: AlertPayload): AlertVisuals {
     const isDestructive = alert.variant === 'destructive'
     return {
       icon: alert.icon,
-      outerRingBg: isDestructive ? 'rgba(244, 63, 94, 0.12)' : 'rgba(27, 122, 114, 0.12)',
-      innerCircleBg: isDestructive ? 'rgba(244, 63, 94, 0.20)' : 'rgba(27, 122, 114, 0.20)',
-      borderColor: isDestructive ? 'rgba(244, 63, 94, 0.28)' : 'rgba(27, 122, 114, 0.28)',
-      confirmBtnBg: isDestructive ? '#f43f5e' : theme.colors.primary,
+      outerRingBg: isDestructive ? 'rgba(225, 29, 72, 0.12)' : 'rgba(5, 150, 105, 0.12)',
+      innerCircleBg: isDestructive ? 'rgba(225, 29, 72, 0.20)' : 'rgba(5, 150, 105, 0.20)',
+      borderColor: isDestructive ? 'rgba(225, 29, 72, 0.28)' : 'rgba(5, 150, 105, 0.28)',
+      confirmBtnBg: isDestructive ? theme.colors.error : theme.colors.primary,
     }
   }
 
@@ -65,59 +65,55 @@ function resolveAlertVisuals(alert: AlertPayload): AlertVisuals {
     text.includes('bỏ lưu') ||
     text.includes('gỡ')
 
-  if (isExit) {
+  if (isExit || isDelete || isDestructive) {
     return {
-      icon: <LogOut size={26} color="#f43f5e" />,
-      outerRingBg: 'rgba(244, 63, 94, 0.10)',
-      innerCircleBg: 'rgba(244, 63, 94, 0.18)',
-      borderColor: 'rgba(244, 63, 94, 0.28)',
-      confirmBtnBg: '#f43f5e',
-    }
-  }
-
-  if (isDelete) {
-    return {
-      icon: <Trash2 size={26} color="#ef4444" />,
-      outerRingBg: 'rgba(239, 68, 68, 0.10)',
-      innerCircleBg: 'rgba(239, 68, 68, 0.18)',
-      borderColor: 'rgba(239, 68, 68, 0.28)',
-      confirmBtnBg: '#ef4444',
+      icon: isExit ? (
+        <LogOut size={26} color={theme.colors.error} />
+      ) : isDelete ? (
+        <Trash2 size={26} color={theme.colors.error} />
+      ) : (
+        <AlertTriangle size={26} color={theme.colors.error} />
+      ),
+      outerRingBg: 'rgba(225, 29, 72, 0.10)',
+      innerCircleBg: 'rgba(225, 29, 72, 0.18)',
+      borderColor: 'rgba(225, 29, 72, 0.28)',
+      confirmBtnBg: theme.colors.error,
     }
   }
 
   if (alert.type === 'success') {
     return {
-      icon: <CheckCircle2 size={26} color="#10b981" />,
+      icon: <CheckCircle2 size={26} color={theme.colors.success} />,
       outerRingBg: 'rgba(16, 185, 129, 0.10)',
       innerCircleBg: 'rgba(16, 185, 129, 0.18)',
       borderColor: 'rgba(16, 185, 129, 0.28)',
-      confirmBtnBg: '#10b981',
+      confirmBtnBg: theme.colors.success,
     }
   }
 
-  if (alert.type === 'error' || (isDestructive && alert.type !== 'confirm')) {
+  if (alert.type === 'error') {
     return {
-      icon: <AlertCircle size={26} color="#ef4444" />,
-      outerRingBg: 'rgba(239, 68, 68, 0.10)',
-      innerCircleBg: 'rgba(239, 68, 68, 0.18)',
-      borderColor: 'rgba(239, 68, 68, 0.28)',
-      confirmBtnBg: '#ef4444',
+      icon: <AlertCircle size={26} color={theme.colors.error} />,
+      outerRingBg: 'rgba(225, 29, 72, 0.10)',
+      innerCircleBg: 'rgba(225, 29, 72, 0.18)',
+      borderColor: 'rgba(225, 29, 72, 0.28)',
+      confirmBtnBg: theme.colors.error,
     }
   }
 
   if (alert.type === 'warning') {
     return {
-      icon: <AlertTriangle size={26} color="#f59e0b" />,
-      outerRingBg: 'rgba(245, 158, 11, 0.10)',
-      innerCircleBg: 'rgba(245, 158, 11, 0.18)',
-      borderColor: 'rgba(245, 158, 11, 0.28)',
-      confirmBtnBg: '#f59e0b',
+      icon: <AlertTriangle size={26} color={theme.colors.warning} />,
+      outerRingBg: 'rgba(217, 119, 6, 0.10)',
+      innerCircleBg: 'rgba(217, 119, 6, 0.18)',
+      borderColor: 'rgba(217, 119, 6, 0.28)',
+      confirmBtnBg: theme.colors.warning,
     }
   }
 
   if (alert.type === 'info') {
     return {
-      icon: <Info size={26} color="#0284c7" />,
+      icon: <Info size={26} color={theme.colors.info} />,
       outerRingBg: 'rgba(2, 132, 199, 0.10)',
       innerCircleBg: 'rgba(2, 132, 199, 0.18)',
       borderColor: 'rgba(2, 132, 199, 0.28)',
@@ -125,21 +121,11 @@ function resolveAlertVisuals(alert: AlertPayload): AlertVisuals {
     }
   }
 
-  if (isDestructive) {
-    return {
-      icon: <AlertTriangle size={26} color="#f43f5e" />,
-      outerRingBg: 'rgba(244, 63, 94, 0.10)',
-      innerCircleBg: 'rgba(244, 63, 94, 0.18)',
-      borderColor: 'rgba(244, 63, 94, 0.28)',
-      confirmBtnBg: '#f43f5e',
-    }
-  }
-
   return {
     icon: <HelpCircle size={26} color={theme.colors.primary} />,
-    outerRingBg: 'rgba(27, 122, 114, 0.10)',
-    innerCircleBg: 'rgba(27, 122, 114, 0.18)',
-    borderColor: 'rgba(27, 122, 114, 0.25)',
+    outerRingBg: 'rgba(5, 150, 105, 0.10)',
+    innerCircleBg: 'rgba(5, 150, 105, 0.18)',
+    borderColor: 'rgba(5, 150, 105, 0.25)',
     confirmBtnBg: theme.colors.primary,
   }
 }

@@ -36,7 +36,7 @@ function PodiumItem({
 
   const crownColors = {
     1: theme.colors.warning,
-    2: '#94a3b8',
+    2: theme.colors.textDisabled,
     3: theme.colors.streak,
   }
 

@@ -61,7 +61,7 @@ export default function VocabularyScreen() {
             activeOpacity={0.8}
           >
             <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-amber-50">
-              <BookA size={20} color="#d97706" />
+              <BookA size={20} color={theme.colors.warning} />
             </View>
             <Text className="text-xs font-bold text-textPrimary">Tra từ điển</Text>
           </TouchableOpacity>

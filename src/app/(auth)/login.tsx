@@ -114,7 +114,7 @@ export default function LoginScreen() {
   const activeError = clientError || googleError || error
 
   return (
-    <SafeAreaView className="flex-1 bg-[#FAFCFB]">
+    <SafeAreaView className="flex-1 bg-background">
       <AuthBackground />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -205,7 +205,7 @@ export default function LoginScreen() {
 
             {activeError && (
               <View className="flex-row items-center bg-red-50 rounded-2xl p-3 mb-4 border border-red-200">
-                <AlertCircle size={18} color="#ef4444" />
+                <AlertCircle size={18} color={theme.colors.error} />
                 <Text className="flex-1 text-xs text-red-600 font-semibold ml-2.5">
                   {activeError}
                 </Text>
@@ -267,13 +267,13 @@ export default function LoginScreen() {
                     onPress={() => router.push('/(auth)/forgot-password')}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
-                    <Text className="text-xs font-bold text-emerald-600">Quên mật khẩu?</Text>
+                    <Text className="text-xs font-bold text-primary">Quên mật khẩu?</Text>
                   </TouchableOpacity>
                 ) : password.length > 0 ? (
                   <View className="flex-row items-center">
                     {password.length >= 6 ? (
                       <View className="flex-row items-center bg-emerald-50 px-2 py-0.5 rounded-md">
-                        <Check size={11} color="#059669" strokeWidth={3} />
+                        <Check size={11} color={theme.colors.primary} strokeWidth={3} />
                         <Text className="text-[10px] font-bold text-emerald-700 ml-1">
                           Đủ độ dài
                         </Text>
@@ -293,9 +293,9 @@ export default function LoginScreen() {
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   {showPassword ? (
-                    <EyeOff size={18} color="#94a3b8" />
+                    <EyeOff size={18} color={theme.colors.textDisabled} />
                   ) : (
-                    <Eye size={18} color="#94a3b8" />
+                    <Eye size={18} color={theme.colors.textDisabled} />
                   )}
                 </TouchableOpacity>
               }
@@ -332,7 +332,7 @@ export default function LoginScreen() {
                 className="flex-row items-center justify-center py-2 px-3 rounded-xl bg-emerald-50/80 border border-emerald-200/50 mt-3"
                 activeOpacity={0.7}
               >
-                <Sparkles size={12} color="#059669" />
+                <Sparkles size={12} color={theme.colors.primary} />
                 <Text className="text-[11px] font-bold text-emerald-700 ml-1.5">
                   Điền nhanh tài khoản thử nghiệm
                 </Text>
@@ -379,7 +379,7 @@ export default function LoginScreen() {
                 {tab === 'login' ? 'Chưa có tài khoản?' : 'Đã có tài khoản?'}
               </Text>
               <TouchableOpacity onPress={() => switchTab(tab === 'login' ? 'register' : 'login')}>
-                <Text className="text-xs font-extrabold text-emerald-600 ml-1.5">
+                <Text className="text-xs font-extrabold text-primary ml-1.5">
                   {tab === 'login' ? 'Đăng ký ngay' : 'Đăng nhập'}
                 </Text>
               </TouchableOpacity>

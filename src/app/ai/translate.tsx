@@ -193,10 +193,10 @@ export default function AiTranslationScreen() {
               activeOpacity={0.8}
             >
               {isLoading ? (
-                <ActivityIndicator size="small" color="#FFF" />
+                <ActivityIndicator size="small" color={theme.colors.white} />
               ) : (
                 <View className="flex-row items-center gap-1.5">
-                  <Sparkles size={16} color="#FFF" />
+                  <Sparkles size={16} color={theme.colors.white} />
                   <Text className="text-white text-xs font-bold">Dịch bằng AI</Text>
                 </View>
               )}

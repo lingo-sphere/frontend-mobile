@@ -77,7 +77,7 @@ export default function ForgotPasswordScreen() {
   const activeError = clientError || error
 
   return (
-    <SafeAreaView className="flex-1 bg-[#FAFCFB]" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <AuthBackground />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -100,7 +100,7 @@ export default function ForgotPasswordScreen() {
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
           >
-            <ArrowLeft size={18} color="#0f172a" />
+            <ArrowLeft size={18} color={theme.colors.textPrimary} />
           </TouchableOpacity>
 
           <View
@@ -115,11 +115,11 @@ export default function ForgotPasswordScreen() {
           >
             <View className="w-18 h-18 rounded-3xl bg-emerald-50 border border-emerald-200/60 items-center justify-center mb-4">
               {isResetSuccess ? (
-                <CheckCircle2 size={36} color="#059669" />
+                <CheckCircle2 size={36} color={theme.colors.primary} />
               ) : isSent ? (
-                <ShieldCheck size={36} color="#059669" />
+                <ShieldCheck size={36} color={theme.colors.primary} />
               ) : (
-                <KeyRound size={36} color="#059669" />
+                <KeyRound size={36} color={theme.colors.primary} />
               )}
             </View>
 

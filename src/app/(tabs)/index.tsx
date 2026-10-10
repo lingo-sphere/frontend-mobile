@@ -277,35 +277,35 @@ export default function DashboardScreen() {
 
         {!user?.placement_test_score && (
           <TouchableOpacity
-            className="bg-[#1e1b4b] rounded-3xl p-5 mb-5 shadow-sm border border-[#312e81]"
+            className="bg-slate-900 rounded-3xl p-5 mb-5 shadow-sm border border-emerald-500/30"
             onPress={() => router.push('/toeic')}
             activeOpacity={0.9}
           >
             <View className="flex-row items-center justify-between mb-2.5">
-              <View className="flex-row items-center gap-1.5 bg-white/15 px-3 py-1 rounded-full">
-                <Sparkles size={12} color="#a5b4fc" />
-                <Text className="text-[10px] font-black text-[#e0e7ff] tracking-wider uppercase">
+              <View className="flex-row items-center gap-1.5 bg-emerald-500/20 px-3 py-1 rounded-full border border-emerald-500/30">
+                <Sparkles size={12} color="#34d399" />
+                <Text className="text-[10px] font-black text-emerald-300 tracking-wider uppercase">
                   ĐÁNH GIÁ ĐẦU VÀO
                 </Text>
               </View>
               <View className="flex-row items-center gap-1">
-                <Clock size={12} color="#c7d2fe" />
-                <Text className="text-xs font-medium text-[#c7d2fe]">60 phút • Chuẩn ETS</Text>
+                <Clock size={12} color="#94a3b8" />
+                <Text className="text-xs font-medium text-slate-300">60 phút • Chuẩn ETS</Text>
               </View>
             </View>
             <Text className="text-lg font-black text-white mb-1.5 leading-6">
               Khám phá trình độ TOEIC hiện tại của bạn
             </Text>
-            <Text className="text-xs text-[#c7d2fe] leading-4 mb-4">
+            <Text className="text-xs text-slate-300 leading-4 mb-4">
               Làm bài kiểm tra phân loại nhanh để AI gợi ý lộ trình học tập tối ưu hóa điểm số.
             </Text>
-            <View className="flex-row items-center justify-between pt-3 border-t border-white/10">
-              <Text className="text-xs font-bold text-[#86efac]">
+            <View className="flex-row items-center justify-between pt-3 border-t border-slate-800">
+              <Text className="text-xs font-bold text-emerald-400">
                 Phân tích Listening & Reading
               </Text>
-              <View className="flex-row items-center gap-1.5 bg-white px-4 py-2 rounded-xl shadow-xs">
-                <Text className="text-xs font-bold text-[#1e1b4b]">Bắt đầu thi</Text>
-                <ArrowRight size={14} color="#1e1b4b" />
+              <View className="flex-row items-center gap-1.5 bg-primary px-4 py-2 rounded-xl shadow-xs">
+                <Text className="text-xs font-bold text-white">Bắt đầu thi</Text>
+                <ArrowRight size={14} color="#ffffff" />
               </View>
             </View>
           </TouchableOpacity>
@@ -761,7 +761,7 @@ export default function DashboardScreen() {
                     {item.total_lessons} bài học
                   </Text>
                   <View className="flex-row items-center gap-1">
-                    <Star size={12} color="#f59e0b" fill="#f59e0b" />
+                    <Star size={12} color={theme.colors.warning} fill={theme.colors.warning} />
                     <Text className="text-xs font-bold text-textPrimary">{item.rating_avg || 5}</Text>
                   </View>
                   <Text className="text-xs text-textTertiary">

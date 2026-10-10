@@ -275,10 +275,10 @@ export default function DailyJournalScreen() {
                 activeOpacity={0.85}
               >
                 {isSubmitting ? (
-                  <ActivityIndicator size="small" color="#FFF" />
+                  <ActivityIndicator size="small" color={theme.colors.white} />
                 ) : (
                   <>
-                    <Sparkles size={16} color="#FFF" className="mr-1.5" />
+                    <Sparkles size={16} color={theme.colors.white} className="mr-1.5" />
                     <Text className="text-primaryForeground text-xs font-extrabold">Gia sư AI Chấm bài & Sửa lỗi</Text>
                   </>
                 )}

@@ -11,6 +11,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { userService } from '@/features/user/services/user.service'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { showToast } from '@/components/ui/feedback/feedback.service'
+import { theme } from '@/styles/theme'
 
 const SCORE_MILESTONES = [
   { score: 450, desc: 'Cơ bản - Tốt nghiệp CĐ/ĐH' },
@@ -88,10 +89,10 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
             activeOpacity={0.85}
           >
             {isSubmitting ? (
-              <ActivityIndicator size="small" color="#FFF" />
+              <ActivityIndicator size="small" color={theme.colors.white} />
             ) : (
               <>
-                <Check size={15} color="#FFF" style={{ marginRight: 6 }} />
+                <Check size={15} color={theme.colors.white} style={{ marginRight: 6 }} />
                 <Text className="text-xs font-bold text-white">Lưu mục tiêu</Text>
               </>
             )}

@@ -155,18 +155,18 @@ export default function ToeicExamListScreen() {
 
             {primaryPlacement && (
               <TouchableOpacity
-                className="bg-[#3730a3] p-5 rounded-3xl mb-5 shadow-sm border border-[#312e81]"
+                className="bg-slate-900 p-5 rounded-3xl mb-5 shadow-sm border border-emerald-500/30"
                 onPress={() => handleStartExam(primaryPlacement)}
                 activeOpacity={0.9}
               >
                 <View className="flex-row items-center justify-between mb-2">
-                  <View className="flex-row items-center gap-1.5 bg-white/20 px-2.5 py-1 rounded-full">
-                    <Sparkles size={12} color="#ffffff" />
-                    <Text className="text-[10px] font-extrabold text-white tracking-wider">ĐỀ XUẤT ĐẦU VÀO</Text>
+                  <View className="flex-row items-center gap-1.5 bg-emerald-500/20 px-2.5 py-1 rounded-full border border-emerald-500/30">
+                    <Sparkles size={12} color="#34d399" />
+                    <Text className="text-[10px] font-extrabold text-emerald-300 tracking-wider">ĐỀ XUẤT ĐẦU VÀO</Text>
                   </View>
                   <View className="flex-row items-center gap-1">
-                    <Clock size={12} color="#c7d2fe" />
-                    <Text className="text-xs font-semibold text-[#c7d2fe]">
+                    <Clock size={12} color="#94a3b8" />
+                    <Text className="text-xs font-semibold text-slate-300">
                       {primaryPlacement.duration_minutes || 60} phút
                     </Text>
                   </View>
@@ -174,18 +174,18 @@ export default function ToeicExamListScreen() {
                 <Text className="text-base font-bold text-white mb-1.5">
                   {primaryPlacement.title || 'Bài thi Đánh giá Trình độ Phân loại'}
                 </Text>
-                <Text className="text-xs text-[#e0e7ff] leading-4 mb-4">
+                <Text className="text-xs text-slate-300 leading-4 mb-4">
                   Xác định chuẩn xác trình độ hiện tại của bạn để nhận lộ trình học tập cá nhân hóa.
                 </Text>
-                <View className="flex-row items-center justify-between pt-3 border-t border-white/15">
-                  <Text className="text-xs font-bold text-[#86efac]">
+                <View className="flex-row items-center justify-between pt-3 border-t border-slate-800">
+                  <Text className="text-xs font-bold text-emerald-400">
                     Miễn phí • Đầy đủ Listening & Reading
                   </Text>
-                  <View className="flex-row items-center gap-1 bg-white px-3.5 py-2 rounded-xl shadow-xs">
-                    <Text className="text-xs font-bold text-[#3730a3]">
+                  <View className="flex-row items-center gap-1 bg-primary px-3.5 py-2 rounded-xl shadow-xs">
+                    <Text className="text-xs font-bold text-white">
                       {isExamReady(primaryPlacement) ? 'Vào thi ngay' : 'Đang cập nhật'}
                     </Text>
-                    {isExamReady(primaryPlacement) ? <ArrowRight size={13} color="#3730a3" /> : null}
+                    {isExamReady(primaryPlacement) ? <ArrowRight size={13} color="#ffffff" /> : null}
                   </View>
                 </View>
               </TouchableOpacity>
@@ -202,7 +202,7 @@ export default function ToeicExamListScreen() {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                className={`px-4 py-2 rounded-full border ${selectedType === 'PLACEMENT' ? 'bg-[#3730a3] border-[#3730a3] shadow-xs' : 'bg-surface border-borderLight'}`}
+                className={`px-4 py-2 rounded-full border ${selectedType === 'PLACEMENT' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-borderLight'}`}
                 onPress={() => setSelectedType('PLACEMENT')}
                 activeOpacity={0.8}
               >
@@ -253,7 +253,7 @@ export default function ToeicExamListScreen() {
                 </View>
                 <View
                   className={`px-2.5 py-1 rounded-lg border ${
-                    ready ? 'bg-warningSoft border-[#fef08a]' : 'bg-surfaceSubtle border-borderLight'
+                    ready ? 'bg-warningSoft border-amber-200' : 'bg-surfaceSubtle border-borderLight'
                   }`}
                 >
                   <Text className={`text-[10px] font-black ${ready ? 'text-warning' : 'text-textTertiary'}`}>

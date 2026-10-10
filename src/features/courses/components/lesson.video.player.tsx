@@ -24,6 +24,7 @@ import {
   ChevronRight,
   Sparkles,
 } from 'lucide-react-native'
+import { theme } from '@/styles/theme'
 
 export interface LessonVideoPlayerProps {
   player: VideoPlayer
@@ -333,9 +334,9 @@ export function LessonVideoPlayer({
 
   if (!videoUrl) {
     return (
-      <View className="w-full aspect-video bg-[#051e1b] justify-center items-center px-6 border-b border-[#0f4e48]">
+      <View className="w-full aspect-video bg-slate-950 justify-center items-center px-6 border-b border-slate-800">
         <View className="w-14 h-14 rounded-2xl bg-white/10 items-center justify-center mb-3 border border-white/15">
-          <BookOpen size={26} color="#2dd4bf" />
+          <BookOpen size={26} color={theme.colors.primary} />
         </View>
         <Text className="text-white text-xs font-bold text-center">
           Chuyên đề bài học lý thuyết
@@ -371,7 +372,7 @@ export function LessonVideoPlayer({
 
       {isBuffering && !showControls ? (
         <View pointerEvents="none" className="absolute z-10 items-center justify-center">
-          <ActivityIndicator size="large" color="#10b981" />
+          <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
       ) : null}
 
@@ -384,13 +385,13 @@ export function LessonVideoPlayer({
         >
           {seekFeedback.type === 'rewind' ? (
             <>
-              <RotateCcw size={16} color="#10b981" />
+              <RotateCcw size={16} color={theme.colors.primary} />
               <Text className="text-white text-xs font-extrabold">-10s</Text>
             </>
           ) : (
             <>
               <Text className="text-white text-xs font-extrabold">+10s</Text>
-              <RotateCw size={16} color="#10b981" />
+              <RotateCw size={16} color={theme.colors.primary} />
             </>
           )}
         </View>
@@ -402,7 +403,7 @@ export function LessonVideoPlayer({
           className="absolute inset-0 bg-black/85 justify-center items-center p-5 z-40"
         >
           <View className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/40 items-center justify-center mb-2.5 shadow-md">
-            <CheckCircle2 size={26} color="#10b981" />
+            <CheckCircle2 size={26} color={theme.colors.primary} />
           </View>
           <Text className="text-white text-sm font-black mb-1">Hoàn thành bài giảng!</Text>
           <Text className="text-white/70 text-[11px] text-center mb-4 max-w-[260px]" numberOfLines={1}>
@@ -466,7 +467,7 @@ export function LessonVideoPlayer({
                 activeOpacity={0.75}
               >
                 {isMuted ? (
-                  <VolumeX size={15} color="#ef4444" />
+                  <VolumeX size={15} color={theme.colors.error} />
                 ) : (
                   <Volume2 size={15} color="#ffffff" />
                 )}
@@ -498,11 +499,11 @@ export function LessonVideoPlayer({
               activeOpacity={0.9}
             >
               {isBuffering ? (
-                <ActivityIndicator size="small" color="#0f4e48" />
+                <ActivityIndicator size="small" color={theme.colors.primary} />
               ) : isPlaying ? (
-                <Pause size={24} color="#0f4e48" />
+                <Pause size={24} color={theme.colors.primary} />
               ) : (
-                <Play size={24} color="#0f4e48" style={{ marginLeft: 3 }} />
+                <Play size={24} color={theme.colors.primary} style={{ marginLeft: 3 }} />
               )}
             </TouchableOpacity>
 
@@ -548,12 +549,12 @@ export function LessonVideoPlayer({
             >
               <View className="h-2 w-full bg-white/25 rounded-full overflow-hidden relative">
                 <View
-                  className="absolute left-0 top-0 bottom-0 bg-[#10b981] rounded-full"
+                  className="absolute left-0 top-0 bottom-0 bg-primary rounded-full"
                   style={{ width: `${Math.round(progressRatio * 100)}%` }}
                 />
               </View>
               <View
-                className="absolute w-4 h-4 rounded-full bg-white border-2 border-[#10b981] shadow-md"
+                className="absolute w-4 h-4 rounded-full bg-white border-2 border-primary shadow-md"
                 style={{
                   left: Math.max(0, Math.min(barWidth - 16, barWidth * progressRatio - 8)),
                 }}
@@ -566,7 +567,7 @@ export function LessonVideoPlayer({
       {!showControls && !hasEnded && duration > 0 ? (
         <View pointerEvents="none" className="absolute bottom-0 left-0 right-0 h-1 bg-black/40 z-20">
           <View
-            className="h-full bg-[#10b981]"
+            className="h-full bg-primary"
             style={{ width: `${Math.round(progressRatio * 100)}%` }}
           />
         </View>

@@ -91,10 +91,10 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
             activeOpacity={0.85}
           >
             {isSubmitting ? (
-              <ActivityIndicator size="small" color="#FFF" />
+              <ActivityIndicator size="small" color={theme.colors.white} />
             ) : (
               <>
-                <Check size={15} color="#FFF" style={{ marginRight: 6 }} />
+                <Check size={15} color={theme.colors.white} style={{ marginRight: 6 }} />
                 <Text className="text-xs font-bold text-white">Lưu thay đổi</Text>
               </>
             )}

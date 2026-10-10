@@ -288,10 +288,10 @@ export default function CartScreen() {
               activeOpacity={0.85}
             >
               {isProcessing ? (
-                <ActivityIndicator size="small" color="#FFF" />
+                <ActivityIndicator size="small" color={theme.colors.white} />
               ) : (
                 <>
-                  <QrCode size={16} color="#FFF" className="mr-2" />
+                  <QrCode size={16} color={theme.colors.white} className="mr-2" />
                   <Text className="text-primaryForeground text-xs font-extrabold">Thanh toán VietQR tự động</Text>
                 </>
               )}
@@ -422,9 +422,9 @@ export default function CartScreen() {
                       {order.order_code}
                     </Text>
                     {copiedField === 'code' ? (
-                      <Check size={11} color="#92400e" />
+                      <Check size={11} color={theme.colors.warning} />
                     ) : (
-                      <Copy size={11} color="#92400e" />
+                      <Copy size={11} color={theme.colors.warning} />
                     )}
                   </TouchableOpacity>
                 </View>

@@ -411,7 +411,7 @@ export default function CourseDetailScreen() {
 
       <ScrollView contentContainerClassName="px-5 pt-4 pb-[110px]" showsVerticalScrollIndicator={false}>
         <TouchableOpacity
-          className="relative w-full h-48 rounded-3xl overflow-hidden mb-4 bg-[#0a3530] justify-between p-4 shadow-md border border-border/60"
+          className="relative w-full h-48 rounded-3xl overflow-hidden mb-4 bg-slate-950 justify-between p-4 shadow-md border border-border/60"
           activeOpacity={0.9}
           onPress={handleWatchPreviewVideo}
         >
@@ -430,7 +430,7 @@ export default function CourseDetailScreen() {
                 {course.category || 'TOEIC'}
               </Text>
             </View>
-            <View className="bg-[#10b981] px-2.5 py-1 rounded-full flex-row items-center gap-1 shadow-xs">
+            <View className="bg-primary px-2.5 py-1 rounded-full flex-row items-center gap-1 shadow-xs">
               <Sparkles size={11} color="#ffffff" />
               <Text className="text-[10px] font-black text-white">
                 {isEnrolled ? 'Đang học' : 'Học thử miễn phí'}
@@ -440,7 +440,7 @@ export default function CourseDetailScreen() {
 
           <View className="items-center justify-center z-10 my-auto">
             <View className="w-14 h-14 rounded-full bg-white/90 items-center justify-center shadow-lg border-2 border-white">
-              <Play size={24} color="#0f4e48" style={{ marginLeft: 3 }} />
+              <Play size={24} color={theme.colors.primary} style={{ marginLeft: 3 }} />
             </View>
             <Text className="text-white text-xs font-black mt-2 tracking-wide shadow-sm">
               {isEnrolled ? 'Xem tiếp bài giảng' : 'Bấm để xem video học thử'}
@@ -463,9 +463,9 @@ export default function CourseDetailScreen() {
               <Text className="text-primary text-[11px] font-extrabold">{course.category || 'TOEIC'}</Text>
             </View>
             {course.target_score ? (
-              <View className="flex-row items-center gap-1 bg-[#ecfdf5] border border-[#bbf7d0] px-2 py-0.5 rounded-full">
-                <Award size={12} color="#059669" />
-                <Text className="text-[#059669] text-[10px] font-bold">Mục tiêu {course.target_score}+</Text>
+              <View className="flex-row items-center gap-1 bg-primarySoft border border-primary/20 px-2 py-0.5 rounded-full">
+                <Award size={12} color={theme.colors.primary} />
+                <Text className="text-primary text-[10px] font-bold">Mục tiêu {course.target_score}+</Text>
               </View>
             ) : null}
           </View>
@@ -477,7 +477,7 @@ export default function CourseDetailScreen() {
 
           <View className="flex-row items-center gap-3 mb-3.5">
             <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-md">
-              <Star size={13} color="#f59e0b" fill="#f59e0b" />
+              <Star size={13} color={theme.colors.warning} fill={theme.colors.warning} />
               <Text className="text-xs font-bold text-textPrimary">{course.rating_avg || 5}</Text>
               <Text className="text-[10px] text-textTertiary">({course.rating_count || 0})</Text>
             </View>
@@ -578,7 +578,7 @@ export default function CourseDetailScreen() {
           onPress={() => setScheduleModalVisible(true)}
         >
           <View className="flex-row items-center gap-3 flex-1 mr-2">
-            <View className="w-11 h-11 rounded-2xl bg-successSoft items-center justify-center border border-[#bbf7d0]">
+            <View className="w-11 h-11 rounded-2xl bg-successSoft items-center justify-center border border-success/30">
               <Calendar size={20} color={theme.colors.success} />
             </View>
             <View className="flex-1">
@@ -670,7 +670,7 @@ export default function CourseDetailScreen() {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    className="flex-row items-center p-3 bg-[#e0e7ff] gap-2.5 border-b border-borderLight"
+                    className="flex-row items-center p-3 bg-primarySoft gap-2.5 border-b border-borderLight"
                     activeOpacity={0.8}
                     onPress={() => {
                       if (hasAccess) {
@@ -703,12 +703,12 @@ export default function CourseDetailScreen() {
                       }
                     }}
                   >
-                    <Award size={15} color="#4338ca" />
-                    <Text className="text-xs font-bold text-[#4338ca] flex-1">Làm bài Post-mini Test cuối chương</Text>
+                    <Award size={15} color={theme.colors.primary} />
+                    <Text className="text-xs font-bold text-primary flex-1">Làm bài Post-mini Test cuối chương</Text>
                     {hasAccess ? (
-                      <ArrowRight size={13} color="#4338ca" />
+                      <ArrowRight size={13} color={theme.colors.primary} />
                     ) : (
-                      <Lock size={13} color="#4338ca" />
+                      <Lock size={13} color={theme.colors.primary} />
                     )}
                   </TouchableOpacity>
 
@@ -1086,17 +1086,17 @@ export default function CourseDetailScreen() {
                     <Text className="text-[8px] text-error font-medium">Bắt buộc chính xác</Text>
                   </View>
                   <TouchableOpacity
-                    className="flex-row items-center gap-1 bg-[#fef3c7] px-2 py-1 rounded-md border border-[#fde68a]"
+                    className="flex-row items-center gap-1 bg-warningSoft px-2 py-1 rounded-md border border-amber-200"
                     onPress={() => handleCopyText(paymentOrder.order_code || '', 'code')}
                     activeOpacity={0.7}
                   >
-                    <Text className="text-[11px] font-black text-[#b45309] font-mono">
+                    <Text className="text-[11px] font-black text-amber-800 font-mono">
                       {paymentOrder.order_code}
                     </Text>
                     {copiedField === 'code' ? (
-                      <Check size={11} color="#b45309" />
+                      <Check size={11} color={theme.colors.warning} />
                     ) : (
-                      <Copy size={11} color="#b45309" />
+                      <Copy size={11} color={theme.colors.warning} />
                     )}
                   </TouchableOpacity>
                 </View>

@@ -184,7 +184,7 @@ export default function CommunityScreen() {
               <Text className={`text-[10px] ${isMe ? 'text-white/70' : 'text-textDisabled'}`}>
                 {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </Text>
-              {item.is_pinned && <Pin size={10} color={isMe ? '#ffffff' : theme.colors.warning} />}
+              {item.is_pinned && <Pin size={10} color={isMe ? theme.colors.white : theme.colors.warning} />}
             </View>
           </TouchableOpacity>
 

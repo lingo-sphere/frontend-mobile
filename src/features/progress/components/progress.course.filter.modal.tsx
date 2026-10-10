@@ -3,6 +3,7 @@ import React from 'react'
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { BookOpen, Check, Layers } from 'lucide-react-native'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
+import { theme } from '@/styles/theme'
 
 export interface CourseFilterItem {
   course_id: string
@@ -59,7 +60,7 @@ export function ProgressCourseFilterModal({
             >
               <Layers
                 size={18}
-                color={selectedCourseId === 'all' ? '#FFF' : '#64748b'}
+                color={selectedCourseId === 'all' ? theme.colors.white : theme.colors.textTertiary}
               />
             </View>
             <View className="flex-1">
@@ -77,7 +78,7 @@ export function ProgressCourseFilterModal({
           </View>
           {selectedCourseId === 'all' && (
             <View className="w-6 h-6 rounded-full bg-primary items-center justify-center">
-              <Check size={14} color="#FFF" />
+              <Check size={14} color={theme.colors.white} />
             </View>
           )}
         </TouchableOpacity>
@@ -103,7 +104,7 @@ export function ProgressCourseFilterModal({
                 >
                   <BookOpen
                     size={18}
-                    color={isSelected ? '#FFF' : '#64748b'}
+                    color={isSelected ? theme.colors.white : theme.colors.textTertiary}
                   />
                 </View>
                 <View className="flex-1">
@@ -124,7 +125,7 @@ export function ProgressCourseFilterModal({
               </View>
               {isSelected && (
                 <View className="w-6 h-6 rounded-full bg-primary items-center justify-center">
-                  <Check size={14} color="#FFF" />
+                  <Check size={14} color={theme.colors.white} />
                 </View>
               )}
             </TouchableOpacity>

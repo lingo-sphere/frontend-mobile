@@ -538,8 +538,8 @@ export default function ProgressScreen() {
                 <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-xs">
                   <View className="flex-row items-center justify-between mb-2">
                     <View className="flex-row items-center gap-2 flex-1 pr-2">
-                      <View className="w-8 h-8 rounded-xl bg-emerald-500/10 items-center justify-center">
-                        <BookOpen size={17} color="#10b981" />
+                      <View className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center">
+                        <BookOpen size={17} color={theme.colors.primary} />
                       </View>
                       <View className="flex-1">
                         <Text className="text-sm font-extrabold text-textPrimary">
@@ -599,7 +599,7 @@ export default function ProgressScreen() {
                     unit="%"
                     maxScore={100}
                     targetScore={70}
-                    accentColor="#10b981"
+                    accentColor={theme.colors.primary}
                     emptyMessage="Chưa có dữ liệu bài kiểm tra chương khóa 2 Kỹ Năng."
                   />
                 </View>
