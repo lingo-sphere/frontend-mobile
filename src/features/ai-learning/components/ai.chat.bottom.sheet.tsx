@@ -90,7 +90,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
     )
   }
 
-  const remainingQuota = quotaData?.chat.remaining ?? 20
+  const remainingQuota = quotaData?.chat.remaining ?? 5
 
   return (
     <AppBottomSheet
@@ -134,7 +134,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
           </View>
           <View className="flex-row items-center gap-1 bg-primarySoft px-2.5 py-1 rounded-full border border-primary/20">
             <Zap size={11} color={theme.colors.primary} />
-            <Text className="text-[11px] font-bold text-primary">{remainingQuota} câu</Text>
+            <Text className="text-[11px] font-bold text-primary">{remainingQuota} câu/ngày</Text>
           </View>
         </View>
 

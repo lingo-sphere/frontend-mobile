@@ -83,7 +83,7 @@ export default function AiTutorChatScreen() {
     )
   }
 
-  const remainingQuota = quotaData?.chat.remaining ?? 20
+  const remainingQuota = quotaData?.chat.remaining ?? 5
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -106,7 +106,7 @@ export default function AiTutorChatScreen() {
 
         <View className="flex-row items-center gap-1.5 bg-primarySoft px-3 py-1.5 rounded-full border border-primary/20">
           <Zap size={12} color={theme.colors.primary} />
-          <Text className="text-xs font-bold text-primary">{remainingQuota} câu</Text>
+          <Text className="text-xs font-bold text-primary">{remainingQuota} câu/ngày</Text>
         </View>
       </View>
 
