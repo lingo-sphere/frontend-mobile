@@ -1,5 +1,5 @@
-// Màn hình sổ tay ghi chú học tập cá nhân của học viên
-import { useState } from 'react'
+// Màn hình sổ tay ghi chú bài giảng video khóa học của học viên trên thiết bị di động.
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import {
   View,
   Text,
@@ -13,146 +13,121 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import {
   ArrowLeft,
-  Plus,
   Search,
-  Pin,
-  Trash2,
   BookOpen,
-  Check,
   X,
+  ArrowRight,
+  FilterX,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
-import { useNotes } from '@/features/notes/hooks/use.notes'
-import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
+import { courseService, type UserCourseNoteItem } from '@/features/courses/services/course.service'
+import { CourseNoteCard } from '@/features/notes/components/course.note.card'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
-import {
-  NOTE_TARGET_LABELS,
-  type NoteTargetType,
-  type UserNote,
-  type CreateNoteForm,
-} from '@/features/notes/types/notes'
-
-const FILTER_TYPES: Array<{ key: NoteTargetType | 'ALL'; label: string }> = [
-  { key: 'ALL', label: 'Tất cả' },
-  { key: 'VOCABULARY', label: 'Từ vựng' },
-  { key: 'GRAMMAR', label: 'Ngữ pháp' },
-  { key: 'IPA', label: 'IPA' },
-  { key: 'PRACTICE_QUESTION', label: 'Câu hỏi' },
-  { key: 'LISTENING_SEGMENT', label: 'Nghe' },
-  { key: 'SPEAKING_EXERCISE', label: 'Nói' },
-  { key: 'WRITING_EXERCISE', label: 'Viết' },
-]
 
 export default function NotesScreen() {
-  const {
-    notes,
-    rawNotesCount,
-    isLoading,
-    selectedType,
-    setSelectedType,
-    searchQuery,
-    setSearchQuery,
-    refresh,
-    addNote,
-    togglePin,
-    removeNote,
-  } = useNotes()
+  const [notes, setNotes] = useState<UserCourseNoteItem[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [isDeletingId, setIsDeletingId] = useState<string | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCourseId, setSelectedCourseId] = useState<string>('ALL')
 
-  const [isModalVisible, setIsModalVisible] = useState(false)
-  const [formTitle, setFormTitle] = useState('')
-  const [formContent, setFormContent] = useState('')
-  const [formType, setFormType] = useState<NoteTargetType>('VOCABULARY')
-  const [formPinned, setFormPinned] = useState(false)
+  const fetchNotes = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      const data = await courseService.getMyNotes()
+      setNotes(data || [])
+    } catch {
+      showToast({ type: 'error', message: 'Không thể tải danh sách ghi chú. Vui lòng thử lại.' })
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
 
-  const handleOpenAddModal = () => {
-    setFormTitle('')
-    setFormContent('')
-    setFormType('VOCABULARY')
-    setFormPinned(false)
-    setIsModalVisible(true)
+  useEffect(() => {
+    fetchNotes()
+  }, [fetchNotes])
+
+  const handleRefresh = async () => {
+    try {
+      setIsRefreshing(true)
+      const data = await courseService.getMyNotes()
+      setNotes(data || [])
+    } catch {
+      showToast({ type: 'error', message: 'Không thể làm mới danh sách ghi chú.' })
+    } finally {
+      setIsRefreshing(false)
+    }
   }
 
-  const handleSaveNote = async () => {
-    if (!formContent.trim()) {
-      showToast({ type: 'warning', message: 'Vui lòng nhập nội dung ghi chú!' })
-      return
+  const courseFilters = useMemo(() => {
+    const map = new Map<string, { id: string; title: string; count: number }>()
+    for (const note of notes) {
+      const cId = note.course_id || 'unknown'
+      const existing = map.get(cId)
+      if (existing) {
+        existing.count += 1
+      } else {
+        map.set(cId, {
+          id: cId,
+          title: note.course_title || 'Khóa học',
+          count: 1,
+        })
+      }
     }
+    return Array.from(map.values())
+  }, [notes])
 
-    const payload: CreateNoteForm = {
-      title: formTitle.trim() || 'Ghi chú học tập',
-      content: formContent.trim(),
-      targetType: formType,
-      isPinned: formPinned,
-    }
+  const filteredNotes = useMemo(() => {
+    return notes.filter((note) => {
+      const matchesCourse = selectedCourseId === 'ALL' || note.course_id === selectedCourseId
+      const q = searchQuery.trim().toLowerCase()
+      const matchesSearch =
+        !q ||
+        (note.lesson_title && note.lesson_title.toLowerCase().includes(q)) ||
+        (note.course_title && note.course_title.toLowerCase().includes(q)) ||
+        (note.content && note.content.toLowerCase().includes(q))
 
-    await addNote(payload)
-    showToast({ type: 'success', message: 'Đã lưu ghi chú thành công!' })
-    setIsModalVisible(false)
-  }
+      return matchesCourse && matchesSearch
+    })
+  }, [notes, selectedCourseId, searchQuery])
 
-  const handleDeleteConfirm = (note: UserNote) => {
-    showConfirm({
-      title: 'Xóa ghi chú',
-      message: 'Bạn có chắc chắn muốn xóa ghi chú này không?',
-      confirmText: 'Xóa',
-      cancelText: 'Hủy',
-      variant: 'destructive',
-      onConfirm: () => {
-        removeNote(note.id)
-        showToast({ type: 'success', message: 'Đã xóa ghi chú' })
+  const handleOpenLesson = (note: UserCourseNoteItem) => {
+    router.push({
+      pathname: '/course/[courseId]/learn',
+      params: {
+        courseId: note.course_id,
+        lessonId: note.lesson_id,
+        t: String(note.timestamp || 0),
       },
     })
   }
 
-  const formatDate = (iso: string) => {
-    try {
-      const d = new Date(iso)
-      return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`
-    } catch {
-      return ''
-    }
+  const handleDeleteNote = (note: UserCourseNoteItem) => {
+    showConfirm({
+      title: 'Xóa ghi chú',
+      message: `Bạn có chắc chắn muốn xóa ghi chú tại bài học "${note.lesson_title || 'này'}" (mốc ${note.formatted_time || '00:00'})? Hành động này không thể hoàn tác.`,
+      confirmText: 'Xóa vĩnh viễn',
+      cancelText: 'Hủy',
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          setIsDeletingId(note._id)
+          await courseService.deleteCourseNote(note._id)
+          setNotes((prev) => prev.filter((item) => item._id !== note._id))
+          showToast({ type: 'success', message: 'Đã xóa ghi chú thành công' })
+        } catch {
+          showToast({ type: 'error', message: 'Không thể xóa ghi chú. Vui lòng thử lại.' })
+        } finally {
+          setIsDeletingId(null)
+        }
+      },
+    })
   }
 
-  const renderNoteCard = ({ item }: { item: UserNote }) => {
-    return (
-      <View
-        className={`rounded-2xl p-4 border shadow-sm ${
-          item.isPinned
-            ? 'border-warning/50 bg-warningSoft/30'
-            : 'bg-surface border-primary/10'
-        }`}
-      >
-        <View className="flex-row justify-between items-center mb-2.5">
-          <View className="bg-primarySoft px-2.5 py-0.5 rounded-lg border border-primary/20">
-            <Text className="text-[11px] font-bold text-primary">{NOTE_TARGET_LABELS[item.targetType]}</Text>
-          </View>
-          <View className="flex-row items-center gap-2">
-            <Text className="text-[11px] font-medium text-textSecondary">{formatDate(item.updatedAt)}</Text>
-            <TouchableOpacity
-              onPress={() => togglePin(item)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              className="p-1 rounded-lg bg-surfaceSubtle"
-            >
-              <Pin
-                size={15}
-                color={item.isPinned ? theme.colors.warning : theme.colors.textSecondary}
-                fill={item.isPinned ? theme.colors.warning : 'transparent'}
-              />
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => handleDeleteConfirm(item)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              className="p-1 rounded-lg bg-error/10"
-            >
-              <Trash2 size={15} color={theme.colors.error} />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {item.title ? <Text className="text-sm font-bold text-textPrimary mb-1.5 leading-snug">{item.title}</Text> : null}
-        <Text className="text-xs leading-relaxed text-textSecondary">{item.content}</Text>
-      </View>
-    )
+  const handleClearFilters = () => {
+    setSearchQuery('')
+    setSelectedCourseId('ALL')
   }
 
   return (
@@ -167,22 +142,17 @@ export default function NotesScreen() {
         </TouchableOpacity>
         <View className="flex-1 ml-3">
           <Text className="text-lg font-bold text-textPrimary">Sổ tay ghi chú</Text>
-          <Text className="text-xs text-textSecondary font-medium">{rawNotesCount} ghi chú đã lưu</Text>
+          <Text className="text-xs text-textSecondary font-medium">
+            {notes.length} ghi chú bài giảng video
+          </Text>
         </View>
-        <TouchableOpacity
-          onPress={handleOpenAddModal}
-          className="w-10 h-10 rounded-full bg-primary items-center justify-center shadow-sm"
-          activeOpacity={0.8}
-        >
-          <Plus size={20} color="#ffffff" />
-        </TouchableOpacity>
       </View>
 
-      <View className="flex-row items-center bg-surface border border-primary/15 rounded-2xl mx-4 mt-3.5 px-3.5 h-12 shadow-sm">
+      <View className="flex-row items-center bg-surface border border-primary/15 rounded-2xl mx-4 mt-3.5 px-3.5 h-12 shadow-xs">
         <Search size={18} color={theme.colors.textSecondary} />
         <TextInput
-          className="flex-1 text-sm text-textPrimary ml-2"
-          placeholder="Tìm kiếm nội dung ghi chú..."
+          className="flex-1 text-xs sm:text-sm text-textPrimary ml-2"
+          placeholder="Tìm kiếm nội dung, bài học, khóa học..."
           placeholderTextColor={theme.colors.textDisabled}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -194,37 +164,62 @@ export default function NotesScreen() {
         ) : null}
       </View>
 
-      <View className="mt-3 mb-2">
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerClassName="px-4 gap-2"
-        >
-          {FILTER_TYPES.map((filter) => {
-            const isSelected = selectedType === filter.key
-            return (
-              <TouchableOpacity
-                key={filter.key}
-                onPress={() => setSelectedType(filter.key)}
-                className={`px-3.5 py-1.5 rounded-full border transition-all ${
-                  isSelected
-                    ? 'bg-primary border-primary shadow-sm'
-                    : 'bg-surface border-primary/10'
+      {courseFilters.length > 0 && (
+        <View className="mt-3 mb-1">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerClassName="px-4 gap-2"
+          >
+            <TouchableOpacity
+              onPress={() => setSelectedCourseId('ALL')}
+              className={`px-3.5 py-1.5 rounded-full border transition-all ${
+                selectedCourseId === 'ALL'
+                  ? 'bg-primary border-primary shadow-xs'
+                  : 'bg-surface border-border/80'
+              }`}
+              activeOpacity={0.7}
+            >
+              <Text
+                className={`text-xs ${
+                  selectedCourseId === 'ALL'
+                    ? 'font-bold text-white'
+                    : 'font-semibold text-textSecondary'
                 }`}
-                activeOpacity={0.7}
               >
-                <Text
-                  className={`text-xs ${
-                    isSelected ? 'font-bold text-white' : 'font-semibold text-textSecondary'
+                Tất cả ({notes.length})
+              </Text>
+            </TouchableOpacity>
+
+            {courseFilters.map((c) => {
+              const isSelected = selectedCourseId === c.id
+              return (
+                <TouchableOpacity
+                  key={c.id}
+                  onPress={() => setSelectedCourseId(c.id)}
+                  className={`px-3.5 py-1.5 rounded-full border transition-all max-w-[220px] ${
+                    isSelected
+                      ? 'bg-primary border-primary shadow-xs'
+                      : 'bg-surface border-border/80'
                   }`}
+                  activeOpacity={0.7}
                 >
-                  {filter.label}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </ScrollView>
-      </View>
+                  <Text
+                    numberOfLines={1}
+                    className={`text-xs ${
+                      isSelected
+                        ? 'font-bold text-white'
+                        : 'font-semibold text-textSecondary'
+                    }`}
+                  >
+                    {c.title} ({c.count})
+                  </Text>
+                </TouchableOpacity>
+              )
+            })}
+          </ScrollView>
+        </View>
+      )}
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
@@ -233,113 +228,62 @@ export default function NotesScreen() {
         </View>
       ) : notes.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
-          <View className="w-16 h-16 rounded-full bg-primarySoft items-center justify-center mb-3">
+          <View className="w-16 h-16 rounded-3xl bg-primarySoft items-center justify-center mb-4">
             <BookOpen size={32} color={theme.colors.primary} />
           </View>
-          <Text className="text-base font-bold text-textPrimary">Chưa có ghi chú nào</Text>
-          <Text className="text-xs text-textSecondary text-center mt-1.5 leading-relaxed max-w-[280px]">
-            {searchQuery
-              ? 'Không tìm thấy ghi chú khớp với từ khóa tìm kiếm.'
-              : 'Hãy nhấn nút "+" phía trên để ghi chép lại các kiến thức quan trọng!'}
+          <Text className="text-base font-bold text-textPrimary text-center">
+            Chưa có ghi chú bài học nào
           </Text>
+          <Text className="text-xs text-textSecondary text-center mt-2 leading-relaxed max-w-[300px]">
+            Trong quá trình học các khóa học, hãy sử dụng tính năng Ghi chú trong video bài giảng để lưu lại những điểm kiến thức quan trọng tại mốc thời gian đó nhé!
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push('/(tabs)/courses')}
+            className="mt-6 flex-row items-center gap-2 bg-primary px-5 py-3 rounded-2xl shadow-xs"
+            activeOpacity={0.85}
+          >
+            <Text className="text-xs font-bold text-white">Đến Khóa học của tôi</Text>
+            <ArrowRight size={14} color="#ffffff" />
+          </TouchableOpacity>
+        </View>
+      ) : filteredNotes.length === 0 ? (
+        <View className="flex-1 items-center justify-center px-8">
+          <View className="w-14 h-14 rounded-2xl bg-surfaceSubtle items-center justify-center mb-3 border border-border/80">
+            <Search size={26} color={theme.colors.textTertiary} />
+          </View>
+          <Text className="text-sm font-bold text-textPrimary text-center">
+            Không tìm thấy ghi chú phù hợp
+          </Text>
+          <Text className="text-xs text-textSecondary text-center mt-1.5 leading-relaxed max-w-[280px]">
+            Vui lòng thử lại với từ khóa tìm kiếm hoặc chọn bộ lọc khóa học khác.
+          </Text>
+          <TouchableOpacity
+            onPress={handleClearFilters}
+            className="mt-5 flex-row items-center gap-1.5 bg-surfaceSubtle border border-border px-4 py-2 rounded-xl"
+            activeOpacity={0.7}
+          >
+            <FilterX size={14} color={theme.colors.textSecondary} />
+            <Text className="text-xs font-semibold text-textSecondary">Xóa bộ lọc</Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <FlatList
-          data={notes}
-          keyExtractor={(item) => item.id}
-          renderItem={renderNoteCard}
-          contentContainerClassName="p-4 gap-3 pb-16"
-          onRefresh={refresh}
-          refreshing={isLoading}
+          data={filteredNotes}
+          keyExtractor={(item) => item._id}
+          renderItem={({ item }) => (
+            <CourseNoteCard
+              note={item}
+              onPress={handleOpenLesson}
+              onDelete={handleDeleteNote}
+              isDeleting={isDeletingId === item._id}
+            />
+          )}
+          contentContainerClassName="p-4 pb-20"
+          onRefresh={handleRefresh}
+          refreshing={isRefreshing}
+          showsVerticalScrollIndicator={false}
         />
       )}
-
-      <AppBottomSheet
-        visible={isModalVisible}
-        onClose={() => setIsModalVisible(false)}
-        title="Thêm ghi chú mới"
-        subtitle="Lưu lại kiến thức quan trọng trong quá trình học tập"
-        footer={
-          <TouchableOpacity
-            onPress={handleSaveNote}
-            className="bg-primary py-3.5 rounded-2xl items-center shadow-xs"
-            activeOpacity={0.85}
-          >
-            <Text className="text-xs font-bold text-white">Lưu ghi chú</Text>
-          </TouchableOpacity>
-        }
-      >
-        <View className="gap-3 pb-2">
-          <View className="gap-1">
-            <Text className="text-xs font-bold text-textPrimary">Tiêu đề ghi chú</Text>
-            <TextInput
-              className="bg-surfaceSubtle border border-border rounded-xl px-3.5 h-11 text-xs font-semibold text-textPrimary"
-              placeholder="VD: Lưu ý thì hiện tại hoàn thành..."
-              placeholderTextColor={theme.colors.textDisabled}
-              value={formTitle}
-              onChangeText={setFormTitle}
-            />
-          </View>
-
-          <View className="gap-1">
-            <Text className="text-xs font-bold text-textPrimary">Phân loại</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row py-1">
-              {(['VOCABULARY', 'GRAMMAR', 'IPA', 'PRACTICE_QUESTION', 'LISTENING_SEGMENT', 'SPEAKING_EXERCISE', 'WRITING_EXERCISE'] as NoteTargetType[]).map(
-                (t) => {
-                  const isSelected = formType === t
-                  return (
-                    <TouchableOpacity
-                      key={t}
-                      onPress={() => setFormType(t)}
-                      className={`px-3 py-1.5 rounded-xl border mr-2 ${
-                        isSelected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border'
-                      }`}
-                      activeOpacity={0.7}
-                    >
-                      <Text
-                        className={`text-xs ${
-                          isSelected ? 'font-bold text-white' : 'font-semibold text-textSecondary'
-                        }`}
-                      >
-                        {NOTE_TARGET_LABELS[t]}
-                      </Text>
-                    </TouchableOpacity>
-                  )
-                }
-              )}
-            </ScrollView>
-          </View>
-
-          <View className="gap-1">
-            <Text className="text-xs font-bold text-textPrimary">Nội dung chi tiết</Text>
-            <TextInput
-              className="bg-surfaceSubtle border border-border rounded-2xl px-3.5 py-2.5 h-[110px] text-xs font-medium text-textPrimary"
-              placeholder="Nhập kiến thức cần ghi nhớ, giải thích từ vựng hoặc công thức..."
-              placeholderTextColor={theme.colors.textDisabled}
-              value={formContent}
-              onChangeText={setFormContent}
-              multiline
-              numberOfLines={5}
-              textAlignVertical="top"
-            />
-          </View>
-
-          <TouchableOpacity
-            onPress={() => setFormPinned(!formPinned)}
-            className="flex-row items-center py-1"
-            activeOpacity={0.7}
-          >
-            <View
-              className={`w-5 h-5 rounded-md border items-center justify-center mr-2.5 ${
-                formPinned ? 'bg-primary border-primary' : 'border-border'
-              }`}
-            >
-              {formPinned ? <Check size={13} color="#ffffff" /> : null}
-            </View>
-            <Text className="text-xs font-semibold text-textPrimary">Ghim ghi chú lên đầu trang</Text>
-          </TouchableOpacity>
-        </View>
-      </AppBottomSheet>
     </SafeAreaView>
   )
 }

@@ -10,4 +10,6 @@ export const courseKeys = {
   bestsellers: (category?: string) => [...courseKeys.all, 'bestsellers', category ?? 'all'] as const,
   enrollments: () => [...courseKeys.all, 'enrollments'] as const,
   enrollmentStatus: (id: string) => [...courseKeys.detail(id), 'enrollment-status'] as const,
+  myNotes: () => [...courseKeys.all, 'my-notes'] as const,
+  notes: (id: string) => [...courseKeys.detail(id), 'notes'] as const,
 }

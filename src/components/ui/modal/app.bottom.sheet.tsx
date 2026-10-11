@@ -22,6 +22,7 @@ export interface AppBottomSheetProps {
   onClose: () => void
   title?: string
   subtitle?: string
+  headerRight?: React.ReactNode
   children: React.ReactNode
   footer?: React.ReactNode
   showCloseButton?: boolean
@@ -35,6 +36,7 @@ export function AppBottomSheet({
   onClose,
   title,
   subtitle,
+  headerRight,
   children,
   footer,
   showCloseButton = true,
@@ -174,16 +176,19 @@ export function AppBottomSheet({
                 ) : null}
               </View>
 
-              {showCloseButton ? (
-                <TouchableOpacity
-                  onPress={() => handleDismiss()}
-                  className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
-                  activeOpacity={0.7}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <X size={15} color={theme.colors.textSecondary} />
-                </TouchableOpacity>
-              ) : null}
+              <View className="flex-row items-center gap-2">
+                {headerRight}
+                {showCloseButton ? (
+                  <TouchableOpacity
+                    onPress={() => handleDismiss()}
+                    className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <X size={15} color={theme.colors.textSecondary} />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
             </View>
           ) : null}
 

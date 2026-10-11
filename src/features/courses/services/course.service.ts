@@ -32,6 +32,21 @@ export interface CourseNoteItem {
   created_at: string
 }
 
+export interface UserCourseNoteItem {
+  _id: string
+  course_id: string
+  course_title: string
+  course_slug?: string
+  course_thumbnail?: string
+  lesson_id: string
+  lesson_title: string
+  content: string
+  timestamp: number
+  formatted_time: string
+  created_at: string
+  updated_at?: string
+}
+
 export interface QnAAnswer {
   _id?: string
   body: string
@@ -192,6 +207,10 @@ export const courseService = {
   async getCourseNotes(courseId: string, lessonId?: string): Promise<CourseNoteItem[]> {
     const qs = lessonId ? `?lesson_id=${lessonId}` : ''
     return api.get(`/courses/${courseId}/notes${qs}`)
+  },
+
+  async getMyNotes(): Promise<UserCourseNoteItem[]> {
+    return api.get('/courses/my/notes')
   },
 
   async createCourseNote(

@@ -32,6 +32,7 @@ import {
   Check,
   FileText,
   ExternalLink,
+  Trash2,
 } from 'lucide-react-native'
 import {
   useCourseDetailQuery,
@@ -53,7 +54,7 @@ import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
 export default function CourseLearnScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const params = useLocalSearchParams<{ courseId: string; lessonId?: string; moduleId?: string }>()
+  const params = useLocalSearchParams<{ courseId: string; lessonId?: string; moduleId?: string; t?: string }>()
   const courseId = params.courseId || ''
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
@@ -177,6 +178,14 @@ export default function CourseLearnScreen() {
   }, [player, effectiveVideoUrl])
 
   useEffect(() => {
+    if (!player || !params.t) return
+    const targetSec = Number(params.t)
+    if (!isNaN(targetSec) && targetSec >= 0) {
+      player.currentTime = targetSec
+    }
+  }, [player, params.t])
+
+  useEffect(() => {
     const lesId = currentLesson?._id
     if (courseId && lesId) {
       courseService
@@ -265,6 +274,24 @@ export default function CourseLearnScreen() {
       })
     } finally {
       setIsAddingNote(false)
+    }
+  }
+
+  const handleDeleteNote = async (noteId: string) => {
+    try {
+      await courseService.deleteCourseNote(noteId)
+      setLessonNotes((prev) => prev.filter((n) => n._id !== noteId))
+      showToast({
+        type: 'success',
+        title: 'Thành công',
+        message: 'Đã xóa ghi chú.',
+      })
+    } catch {
+      showAlert({
+        title: 'Lỗi',
+        message: 'Không thể xóa ghi chú. Vui lòng thử lại.',
+        type: 'error',
+      })
     }
   }
 
@@ -836,14 +863,34 @@ export default function CourseLearnScreen() {
               {lessonNotes.map((note) => (
                 <View key={note._id} className="bg-surface rounded-2xl p-3.5 border border-border/80 shadow-sm">
                   <View className="flex-row items-center justify-between mb-1.5">
-                    <View className="bg-primarySoft px-2 py-0.5 rounded-md">
-                      <Text className="text-[10px] font-bold text-primary">
+                    <TouchableOpacity
+                      onPress={() => {
+                        if (player) {
+                          player.currentTime = note.timestamp
+                        }
+                      }}
+                      className="bg-primarySoft px-2.5 py-1 rounded-md flex-row items-center gap-1"
+                      activeOpacity={0.7}
+                    >
+                      <Clock size={11} color={theme.colors.primary} />
+                      <Text className="text-[11px] font-bold text-primary">
                         {Math.floor(note.timestamp / 60)}:{(note.timestamp % 60).toString().padStart(2, '0')}
                       </Text>
+                    </TouchableOpacity>
+
+                    <View className="flex-row items-center gap-2">
+                      <Text className="text-[10px] text-textTertiary font-medium">
+                        {new Date(note.created_at).toLocaleDateString('vi-VN')}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => handleDeleteNote(note._id)}
+                        className="w-7 h-7 rounded-md bg-error/10 items-center justify-center"
+                        activeOpacity={0.7}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Trash2 size={12} color={theme.colors.error} />
+                      </TouchableOpacity>
                     </View>
-                    <Text className="text-[10px] text-textTertiary font-medium">
-                      {new Date(note.created_at).toLocaleDateString('vi-VN')}
-                    </Text>
                   </View>
                   <Text className="text-xs text-textPrimary leading-5 font-normal">{note.content}</Text>
                 </View>

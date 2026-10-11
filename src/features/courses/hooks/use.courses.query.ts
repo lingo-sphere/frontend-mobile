@@ -1,6 +1,6 @@
 // Custom hook quản lý truy vấn khóa học bằng TanStack Query cho ứng dụng di động
 import { useMemo, useCallback } from 'react'
-import { useQuery, queryOptions } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient, queryOptions } from '@tanstack/react-query'
 import { courseService, type CourseQueryParams } from '@/features/courses/services/course.service'
 import { courseKeys } from '@/features/courses/keys/course.keys'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -40,6 +40,13 @@ export const courseQueries = {
       queryFn: () => courseService.getEnrollmentStatus(courseId),
       enabled: Boolean(courseId) && enabled,
       staleTime: 60 * 1000,
+    }),
+  myNotes: (enabled = true) =>
+    queryOptions({
+      queryKey: courseKeys.myNotes(),
+      queryFn: () => courseService.getMyNotes(),
+      enabled,
+      staleTime: 30 * 1000,
     }),
 }
 
@@ -97,4 +104,19 @@ export function useUserEnrollments(enabled = true) {
     isLoading,
     refetch,
   }
+}
+
+export function useMyNotesQuery(enabled = true) {
+  return useQuery(courseQueries.myNotes(enabled))
+}
+
+export function useDeleteCourseNoteMutation() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (noteId: string) => courseService.deleteCourseNote(noteId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: courseKeys.myNotes() })
+      queryClient.invalidateQueries({ queryKey: courseKeys.all })
+    },
+  })
 }

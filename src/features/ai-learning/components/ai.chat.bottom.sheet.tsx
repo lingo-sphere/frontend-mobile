@@ -18,9 +18,12 @@ import {
   AlertCircle,
   RefreshCw,
   Zap,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react-native'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { theme } from '@/styles/theme'
+import { MarkdownText } from '@/components/ui/markdown/markdown.text'
 import { useAiQuotaQuery, useAiChatMutation } from '@/features/ai-learning/hooks/use.ai.query'
 import type { AiChatMessage } from '@/features/ai-learning/services/ai.service'
 
@@ -46,6 +49,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
   ])
   const [inputText, setInputText] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [isExpanded, setIsExpanded] = useState(false)
   const scrollViewRef = useRef<ScrollView>(null)
 
   const { data: quotaData } = useAiQuotaQuery()
@@ -98,8 +102,23 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
       onClose={onClose}
       title="Gia sư AI Gemini"
       subtitle="Trợ lý ngôn ngữ thông minh 24/7"
-      maxHeightRatio={0.88}
+      maxHeightRatio={isExpanded ? 0.96 : 0.78}
       scrollable={false}
+      headerRight={
+        <TouchableOpacity
+          onPress={() => setIsExpanded(!isExpanded)}
+          className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
+          activeOpacity={0.7}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel={isExpanded ? 'Thu nhỏ' : 'Phóng to'}
+        >
+          {isExpanded ? (
+            <Minimize2 size={15} color={theme.colors.textSecondary} />
+          ) : (
+            <Maximize2 size={15} color={theme.colors.textSecondary} />
+          )}
+        </TouchableOpacity>
+      }
       footer={
         <View className="flex-row items-center px-4 py-2.5 bg-surface border-t border-border gap-2">
           <TextInput
@@ -134,7 +153,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
           </View>
           <View className="flex-row items-center gap-1 bg-primarySoft px-2.5 py-1 rounded-full border border-primary/20">
             <Zap size={11} color={theme.colors.primary} />
-            <Text className="text-[11px] font-bold text-primary">{remainingQuota} câu/ngày</Text>
+            <Text className="text-[11px] font-bold text-primary">Còn {remainingQuota}/5 câu hôm nay</Text>
           </View>
         </View>
 
@@ -165,13 +184,13 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
                       : 'bg-primary rounded-br-xs'
                   }`}
                 >
-                  <Text
-                    className={`text-[13px] leading-relaxed ${
-                      isAssistant ? 'text-textPrimary' : 'text-white font-medium'
-                    }`}
-                  >
-                    {msg.content}
-                  </Text>
+                  {isAssistant ? (
+                    <MarkdownText content={msg.content} fontSize={13} baseTextColor="#0f172a" />
+                  ) : (
+                    <Text className="text-[13px] leading-relaxed text-white font-medium">
+                      {msg.content}
+                    </Text>
+                  )}
                 </View>
 
                 {!isAssistant && (
