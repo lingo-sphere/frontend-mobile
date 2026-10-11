@@ -1,9 +1,11 @@
 // Quản lý trạng thái xác thực và thông tin phiên đăng nhập học viên cho ứng dụng di động
 import { useSyncExternalStore } from 'react'
+import i18n from '@/i18n/i18n.config'
 import { authService } from '@/features/auth/services/auth.service'
 import { userService } from '@/features/user/services/user.service'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
-import { onUnauthorized } from '@/services/api.client'
+import { onUnauthorized, onSessionTerminated } from '@/services/api.client'
+import { stopSessionStream } from '@/services/session.stream'
 import { getQueryClient } from '@/config/query.config'
 import type { User, LoginPayload, RegisterPayload, SocialLoginPayload } from '@/types/api.types'
 
@@ -13,6 +15,7 @@ interface AuthState {
   isHydrated: boolean
   isLoading: boolean
   error: string | null
+  kickoutMessage: string | null
   setUser: (user: User | null) => void
   login: (payload: LoginPayload) => Promise<void>
   socialLogin: (payload: SocialLoginPayload) => Promise<void>
@@ -24,6 +27,8 @@ interface AuthState {
   logout: () => Promise<void>
   checkAuth: () => Promise<void>
   clearError: () => void
+  triggerKickout: (message?: string) => Promise<void>
+  clearKickout: () => void
 }
 
 interface StoreApi<T> {
@@ -86,6 +91,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   isHydrated: false,
   isLoading: true,
   error: null,
+  kickoutMessage: null,
 
   setUser: (user) => {
     if (user?.role === 'ADMIN') {
@@ -249,13 +255,35 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: async () => {
     set({ isLoading: true })
+    stopSessionStream()
     try {
       await authService.logout()
     } catch {
     } finally {
       getQueryClient().clear()
-      set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false, error: null })
+      set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false, error: null, kickoutMessage: null })
     }
+  },
+
+  triggerKickout: async (message?: string) => {
+    stopSessionStream()
+    getQueryClient().clear()
+    await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+    await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+    await storage.remove(STORAGE_KEYS.USER)
+    set({
+      user: null,
+      kickoutMessage: message || i18n.t('common.sessionTerminatedDesc'),
+      error: null,
+    })
+  },
+
+  clearKickout: () => {
+    set({
+      kickoutMessage: null,
+      isAuthenticated: false,
+      user: null,
+    })
   },
 
   checkAuth: async () => {
@@ -328,4 +356,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 onUnauthorized(() => {
   getQueryClient().clear()
   useAuthStore.setState({ user: null, isAuthenticated: false, isHydrated: true, error: null })
+})
+
+onSessionTerminated((message) => {
+  useAuthStore.getState().triggerKickout(message)
 })

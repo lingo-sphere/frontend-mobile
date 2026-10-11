@@ -20,6 +20,20 @@ export const emitUnauthorized = (message?: string): void => {
   unauthorizedListeners.forEach((listener) => listener(message))
 }
 
+type SessionTerminatedListener = (message?: string) => void
+const sessionTerminatedListeners = new Set<SessionTerminatedListener>()
+
+export const onSessionTerminated = (listener: SessionTerminatedListener): (() => void) => {
+  sessionTerminatedListeners.add(listener)
+  return () => {
+    sessionTerminatedListeners.delete(listener)
+  }
+}
+
+export const emitSessionTerminated = (message?: string): void => {
+  sessionTerminatedListeners.forEach((listener) => listener(message))
+}
+
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_CONFIG.BASE_URL,
   timeout: API_CONFIG.TIMEOUT,
@@ -84,7 +98,7 @@ apiClient.interceptors.response.use(
         await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
         await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
         await storage.remove(STORAGE_KEYS.USER)
-        emitUnauthorized(errorMsg || 'Phiên đăng nhập đã bị đăng xuất từ thiết bị khác')
+        emitSessionTerminated(errorMsg || 'Phiên đăng nhập đã bị đăng xuất từ thiết bị khác')
         return Promise.reject(new Error(errorMsg || 'Phiên đăng nhập đã bị đăng xuất từ thiết bị khác'))
       }
 

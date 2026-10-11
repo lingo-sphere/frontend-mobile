@@ -10,6 +10,7 @@ import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-rean
 import { getQueryClient } from '@/config/query.config'
 import { initMobileLanguage } from '@/i18n/i18n.config'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { startSessionStream, stopSessionStream } from '@/services/session.stream'
 import { theme } from '@/styles/theme'
 import { AppFeedbackProvider } from '@/components/ui/feedback/app.feedback.provider'
 
@@ -30,9 +31,11 @@ function NavigationWatcher() {
   const navigationState = useRootNavigationState()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const isHydrated = useAuthStore((state) => state.isHydrated)
+  const kickoutMessage = useAuthStore((state) => state.kickoutMessage)
 
   useEffect(() => {
     if (!navigationState?.key || !isHydrated) return
+    if (kickoutMessage) return
 
     const currentUser = useAuthStore.getState().user
     if (currentUser?.role === 'ADMIN') {
@@ -48,7 +51,7 @@ function NavigationWatcher() {
     } else if (isAuthenticated && inAuthGroup) {
       router.replace('/(tabs)')
     }
-  }, [isAuthenticated, isHydrated, segments, navigationState?.key, router])
+  }, [isAuthenticated, isHydrated, kickoutMessage, segments, navigationState?.key, router])
 
   return null
 }
@@ -56,11 +59,23 @@ function NavigationWatcher() {
 export default function RootLayout() {
   const checkAuth = useAuthStore((state) => state.checkAuth)
   const isHydrated = useAuthStore((state) => state.isHydrated)
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
 
   useEffect(() => {
     initMobileLanguage()
     checkAuth()
   }, [checkAuth])
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      startSessionStream()
+    } else {
+      stopSessionStream()
+    }
+    return () => {
+      stopSessionStream()
+    }
+  }, [isAuthenticated])
 
   if (!isHydrated) {
     return (
