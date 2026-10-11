@@ -122,7 +122,9 @@ export function useCommunityChat() {
     let isSubscribed = true
 
     const initSocket = async () => {
-      const token = await storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN)
+      const token =
+        (await storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN)) ||
+        (await storage.get<string>(STORAGE_KEYS.ACCESS_TOKEN))
       if (!token || !isSubscribed) return
 
       let socketUrl = API_CONFIG.BASE_URL
@@ -135,9 +137,14 @@ export function useCommunityChat() {
       const socket = io(socketUrl, {
         path: '/socket.io',
         auth: { token },
+        extraHeaders: {
+          Authorization: `Bearer ${token}`,
+        },
         transports: ['websocket', 'polling'],
         reconnection: true,
-        reconnectionAttempts: 5,
+        reconnectionAttempts: 10,
+        reconnectionDelay: 1000,
+        timeout: 10000,
       })
 
       socketRef.current = socket
@@ -149,6 +156,17 @@ export function useCommunityChat() {
 
       socket.on('disconnect', () => {
         setIsConnected(false)
+      })
+
+      socket.on('connect_error', () => {
+        setIsConnected(false)
+      })
+
+      socket.on('auth:error', (err: { message: string }) => {
+        setIsConnected(false)
+        if (err?.message) {
+          setErrorBanner(err.message)
+        }
       })
 
       socket.on('auth:forbidden', (data: EligibilityResponse) => {

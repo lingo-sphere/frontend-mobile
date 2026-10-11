@@ -35,4 +35,31 @@ export const communityService = {
   ): Promise<{ reactions: MessageReaction[] }> {
     return api.post<{ reactions: MessageReaction[] }>(`/community/messages/${messageId}/reactions`, { emoji, action })
   },
+
+  async uploadChatImage(fileUri: string, mimeType: string = 'image/jpeg'): Promise<string> {
+    const filename = fileUri.split('/').pop() || 'chat_image.jpg'
+    const formData = new FormData()
+    formData.append('file', {
+      uri: fileUri,
+      name: filename,
+      type: mimeType,
+    } as unknown as Blob)
+    formData.append('folder', 'comuniti')
+    formData.append('source_context', 'COMMUNITY_CHAT')
+
+    const res = await api.upload<{
+      url?: string
+      file_url?: string
+      storage_key?: string
+    }>('/media/upload', formData)
+
+    return res.storage_key || res.url || res.file_url || ''
+  },
+
+  async uploadMultipleChatImages(files: Array<{ uri: string; mimeType?: string }>): Promise<string[]> {
+    const uploadPromises = files.map((file) =>
+      this.uploadChatImage(file.uri, file.mimeType || 'image/jpeg'),
+    )
+    return Promise.all(uploadPromises)
+  },
 }
