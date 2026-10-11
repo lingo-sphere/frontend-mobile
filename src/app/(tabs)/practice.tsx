@@ -14,10 +14,8 @@ import {
   BookMarked,
   CheckCircle2,
   ChevronRight,
-  Sparkles,
   BookOpenCheck,
   Award,
-  ArrowRight,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 
@@ -118,35 +116,6 @@ export default function PracticeScreen() {
             Hệ thống bài tập thực hành đa chiều giúp bạn phản xạ tiếng Anh tự nhiên
           </Text>
         </View>
-
-        <TouchableOpacity
-          className="bg-surface rounded-3xl p-5 border border-ai/20 mb-6 shadow-xs"
-          onPress={() => router.push('/ai/chat')}
-          activeOpacity={0.88}
-        >
-          <View className="flex-row items-center justify-between mb-3">
-            <View className="flex-row items-center gap-2.5">
-              <View className="w-11 h-11 rounded-2xl bg-aiSoft items-center justify-center">
-                <Sparkles size={22} color={theme.colors.ai} />
-              </View>
-              <View>
-                <View className="flex-row items-center gap-1.5 mb-0.5">
-                  <Text className="text-sm font-black text-ai uppercase tracking-wider">Gia sư AI Gemini 24/7</Text>
-                </View>
-                <Text className="text-xs text-textSecondary">
-                  Trợ lý phản hồi phát âm, ngữ pháp và giải đáp thắc mắc
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View className="flex-row items-center justify-between pt-3 border-t border-surfaceSubtle">
-            <Text className="text-xs font-bold text-ai">Hỏi đáp trực tiếp bằng văn bản & giọng nói</Text>
-            <View className="w-7 h-7 rounded-full bg-aiSoft items-center justify-center">
-              <ArrowRight size={13} color={theme.colors.ai} />
-            </View>
-          </View>
-        </TouchableOpacity>
 
         <View className="mb-3">
           <Text className="text-base font-extrabold text-textPrimary tracking-tight">Luyện 4 Kỹ Năng Cốt Lõi</Text>

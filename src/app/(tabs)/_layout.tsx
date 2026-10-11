@@ -4,6 +4,7 @@ import { View, Text, TouchableOpacity, Platform, ActivityIndicator } from 'react
 import { Home, BookOpen, Layers, Dumbbell, User } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
+import { FloatingActionsCluster } from '@/components/floating.actions.cluster'
 
 export default function TabLayout() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
@@ -22,133 +23,136 @@ export default function TabLayout() {
   }
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: theme.colors.textMuted,
-        tabBarStyle: {
-          backgroundColor: theme.colors.surface,
-          borderTopColor: theme.colors.border,
-          borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 88 : 70,
-          paddingBottom: Platform.OS === 'ios' ? 28 : 10,
-          paddingTop: 8,
-          overflow: 'visible',
-          elevation: 10,
-          shadowColor: '#0f172a',
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.04,
-          shadowRadius: 12,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '700',
-          letterSpacing: -0.1,
-          marginTop: 2,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Tổng quan',
-          tabBarIcon: ({ color, focused }) => (
-            <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
-              <Home size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="courses"
-        options={{
-          title: 'Khóa học',
-          tabBarIcon: ({ color, focused }) => (
-            <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
-              <BookOpen size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="vocabulary"
-        options={{
-          title: 'Từ vựng',
-          tabBarButton: ({ onPress, onLongPress, accessibilityState, style, testID }) => {
-            const isSelected = Boolean(accessibilityState?.selected)
-            return (
-              <TouchableOpacity
-                onPress={onPress ?? undefined}
-                onLongPress={onLongPress ?? undefined}
-                accessibilityState={accessibilityState}
-                testID={testID}
-                activeOpacity={0.85}
-                style={[
-                  style,
-                  {
-                    top: Platform.OS === 'ios' ? -16 : -14,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                  },
-                ]}
-              >
-                <View
-                  style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 26,
-                    backgroundColor: isSelected ? theme.colors.primary : theme.colors.primaryActive,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    borderWidth: 4,
-                    borderColor: theme.colors.surface,
-                    elevation: 10,
-                    shadowColor: theme.colors.primary,
-                    shadowOffset: { width: 0, height: 6 },
-                    shadowOpacity: 0.4,
-                    shadowRadius: 10,
-                  }}
-                >
-                  <Layers size={23} color="#ffffff" strokeWidth={isSelected ? 2.5 : 2.1} />
-                </View>
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: isSelected ? '800' : '600',
-                    color: isSelected ? theme.colors.primary : theme.colors.textMuted,
-                    marginTop: 3,
-                  }}
-                >
-                  Từ vựng
-                </Text>
-              </TouchableOpacity>
-            )
+    <View style={{ flex: 1 }}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: theme.colors.primary,
+          tabBarInactiveTintColor: theme.colors.textMuted,
+          tabBarStyle: {
+            backgroundColor: theme.colors.surface,
+            borderTopColor: theme.colors.border,
+            borderTopWidth: 1,
+            height: Platform.OS === 'ios' ? 88 : 70,
+            paddingBottom: Platform.OS === 'ios' ? 28 : 10,
+            paddingTop: 8,
+            overflow: 'visible',
+            elevation: 10,
+            shadowColor: '#0f172a',
+            shadowOffset: { width: 0, height: -4 },
+            shadowOpacity: 0.04,
+            shadowRadius: 12,
+          },
+          tabBarLabelStyle: {
+            fontSize: 11,
+            fontWeight: '700',
+            letterSpacing: -0.1,
+            marginTop: 2,
           },
         }}
-      />
-      <Tabs.Screen
-        name="practice"
-        options={{
-          title: 'Luyện tập',
-          tabBarIcon: ({ color, focused }) => (
-            <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
-              <Dumbbell size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: 'Cá nhân',
-          tabBarIcon: ({ color, focused }) => (
-            <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
-              <User size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
-            </View>
-          ),
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="index"
+          options={{
+            title: 'Tổng quan',
+            tabBarIcon: ({ color, focused }) => (
+              <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
+                <Home size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
+              </View>
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="courses"
+          options={{
+            title: 'Khóa học',
+            tabBarIcon: ({ color, focused }) => (
+              <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
+                <BookOpen size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
+              </View>
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="vocabulary"
+          options={{
+            title: 'Từ vựng',
+            tabBarButton: ({ onPress, onLongPress, accessibilityState, style, testID }) => {
+              const isSelected = Boolean(accessibilityState?.selected)
+              return (
+                <TouchableOpacity
+                  onPress={onPress ?? undefined}
+                  onLongPress={onLongPress ?? undefined}
+                  accessibilityState={accessibilityState}
+                  testID={testID}
+                  activeOpacity={0.85}
+                  style={[
+                    style,
+                    {
+                      top: Platform.OS === 'ios' ? -16 : -14,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                    },
+                  ]}
+                >
+                  <View
+                    style={{
+                      width: 52,
+                      height: 52,
+                      borderRadius: 26,
+                      backgroundColor: isSelected ? theme.colors.primary : theme.colors.primaryActive,
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      borderWidth: 4,
+                      borderColor: theme.colors.surface,
+                      elevation: 10,
+                      shadowColor: theme.colors.primary,
+                      shadowOffset: { width: 0, height: 6 },
+                      shadowOpacity: 0.4,
+                      shadowRadius: 10,
+                    }}
+                  >
+                    <Layers size={23} color="#ffffff" strokeWidth={isSelected ? 2.5 : 2.1} />
+                  </View>
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: isSelected ? '800' : '600',
+                      color: isSelected ? theme.colors.primary : theme.colors.textMuted,
+                      marginTop: 3,
+                    }}
+                  >
+                    Từ vựng
+                  </Text>
+                </TouchableOpacity>
+              )
+            },
+          }}
+        />
+        <Tabs.Screen
+          name="practice"
+          options={{
+            title: 'Luyện tập',
+            tabBarIcon: ({ color, focused }) => (
+              <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
+                <Dumbbell size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
+              </View>
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: 'Cá nhân',
+            tabBarIcon: ({ color, focused }) => (
+              <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
+                <User size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
+              </View>
+            ),
+          }}
+        />
+      </Tabs>
+      <FloatingActionsCluster />
+    </View>
   )
 }
