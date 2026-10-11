@@ -11,6 +11,7 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
+  Keyboard,
   useWindowDimensions,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -28,6 +29,7 @@ export interface AppBottomSheetProps {
   showCloseButton?: boolean
   closeOnBackdropPress?: boolean
   maxHeightRatio?: number
+  heightRatio?: number
   scrollable?: boolean
 }
 
@@ -42,18 +44,50 @@ export function AppBottomSheet({
   showCloseButton = true,
   closeOnBackdropPress = true,
   maxHeightRatio = 0.8,
+  heightRatio,
   scrollable = true,
 }: AppBottomSheetProps) {
   const { height: screenHeight } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const [internalVisible, setInternalVisible] = useState(visible)
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
 
   const fadeAnim = useRef(new Animated.Value(0)).current
   const translateYAnim = useRef(new Animated.Value(screenHeight)).current
+  const prevVisibleRef = useRef(visible)
 
-  const maxSheetHeight = Math.round(screenHeight * maxHeightRatio)
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height)
+    })
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0)
+    })
+
+    return () => {
+      showSub.remove()
+      hideSub.remove()
+    }
+  }, [])
+
+  const maxAvailableHeight = Math.max(
+    screenHeight - insets.top - (Platform.OS === 'ios' ? keyboardHeight : 0) - 20,
+    180
+  )
+  const maxSheetHeight = Math.min(
+    Math.round(screenHeight * maxHeightRatio),
+    maxAvailableHeight
+  )
+  const targetSheetHeight = heightRatio ? Math.round(screenHeight * heightRatio) : undefined
+  const sheetHeight = targetSheetHeight
+    ? Math.min(targetSheetHeight, maxAvailableHeight)
+    : undefined
 
   const handleDismiss = (callback?: () => void) => {
+    Keyboard.dismiss()
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 0,
@@ -75,7 +109,7 @@ export function AppBottomSheet({
   }
 
   useEffect(() => {
-    if (visible) {
+    if (visible && !prevVisibleRef.current) {
       setInternalVisible(true)
       fadeAnim.setValue(0)
       translateYAnim.setValue(screenHeight)
@@ -94,7 +128,7 @@ export function AppBottomSheet({
           useNativeDriver: true,
         }),
       ]).start()
-    } else if (internalVisible) {
+    } else if (!visible && prevVisibleRef.current) {
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 0,
@@ -112,7 +146,8 @@ export function AppBottomSheet({
         setInternalVisible(false)
       })
     }
-  }, [visible, screenHeight])
+    prevVisibleRef.current = visible
+  }, [visible])
 
   if (!internalVisible && !visible) return null
 
@@ -123,31 +158,33 @@ export function AppBottomSheet({
       animationType="none"
       onRequestClose={() => handleDismiss()}
     >
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            backgroundColor: 'rgba(0, 0, 0, 0.65)',
+            opacity: fadeAnim,
+          },
+        ]}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={closeOnBackdropPress ? () => handleDismiss() : undefined}
+          className="flex-1"
+        />
+      </Animated.View>
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-end"
+        pointerEvents="box-none"
       >
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              backgroundColor: 'rgba(0, 0, 0, 0.65)',
-              opacity: fadeAnim,
-            },
-          ]}
-        >
-          <TouchableOpacity
-            activeOpacity={1}
-            onPress={closeOnBackdropPress ? () => handleDismiss() : undefined}
-            className="flex-1"
-          />
-        </Animated.View>
-
         <Animated.View
           className="w-full bg-surface rounded-t-[32px] border-t border-border shadow-2xl overflow-hidden flex-col"
           style={{
             maxHeight: maxSheetHeight,
-            paddingBottom: insets.bottom + 8,
+            ...(sheetHeight ? { height: sheetHeight } : {}),
+            paddingBottom: keyboardHeight > 0 ? 8 : insets.bottom + 8,
             transform: [{ translateY: translateYAnim }],
           }}
         >
@@ -205,7 +242,7 @@ export function AppBottomSheet({
               {children}
             </ScrollView>
           ) : (
-            <View className="p-4 flex-shrink">{children}</View>
+            <View className="flex-1 flex-col overflow-hidden">{children}</View>
           )}
 
           {footer ? (

@@ -7,8 +7,6 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native'
 import {
   Sparkles,
@@ -102,7 +100,8 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
       onClose={onClose}
       title="Gia sư AI Gemini"
       subtitle="Trợ lý ngôn ngữ thông minh 24/7"
-      maxHeightRatio={isExpanded ? 0.96 : 0.78}
+      heightRatio={isExpanded ? 0.94 : 0.78}
+      maxHeightRatio={isExpanded ? 0.96 : 0.85}
       scrollable={false}
       headerRight={
         <TouchableOpacity
@@ -120,7 +119,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
         </TouchableOpacity>
       }
       footer={
-        <View className="flex-row items-center px-4 py-2.5 bg-surface border-t border-border gap-2">
+        <View className="flex-row items-center gap-2">
           <TextInput
             className="flex-1 min-h-[42px] max-h-[90px] bg-surfaceSubtle rounded-2xl px-3.5 py-2 text-sm text-textPrimary border border-border"
             multiline
@@ -128,6 +127,11 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
             placeholderTextColor={theme.colors.textDisabled}
             value={inputText}
             onChangeText={setInputText}
+            onFocus={() => {
+              setTimeout(() => {
+                scrollViewRef.current?.scrollToEnd({ animated: true })
+              }, 150)
+            }}
           />
           <TouchableOpacity
             className={`w-10 h-10 rounded-2xl bg-ai items-center justify-center shadow-xs ${
@@ -142,10 +146,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
         </View>
       }
     >
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <View className="flex-1">
         <View className="flex-row items-center justify-between px-4 py-2 bg-surfaceSubtle border-b border-border">
           <View className="flex-row items-center gap-1.5">
             <Sparkles size={14} color={theme.colors.ai} />
@@ -246,7 +247,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
             </View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     </AppBottomSheet>
   )
 }
