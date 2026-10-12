@@ -80,7 +80,7 @@ export default function ToeicHistoryScreen() {
         ListHeaderComponent={
           <>
             <TouchableOpacity
-              onPress={() => router.push('/exam-history/index')}
+              onPress={() => router.push('/exam-history')}
               className="flex-row items-center justify-between p-3.5 bg-primary/10 border border-primary/20 rounded-2xl mb-3.5"
               activeOpacity={0.8}
             >

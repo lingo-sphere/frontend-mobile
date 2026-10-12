@@ -6,8 +6,8 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
-  Image,
 } from 'react-native'
+import { Image as ExpoImage } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useAudioPlayer } from 'expo-audio'
@@ -73,11 +73,15 @@ function QuestionReviewCard({
       </View>
 
       {item.image_url ? (
-        <Image
-          source={{ uri: item.image_url }}
-          className="w-full h-44 rounded-2xl mb-3 bg-surfaceSubtle"
-          resizeMode="contain"
-        />
+        <View className="w-full h-44 rounded-2xl mb-3 overflow-hidden bg-surfaceSubtle border border-border/60 items-center justify-center">
+          <ExpoImage
+            source={{ uri: item.image_url }}
+            style={{ width: '100%', height: '100%' }}
+            contentFit="contain"
+            transition={200}
+            cachePolicy="memory-disk"
+          />
+        </View>
       ) : null}
 
       {item.audio_url ? (
@@ -190,8 +194,8 @@ export default function ExamAttemptDetailScreen() {
           question_text: String(qObj.question_text_en || qObj.question_text || ''),
           options: options.length > 0 ? options : undefined,
           explanation: String(qObj.explanation_vi || qObj.explanation_en || a.explanation || ''),
-          audio_url: (qObj.audio_url || qObj.media_url) ? resolveMediaUrl(String(qObj.audio_url || qObj.media_url)) : undefined,
-          image_url: qObj.image_url ? resolveMediaUrl(String(qObj.image_url)) : undefined,
+          audio_url: (qObj.audio_url || qObj.media_url || a.audio_url || a.media_url) ? resolveMediaUrl(String(qObj.audio_url || qObj.media_url || a.audio_url || a.media_url)) : undefined,
+          image_url: (qObj.image_url || qObj.media_url || a.image_url || a.media_url) ? resolveMediaUrl(String(qObj.image_url || qObj.media_url || a.image_url || a.media_url)) : undefined,
         }
       })
     : []

@@ -1,13 +1,13 @@
 // Màn hình xem lại chi tiết kết quả bài kiểm tra và bài thi cho ứng dụng di động
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Image,
 } from 'react-native'
+import { Image as ExpoImage } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
@@ -20,14 +20,13 @@ import {
   RotateCcw,
   Lightbulb,
   Award,
-  Calendar,
-  Clock,
   FileQuestion,
   Check,
   X,
   Volume2,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { showConfirm } from '@/components/ui/feedback/feedback.service'
 import { courseService } from '@/features/courses/services/course.service'
 import { useExamAttemptResultQuery } from '@/features/toeic/hooks/use.toeic.query'
 import { resolveMediaUrl } from '@/lib/media.utils'
@@ -63,6 +62,12 @@ export default function ExamAttemptDetailScreen() {
 
   const attemptId = params.attemptId || ''
   const isCourseTest = params.sourceType === 'COURSE' || attemptId.startsWith('att')
+
+  useEffect(() => {
+    if (attemptId === 'index' || !attemptId) {
+      router.replace('/exam-history')
+    }
+  }, [attemptId])
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'CORRECT' | 'INCORRECT'>('ALL')
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const player = useAudioPlayer(audioUrl)
@@ -88,13 +93,14 @@ export default function ExamAttemptDetailScreen() {
     if (isCourseTest) {
       const data = courseQuery.data
       const rawQuestions = Array.isArray(data?.questions) ? data.questions : []
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F']
       return rawQuestions.map((q, idx) => {
         const qRecord = q as Record<string, unknown>
         const rawOptions = qRecord.options
         const formattedOptions: Array<{ key: string; text: string }> = []
         if (Array.isArray(rawOptions)) {
           rawOptions.forEach((opt, optIdx) => {
-            const letter = ['A', 'B', 'C', 'D', 'E'][optIdx] || String(optIdx + 1)
+            const letter = letters[optIdx] || String(optIdx + 1)
             if (typeof opt === 'string') {
               formattedOptions.push({ key: letter, text: opt })
             } else if (opt && typeof opt === 'object') {
@@ -107,20 +113,37 @@ export default function ExamAttemptDetailScreen() {
           })
         }
 
-        const correctAns = String(qRecord.correct_answer || qRecord.correct_option || 'A').toUpperCase()
-        const userAns = qRecord.user_answer !== undefined ? String(qRecord.user_answer).toUpperCase() : undefined
-        const isCorrect = Boolean(qRecord.is_correct ?? (userAns && userAns === correctAns))
+        let userAns: string | undefined = undefined
+        if (typeof qRecord.selected_option === 'string' && qRecord.selected_option.trim()) {
+          userAns = qRecord.selected_option.trim().toUpperCase()
+        } else if (typeof qRecord.selected_index === 'number' && qRecord.selected_index >= 0) {
+          userAns = letters[qRecord.selected_index] || String(qRecord.selected_index + 1)
+        }
+
+        let correctAns = 'A'
+        if (typeof qRecord.correct_answer === 'string' && qRecord.correct_answer.trim()) {
+          correctAns = qRecord.correct_answer.trim().toUpperCase()
+        } else if (typeof qRecord.correct_index === 'number' && qRecord.correct_index >= 0) {
+          correctAns = letters[qRecord.correct_index] || String(qRecord.correct_index + 1)
+        }
+
+        const isCorrect = typeof qRecord.is_correct === 'boolean'
+          ? qRecord.is_correct
+          : Boolean(userAns && userAns === correctAns)
+
+        const rawImg = qRecord.image_url || qRecord.media_url
+        const rawAud = qRecord.audio_url || qRecord.media_url
 
         return {
-          questionNumber: idx + 1,
+          questionNumber: typeof qRecord.question_number === 'number' ? qRecord.question_number : idx + 1,
           questionText: String(qRecord.prompt || qRecord.question_text || `Câu hỏi số ${idx + 1}`),
           options: formattedOptions,
           selectedKey: userAns,
           correctKey: correctAns,
           isCorrect,
           explanation: qRecord.explanation ? String(qRecord.explanation) : undefined,
-          imageUrl: (qRecord.image_url || qRecord.media_url) ? resolveMediaUrl(String(qRecord.image_url || qRecord.media_url)) : undefined,
-          audioUrl: qRecord.audio_url ? resolveMediaUrl(String(qRecord.audio_url)) : undefined,
+          imageUrl: rawImg ? resolveMediaUrl(String(rawImg)) : undefined,
+          audioUrl: rawAud ? resolveMediaUrl(String(rawAud)) : undefined,
         }
       })
     }
@@ -132,14 +155,16 @@ export default function ExamAttemptDetailScreen() {
       const qObj = (ans.question_id as Record<string, unknown>) || {}
       const rawOpts = (ans.options || qObj.options || []) as Array<Record<string, unknown>>
       const options = Array.isArray(rawOpts)
-        ? rawOpts.map((o: Record<string, unknown>) => ({
-            key: String(o.key || ''),
+        ? rawOpts.map((o: Record<string, unknown>, optIdx: number) => ({
+            key: String(o.key || String.fromCharCode(65 + optIdx)),
             text: String(o.text_en || o.text || ''),
           }))
         : []
       const correctAns = String(ans.correct_option || qObj.correct_option || 'A').toUpperCase()
       const userAns = ans.selected_option !== undefined ? String(ans.selected_option).toUpperCase() : undefined
-      const isCorrect = Boolean(ans.is_correct ?? (userAns && userAns === correctAns))
+      const isCorrect = typeof ans.is_correct === 'boolean' ? ans.is_correct : Boolean(userAns && userAns === correctAns)
+      const rawImg = qObj.image_url || qObj.media_url || ans.image_url || ans.media_url
+      const rawAud = qObj.audio_url || qObj.media_url || ans.audio_url || ans.media_url
       return {
         questionNumber: (ans.question_number as number) || idx + 1,
         questionText: String(ans.question_text || qObj.question_text_en || qObj.question_text || `Câu hỏi TOEIC số ${idx + 1}`),
@@ -148,8 +173,8 @@ export default function ExamAttemptDetailScreen() {
         correctKey: correctAns,
         isCorrect,
         explanation: typeof ans.explanation === 'string' ? ans.explanation : (typeof qObj.explanation === 'string' ? qObj.explanation : undefined),
-        imageUrl: (qObj.image_url || ans.image_url) ? resolveMediaUrl(String(qObj.image_url || ans.image_url)) : undefined,
-        audioUrl: (qObj.audio_url || qObj.media_url || ans.audio_url) ? resolveMediaUrl(String(qObj.audio_url || qObj.media_url || ans.audio_url)) : undefined,
+        imageUrl: rawImg ? resolveMediaUrl(String(rawImg)) : undefined,
+        audioUrl: rawAud ? resolveMediaUrl(String(rawAud)) : undefined,
       }
     })
   }, [isCourseTest, courseQuery.data, toeicQuery.data])
@@ -166,24 +191,51 @@ export default function ExamAttemptDetailScreen() {
     incorrect: normalizedQuestions.filter((q) => !q.isCorrect).length,
   }), [normalizedQuestions])
 
-  const handleRetake = () => {
-    if (isCourseTest && params.courseId) {
-      router.push({
-        pathname: '/course/[courseId]/exam',
-        params: {
-          courseId: params.courseId,
-          moduleId: params.moduleId || '',
-          type: params.testType || 'challenge',
-        },
-      })
-    } else {
-      router.push('/toeic')
-    }
-  }
+  const courseData = courseQuery.data
+  const toeicAttempt = (toeicQuery.data as Record<string, unknown> | undefined)?.attempt as Record<string, unknown> | undefined
 
-  const title = params.title || (isCourseTest ? 'Bài kiểm tra khóa học' : 'Bài thi TOEIC')
-  const scoreDisplay = params.score || (isCourseTest ? `${counts.correct}/${counts.all}` : 'Đã nộp')
-  const isPassed = params.isPassed === 'true' || (counts.all > 0 && counts.correct / counts.all >= 0.7)
+  const title = isCourseTest
+    ? params.title || (courseData?.test_type === 'final-test' ? 'Bài thi tốt nghiệp' : 'Bài kiểm tra chương')
+    : params.title || (toeicAttempt?.exam_title as string) || 'Bài thi TOEIC'
+
+  const scoreDisplay = isCourseTest
+    ? params.score || (typeof courseData?.score === 'number' ? `${courseData.score}%` : (counts.all > 0 ? `${counts.correct}/${counts.all}` : 'Đã nộp'))
+    : params.score || (typeof toeicAttempt?.total_scaled_score === 'number' ? `${toeicAttempt.total_scaled_score}/990` : 'Đã nộp')
+
+  const isPassed = isCourseTest
+    ? (typeof courseData?.is_passed === 'boolean' ? courseData.is_passed : (params.isPassed === 'true' || (counts.all > 0 && counts.correct / counts.all >= 0.7)))
+    : (typeof toeicAttempt?.is_passed === 'boolean' ? toeicAttempt.is_passed : (params.isPassed === 'true' || (counts.all > 0 && counts.correct / counts.all >= 0.5)))
+
+  const handleRetake = () => {
+    showConfirm({
+      title: 'Làm lại bài kiểm tra?',
+      message: `Bạn có chắc chắn muốn làm lại bài "${title}" không? Lần thi mới sẽ tính điểm lại từ đầu.`,
+      confirmText: 'Làm lại',
+      cancelText: 'Để sau',
+      onConfirm: () => {
+        if (isCourseTest && params.courseId) {
+          router.push({
+            pathname: '/course/[courseId]/exam',
+            params: {
+              courseId: params.courseId,
+              moduleId: params.moduleId || '',
+              type: params.testType || 'challenge',
+            },
+          })
+        } else {
+          const toeicExamId = ((toeicQuery.data as Record<string, unknown> | undefined)?.exam_id || toeicAttempt?.exam_id) as string | undefined
+          if (toeicExamId) {
+            router.push({
+              pathname: '/toeic/[examId]',
+              params: { examId: toeicExamId },
+            })
+          } else {
+            router.push('/toeic')
+          }
+        }
+      },
+    })
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -352,11 +404,15 @@ export default function ExamAttemptDetailScreen() {
                 </Text>
 
                 {q.imageUrl ? (
-                  <Image
-                    source={{ uri: q.imageUrl }}
-                    className="w-full h-44 rounded-2xl mb-3 bg-surfaceSubtle"
-                    resizeMode="contain"
-                  />
+                  <View className="w-full h-44 rounded-2xl mb-3 overflow-hidden bg-surfaceSubtle border border-border/60 items-center justify-center">
+                    <ExpoImage
+                      source={{ uri: q.imageUrl }}
+                      style={{ width: '100%', height: '100%' }}
+                      contentFit="contain"
+                      transition={200}
+                      cachePolicy="memory-disk"
+                    />
+                  </View>
                 ) : null}
 
                 {q.audioUrl ? (

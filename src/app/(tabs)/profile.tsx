@@ -304,7 +304,7 @@ export default function ProfileScreen() {
 
           <TouchableOpacity
             className="flex-row items-center justify-between p-4 border-b border-surfaceSubtle"
-            onPress={() => router.push('/exam-history/index')}
+            onPress={() => router.push('/exam-history')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">

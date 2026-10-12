@@ -455,7 +455,7 @@ export default function ProgressScreen() {
             {activeTab === 'TESTS' ? (
               <View className="gap-3">
                 <TouchableOpacity
-                  onPress={() => router.push('/exam-history/index')}
+                  onPress={() => router.push('/exam-history')}
                   className="bg-primary/10 border border-primary/20 p-3.5 rounded-2xl flex-row items-center justify-between"
                   activeOpacity={0.8}
                 >

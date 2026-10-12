@@ -5,10 +5,10 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Image,
   Modal,
   ActivityIndicator,
 } from 'react-native'
+import { Image as ExpoImage } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router, useNavigation } from 'expo-router'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
@@ -92,13 +92,16 @@ export default function ToeicExamRoomScreen() {
       const list: FlatQuestion[] = []
       exam.parts.forEach((part) => {
         part.questions.forEach((q) => {
+          const rawQ = q as Record<string, unknown>
+          const rawImg = q.image_url || rawQ.media_url
+          const rawAud = q.audio_url || rawQ.media_url
           list.push({
             id: `${part.part_number}_${q.question_number}`,
             questionNumber: q.question_number,
             partNumber: part.part_number,
             partTitle: part.title,
-            imageUrl: q.image_url ? resolveMediaUrl(q.image_url) : undefined,
-            audioUrl: q.audio_url ? resolveMediaUrl(q.audio_url) : undefined,
+            imageUrl: rawImg ? resolveMediaUrl(String(rawImg)) : undefined,
+            audioUrl: rawAud ? resolveMediaUrl(String(rawAud)) : undefined,
             questionText: q.question_text,
             options: Array.isArray(q.options)
               ? q.options.map((opt: unknown, optIdx: number) => {
@@ -143,8 +146,8 @@ export default function ToeicExamRoomScreen() {
           return { key: fallbackKey, text: String(opt ?? '') }
         })
 
-        const rawImg = typeof q.image_url === 'string' ? q.image_url : undefined
-        const rawAud = typeof q.audio_url === 'string' ? q.audio_url : undefined
+        const rawImg = typeof q.image_url === 'string' ? q.image_url : (typeof q.media_url === 'string' ? q.media_url : undefined)
+        const rawAud = typeof q.audio_url === 'string' ? q.audio_url : (typeof q.media_url === 'string' ? q.media_url : undefined)
 
         list.push({
           id: String(q._id || `${partNum}_${qNum}`),
@@ -578,11 +581,15 @@ export default function ToeicExamRoomScreen() {
             </View>
 
             {currentQuestion.imageUrl ? (
-              <Image
-                source={{ uri: currentQuestion.imageUrl }}
-                className="w-full h-[200px] rounded-2xl mb-4 border border-border/60"
-                resizeMode="contain"
-              />
+              <View className="w-full h-[200px] rounded-2xl mb-4 overflow-hidden bg-surfaceSubtle border border-border/60 items-center justify-center">
+                <ExpoImage
+                  source={{ uri: currentQuestion.imageUrl }}
+                  style={{ width: '100%', height: '100%' }}
+                  contentFit="contain"
+                  transition={200}
+                  cachePolicy="memory-disk"
+                />
+              </View>
             ) : null}
 
             {currentQuestion.questionText ? (

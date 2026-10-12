@@ -97,6 +97,13 @@ export interface UpdateCourseSchedulePayload {
 }
 
 
+export interface CourseTestAnswerPayload {
+  question_index?: number
+  question_id?: string
+  selected_option?: string
+  selected_index?: number
+}
+
 export const courseService = {
   async getAllCourses(params?: CourseQueryParams): Promise<Course[]> {
     const res = await api.get<PaginatedResult<Course>>(
@@ -149,7 +156,6 @@ export const courseService = {
   }> {
     return api.get(`/progress/courses/${courseId}/detail`)
   },
-
   async submitModuleChallenge(
     courseId: string,
     moduleId: string,
@@ -157,10 +163,7 @@ export const courseService = {
       score?: number
       correct_count?: number
       total_questions?: number
-      answers?: Array<{
-        question_index?: number
-        selected_option?: string
-      }>
+      answers?: CourseTestAnswerPayload[]
     },
   ): Promise<{
     is_passed: boolean
@@ -176,10 +179,7 @@ export const courseService = {
       score?: number
       correct_count?: number
       total_questions?: number
-      answers?: Array<{
-        question_index?: number
-        selected_option?: string
-      }>
+      answers?: CourseTestAnswerPayload[]
     },
   ): Promise<{
     final_test_score: number
@@ -259,7 +259,7 @@ export const courseService = {
       score?: number
       correct_count?: number
       total_questions?: number
-      answers?: Record<string, string>
+      answers?: CourseTestAnswerPayload[]
       time_spent_seconds?: number
     },
   ): Promise<{

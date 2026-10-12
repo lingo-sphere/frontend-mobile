@@ -6,8 +6,8 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Image,
 } from 'react-native'
+import { Image as ExpoImage } from 'expo-image'
 import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAudioPlayer } from 'expo-audio'
@@ -310,11 +310,30 @@ export default function CourseExamScreen() {
       const score = Math.round((correct / questions.length) * 100)
       const passed = score >= 70
 
+      const letters = ['A', 'B', 'C', 'D', 'E', 'F']
+      const formattedAnswers = questions.map((q, idx) => {
+        const chosenKey = answers[q.questionNumber]
+        let chosenIndex: number | undefined = undefined
+        if (chosenKey) {
+          const foundIdx = letters.indexOf(chosenKey)
+          if (foundIdx !== -1) {
+            chosenIndex = foundIdx
+          }
+        }
+        return {
+          question_index: idx,
+          question_id: q.id,
+          selected_option: chosenKey,
+          selected_index: chosenIndex,
+        }
+      })
+
       if (examType === 'challenge' && moduleId) {
         await courseService.submitModuleChallenge(courseId, moduleId, {
           score,
           correct_count: correct,
           total_questions: questions.length,
+          answers: formattedAnswers,
         })
       } else if (examType === 'post-mini' && moduleId) {
         await courseService.submitModulePostMini(courseId, moduleId, {
@@ -322,12 +341,14 @@ export default function CourseExamScreen() {
           correct_count: correct,
           total_questions: questions.length,
           time_spent_seconds: 45 * 60 - timeLeft,
+          answers: formattedAnswers,
         })
       } else {
         await courseService.submitCourseFinalTest(courseId, {
           score,
           correct_count: correct,
           total_questions: questions.length,
+          answers: formattedAnswers,
         })
       }
 
@@ -772,11 +793,15 @@ export default function CourseExamScreen() {
           </Text>
 
           {currentQuestion?.imageUrl ? (
-            <Image
-              source={{ uri: currentQuestion.imageUrl }}
-              className="w-full h-44 rounded-2xl mb-4 bg-surfaceSubtle"
-              resizeMode="contain"
-            />
+            <View className="w-full h-44 rounded-2xl mb-4 overflow-hidden bg-surfaceSubtle border border-border/60 items-center justify-center">
+              <ExpoImage
+                source={{ uri: currentQuestion.imageUrl }}
+                style={{ width: '100%', height: '100%' }}
+                contentFit="contain"
+                transition={200}
+                cachePolicy="memory-disk"
+              />
+            </View>
           ) : null}
 
           {currentQuestion?.audioUrl ? (

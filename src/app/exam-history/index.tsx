@@ -1,5 +1,5 @@
 // Màn hình Lịch sử bài kiểm tra và thi thử tổng hợp cho học viên trên ứng dụng di động
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import {
   View,
   Text,
@@ -26,8 +26,11 @@ import {
   FileQuestion,
   BookOpen,
   RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { showConfirm } from '@/components/ui/feedback/feedback.service'
 import {
   useExamHistory,
   type UnifiedTestAttempt,
@@ -49,6 +52,12 @@ export default function ExamHistoryScreen() {
     setActiveTab,
     searchQuery,
     setSearchQuery,
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    totalPages,
+    totalItems,
+    paginatedList,
     stats,
     counts,
     filteredList,
@@ -57,6 +66,7 @@ export default function ExamHistoryScreen() {
     formatDate,
   } = useExamHistory()
 
+  const flatListRef = useRef<FlatList>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
   const handleRefresh = async () => {
@@ -97,25 +107,33 @@ export default function ExamHistoryScreen() {
   }
 
   const handleRetake = (item: UnifiedTestAttempt) => {
-    if (item.sourceType === 'TOEIC') {
-      if (item.examId) {
-        router.push({
-          pathname: '/toeic/[examId]',
-          params: { examId: item.examId },
-        })
-      } else {
-        router.push('/toeic')
-      }
-    } else if (item.courseId) {
-      router.push({
-        pathname: '/course/[courseId]/exam',
-        params: {
-          courseId: item.courseId,
-          moduleId: item.moduleId || '',
-          type: item.testType,
-        },
-      })
-    }
+    showConfirm({
+      title: 'Làm lại bài kiểm tra?',
+      message: `Bạn có chắc chắn muốn làm lại bài "${item.title}" không? Lần thi mới sẽ tính điểm lại từ đầu.`,
+      confirmText: 'Làm lại',
+      cancelText: 'Để sau',
+      onConfirm: () => {
+        if (item.sourceType === 'TOEIC') {
+          if (item.examId) {
+            router.push({
+              pathname: '/toeic/[examId]',
+              params: { examId: item.examId },
+            })
+          } else {
+            router.push('/toeic')
+          }
+        } else if (item.courseId) {
+          router.push({
+            pathname: '/course/[courseId]/exam',
+            params: {
+              courseId: item.courseId,
+              moduleId: item.moduleId || '',
+              type: item.testType,
+            },
+          })
+        }
+      },
+    })
   }
 
   const getBadgeStyle = (item: UnifiedTestAttempt) => {
@@ -273,7 +291,8 @@ export default function ExamHistoryScreen() {
       </View>
 
       <FlatList
-        data={filteredList}
+        ref={flatListRef}
+        data={paginatedList}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         contentContainerClassName="p-4 pb-12"
@@ -431,6 +450,59 @@ export default function ExamHistoryScreen() {
               </Text>
             </View>
           )
+        }
+        ListFooterComponent={
+          totalPages > 1 ? (
+            <View className="mt-4 pt-4 border-t border-border/60 items-center gap-2.5">
+              <View className="flex-row items-center gap-2">
+                <TouchableOpacity
+                  onPress={() => {
+                    if (currentPage > 1) {
+                      setCurrentPage(currentPage - 1)
+                      flatListRef.current?.scrollToOffset({ offset: 0, animated: true })
+                    }
+                  }}
+                  disabled={currentPage <= 1}
+                  className={`w-9 h-9 rounded-xl items-center justify-center border ${
+                    currentPage <= 1
+                      ? 'bg-surfaceSubtle border-border/40 opacity-40'
+                      : 'bg-surface border-border/80 active:scale-95'
+                  }`}
+                  activeOpacity={0.7}
+                >
+                  <ChevronLeft size={18} color={theme.colors.textPrimary} />
+                </TouchableOpacity>
+
+                <View className="px-3.5 py-1.5 rounded-xl bg-surfaceSubtle border border-border/60">
+                  <Text className="text-xs font-black text-textPrimary">
+                    Trang {currentPage} / {totalPages}
+                  </Text>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    if (currentPage < totalPages) {
+                      setCurrentPage(currentPage + 1)
+                      flatListRef.current?.scrollToOffset({ offset: 0, animated: true })
+                    }
+                  }}
+                  disabled={currentPage >= totalPages}
+                  className={`w-9 h-9 rounded-xl items-center justify-center border ${
+                    currentPage >= totalPages
+                      ? 'bg-surfaceSubtle border-border/40 opacity-40'
+                      : 'bg-surface border-border/80 active:scale-95'
+                  }`}
+                  activeOpacity={0.7}
+                >
+                  <ChevronRight size={18} color={theme.colors.textPrimary} />
+                </TouchableOpacity>
+              </View>
+
+              <Text className="text-[11px] font-semibold text-textTertiary">
+                Hiển thị {(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, totalItems)} trong {totalItems} bài làm
+              </Text>
+            </View>
+          ) : null
         }
       />
     </SafeAreaView>
