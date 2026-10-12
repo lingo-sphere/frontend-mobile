@@ -21,7 +21,7 @@ export function FloatingActionsCluster() {
         pointerEvents="box-none"
         style={[
           styles.container,
-          { bottom: Platform.OS === 'ios' ? 96 : 80 },
+          { bottom: Platform.OS === 'ios' ? 88 : 74 },
         ]}
       >
         <TouchableOpacity

@@ -28,9 +28,9 @@ export default function VocabularyScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerClassName="px-5 pt-3 pb-16"
+        contentContainerClassName="px-5 pt-3 pb-28"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />

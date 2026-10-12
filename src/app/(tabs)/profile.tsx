@@ -75,8 +75,8 @@ export default function ProfileScreen() {
   const targetScore = user?.target_toeic_score ?? user?.target_score ?? 650
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="px-5 pt-3 pb-16" showsVerticalScrollIndicator={false}>
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerClassName="px-5 pt-3 pb-28" showsVerticalScrollIndicator={false}>
         <View className="flex-row items-center bg-surface p-5 rounded-3xl border border-border/80 mb-5 shadow-xs">
           <View className="w-16 h-16 rounded-full bg-primarySoft border-2 border-primary/20 items-center justify-center mr-4">
             <UserIcon size={30} color={theme.colors.primary} />

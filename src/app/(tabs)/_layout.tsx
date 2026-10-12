@@ -33,15 +33,15 @@ export default function TabLayout() {
             backgroundColor: theme.colors.surface,
             borderTopColor: theme.colors.border,
             borderTopWidth: 1,
-            height: Platform.OS === 'ios' ? 88 : 70,
-            paddingBottom: Platform.OS === 'ios' ? 28 : 10,
-            paddingTop: 8,
+            height: Platform.OS === 'ios' ? 80 : 66,
+            paddingBottom: Platform.OS === 'ios' ? 22 : 10,
+            paddingTop: 6,
             overflow: 'visible',
             elevation: 10,
             shadowColor: '#0f172a',
-            shadowOffset: { width: 0, height: -4 },
+            shadowOffset: { width: 0, height: -3 },
             shadowOpacity: 0.04,
-            shadowRadius: 12,
+            shadowRadius: 8,
           },
           tabBarLabelStyle: {
             fontSize: 11,
@@ -89,7 +89,7 @@ export default function TabLayout() {
                   style={[
                     style,
                     {
-                      top: Platform.OS === 'ios' ? -16 : -14,
+                      top: Platform.OS === 'ios' ? -14 : -10,
                       justifyContent: 'center',
                       alignItems: 'center',
                     },
@@ -97,19 +97,19 @@ export default function TabLayout() {
                 >
                   <View
                     style={{
-                      width: 52,
-                      height: 52,
-                      borderRadius: 26,
+                      width: 50,
+                      height: 50,
+                      borderRadius: 25,
                       backgroundColor: isSelected ? theme.colors.primary : theme.colors.primaryActive,
                       justifyContent: 'center',
                       alignItems: 'center',
-                      borderWidth: 4,
+                      borderWidth: 3.5,
                       borderColor: theme.colors.surface,
-                      elevation: 10,
+                      elevation: 8,
                       shadowColor: theme.colors.primary,
-                      shadowOffset: { width: 0, height: 6 },
-                      shadowOpacity: 0.4,
-                      shadowRadius: 10,
+                      shadowOffset: { width: 0, height: 4 },
+                      shadowOpacity: 0.35,
+                      shadowRadius: 8,
                     }}
                   >
                     <Layers size={23} color="#ffffff" strokeWidth={isSelected ? 2.5 : 2.1} />

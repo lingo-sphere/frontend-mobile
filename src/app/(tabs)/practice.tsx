@@ -108,8 +108,8 @@ export default function PracticeScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <ScrollView contentContainerClassName="px-5 pt-3 pb-16" showsVerticalScrollIndicator={false}>
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerClassName="px-5 pt-3 pb-28" showsVerticalScrollIndicator={false}>
         <View className="mb-5">
           <Text className="text-2xl font-black text-textPrimary tracking-tight">Trung Tâm Luyện Tập</Text>
           <Text className="text-xs text-textTertiary mt-1 leading-5">

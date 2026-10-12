@@ -157,9 +157,9 @@ export default function DashboardScreen() {
   const completedGoalsCount = Object.values(completedTasks).filter(Boolean).length
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerClassName="px-5 pt-3 pb-14"
+        contentContainerClassName="px-5 pt-3 pb-36"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
@@ -243,6 +243,56 @@ export default function DashboardScreen() {
               <Text className="text-[11px] font-bold text-textTertiary">Trình độ</Text>
             </View>
           </View>
+        </View>
+
+        <View className="mb-3">
+          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Tiện ích & Lộ trình</Text>
+        </View>
+
+        <View className="flex-row justify-between mb-5 gap-2.5">
+          <TouchableOpacity
+            className="flex-1 items-center bg-surface py-3.5 rounded-2xl border border-border/80 shadow-xs"
+            onPress={() => router.push('/progress')}
+            activeOpacity={0.8}
+          >
+            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-primarySoft">
+              <TrendingUp size={20} color={theme.colors.primary} />
+            </View>
+            <Text className="text-xs font-bold text-textPrimary">Tiến độ</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="flex-1 items-center bg-surface py-3.5 rounded-2xl border border-border/80 shadow-xs"
+            onPress={() => router.push('/roadmap')}
+            activeOpacity={0.8}
+          >
+            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-successSoft">
+              <Compass size={20} color={theme.colors.success} />
+            </View>
+            <Text className="text-xs font-bold text-textPrimary">Lộ trình</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="flex-1 items-center bg-surface py-3.5 rounded-2xl border border-border/80 shadow-xs"
+            onPress={() => router.push('/notes')}
+            activeOpacity={0.8}
+          >
+            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-streakSoft">
+              <FileEdit size={20} color={theme.colors.streak} />
+            </View>
+            <Text className="text-xs font-bold text-textPrimary">Ghi chú</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="flex-1 items-center bg-surface py-3.5 rounded-2xl border border-border/80 shadow-xs"
+            onPress={() => router.push('/ai/translate')}
+            activeOpacity={0.8}
+          >
+            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-aiSoft">
+              <Languages size={20} color={theme.colors.ai} />
+            </View>
+            <Text className="text-xs font-bold text-textPrimary">Dịch AI</Text>
+          </TouchableOpacity>
         </View>
 
         <View className="flex-row items-center justify-between bg-infoSoft/70 rounded-2xl px-4 py-3 mb-5 border border-info/20">
@@ -428,56 +478,6 @@ export default function DashboardScreen() {
               )
             })}
           </View>
-        </View>
-
-        <View className="mb-3">
-          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Tiện ích & Lộ trình</Text>
-        </View>
-
-        <View className="flex-row justify-between mb-5 gap-2.5">
-          <TouchableOpacity
-            className="flex-1 items-center bg-surface py-3.5 rounded-2xl border border-border/80 shadow-xs"
-            onPress={() => router.push('/progress')}
-            activeOpacity={0.8}
-          >
-            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-primarySoft">
-              <TrendingUp size={20} color={theme.colors.primary} />
-            </View>
-            <Text className="text-xs font-bold text-textPrimary">Tiến độ</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-1 items-center bg-surface py-3.5 rounded-2xl border border-border/80 shadow-xs"
-            onPress={() => router.push('/roadmap')}
-            activeOpacity={0.8}
-          >
-            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-successSoft">
-              <Compass size={20} color={theme.colors.success} />
-            </View>
-            <Text className="text-xs font-bold text-textPrimary">Lộ trình</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-1 items-center bg-surface py-3.5 rounded-2xl border border-border/80 shadow-xs"
-            onPress={() => router.push('/notes')}
-            activeOpacity={0.8}
-          >
-            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-streakSoft">
-              <FileEdit size={20} color={theme.colors.streak} />
-            </View>
-            <Text className="text-xs font-bold text-textPrimary">Ghi chú</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-1 items-center bg-surface py-3.5 rounded-2xl border border-border/80 shadow-xs"
-            onPress={() => router.push('/ai/translate')}
-            activeOpacity={0.8}
-          >
-            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-aiSoft">
-              <Languages size={20} color={theme.colors.ai} />
-            </View>
-            <Text className="text-xs font-bold text-textPrimary">Dịch AI</Text>
-          </TouchableOpacity>
         </View>
 
         <View className="mb-3">

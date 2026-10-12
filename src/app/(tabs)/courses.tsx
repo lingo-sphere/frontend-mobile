@@ -186,7 +186,7 @@ export default function CoursesScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       <View className="px-5 pt-3 pb-3 bg-surface border-b border-border shadow-xs">
         <View className="flex-row items-center justify-between mb-1">
           <View>
@@ -269,7 +269,7 @@ export default function CoursesScreen() {
           data={courses}
           renderItem={renderCourseCard}
           keyExtractor={(item) => item._id}
-          contentContainerClassName="p-5 pb-16"
+          contentContainerClassName="p-5 pb-28"
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
