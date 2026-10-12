@@ -395,7 +395,7 @@ export default function CommunityScreen() {
               </View>
             )}
 
-            <View className="relative">
+            <View className={`relative ${isReactionActive ? 'z-50' : 'z-10'}`}>
               {item.is_deleted ? (
                 <View className="p-3 bg-surfaceSubtle rounded-2xl border border-border/80">
                   <Text className="text-xs italic text-textDisabled">Tin nhắn đã bị gỡ bỏ</Text>
@@ -514,8 +514,9 @@ export default function CommunityScreen() {
               <QuickReaction
                 visible={isReactionActive}
                 align={isMe ? 'right' : 'left'}
-                onSelect={(emoji) => {
-                  reactToMessage(item._id, emoji, 'add')
+                currentReaction={userReaction}
+                onSelect={(emoji, action) => {
+                  reactToMessage(item._id, emoji, action)
                   setActiveReactionMsgId(null)
                 }}
               />

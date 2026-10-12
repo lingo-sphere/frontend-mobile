@@ -7,19 +7,21 @@ const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '😭', '😡']
 export interface QuickReactionProps {
   visible: boolean
   align?: 'left' | 'right'
-  onSelect: (emoji: string) => void
+  currentReaction?: string
+  onSelect: (emoji: string, action: 'add' | 'remove') => void
   onClose?: () => void
 }
 
 export function QuickReaction({
   visible,
   align = 'left',
+  currentReaction,
   onSelect,
 }: QuickReactionProps) {
   const [isClosing, setIsClosing] = useState(false)
   const [fadeAnim] = useState(() => new Animated.Value(0))
   const [scaleAnim] = useState(() => new Animated.Value(0.4))
-  const [translateYAnim] = useState(() => new Animated.Value(8))
+  const [translateYAnim] = useState(() => new Animated.Value(-6))
 
   useEffect(() => {
     let timerId: number | null = null
@@ -61,7 +63,7 @@ export function QuickReaction({
             useNativeDriver: true,
           }),
           Animated.timing(translateYAnim, {
-            toValue: 8,
+            toValue: -6,
             duration: 120,
             useNativeDriver: true,
           }),
@@ -82,29 +84,35 @@ export function QuickReaction({
     <Animated.View
       style={{
         position: 'absolute',
-        top: -46,
-        [align === 'right' ? 'right' : 'left']: 4,
+        top: '100%',
+        marginTop: 6,
+        [align === 'right' ? 'right' : 'left']: 0,
         opacity: fadeAnim,
         transform: [{ scale: scaleAnim }, { translateY: translateYAnim }],
-        zIndex: 50,
+        zIndex: 60,
         shadowColor: '#000000',
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.14,
+        shadowOpacity: 0.16,
         shadowRadius: 10,
-        elevation: 8,
+        elevation: 10,
       }}
-      className="flex-row items-center bg-white rounded-full px-3 py-1.5 border border-slate-200/90 gap-1.5"
+      className="flex-row items-center bg-white rounded-full px-2.5 py-1.5 border border-slate-200/95 gap-1"
     >
-      {QUICK_EMOJIS.map((emoji) => (
-        <TouchableOpacity
-          key={emoji}
-          activeOpacity={0.65}
-          className="w-8 h-8 items-center justify-center active:scale-125"
-          onPress={() => onSelect(emoji)}
-        >
-          <Text className="text-2xl leading-none">{emoji}</Text>
-        </TouchableOpacity>
-      ))}
+      {QUICK_EMOJIS.map((emoji) => {
+        const isCurrent = emoji === currentReaction
+        return (
+          <TouchableOpacity
+            key={emoji}
+            activeOpacity={0.65}
+            className={`w-8 h-8 rounded-full items-center justify-center active:scale-125 ${
+              isCurrent ? 'bg-primary/20 border border-primary/50' : ''
+            }`}
+            onPress={() => onSelect(emoji, isCurrent ? 'remove' : 'add')}
+          >
+            <Text className="text-2xl leading-none">{emoji}</Text>
+          </TouchableOpacity>
+        )
+      })}
     </Animated.View>
   )
 }

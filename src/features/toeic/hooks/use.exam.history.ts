@@ -82,12 +82,12 @@ export function useExamHistory() {
       )
 
       list.push({
-        id: t._id,
+        id: String(t._id || `toeic_${t.exam_id || Math.random()}`),
         sourceType: 'TOEIC',
         testType: isPlacement ? 'PLACEMENT' : (t.exam_type || 'FULL_TEST'),
         title: isPlacement
           ? (t.exam_title || 'Bài thi đánh giá năng lực đầu vào (Placement Test)')
-          : t.exam_title,
+          : (t.exam_title || 'Đề thi TOEIC'),
         subtitle: isPlacement
           ? (t.exam_code ? `Mã bài test: ${t.exam_code}` : 'Đánh giá năng lực TOEIC')
           : (t.exam_code ? `Mã đề: ${t.exam_code}` : undefined),
@@ -121,7 +121,7 @@ export function useExamHistory() {
       const correctQ = c.correct_count ?? Math.round(((c.score || 0) / 100) * totalQ)
 
       list.push({
-        id: c.attempt_id,
+        id: String(c.attempt_id || `course_${c.module_id || c.course_id || Math.random()}`),
         sourceType: 'COURSE',
         testType,
         title: testName,
@@ -132,9 +132,9 @@ export function useExamHistory() {
         totalQuestions: totalQ,
         correctCount: correctQ,
         incorrectCount: Math.max(0, totalQ - correctQ),
-        scoreDisplay: `${c.score}%`,
-        scoreValue: c.score,
-        isPassed: c.is_passed,
+        scoreDisplay: `${c.score ?? 0}%`,
+        scoreValue: typeof c.score === 'number' ? c.score : 0,
+        isPassed: Boolean(c.is_passed),
         submittedAt: c.submitted_at || new Date().toISOString(),
         durationSeconds: 0,
       })

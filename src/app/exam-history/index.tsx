@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { useRouter } from 'expo-router'
 import {
   ArrowLeft,
   Award,
@@ -46,6 +46,7 @@ const TAB_CONFIG: Array<{ key: ExamHistoryTab; label: string }> = [
 ]
 
 export default function ExamHistoryScreen() {
+  const router = useRouter()
   const {
     isLoading,
     activeTab,
@@ -68,6 +69,11 @@ export default function ExamHistoryScreen() {
 
   const flatListRef = useRef<FlatList>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
+
+  const handlePageChange = (page: number) => {
+    if (page < 1 || page > totalPages || page === currentPage) return
+    setCurrentPage(page)
+  }
 
   const handleRefresh = async () => {
     setIsRefreshing(true)
@@ -293,7 +299,7 @@ export default function ExamHistoryScreen() {
       <FlatList
         ref={flatListRef}
         data={paginatedList}
-        keyExtractor={(item) => item.id}
+        keyExtractor={(item, index) => item.id || `exam-att-${index}`}
         renderItem={renderItem}
         contentContainerClassName="p-4 pb-12"
         showsVerticalScrollIndicator={false}
@@ -454,14 +460,9 @@ export default function ExamHistoryScreen() {
         ListFooterComponent={
           totalPages > 1 ? (
             <View className="mt-4 pt-4 border-t border-border/60 items-center gap-2.5">
-              <View className="flex-row items-center gap-2">
+              <View className="flex-row items-center gap-1.5">
                 <TouchableOpacity
-                  onPress={() => {
-                    if (currentPage > 1) {
-                      setCurrentPage(currentPage - 1)
-                      flatListRef.current?.scrollToOffset({ offset: 0, animated: true })
-                    }
-                  }}
+                  onPress={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage <= 1}
                   className={`w-9 h-9 rounded-xl items-center justify-center border ${
                     currentPage <= 1
@@ -473,19 +474,32 @@ export default function ExamHistoryScreen() {
                   <ChevronLeft size={18} color={theme.colors.textPrimary} />
                 </TouchableOpacity>
 
-                <View className="px-3.5 py-1.5 rounded-xl bg-surfaceSubtle border border-border/60">
-                  <Text className="text-xs font-black text-textPrimary">
-                    Trang {currentPage} / {totalPages}
-                  </Text>
-                </View>
+                {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNumber) => {
+                  const isCurrent = pageNumber === currentPage
+                  return (
+                    <TouchableOpacity
+                      key={pageNumber}
+                      onPress={() => handlePageChange(pageNumber)}
+                      className={`min-w-[36px] h-9 px-2 rounded-xl items-center justify-center border ${
+                        isCurrent
+                          ? 'bg-primary border-primary shadow-xs'
+                          : 'bg-surface border-border/80 active:scale-95'
+                      }`}
+                      activeOpacity={0.7}
+                    >
+                      <Text
+                        className={`text-xs ${
+                          isCurrent ? 'font-black text-white' : 'font-bold text-textPrimary'
+                        }`}
+                      >
+                        {pageNumber}
+                      </Text>
+                    </TouchableOpacity>
+                  )
+                })}
 
                 <TouchableOpacity
-                  onPress={() => {
-                    if (currentPage < totalPages) {
-                      setCurrentPage(currentPage + 1)
-                      flatListRef.current?.scrollToOffset({ offset: 0, animated: true })
-                    }
-                  }}
+                  onPress={() => handlePageChange(currentPage + 1)}
                   disabled={currentPage >= totalPages}
                   className={`w-9 h-9 rounded-xl items-center justify-center border ${
                     currentPage >= totalPages
