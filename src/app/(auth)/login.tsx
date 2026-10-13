@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
 import {
   User,
   Mail,
@@ -32,6 +33,7 @@ import { theme } from '@/styles/theme'
 
 export default function LoginScreen() {
   const router = useRouter()
+  const { t } = useTranslation()
   const params = useLocalSearchParams<{ tab?: 'login' | 'register' }>()
   const { login, register, isLoading, error, clearError } = useAuthStore()
   const {
@@ -65,11 +67,11 @@ export default function LoginScreen() {
     clearGoogleError()
 
     if (!email.trim()) {
-      setClientError('Vui lòng nhập địa chỉ email')
+      setClientError(t('auth.enterEmailValidation'))
       return
     }
     if (!password) {
-      setClientError('Vui lòng nhập mật khẩu')
+      setClientError(t('auth.enterPasswordValidation'))
       return
     }
 
@@ -85,15 +87,15 @@ export default function LoginScreen() {
     clearGoogleError()
 
     if (!fullName.trim()) {
-      setClientError('Vui lòng nhập họ và tên')
+      setClientError(t('auth.enterFullNameValidation'))
       return
     }
     if (!email.trim()) {
-      setClientError('Vui lòng nhập địa chỉ email')
+      setClientError(t('auth.enterEmailValidation'))
       return
     }
     if (!password || password.length < 6) {
-      setClientError('Mật khẩu phải chứa ít nhất 6 ký tự')
+      setClientError(t('auth.passwordMinLength'))
       return
     }
 
@@ -131,12 +133,12 @@ export default function LoginScreen() {
             </View>
             <View className="flex-row items-center bg-emerald-50 border border-emerald-200/60 px-3 py-1 rounded-full mb-1.5">
               <Text className="text-[10px] font-extrabold text-emerald-700 tracking-wider uppercase">
-                ✦ AI-Powered Learning ✦
+                {t('auth.aiPoweredLearning')}
               </Text>
             </View>
             <Text className="text-2xl font-black text-slate-900 tracking-tight">LingoSphere</Text>
             <Text className="text-xs text-slate-500 text-center mt-1 px-4 font-medium">
-              Học tiếng Anh thông minh với AI & Lộ trình chuẩn ETS
+              {t('auth.appSlogan')}
             </Text>
           </View>
 
@@ -165,7 +167,7 @@ export default function LoginScreen() {
                       : 'font-bold text-slate-500'
                   }`}
                 >
-                  Đăng nhập
+                  {t('auth.login')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -182,23 +184,23 @@ export default function LoginScreen() {
                       : 'font-bold text-slate-500'
                   }`}
                 >
-                  Đăng ký
+                  {t('auth.register')}
                 </Text>
               </TouchableOpacity>
             </View>
 
             {tab === 'login' ? (
               <>
-                <Text className="text-lg font-black text-slate-900">Chào mừng trở lại! 👋</Text>
+                <Text className="text-lg font-black text-slate-900">{t('auth.welcomeBack')}</Text>
                 <Text className="text-xs text-slate-500 mt-0.5 mb-4">
-                  Đăng nhập để tiếp tục lộ trình học TOEIC của bạn
+                  {t('auth.loginSubtitle')}
                 </Text>
               </>
             ) : (
               <>
-                <Text className="text-lg font-black text-slate-900">Khởi đầu hành trình 🚀</Text>
+                <Text className="text-lg font-black text-slate-900">{t('auth.startJourney')}</Text>
                 <Text className="text-xs text-slate-500 mt-0.5 mb-4">
-                  Tạo tài khoản để bứt phá mục tiêu TOEIC cùng LingoSphere
+                  {t('auth.registerSubtitle')}
                 </Text>
               </>
             )}
@@ -214,7 +216,7 @@ export default function LoginScreen() {
 
             {tab === 'register' && (
               <AuthInput
-                label="Họ và tên"
+                label={t('auth.fullName')}
                 renderIcon={(color) => <User size={18} color={color} />}
                 placeholder="Nguyễn Văn A"
                 autoCorrect={false}
@@ -227,7 +229,7 @@ export default function LoginScreen() {
             )}
 
             <AuthInput
-              label="Địa chỉ Email"
+              label={t('auth.email')}
               renderIcon={(color) => <Mail size={18} color={color} />}
               placeholder="name@example.com"
               keyboardType="email-address"
@@ -242,7 +244,7 @@ export default function LoginScreen() {
 
             {tab === 'register' && (
               <AuthInput
-                label="Số điện thoại (Không bắt buộc)"
+                label={t('auth.phoneOptional')}
                 renderIcon={(color) => <Phone size={18} color={color} />}
                 placeholder="0912 345 678"
                 keyboardType="phone-pad"
@@ -252,9 +254,9 @@ export default function LoginScreen() {
             )}
 
             <AuthInput
-              label="Mật khẩu"
+              label={t('auth.password')}
               renderIcon={(color) => <Lock size={18} color={color} />}
-              placeholder={tab === 'register' ? 'Tối thiểu 6 ký tự' : '••••••••'}
+              placeholder={tab === 'register' ? t('auth.passwordMinLength') : '••••••••'}
               secureTextEntry={!showPassword}
               value={password}
               onChangeText={(val) => {
@@ -267,7 +269,7 @@ export default function LoginScreen() {
                     onPress={() => router.push('/(auth)/forgot-password')}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
-                    <Text className="text-xs font-bold text-primary">Quên mật khẩu?</Text>
+                    <Text className="text-xs font-bold text-primary">{t('auth.forgotPassword')}</Text>
                   </TouchableOpacity>
                 ) : password.length > 0 ? (
                   <View className="flex-row items-center">
@@ -275,12 +277,12 @@ export default function LoginScreen() {
                       <View className="flex-row items-center bg-emerald-50 px-2 py-0.5 rounded-md">
                         <Check size={11} color={theme.colors.primary} strokeWidth={3} />
                         <Text className="text-[10px] font-bold text-emerald-700 ml-1">
-                          Đủ độ dài
+                          {t('auth.lengthSufficient')}
                         </Text>
                       </View>
                     ) : (
                       <Text className="text-[10px] font-semibold text-amber-600">
-                        {password.length}/6 ký tự
+                        {t('auth.charsCount', { current: password.length, total: 6 })}
                       </Text>
                     )}
                   </View>
@@ -315,7 +317,7 @@ export default function LoginScreen() {
               ) : (
                 <View className="flex-row items-center justify-center">
                   <Text className="text-white text-sm font-black mr-2">
-                    {tab === 'login' ? 'Đăng nhập' : 'Đăng ký tài khoản'}
+                    {tab === 'login' ? t('auth.login') : t('auth.registerButton')}
                   </Text>
                   <ArrowRight size={17} color="#ffffff" strokeWidth={2.5} />
                 </View>
@@ -334,7 +336,7 @@ export default function LoginScreen() {
               >
                 <Sparkles size={12} color={theme.colors.primary} />
                 <Text className="text-[11px] font-bold text-emerald-700 ml-1.5">
-                  Điền nhanh tài khoản thử nghiệm
+                  {t('auth.quickFillTest')}
                 </Text>
               </TouchableOpacity>
             )}
@@ -342,7 +344,7 @@ export default function LoginScreen() {
             <View className="flex-row items-center my-4">
               <View className="flex-1 h-[1px] bg-slate-200/80" />
               <Text className="text-[10px] font-bold text-slate-400 px-3 uppercase tracking-wider">
-                Hoặc tiếp tục với
+                {t('auth.orContinueWith')}
               </Text>
               <View className="flex-1 h-[1px] bg-slate-200/80" />
             </View>
@@ -362,7 +364,7 @@ export default function LoginScreen() {
                 <View className="flex-row items-center justify-center">
                   <GoogleIcon size={18} />
                   <Text className="text-xs font-bold text-slate-800 ml-2.5">
-                    {tab === 'login' ? 'Đăng nhập với Google' : 'Đăng ký với Google'}
+                    {tab === 'login' ? t('auth.loginWithGoogle') : t('auth.registerGoogle')}
                   </Text>
                 </View>
               )}
@@ -370,17 +372,17 @@ export default function LoginScreen() {
 
             {tab === 'register' && (
               <Text className="text-[11px] text-slate-400 text-center mt-4 leading-4 px-2">
-                Bằng việc đăng ký, bạn đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của LingoSphere.
+                {t('auth.agreeTerms')}
               </Text>
             )}
 
             <View className="flex-row justify-center items-center mt-5">
               <Text className="text-xs text-slate-500 font-medium">
-                {tab === 'login' ? 'Chưa có tài khoản?' : 'Đã có tài khoản?'}
+                {tab === 'login' ? t('auth.noAccount') : t('auth.hasAccount')}
               </Text>
               <TouchableOpacity onPress={() => switchTab(tab === 'login' ? 'register' : 'login')}>
                 <Text className="text-xs font-extrabold text-primary ml-1.5">
-                  {tab === 'login' ? 'Đăng ký ngay' : 'Đăng nhập'}
+                  {tab === 'login' ? t('auth.registerNow') : t('auth.login')}
                 </Text>
               </TouchableOpacity>
             </View>

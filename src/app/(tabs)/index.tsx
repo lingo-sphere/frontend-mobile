@@ -35,6 +35,7 @@ import {
   Star,
   Clock,
 } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAllCoursesQuery, useEnrolledCoursesQuery } from '@/features/courses/hooks/use.courses.query'
 import { useLeaderboardQuery } from '@/features/leaderboard/hooks/use.leaderboard.query'
@@ -44,6 +45,7 @@ import { theme } from '@/styles/theme'
 
 export default function DashboardScreen() {
   const router = useRouter()
+  const { t, i18n } = useTranslation()
   const { user, isAuthenticated, checkAuth } = useAuthStore()
 
   const { data: courses = [], isLoading: coursesLoading, refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
@@ -70,10 +72,10 @@ export default function DashboardScreen() {
     setFreezeLoading(true)
     try {
       await userService.useStreakFreeze()
-      setFreezeSuccess('Đã kích hoạt bảo vệ chuỗi ngày học thành công!')
+      setFreezeSuccess(t('dashboard.freezeSuccess'))
       await checkAuth()
     } catch {
-      setFreezeSuccess('Không thể kích hoạt bảo vệ chuỗi lúc này')
+      setFreezeSuccess(t('dashboard.freezeFailed'))
     } finally {
       setFreezeLoading(false)
     }
@@ -90,8 +92,8 @@ export default function DashboardScreen() {
       const courseId = enrollment.course_id || courseObj?._id || ''
       return {
         id: courseId,
-        title: courseObj?.title || 'Khóa học đang tiếp tục',
-        description: courseObj?.description || 'Tiếp tục bài học gần nhất để giữ vững tiến độ',
+        title: courseObj?.title || t('dashboard.studyContinue'),
+        description: courseObj?.description || t('dashboard.continueCourseTitle'),
         progress: enrollment.progress_percent ?? 0,
       }
     }
@@ -100,12 +102,12 @@ export default function DashboardScreen() {
       return {
         id: course._id,
         title: course.title,
-        description: course.description || 'Lộ trình bài giảng và luyện tập chuyên sâu',
+        description: course.description || t('courses.screenSubtitle'),
         progress: 0,
       }
     }
     return null
-  }, [enrolledCourses, courses])
+  }, [enrolledCourses, courses, t])
 
   const calendarData = useMemo(() => {
     const now = new Date()
@@ -170,11 +172,11 @@ export default function DashboardScreen() {
             <View className="flex-row items-center gap-1.5 mb-1">
               <View className="w-2 h-2 rounded-full bg-success" />
               <Text className="text-[11px] font-bold text-textTertiary tracking-wider uppercase">
-                Sẵn sàng học tập hôm nay
+                {t('dashboard.readyToLearn')}
               </Text>
             </View>
             <Text className="text-2xl font-black text-textPrimary tracking-tight" numberOfLines={1}>
-              {user?.full_name ? `Chào, ${user.full_name} 👋` : 'Chào mừng bạn 👋'}
+              {user?.full_name ? t('dashboard.greetingWithUser', { name: user.full_name }) : t('dashboard.greetingDefault')}
             </Text>
           </View>
 
@@ -216,7 +218,7 @@ export default function DashboardScreen() {
             </View>
             <View>
               <Text className="text-base font-black text-textPrimary">{streakCount}</Text>
-              <Text className="text-[11px] font-bold text-textTertiary">Ngày Streak</Text>
+              <Text className="text-[11px] font-bold text-textTertiary">{t('dashboard.dayStreakTitle')}</Text>
             </View>
           </View>
 
@@ -228,7 +230,7 @@ export default function DashboardScreen() {
             </View>
             <View>
               <Text className="text-base font-black text-textPrimary">{xpCount.toLocaleString('vi-VN')}</Text>
-              <Text className="text-[11px] font-bold text-textTertiary">Điểm XP</Text>
+              <Text className="text-[11px] font-bold text-textTertiary">{t('dashboard.xpTitle')}</Text>
             </View>
           </View>
 
@@ -240,13 +242,13 @@ export default function DashboardScreen() {
             </View>
             <View>
               <Text className="text-base font-black text-textPrimary">{user?.level || 'A1'}</Text>
-              <Text className="text-[11px] font-bold text-textTertiary">Trình độ</Text>
+              <Text className="text-[11px] font-bold text-textTertiary">{t('dashboard.levelTitle')}</Text>
             </View>
           </View>
         </View>
 
         <View className="mb-3">
-          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Tiện ích & Lộ trình</Text>
+          <Text className="text-base font-extrabold text-textPrimary tracking-tight">{t('dashboard.quickUtilitiesTitle')}</Text>
         </View>
 
         <View className="flex-row justify-between mb-5 gap-2.5">
@@ -258,7 +260,7 @@ export default function DashboardScreen() {
             <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-primarySoft">
               <TrendingUp size={20} color={theme.colors.primary} />
             </View>
-            <Text className="text-xs font-bold text-textPrimary">Tiến độ</Text>
+            <Text className="text-xs font-bold text-textPrimary">{t('nav.progress')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -269,7 +271,7 @@ export default function DashboardScreen() {
             <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-successSoft">
               <Compass size={20} color={theme.colors.success} />
             </View>
-            <Text className="text-xs font-bold text-textPrimary">Lộ trình</Text>
+            <Text className="text-xs font-bold text-textPrimary">{t('dashboard.roadmap')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -280,7 +282,7 @@ export default function DashboardScreen() {
             <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-streakSoft">
               <FileEdit size={20} color={theme.colors.streak} />
             </View>
-            <Text className="text-xs font-bold text-textPrimary">Ghi chú</Text>
+            <Text className="text-xs font-bold text-textPrimary">{t('dashboard.notes')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -291,7 +293,7 @@ export default function DashboardScreen() {
             <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-aiSoft">
               <Languages size={20} color={theme.colors.ai} />
             </View>
-            <Text className="text-xs font-bold text-textPrimary">Dịch AI</Text>
+            <Text className="text-xs font-bold text-textPrimary">{t('dashboard.aiTranslate')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -301,8 +303,8 @@ export default function DashboardScreen() {
               <ShieldCheck size={18} color={theme.colors.info} />
             </View>
             <View className="flex-1">
-              <Text className="text-xs font-bold text-info">Bảo vệ chuỗi ngày học</Text>
-              <Text className="text-[11px] text-textSecondary">Duy trì streak khi bạn bận rộn</Text>
+              <Text className="text-xs font-bold text-info">{t('dashboard.streakFreezeTitle')}</Text>
+              <Text className="text-[11px] text-textSecondary">{t('dashboard.streakFreezeDesc')}</Text>
             </View>
           </View>
           <TouchableOpacity
@@ -314,7 +316,7 @@ export default function DashboardScreen() {
             {freezeLoading ? (
               <ActivityIndicator size="small" color={theme.colors.info} />
             ) : (
-              <Text className="text-xs font-bold text-info">Đóng băng</Text>
+              <Text className="text-xs font-bold text-info">{t('dashboard.freezeButton')}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -335,26 +337,26 @@ export default function DashboardScreen() {
               <View className="flex-row items-center gap-1.5 bg-emerald-500/20 px-3 py-1 rounded-full border border-emerald-500/30">
                 <Sparkles size={12} color="#34d399" />
                 <Text className="text-[10px] font-black text-emerald-300 tracking-wider uppercase">
-                  ĐÁNH GIÁ ĐẦU VÀO
+                  {t('dashboard.diagnosticBadge')}
                 </Text>
               </View>
               <View className="flex-row items-center gap-1">
                 <Clock size={12} color="#94a3b8" />
-                <Text className="text-xs font-medium text-slate-300">60 phút • Chuẩn ETS</Text>
+                <Text className="text-xs font-medium text-slate-300">{t('dashboard.diagnosticTime')}</Text>
               </View>
             </View>
             <Text className="text-lg font-black text-white mb-1.5 leading-6">
-              Khám phá trình độ TOEIC hiện tại của bạn
+              {t('dashboard.diagnosticTitle')}
             </Text>
             <Text className="text-xs text-slate-300 leading-4 mb-4">
-              Làm bài kiểm tra phân loại nhanh để AI gợi ý lộ trình học tập tối ưu hóa điểm số.
+              {t('dashboard.diagnosticDesc')}
             </Text>
             <View className="flex-row items-center justify-between pt-3 border-t border-slate-800">
               <Text className="text-xs font-bold text-emerald-400">
-                Phân tích Listening & Reading
+                {t('dashboard.diagnosticSub')}
               </Text>
               <View className="flex-row items-center gap-1.5 bg-primary px-4 py-2 rounded-xl shadow-xs">
-                <Text className="text-xs font-bold text-white">Bắt đầu thi</Text>
+                <Text className="text-xs font-bold text-white">{t('dashboard.startDiagnostic')}</Text>
                 <ArrowRight size={14} color="#ffffff" />
               </View>
             </View>
@@ -368,11 +370,11 @@ export default function DashboardScreen() {
                 <View className="w-8 h-8 rounded-full bg-primarySoft items-center justify-center">
                   <Play size={14} color={theme.colors.primary} />
                 </View>
-                <Text className="text-xs font-bold text-primary uppercase tracking-wider">Tiếp tục bài học</Text>
+                <Text className="text-xs font-bold text-primary uppercase tracking-wider">{t('dashboard.continueCourseTitle')}</Text>
               </View>
               <View className="bg-successSoft px-2.5 py-1 rounded-full border border-success/20">
                 <Text className="text-[11px] font-extrabold text-success">
-                  {continueCourseData.progress}% hoàn thành
+                  {t('dashboard.percentCompleted', { percent: continueCourseData.progress })}
                 </Text>
               </View>
             </View>
@@ -400,7 +402,7 @@ export default function DashboardScreen() {
               }}
               activeOpacity={0.88}
             >
-              <Text className="text-sm font-bold text-white">Vào học ngay</Text>
+              <Text className="text-sm font-bold text-white">{t('dashboard.studyNow')}</Text>
               <ArrowRight size={16} color="#ffffff" />
             </TouchableOpacity>
           </View>
@@ -412,20 +414,20 @@ export default function DashboardScreen() {
               <View className="w-8 h-8 rounded-xl bg-successSoft items-center justify-center">
                 <CheckCircle2 size={18} color={theme.colors.success} />
               </View>
-              <Text className="text-base font-extrabold text-textPrimary">Mục tiêu học hôm nay</Text>
+              <Text className="text-base font-extrabold text-textPrimary">{t('dashboard.dailyTasksSub')}</Text>
             </View>
             <View className="bg-primarySoft px-3 py-1 rounded-full">
               <Text className="text-xs font-bold text-primary">
-                {completedGoalsCount}/3 xong
+                {t('dashboard.goalsCompleted', { count: completedGoalsCount, total: 3 })}
               </Text>
             </View>
           </View>
 
           <View className="gap-2.5">
             {[
-              { key: 'vocab', title: 'Học 10 từ vựng Flashcard SRS', route: '/(tabs)/vocabulary', time: '10 phút' },
-              { key: 'listening', title: 'Luyện nghe TOEIC Part 1 & Part 2', route: '/toeic', time: '15 phút' },
-              { key: 'quiz', title: 'Bài tập trắc nghiệm ngữ pháp', route: '/(tabs)/practice', time: '10 phút' },
+              { key: 'vocab', title: t('dashboard.taskVocab'), route: '/(tabs)/vocabulary', time: t('dashboard.minutesUnit', { count: 10 }) },
+              { key: 'listening', title: t('dashboard.taskListening'), route: '/toeic', time: t('dashboard.minutesUnit', { count: 15 }) },
+              { key: 'quiz', title: t('dashboard.taskQuiz'), route: '/(tabs)/practice', time: t('dashboard.minutesUnit', { count: 10 }) },
             ].map((task) => {
               const isDone = completedTasks[task.key]
               return (
@@ -472,7 +474,7 @@ export default function DashboardScreen() {
                     }}
                     activeOpacity={0.7}
                   >
-                    <Text className="text-xs font-bold text-primary">Làm ngay</Text>
+                    <Text className="text-xs font-bold text-primary">{t('dashboard.doNow')}</Text>
                   </TouchableOpacity>
                 </View>
               )
@@ -481,7 +483,7 @@ export default function DashboardScreen() {
         </View>
 
         <View className="mb-3">
-          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Luyện tập thông minh</Text>
+          <Text className="text-base font-extrabold text-textPrimary tracking-tight">{t('dashboard.smartPracticeTitle')}</Text>
         </View>
 
         <View className="gap-2.5 mb-5">
@@ -494,8 +496,8 @@ export default function DashboardScreen() {
               <Layers size={22} color={theme.colors.streak} />
             </View>
             <View className="flex-1">
-              <Text className="text-sm font-extrabold text-textPrimary">Học Từ vựng Flashcard</Text>
-              <Text className="text-xs text-textSecondary mt-0.5">Hệ thống lặp lại ngắt quãng SRS</Text>
+              <Text className="text-sm font-extrabold text-textPrimary">{t('dashboard.vocabFlashcardTitle')}</Text>
+              <Text className="text-xs text-textSecondary mt-0.5">{t('dashboard.vocabFlashcardDesc')}</Text>
             </View>
             <ChevronRight size={18} color={theme.colors.textTertiary} />
           </TouchableOpacity>
@@ -509,8 +511,8 @@ export default function DashboardScreen() {
               <BookOpen size={22} color={theme.colors.primary} />
             </View>
             <View className="flex-1">
-              <Text className="text-sm font-extrabold text-textPrimary">Khóa học Luyện thi TOEIC</Text>
-              <Text className="text-xs text-textSecondary mt-0.5">Bài giảng theo kỹ năng & cấp độ</Text>
+              <Text className="text-sm font-extrabold text-textPrimary">{t('dashboard.coursesCardTitle')}</Text>
+              <Text className="text-xs text-textSecondary mt-0.5">{t('dashboard.coursesCardDesc')}</Text>
             </View>
             <ChevronRight size={18} color={theme.colors.textTertiary} />
           </TouchableOpacity>
@@ -524,8 +526,8 @@ export default function DashboardScreen() {
               <Sparkles size={22} color={theme.colors.ai} />
             </View>
             <View className="flex-1">
-              <Text className="text-sm font-extrabold text-textPrimary">Luyện 4 Kỹ năng cùng AI</Text>
-              <Text className="text-xs text-textSecondary mt-0.5">Phản hồi phát âm & sửa bài viết tức thì</Text>
+              <Text className="text-sm font-extrabold text-textPrimary">{t('dashboard.aiSkillsTitle')}</Text>
+              <Text className="text-xs text-textSecondary mt-0.5">{t('dashboard.aiSkillsDesc')}</Text>
             </View>
             <ChevronRight size={18} color={theme.colors.textTertiary} />
           </TouchableOpacity>
@@ -539,8 +541,8 @@ export default function DashboardScreen() {
               <FileText size={22} color={theme.colors.warning} />
             </View>
             <View className="flex-1">
-              <Text className="text-sm font-extrabold text-textPrimary">Phòng thi thử TOEIC Online</Text>
-              <Text className="text-xs text-textSecondary mt-0.5">Đề thi 200 câu chuẩn cấu trúc ETS</Text>
+              <Text className="text-sm font-extrabold text-textPrimary">{t('dashboard.toeicRoomTitle')}</Text>
+              <Text className="text-xs text-textSecondary mt-0.5">{t('dashboard.toeicRoomDesc')}</Text>
             </View>
             <ChevronRight size={18} color={theme.colors.textTertiary} />
           </TouchableOpacity>
@@ -553,41 +555,41 @@ export default function DashboardScreen() {
                 <Flame size={20} color={theme.colors.streak} />
               </View>
               <View>
-                <Text className="text-base font-extrabold text-textPrimary">Lịch học tập & Chuỗi ngày</Text>
-                <Text className="text-[11px] text-textTertiary">5 tuần gần đây • Tần suất hoạt động</Text>
+                <Text className="text-base font-extrabold text-textPrimary">{t('dashboard.studyCalendarTitle')}</Text>
+                <Text className="text-[11px] text-textTertiary">{t('dashboard.studyCalendarDesc')}</Text>
               </View>
             </View>
             <View className="flex-row items-center gap-1.5 bg-streakSoft px-3 py-1.5 rounded-full border border-streak/20 shadow-xs">
               <Flame size={13} color={theme.colors.streak} />
-              <Text className="text-xs font-black text-streak">{streakCount} ngày</Text>
+              <Text className="text-xs font-black text-streak">{streakCount} {t('common.streakDays')}</Text>
             </View>
           </View>
 
           <View className="flex-row items-center justify-between bg-surfaceSubtle/70 rounded-2xl p-3 mb-4 border border-border/50">
             <View className="flex-1 items-center">
-              <Text className="text-[10px] font-bold text-textTertiary uppercase">Đã học</Text>
-              <Text className="text-sm font-black text-textPrimary mt-0.5">{calendarData.activeDaysCount} ngày</Text>
+              <Text className="text-[10px] font-bold text-textTertiary uppercase">{t('dashboard.calendarStudied')}</Text>
+              <Text className="text-sm font-black text-textPrimary mt-0.5">{calendarData.activeDaysCount} {t('common.streakDays')}</Text>
             </View>
             <View className="w-[1px] h-6 bg-border/70" />
             <View className="flex-1 items-center">
-              <Text className="text-[10px] font-bold text-textTertiary uppercase">Chuyên cần</Text>
+              <Text className="text-[10px] font-bold text-textTertiary uppercase">{t('dashboard.calendarDiligence')}</Text>
               <Text className="text-sm font-black text-primary mt-0.5">{calendarData.completionRate}%</Text>
             </View>
             <View className="w-[1px] h-6 bg-border/70" />
             <View className="flex-1 items-center">
-              <Text className="text-[10px] font-bold text-textTertiary uppercase">Hôm nay</Text>
+              <Text className="text-[10px] font-bold text-textTertiary uppercase">{t('dashboard.calendarToday')}</Text>
               <Text
                 className={`text-sm font-black mt-0.5 ${
                   calendarData.todayStudied ? 'text-success' : 'text-streak'
                 }`}
               >
-                {calendarData.todayStudied ? 'Đã học' : 'Chưa học'}
+                {calendarData.todayStudied ? t('dashboard.calendarStudied') : t('dashboard.calendarNotStudied')}
               </Text>
             </View>
           </View>
 
           <View className="flex-row justify-between mb-2 px-1">
-            {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((label, idx) => {
+            {(i18n.language === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']).map((label, idx) => {
               const isTodayCol = (new Date().getDay() + 6) % 7 === idx
               return (
                 <View key={label} className="w-[12%] items-center">
@@ -655,19 +657,19 @@ export default function DashboardScreen() {
           <View className="flex-row items-center justify-between mt-4 pt-3 border-t border-surfaceSubtle flex-wrap gap-y-2">
             <View className="flex-row items-center gap-1.5">
               <View className="w-2.5 h-2.5 rounded-full bg-success" />
-              <Text className="text-[10px] font-medium text-textTertiary">Đã học</Text>
+              <Text className="text-[10px] font-medium text-textTertiary">{t('dashboard.calendarStudied')}</Text>
             </View>
             <View className="flex-row items-center gap-1.5">
               <View className="w-2.5 h-2.5 rounded-full bg-primarySoft border border-primary" />
-              <Text className="text-[10px] font-medium text-textTertiary">Hôm nay</Text>
+              <Text className="text-[10px] font-medium text-textTertiary">{t('dashboard.calendarToday')}</Text>
             </View>
             <View className="flex-row items-center gap-1.5">
               <View className="w-2.5 h-2.5 rounded-full bg-surfaceSubtle border border-border" />
-              <Text className="text-[10px] font-medium text-textTertiary">Chưa học</Text>
+              <Text className="text-[10px] font-medium text-textTertiary">{t('dashboard.calendarNotStudied')}</Text>
             </View>
             <View className="flex-row items-center gap-1.5">
               <View className="w-2.5 h-2.5 rounded-full border border-dashed border-border" />
-              <Text className="text-[10px] font-medium text-textTertiary">Sắp tới</Text>
+              <Text className="text-[10px] font-medium text-textTertiary">{t('dashboard.calendarUpcoming')}</Text>
             </View>
           </View>
 
@@ -679,11 +681,11 @@ export default function DashboardScreen() {
                     <CheckCircle2 size={15} color={theme.colors.success} />
                   </View>
                   <Text className="text-xs font-bold text-success flex-1" numberOfLines={1}>
-                    Đã hoàn thành mục tiêu học hôm nay!
+                    {t('dashboard.todayCompletedMsg')}
                   </Text>
                 </View>
                 <View className="bg-successSoft px-2.5 py-1 rounded-lg border border-success/20">
-                  <Text className="text-[10px] font-extrabold text-success">Đã thắp sáng</Text>
+                  <Text className="text-[10px] font-extrabold text-success">{t('dashboard.litUp')}</Text>
                 </View>
               </>
             ) : (
@@ -693,7 +695,7 @@ export default function DashboardScreen() {
                     <Flame size={15} color={theme.colors.streak} />
                   </View>
                   <Text className="text-xs font-bold text-streak flex-1" numberOfLines={1}>
-                    Học ngay để duy trì ngọn lửa!
+                    {t('dashboard.keepStreakMsg')}
                   </Text>
                 </View>
                 <TouchableOpacity
@@ -710,7 +712,7 @@ export default function DashboardScreen() {
                   }}
                   activeOpacity={0.8}
                 >
-                  <Text className="text-xs font-bold text-white">Học ngay</Text>
+                  <Text className="text-xs font-bold text-white">{t('dashboard.studyNow')}</Text>
                 </TouchableOpacity>
               </>
             )}
@@ -718,9 +720,9 @@ export default function DashboardScreen() {
         </View>
 
         <View className="flex-row justify-between items-center mb-3">
-          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Khóa học đề xuất</Text>
+          <Text className="text-base font-extrabold text-textPrimary tracking-tight">{t('dashboard.recommendedCourses')}</Text>
           <TouchableOpacity onPress={() => router.push('/(tabs)/courses')}>
-            <Text className="text-xs font-bold text-primary">Xem tất cả</Text>
+            <Text className="text-xs font-bold text-primary">{t('common.viewAll')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -749,7 +751,7 @@ export default function DashboardScreen() {
                   </View>
                   {item.target_score ? (
                     <Text className="text-[10px] font-bold text-success">
-                      Mục tiêu {item.target_score}+
+                      {t('courses.targetScoreBadge', { score: item.target_score })}
                     </Text>
                   ) : null}
                 </View>
@@ -758,14 +760,14 @@ export default function DashboardScreen() {
                 </Text>
                 <View className="flex-row items-center gap-3">
                   <Text className="text-xs text-textTertiary">
-                    {item.total_lessons} bài học
+                    {t('courses.lessonsCount', { count: item.total_lessons })}
                   </Text>
                   <View className="flex-row items-center gap-1">
                     <Star size={12} color={theme.colors.warning} fill={theme.colors.warning} />
                     <Text className="text-xs font-bold text-textPrimary">{item.rating_avg || 5}</Text>
                   </View>
                   <Text className="text-xs text-textTertiary">
-                    {item.students_count || 0} học viên
+                    {t('dashboard.studentsCount', { count: item.students_count || 0 })}
                   </Text>
                 </View>
               </View>
@@ -773,13 +775,13 @@ export default function DashboardScreen() {
             </TouchableOpacity>
           ))
         ) : (
-          <Text className="text-xs text-textTertiary text-center my-3">Chưa có khóa học nào hiển thị</Text>
+          <Text className="text-xs text-textTertiary text-center my-3">{t('dashboard.noCourses')}</Text>
         )}
 
         <View className="flex-row justify-between items-center mt-3 mb-3">
-          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Bảng xếp hạng tuần</Text>
+          <Text className="text-base font-extrabold text-textPrimary tracking-tight">{t('dashboard.weeklyLeaderboardTitle')}</Text>
           <TouchableOpacity onPress={() => router.push('/leaderboard')}>
-            <Text className="text-xs font-bold text-primary">Xem tất cả</Text>
+            <Text className="text-xs font-bold text-primary">{t('common.viewAll')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -824,7 +826,7 @@ export default function DashboardScreen() {
             ))}
           </View>
         ) : (
-          <Text className="text-xs text-textTertiary text-center my-3">Chưa có dữ liệu bảng xếp hạng</Text>
+          <Text className="text-xs text-textTertiary text-center my-3">{t('dashboard.noLeaderboardData')}</Text>
         )}
       </ScrollView>
     </SafeAreaView>

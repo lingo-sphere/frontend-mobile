@@ -1,5 +1,5 @@
 // Màn hình Lịch sử bài kiểm tra và thi thử tổng hợp cho học viên trên ứng dụng di động
-import { useState, useRef } from 'react'
+import { useState, useRef, useMemo } from 'react'
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   Award,
@@ -37,15 +38,8 @@ import {
   type ExamHistoryTab,
 } from '@/features/toeic/hooks/use.exam.history'
 
-const TAB_CONFIG: Array<{ key: ExamHistoryTab; label: string }> = [
-  { key: 'ALL', label: 'Tất cả' },
-  { key: 'PLACEMENT', label: 'Test đầu vào' },
-  { key: 'TOEIC', label: 'Đề thi TOEIC' },
-  { key: 'CHAPTER_TEST', label: 'Kiểm tra chương' },
-  { key: 'FINAL_TEST', label: 'Tốt nghiệp' },
-]
-
 export default function ExamHistoryScreen() {
+  const { t } = useTranslation()
   const {
     isLoading,
     activeTab,
@@ -60,11 +54,21 @@ export default function ExamHistoryScreen() {
     paginatedList,
     stats,
     counts,
-    filteredList,
     refetch,
     formatDuration,
     formatDate,
   } = useExamHistory()
+
+  const tabConfig = useMemo<Array<{ key: ExamHistoryTab; label: string }>>(
+    () => [
+      { key: 'ALL', label: t('examHistory.all') },
+      { key: 'PLACEMENT', label: t('examHistory.placement') },
+      { key: 'TOEIC', label: t('examHistory.toeic') },
+      { key: 'CHAPTER_TEST', label: t('examHistory.chapterTest') },
+      { key: 'FINAL_TEST', label: t('examHistory.finalTest') },
+    ],
+    [t],
+  )
 
   const flatListRef = useRef<FlatList>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -113,10 +117,10 @@ export default function ExamHistoryScreen() {
 
   const handleRetake = (item: UnifiedTestAttempt) => {
     showConfirm({
-      title: 'Làm lại bài kiểm tra?',
-      message: `Bạn có chắc chắn muốn làm lại bài "${item.title}" không? Lần thi mới sẽ tính điểm lại từ đầu.`,
-      confirmText: 'Làm lại',
-      cancelText: 'Để sau',
+      title: t('examHistory.retakeConfirmTitle'),
+      message: t('examHistory.retakeConfirmMessage', { title: item.title }),
+      confirmText: t('examHistory.retakeConfirmButton'),
+      cancelText: t('examHistory.retakeCancelButton'),
       onConfirm: () => {
         if (item.sourceType === 'TOEIC') {
           if (item.examId) {
@@ -147,7 +151,7 @@ export default function ExamHistoryScreen() {
         bg: 'bg-purple-50',
         border: 'border-purple-200',
         text: 'text-purple-700',
-        label: 'Tốt nghiệp Exit Test',
+        label: t('examHistory.badgeExitTest'),
       }
     }
     if (item.testType === 'PLACEMENT') {
@@ -155,7 +159,7 @@ export default function ExamHistoryScreen() {
         bg: 'bg-indigo-50',
         border: 'border-indigo-200',
         text: 'text-indigo-700',
-        label: 'Test đầu vào',
+        label: t('examHistory.badgePlacement'),
       }
     }
     if (item.sourceType === 'COURSE') {
@@ -163,14 +167,14 @@ export default function ExamHistoryScreen() {
         bg: 'bg-emerald-50',
         border: 'border-emerald-200',
         text: 'text-emerald-700',
-        label: 'Kiểm tra chương',
+        label: t('examHistory.badgeChapter'),
       }
     }
     return {
       bg: 'bg-amber-50',
       border: 'border-amber-200',
       text: 'text-amber-700',
-      label: 'Đề thi TOEIC',
+      label: t('examHistory.badgeToeic'),
     }
   }
 
@@ -190,7 +194,7 @@ export default function ExamHistoryScreen() {
               </View>
               {item.isBestAttempt ? (
                 <View className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
-                  <Text className="text-[10px] font-bold text-amber-600">Điểm cao nhất</Text>
+                  <Text className="text-[10px] font-bold text-amber-600">{t('examHistory.highestScore')}</Text>
                 </View>
               ) : null}
             </View>
@@ -206,7 +210,7 @@ export default function ExamHistoryScreen() {
           </View>
 
           <View className="items-end bg-surfaceSubtle px-3 py-1.5 rounded-2xl border border-border/60">
-            <Text className="text-[10px] text-textTertiary font-semibold">Điểm số</Text>
+            <Text className="text-[10px] text-textTertiary font-semibold">{t('practice.score')}</Text>
             <Text className={`text-base font-black ${isPassed ? 'text-primary' : 'text-textPrimary'}`}>
               {item.scoreDisplay}
             </Text>
@@ -231,7 +235,7 @@ export default function ExamHistoryScreen() {
           <View className="flex-row items-center gap-1">
             <FileQuestion size={12} color={theme.colors.textTertiary} />
             <Text className="text-[11px] text-textTertiary font-medium">
-              {item.totalQuestions} câu
+              {item.totalQuestions} {t('toeic.questionsUnit')}
             </Text>
           </View>
 
@@ -249,7 +253,7 @@ export default function ExamHistoryScreen() {
             activeOpacity={0.85}
           >
             <Eye size={14} color="#ffffff" />
-            <Text className="text-xs font-black text-white">Xem chi tiết</Text>
+            <Text className="text-xs font-black text-white">{t('examHistory.viewDetails')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -258,7 +262,7 @@ export default function ExamHistoryScreen() {
             activeOpacity={0.75}
           >
             <RotateCcw size={13} color={theme.colors.textPrimary} />
-            <Text className="text-xs font-bold text-textPrimary">Làm lại</Text>
+            <Text className="text-xs font-bold text-textPrimary">{t('examHistory.retake')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -278,10 +282,10 @@ export default function ExamHistoryScreen() {
           </TouchableOpacity>
           <View className="flex-1">
             <Text className="text-[10px] font-black text-primary uppercase tracking-wider">
-              Đánh giá năng lực
+              {t('examHistory.evaluation')}
             </Text>
             <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
-              Lịch Sử Bài Kiểm Tra & Thi Thử
+              {t('examHistory.title')}
             </Text>
           </View>
         </View>
@@ -314,46 +318,48 @@ export default function ExamHistoryScreen() {
             <View className="flex-row flex-wrap gap-2.5 mb-4">
               <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-[11px] font-bold text-textTertiary">Tổng lượt thi</Text>
+                  <Text className="text-[11px] font-bold text-textTertiary">{t('examHistory.totalAttempts')}</Text>
                   <View className="w-7 h-7 rounded-xl bg-primarySoft items-center justify-center">
                     <Award size={15} color={theme.colors.primary} />
                   </View>
                 </View>
                 <Text className="text-xl font-black text-textPrimary">{stats.total}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">lần hoàn thành bài test</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('examHistory.completedTests')}</Text>
               </View>
 
               <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-[11px] font-bold text-textTertiary">Tỷ lệ đạt chuẩn</Text>
+                  <Text className="text-[11px] font-bold text-textTertiary">{t('examHistory.passRate')}</Text>
                   <View className="w-7 h-7 rounded-xl bg-teal-50 items-center justify-center">
                     <CheckCircle2 size={15} color="#0d9488" />
                   </View>
                 </View>
                 <Text className="text-xl font-black text-primary">{stats.passRate}%</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{stats.passed} / {stats.total} bài đạt</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">
+                  {t('examHistory.passedRatio', { passed: stats.passed, total: stats.total })}
+                </Text>
               </View>
 
               <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-[11px] font-bold text-textTertiary">Tổng câu đúng</Text>
+                  <Text className="text-[11px] font-bold text-textTertiary">{t('examHistory.totalCorrect')}</Text>
                   <View className="w-7 h-7 rounded-xl bg-purple-50 items-center justify-center">
                     <Sparkles size={15} color={theme.colors.ai} />
                   </View>
                 </View>
                 <Text className="text-xl font-black text-textPrimary">{stats.totalCorrect}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">câu trả lời chuẩn xác</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('examHistory.correctAnswers')}</Text>
               </View>
 
               <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-[11px] font-bold text-textTertiary">Điểm trung bình</Text>
+                  <Text className="text-[11px] font-bold text-textTertiary">{t('examHistory.avgScore')}</Text>
                   <View className="w-7 h-7 rounded-xl bg-warningSoft items-center justify-center">
                     <Trophy size={15} color={theme.colors.warning} />
                   </View>
                 </View>
                 <Text className="text-xl font-black text-warning">{stats.avgScore}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">điểm trung bình</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('examHistory.avgScoreUnit')}</Text>
               </View>
             </View>
 
@@ -364,7 +370,7 @@ export default function ExamHistoryScreen() {
                 activeOpacity={0.8}
               >
                 <BookOpen size={13} color={theme.colors.primary} />
-                <Text className="text-xs font-black text-primary">Luyện đề TOEIC mới</Text>
+                <Text className="text-xs font-black text-primary">{t('examHistory.practiceNew')}</Text>
               </TouchableOpacity>
             </View>
 
@@ -373,7 +379,7 @@ export default function ExamHistoryScreen() {
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder="Tìm kiếm bài thi..."
+                placeholder={t('examHistory.searchPlaceholder')}
                 placeholderTextColor={theme.colors.textTertiary}
                 className="flex-1 ml-2 text-xs text-textPrimary py-0"
               />
@@ -386,7 +392,7 @@ export default function ExamHistoryScreen() {
 
             <FlatList
               horizontal
-              data={TAB_CONFIG}
+              data={tabConfig}
               keyExtractor={(tab) => tab.key}
               showsHorizontalScrollIndicator={false}
               contentContainerClassName="gap-2 mb-4"
@@ -438,7 +444,7 @@ export default function ExamHistoryScreen() {
           isLoading ? (
             <View className="py-16 items-center justify-center">
               <ActivityIndicator size="large" color={theme.colors.primary} />
-              <Text className="text-xs text-textTertiary font-medium mt-3">Đang tải lịch sử thi...</Text>
+              <Text className="text-xs text-textTertiary font-medium mt-3">{t('examHistory.loading')}</Text>
             </View>
           ) : (
             <View className="bg-surface rounded-3xl p-8 items-center justify-center border border-border/80 mt-2">
@@ -446,12 +452,12 @@ export default function ExamHistoryScreen() {
                 <FileQuestion size={28} color={theme.colors.textTertiary} />
               </View>
               <Text className="text-sm font-black text-textPrimary text-center">
-                Không tìm thấy bài làm nào
+                {t('examHistory.emptyTitle')}
               </Text>
               <Text className="text-xs text-textTertiary text-center mt-1 max-w-[240px]">
                 {searchQuery
-                  ? 'Hãy thử thay đổi từ khóa tìm kiếm để tìm bài thi phù hợp.'
-                  : 'Bạn chưa có bài thi hoặc kiểm tra nào trong danh mục này.'}
+                  ? t('examHistory.searchNoMatch')
+                  : t('examHistory.emptyDesc')}
               </Text>
             </View>
           )
@@ -512,7 +518,11 @@ export default function ExamHistoryScreen() {
               </View>
 
               <Text className="text-[11px] font-semibold text-textTertiary">
-                Hiển thị {(currentPage - 1) * pageSize + 1} - {Math.min(currentPage * pageSize, totalItems)} trong {totalItems} bài làm
+                {t('examHistory.showingRange', {
+                  from: (currentPage - 1) * pageSize + 1,
+                  to: Math.min(currentPage * pageSize, totalItems),
+                  total: totalItems,
+                })}
               </Text>
             </View>
           ) : null

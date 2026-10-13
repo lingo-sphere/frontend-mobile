@@ -1,5 +1,6 @@
 // Màn hình xem lại chi tiết kết quả bài kiểm tra và bài thi cho ứng dụng di động
 import { useState, useMemo, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -44,6 +45,7 @@ interface NormalizedQuestion {
 }
 
 export default function ExamAttemptDetailScreen() {
+  const { t } = useTranslation()
   const params = useLocalSearchParams<{
     attemptId: string
     sourceType?: string
@@ -202,10 +204,10 @@ export default function ExamAttemptDetailScreen() {
 
   const handleRetake = () => {
     showConfirm({
-      title: 'Làm lại bài kiểm tra?',
-      message: `Bạn có chắc chắn muốn làm lại bài "${title}" không? Lần thi mới sẽ tính điểm lại từ đầu.`,
-      confirmText: 'Làm lại',
-      cancelText: 'Để sau',
+      title: t('examHistory.retakeConfirmTitle'),
+      message: t('examHistory.retakeConfirmMsg'),
+      confirmText: t('examHistory.retake'),
+      cancelText: t('common.cancel'),
       onConfirm: () => {
         if (isCourseTest && params.courseId) {
           router.push({
@@ -244,7 +246,7 @@ export default function ExamAttemptDetailScreen() {
           </TouchableOpacity>
           <View className="flex-1">
             <Text className="text-[10px] font-black text-primary uppercase tracking-wider">
-              Kết quả chi tiết
+              {t('examHistory.details') || 'Kết quả chi tiết'}
             </Text>
             <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
               {title}
@@ -258,7 +260,7 @@ export default function ExamAttemptDetailScreen() {
           activeOpacity={0.8}
         >
           <RotateCcw size={13} color={theme.colors.primary} />
-          <Text className="text-xs font-black text-primary">Làm lại</Text>
+          <Text className="text-xs font-black text-primary">{t('examHistory.retake') || 'Làm lại'}</Text>
         </TouchableOpacity>
       </View>
 
@@ -274,7 +276,7 @@ export default function ExamAttemptDetailScreen() {
                 <Award size={24} color={theme.colors.primary} />
               </View>
               <View>
-                <Text className="text-xs font-bold text-textTertiary">Điểm đạt được</Text>
+                <Text className="text-xs font-bold text-textTertiary">{t('examHistory.scoreAchieved') || 'Điểm đạt được'}</Text>
                 <Text className="text-2xl font-black text-textPrimary tracking-tight">
                   {scoreDisplay}
                 </Text>

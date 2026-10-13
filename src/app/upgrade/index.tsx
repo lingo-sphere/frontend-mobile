@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   Crown,
@@ -42,67 +43,74 @@ export interface DisplayPlan {
   isPopular: boolean
 }
 
-const DEFAULT_PLANS: DisplayPlan[] = [
-  {
-    slug: 'vip-monthly',
-    billing_cycle: 'MONTHLY' as const,
-    title: 'Gói 1 Tháng',
-    price: 199000,
-    priceLabel: '199.000 đ',
-    period: '/ tháng',
-    badge: null,
-    isPopular: false,
-  },
-  {
-    slug: 'vip-yearly',
-    billing_cycle: 'YEARLY' as const,
-    title: 'Gói 1 Năm',
-    price: 1490000,
-    priceLabel: '1.490.000 đ',
-    period: '/ năm',
-    badge: 'TIẾT KIỆM 38%',
-    isPopular: true,
-  },
-  {
-    slug: 'vip-lifetime',
-    billing_cycle: 'LIFETIME' as const,
-    title: 'Gói Trọn Đời',
-    price: 2990000,
-    priceLabel: '2.990.000 đ',
-    period: 'trọn đời',
-    badge: 'ƯU ĐÃI LỚN',
-    isPopular: false,
-  },
-]
-
-const PERKS = [
-  {
-    icon: Sparkles,
-    title: 'Gia sư AI không giới hạn',
-    desc: 'Hỏi đáp bài tập, phân tích lỗi sai và dịch thuật song ngữ tức thì',
-  },
-  {
-    icon: BookOpen,
-    title: 'Trọn bộ 50+ đề thi TOEIC ETS',
-    desc: 'Thi thử không giới hạn, xem đáp án chi tiết và mẹo làm bài',
-  },
-  {
-    icon: Headphones,
-    title: 'Luyện nghe chép & Phát âm AI',
-    desc: 'Truy cập toàn bộ bài tập Dictation và chấm điểm phát âm chuẩn',
-  },
-  {
-    icon: Zap,
-    title: 'Tăng tốc x2 điểm kinh nghiệm (XP)',
-    desc: 'Nâng cao vị trí dẫn đầu trên Bảng Vinh Danh học viên toàn quốc',
-  },
-]
-
 export default function UpgradeVipScreen() {
+  const { t, i18n } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
 
   const { data: remotePlans = [] } = useSubscriptionPlansQuery()
+
+  const defaultPlans = useMemo<DisplayPlan[]>(
+    () => [
+      {
+        slug: 'vip-monthly',
+        billing_cycle: 'MONTHLY' as const,
+        title: t('upgrade.monthlyPlan'),
+        price: 199000,
+        priceLabel: `199.000 ${i18n.language === 'en' ? 'VND' : 'đ'}`,
+        period: t('upgrade.perMonth'),
+        badge: null,
+        isPopular: false,
+      },
+      {
+        slug: 'vip-yearly',
+        billing_cycle: 'YEARLY' as const,
+        title: t('upgrade.yearlyPlan'),
+        price: 1490000,
+        priceLabel: `1.490.000 ${i18n.language === 'en' ? 'VND' : 'đ'}`,
+        period: t('upgrade.perYear'),
+        badge: t('upgrade.save38'),
+        isPopular: true,
+      },
+      {
+        slug: 'vip-lifetime',
+        billing_cycle: 'LIFETIME' as const,
+        title: t('upgrade.lifetimePlan'),
+        price: 2990000,
+        priceLabel: `2.990.000 ${i18n.language === 'en' ? 'VND' : 'đ'}`,
+        period: t('upgrade.lifetime'),
+        badge: t('upgrade.hugeDiscount'),
+        isPopular: false,
+      },
+    ],
+    [t, i18n.language],
+  )
+
+  const perks = useMemo(
+    () => [
+      {
+        icon: Sparkles,
+        title: t('upgrade.perkAiTitle'),
+        desc: t('upgrade.perkAiDesc'),
+      },
+      {
+        icon: BookOpen,
+        title: t('upgrade.perkToeicTitle'),
+        desc: t('upgrade.perkToeicDesc'),
+      },
+      {
+        icon: Headphones,
+        title: t('upgrade.perkListeningTitle'),
+        desc: t('upgrade.perkListeningDesc'),
+      },
+      {
+        icon: Zap,
+        title: t('upgrade.perkXpTitle'),
+        desc: t('upgrade.perkXpDesc'),
+      },
+    ],
+    [t],
+  )
 
   const plans = useMemo<DisplayPlan[]>(() => {
     if (remotePlans && remotePlans.length > 0) {
@@ -115,28 +123,29 @@ export default function UpgradeVipScreen() {
           slug: p.slug,
           billing_cycle: (p.billing_cycle || 'MONTHLY') as 'MONTHLY' | 'YEARLY' | 'LIFETIME',
           title:
-            p.name_vi ||
-            p.name ||
+            (i18n.language === 'en'
+              ? (p.name || p.name_vi)
+              : (p.name_vi || p.name)) ||
             (p.billing_cycle === 'YEARLY'
-              ? 'Gói 1 Năm'
+              ? t('upgrade.yearlyPlan')
               : p.billing_cycle === 'LIFETIME'
-                ? 'Gói Trọn Đời'
-                : 'Gói 1 Tháng'),
+                ? t('upgrade.lifetimePlan')
+                : t('upgrade.monthlyPlan')),
           price: effectivePrice,
-          priceLabel: `${effectivePrice.toLocaleString('vi-VN')} đ`,
+          priceLabel: `${effectivePrice.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} ${i18n.language === 'en' ? 'VND' : 'đ'}`,
           period:
             p.billing_cycle === 'YEARLY'
-              ? '/ năm'
+              ? t('upgrade.perYear')
               : p.billing_cycle === 'LIFETIME'
-                ? 'trọn đời'
-                : '/ tháng',
-          badge: p.badge || (p.is_popular ? 'TIẾT KIỆM' : null),
+                ? t('upgrade.lifetime')
+                : t('upgrade.perMonth'),
+          badge: p.badge || (p.is_popular ? t('upgrade.save38') : null),
           isPopular: Boolean(p.is_popular),
         }
       })
     }
-    return DEFAULT_PLANS
-  }, [remotePlans])
+    return defaultPlans
+  }, [remotePlans, defaultPlans, t, i18n.language])
 
   const [selectedPlanSlug, setSelectedPlanSlug] = useState<string>('vip-yearly')
   const selectedPlan = useMemo<DisplayPlan>(() => {
@@ -180,8 +189,8 @@ export default function UpgradeVipScreen() {
       setOrder(res)
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể khởi tạo đơn hàng VIP qua VietQR. Vui lòng thử lại.',
+        title: t('common.error'),
+        message: t('errors.serverErrorDesc'),
         type: 'error',
       })
     } finally {
@@ -193,11 +202,10 @@ export default function UpgradeVipScreen() {
 
   const handleCancelSubscription = () => {
     showConfirm({
-      title: 'Hủy gia hạn gói VIP',
-      message:
-        'Bạn có chắc chắn muốn hủy gia hạn tự động gói VIP không? Bạn vẫn sẽ giữ nguyên mọi đặc quyền VIP cho đến khi hết hạn gói hiện tại.',
-      confirmText: 'Xác nhận hủy',
-      cancelText: 'Giữ lại gói',
+      title: t('upgrade.cancelConfirmTitle'),
+      message: t('upgrade.cancelConfirmMsg'),
+      confirmText: t('upgrade.cancelConfirmBtn'),
+      cancelText: t('upgrade.cancelKeepBtn'),
       variant: 'destructive',
       onConfirm: async () => {
         try {
@@ -205,16 +213,16 @@ export default function UpgradeVipScreen() {
           await subscriptionService.cancelSubscription('User requested cancel from mobile app')
           showToast({
             type: 'success',
-            title: 'Đã hủy thành công',
-            message: 'Bạn đã hủy gia hạn tự động gói VIP.',
+            title: t('common.success'),
+            message: t('upgrade.cancelSuccess'),
           })
           if (user) {
             setUser({ ...user, is_premium: false })
           }
         } catch {
           showAlert({
-            title: 'Lỗi',
-            message: 'Không thể hủy gói lúc này. Vui lòng liên hệ bộ phận hỗ trợ.',
+            title: t('common.error'),
+            message: t('upgrade.cancelError'),
             type: 'error',
           })
         } finally {
@@ -241,8 +249,8 @@ export default function UpgradeVipScreen() {
           <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-3">
-          <Text className="text-lg font-bold text-textPrimary">LingoSphere VIP PRO</Text>
-          <Text className="text-xs text-textSecondary font-medium">Mở khóa toàn bộ tính năng cao cấp</Text>
+          <Text className="text-lg font-bold text-textPrimary">{t('upgrade.title')}</Text>
+          <Text className="text-xs text-textSecondary font-medium">{t('upgrade.subtitle')}</Text>
         </View>
         <View className="w-10" />
       </View>
@@ -253,9 +261,9 @@ export default function UpgradeVipScreen() {
           <View className="w-16 h-16 rounded-2xl bg-warning items-center justify-center mb-3.5 shadow-sm">
             <Crown size={32} color="#ffffff" />
           </View>
-          <Text className="text-xl font-black text-textPrimary text-center">Bứt phá tiếng Anh cùng VIP PRO</Text>
+          <Text className="text-xl font-black text-textPrimary text-center">{t('upgrade.bannerTitle')}</Text>
           <Text className="text-sm text-textSecondary text-center mt-2 leading-relaxed max-w-[280px]">
-            Trải nghiệm học tập không giới hạn với sức mạnh AI, 50+ đề thi TOEIC ETS và kho bài tập chuẩn quốc tế.
+            {t('upgrade.bannerDesc')}
           </Text>
         </View>
 
@@ -268,18 +276,21 @@ export default function UpgradeVipScreen() {
                 </View>
                 <View>
                   <Text className="text-sm font-bold text-textPrimary">
-                    Gói hiện tại: {user.subscription_plan || 'VIP PRO'}
+                    {t('upgrade.currentPlanLabel', { plan: user.subscription_plan || 'VIP PRO' })}
                   </Text>
                   <Text className="text-xs text-textSecondary mt-0.5">
-                    Hạn dùng:{' '}
                     {user.subscription_expires_at
-                      ? new Date(user.subscription_expires_at).toLocaleDateString('vi-VN')
-                      : 'Không giới hạn'}
+                      ? t('upgrade.activeUntil', {
+                          date: new Date(user.subscription_expires_at).toLocaleDateString(
+                            i18n.language === 'en' ? 'en-US' : 'vi-VN',
+                          ),
+                        })
+                      : t('upgrade.lifetimeAccess')}
                   </Text>
                 </View>
               </View>
               <View className="bg-primarySoft px-3 py-1 rounded-full border border-primary/20">
-                <Text className="text-[11px] font-bold text-primary">ĐANG HOẠT ĐỘNG</Text>
+                <Text className="text-[11px] font-bold text-primary">{t('common.active').toUpperCase()}</Text>
               </View>
             </View>
 
@@ -292,16 +303,16 @@ export default function UpgradeVipScreen() {
               {isCancelling ? (
                 <ActivityIndicator size="small" color={theme.colors.error} />
               ) : (
-                <Text className="text-xs font-bold text-error">Hủy gia hạn tự động VIP</Text>
+                <Text className="text-xs font-bold text-error">{t('upgrade.cancelAutoRenew')}</Text>
               )}
             </TouchableOpacity>
           </View>
         )}
 
         <View className="gap-3">
-          <Text className="text-base font-bold text-textPrimary">Đặc quyền học tập tối thượng</Text>
+          <Text className="text-base font-bold text-textPrimary">{t('upgrade.perksTitle')}</Text>
           <View className="gap-2.5">
-            {PERKS.map((perk, idx) => {
+            {perks.map((perk, idx) => {
               const IconComp = perk.icon
               return (
                 <View key={idx} className="flex-row items-center bg-surface rounded-2xl p-3.5 border border-primary/10 shadow-sm gap-3.5">
@@ -319,7 +330,7 @@ export default function UpgradeVipScreen() {
         </View>
 
         <View className="gap-3">
-          <Text className="text-base font-bold text-textPrimary">Chọn gói đăng ký phù hợp</Text>
+          <Text className="text-base font-bold text-textPrimary">{t('upgrade.choosePlanTitle')}</Text>
           <View className="gap-3">
             {plans.map((plan: DisplayPlan) => {
               const isSelected = selectedPlan.slug === plan.slug
@@ -371,7 +382,9 @@ export default function UpgradeVipScreen() {
           ) : (
             <View className="flex-row items-center gap-2">
               <QrCode size={20} color={theme.colors.white} />
-              <Text className="text-white text-base font-bold">Nâng cấp qua VietQR ({selectedPlan.priceLabel})</Text>
+              <Text className="text-white text-base font-bold">
+                {t('upgrade.upgradeWithQr', { price: selectedPlan.priceLabel })}
+              </Text>
             </View>
           )}
         </TouchableOpacity>
@@ -381,7 +394,7 @@ export default function UpgradeVipScreen() {
         <AppModal
           visible={Boolean(order)}
           onClose={closeQrModal}
-          title="Thanh toán VietQR VIP"
+          title={t('upgrade.paymentModalTitle')}
           icon={<QrCode size={18} color={theme.colors.primary} />}
         >
           {isPaid ? (
@@ -389,9 +402,9 @@ export default function UpgradeVipScreen() {
               <View className="w-16 h-16 rounded-full bg-primarySoft items-center justify-center mb-1">
                 <CheckCircle2 size={40} color={theme.colors.primary} />
               </View>
-              <Text className="text-xl font-black text-textPrimary">Chào mừng bạn đến với VIP!</Text>
+              <Text className="text-xl font-black text-textPrimary">{t('upgrade.welcomeVip')}</Text>
               <Text className="text-sm text-textSecondary text-center leading-relaxed">
-                Gói tài khoản VIP PRO đã được kích hoạt thành công trên toàn bộ hệ thống.
+                {t('upgrade.vipActivatedDesc')}
               </Text>
               <TouchableOpacity
                 className="mt-4 bg-primary px-6 py-3.5 rounded-2xl shadow-sm w-full items-center"
@@ -401,13 +414,13 @@ export default function UpgradeVipScreen() {
                 }}
                 activeOpacity={0.8}
               >
-                <Text className="text-white text-sm font-bold">Bắt đầu trải nghiệm</Text>
+                <Text className="text-white text-sm font-bold">{t('upgrade.startExperience')}</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <View className="items-center gap-3.5">
               <Text className="text-xs text-textSecondary text-center leading-relaxed">
-                Quét mã VietQR bằng ứng dụng ngân hàng bất kỳ để kích hoạt tài khoản tức thì:
+                {t('upgrade.scanQrPrompt')}
               </Text>
 
               {order.qr_url ? (
@@ -420,25 +433,25 @@ export default function UpgradeVipScreen() {
 
               <View className="w-full bg-surfaceSubtle rounded-2xl p-3.5 gap-2 border border-primary/10">
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">Ngân hàng:</Text>
+                  <Text className="text-xs text-textSecondary">{t('upgrade.bankLabel')}</Text>
                   <Text className="text-xs font-bold text-textPrimary">{order.bank_info?.bank_name}</Text>
                 </View>
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">Số tài khoản:</Text>
+                  <Text className="text-xs text-textSecondary">{t('upgrade.accountNumberLabel')}</Text>
                   <Text className="text-sm font-black text-textPrimary font-mono">{order.bank_info?.account_number}</Text>
                 </View>
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">Chủ tài khoản:</Text>
+                  <Text className="text-xs text-textSecondary">{t('upgrade.accountNameLabel')}</Text>
                   <Text className="text-xs font-bold text-textPrimary">{order.bank_info?.account_name}</Text>
                 </View>
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">Số tiền:</Text>
+                  <Text className="text-xs text-textSecondary">{t('upgrade.amountLabel')}</Text>
                   <Text className="text-sm font-black text-primary">
-                    {order.amount?.toLocaleString('vi-VN')} đ
+                    {order.amount?.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {i18n.language === 'en' ? 'VND' : 'đ'}
                   </Text>
                 </View>
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">Nội dung:</Text>
+                  <Text className="text-xs text-textSecondary">{t('upgrade.memoLabel')}</Text>
                   <Text className="text-sm font-black text-streak font-mono">{order.order_code}</Text>
                 </View>
               </View>
@@ -446,7 +459,7 @@ export default function UpgradeVipScreen() {
               <View className="flex-row items-center gap-2 mt-1">
                 <ActivityIndicator size="small" color={theme.colors.primary} />
                 <Text className="text-xs text-textSecondary flex-1">
-                  Hệ thống tự động kích hoạt ngay sau khi nhận được chuyển khoản...
+                  {t('upgrade.autoActivating')}
                 </Text>
               </View>
             </View>

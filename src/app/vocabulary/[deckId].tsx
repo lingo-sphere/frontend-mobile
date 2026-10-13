@@ -1,5 +1,6 @@
 // Màn hình chi tiết bộ thẻ flashcard hiển thị danh sách từ vựng và nút bắt đầu ôn tập SRS cho người học
 import { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, TextInput } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -10,6 +11,7 @@ import { getCardDisplayInfo, type LexicalItem } from '@/features/vocabulary/sche
 import { theme } from '@/styles/theme'
 
 export default function DeckDetailScreen() {
+  const { t } = useTranslation()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ deckId: string }>()

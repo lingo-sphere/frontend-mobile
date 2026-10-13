@@ -1,5 +1,6 @@
 // Màn hình Nhật ký tiếng Anh hàng ngày kết hợp Gia sư AI chấm điểm và sửa lỗi
 import React, { useState, useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -44,6 +45,7 @@ const MOODS = [
 ]
 
 export default function DailyJournalScreen() {
+  const { t } = useTranslation()
   const { data: promptData } = useDailyJournalPromptQuery()
 
   const [entryText, setEntryText] = useState('')

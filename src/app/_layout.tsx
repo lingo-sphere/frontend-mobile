@@ -1,14 +1,15 @@
 // Cấu hình layout gốc và hệ thống điều hướng bảo vệ tài nguyên cho ứng dụng di động
 import '@/global.css'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Platform, View, ActivityIndicator } from 'react-native'
 import { Stack, useRouter, useSegments } from 'expo-router'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { QueryClientProvider } from '@tanstack/react-query'
 import * as WebBrowser from 'expo-web-browser'
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated'
+import { I18nextProvider } from 'react-i18next'
 import { getQueryClient } from '@/config/query.config'
-import { initMobileLanguage } from '@/i18n/i18n.config'
+import i18n, { initMobileLanguage } from '@/i18n/i18n.config'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { startSessionStream, stopSessionStream } from '@/services/session.stream'
 import { theme } from '@/styles/theme'
@@ -59,10 +60,15 @@ export default function RootLayout() {
   const checkAuth = useAuthStore((state) => state.checkAuth)
   const isHydrated = useAuthStore((state) => state.isHydrated)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const [isI18nReady, setIsI18nReady] = useState(false)
 
   useEffect(() => {
-    initMobileLanguage()
-    checkAuth()
+    async function init() {
+      await initMobileLanguage()
+      setIsI18nReady(true)
+      await checkAuth()
+    }
+    init()
   }, [checkAuth])
 
   useEffect(() => {
@@ -76,7 +82,7 @@ export default function RootLayout() {
     }
   }, [isAuthenticated])
 
-  if (!isHydrated) {
+  if (!isHydrated || !isI18nReady) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#ffffff' }}>
         <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -85,17 +91,19 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <AppFeedbackProvider>
-          <NavigationWatcher />
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          </Stack>
-        </AppFeedbackProvider>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <I18nextProvider i18n={i18n}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <AppFeedbackProvider>
+            <NavigationWatcher />
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            </Stack>
+          </AppFeedbackProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </I18nextProvider>
   )
 }

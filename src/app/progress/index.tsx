@@ -1,5 +1,6 @@
 // Màn hình bảng tiến độ học tập và phân tích năng lực toàn diện của học viên
 import { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -46,6 +47,7 @@ import type { Course, CourseEnrollment } from '@/types/api.types'
 type ProgressTab = 'COURSES' | 'SKILLS' | 'TESTS' | 'GROWTH'
 
 export default function ProgressScreen() {
+  const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const [activeTab, setActiveTab] = useState<ProgressTab>('COURSES')
 
@@ -105,15 +107,15 @@ export default function ProgressScreen() {
   })
 
   const selected2SkillsCourseLabel = useMemo(() => {
-    if (growth.selected2SkillsCourseId === 'all') return 'Tất cả 2KN'
+    if (growth.selected2SkillsCourseId === 'all') return t('progressScreen.filter2SkillsAll')
     const found = growth.enrolled2SkillsList.find((c) => c.course_id === growth.selected2SkillsCourseId)
-    return found?.title || 'Khóa 2KN'
+    return found?.title || t('progressScreen.filter2SkillsTitle')
   }, [growth.selected2SkillsCourseId, growth.enrolled2SkillsList])
 
   const selected4SkillsCourseLabel = useMemo(() => {
-    if (growth.selected4SkillsCourseId === 'all') return 'Tất cả 4KN'
+    if (growth.selected4SkillsCourseId === 'all') return t('progressScreen.filter4SkillsAll')
     const found = growth.enrolled4SkillsList.find((c) => c.course_id === growth.selected4SkillsCourseId)
-    return found?.title || 'Khóa 4KN'
+    return found?.title || t('progressScreen.filter4SkillsTitle')
   }, [growth.selected4SkillsCourseId, growth.enrolled4SkillsList])
 
   const metrics = useMemo(() => {
@@ -230,8 +232,8 @@ export default function ProgressScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-base font-black text-textPrimary">Tiến độ học tập</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">Phân tích năng lực & Mục tiêu TOEIC</Text>
+          <Text className="text-base font-black text-textPrimary">{t('progressScreen.title')}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{t('progressScreen.subtitle')}</Text>
         </View>
         <TouchableOpacity
           onPress={handleRefreshAll}
@@ -248,9 +250,9 @@ export default function ProgressScreen() {
               <Target size={20} color={theme.colors.primary} />
             </View>
             <View className="flex-1">
-              <Text className="text-xs font-extrabold text-textPrimary">Mục tiêu điểm số TOEIC</Text>
+              <Text className="text-xs font-extrabold text-textPrimary">{t('progressScreen.targetScoreTitle')}</Text>
               <Text className="text-[11px] text-textSecondary mt-0.5 font-medium">
-                {`Hiện tại: ${metrics.currentScore} / Mục tiêu: ${metrics.targetScore}`}
+                {t('progressScreen.currentScoreLabel', { current: metrics.currentScore, target: metrics.targetScore })}
               </Text>
             </View>
             <View className="bg-primary px-3 py-1 rounded-xl shadow-sm">
@@ -266,22 +268,22 @@ export default function ProgressScreen() {
           <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
             <BookOpen size={16} color={theme.colors.primary} />
             <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.totalCourses}`}</Text>
-            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Khóa đã học</Text>
+            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.coursesLearned')}</Text>
           </View>
           <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
             <CheckCircle2 size={16} color={theme.colors.success} />
             <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.completedCourses}`}</Text>
-            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Đã hoàn thành</Text>
+            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.completedCourses')}</Text>
           </View>
           <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
             <Flame size={16} color={theme.colors.streak} />
-            <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.streak} ngày`}</Text>
-            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Chuỗi streak</Text>
+            <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.streak} ${t('progressScreen.days')}`}</Text>
+            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.streakDays')}</Text>
           </View>
           <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
             <Award size={16} color={theme.colors.warning} />
             <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.xp}`}</Text>
-            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Tổng XP</Text>
+            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.totalXp')}</Text>
           </View>
         </View>
 
@@ -291,7 +293,7 @@ export default function ProgressScreen() {
             className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'COURSES' ? 'bg-primary' : ''}`}
           >
             <Text className={`text-xs ${activeTab === 'COURSES' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
-              Khóa học ({courseCards.length})
+              {t('progressScreen.tabCourses', { count: courseCards.length })}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -323,7 +325,7 @@ export default function ProgressScreen() {
         {isLoading ? (
           <View className="py-10 items-center justify-center">
             <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text className="text-xs text-textSecondary mt-2 font-medium">Đang tổng hợp dữ liệu...</Text>
+            <Text className="text-xs text-textSecondary mt-2 font-medium">{t('progressScreen.loadingData')}</Text>
           </View>
         ) : (
           <>
@@ -332,15 +334,15 @@ export default function ProgressScreen() {
                 {courseCards.length === 0 ? (
                   <View className="bg-surface rounded-3xl border border-border/80 p-8 items-center gap-2 shadow-sm">
                     <Layers size={36} color={theme.colors.textTertiary} />
-                    <Text className="text-sm font-bold text-textPrimary">Chưa đăng ký khóa học nào</Text>
+                    <Text className="text-sm font-bold text-textPrimary">{t('progressScreen.noCourses')}</Text>
                     <Text className="text-xs text-textSecondary text-center leading-5">
-                      Bắt đầu lộ trình nâng cao trình độ tiếng Anh bằng các khóa học TOEIC chuyên sâu.
+                      {t('progressScreen.noCoursesDesc')}
                     </Text>
                     <TouchableOpacity
                       onPress={() => router.push('/(tabs)/courses')}
                       className="mt-2.5 bg-primary px-5 py-2.5 rounded-xl shadow-sm"
                     >
-                      <Text className="text-xs font-bold text-primaryForeground">Khám phá khóa học ngay</Text>
+                      <Text className="text-xs font-bold text-primaryForeground">{t('progressScreen.exploreCoursesNow')}</Text>
                     </TouchableOpacity>
                   </View>
                 ) : (
@@ -357,7 +359,7 @@ export default function ProgressScreen() {
                         </View>
                         {course.targetScore ? (
                           <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/60">
-                            <Text className="text-[10px] font-semibold text-textSecondary">Mục tiêu {course.targetScore}+</Text>
+                            <Text className="text-[10px] font-semibold text-textSecondary">{t('progressScreen.targetPlus', { score: course.targetScore })}</Text>
                           </View>
                         ) : null}
                         <View
@@ -370,7 +372,7 @@ export default function ProgressScreen() {
                               course.isCompleted ? 'text-success' : 'text-textTertiary'
                             }`}
                           >
-                            {course.isCompleted ? 'Hoàn thành' : 'Đang học'}
+                            {course.isCompleted ? t('progressScreen.completed') : t('progressScreen.studying')}
                           </Text>
                         </View>
                       </View>
@@ -379,7 +381,7 @@ export default function ProgressScreen() {
 
                       <View className="flex-row justify-between mb-1.5">
                         <Text className="text-[11px] text-textTertiary font-medium">
-                          Đã hoàn thành {course.completedLessons}/{course.totalLessons} bài học
+                          {t('progressScreen.completedLessonsCount', { completed: course.completedLessons, total: course.totalLessons })}
                         </Text>
                         <Text className="text-[11px] font-black text-primary">{course.progressPercent}%</Text>
                       </View>
@@ -399,7 +401,7 @@ export default function ProgressScreen() {
             {activeTab === 'SKILLS' ? (
               <View className="gap-3">
                 <View className="bg-surface rounded-2xl border border-border/80 p-4 shadow-sm">
-                  <Text className="text-xs font-extrabold text-textPrimary mb-3.5">Điểm thành phần TOEIC 2 Kỹ năng</Text>
+                  <Text className="text-xs font-extrabold text-textPrimary mb-3.5">{t('progressScreen.skillsBreakdownTitle')}</Text>
                   <View className="flex-row items-center justify-around">
                     <View className="items-center gap-1">
                       <View className="w-10 h-10 rounded-2xl bg-primarySoft items-center justify-center border border-primary/20">
@@ -424,21 +426,21 @@ export default function ProgressScreen() {
                 </View>
 
                 <View className="bg-surface rounded-2xl border border-border/80 p-4 shadow-sm">
-                  <Text className="text-xs font-extrabold text-textPrimary mb-3.5">Năng lực từ vựng & Thẻ nhớ SRS</Text>
+                  <Text className="text-xs font-extrabold text-textPrimary mb-3.5">{t('progressScreen.vocabSrsTitle')}</Text>
                   <View className="flex-row gap-2 mb-3.5">
                     <View className="flex-1 bg-surfaceSubtle rounded-xl p-2.5 items-center border border-border/60">
                       <Text className="text-base font-black text-textPrimary">{vocabStats.learned}</Text>
-                      <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Từ đã ghi nhớ</Text>
+                      <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.wordsMemorized')}</Text>
                     </View>
                     <View className="flex-1 bg-amber-500/10 rounded-xl p-2.5 items-center border border-amber-500/20">
                       <Text className="text-base font-black text-amber-700">
                         {vocabStats.due}
                       </Text>
-                      <Text className="text-[10px] text-amber-800 mt-0.5 text-center font-medium">Cần ôn hôm nay</Text>
+                      <Text className="text-[10px] text-amber-800 mt-0.5 text-center font-medium">{t('progressScreen.reviewDueToday')}</Text>
                     </View>
                     <View className="flex-1 bg-surfaceSubtle rounded-xl p-2.5 items-center border border-border/60">
                       <Text className="text-base font-black text-textPrimary">{vocabStats.total}</Text>
-                      <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">Tổng số thẻ</Text>
+                      <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.totalCards')}</Text>
                     </View>
                   </View>
                   <TouchableOpacity
@@ -446,7 +448,7 @@ export default function ProgressScreen() {
                     className="bg-primarySoft py-2.5 rounded-xl items-center border border-primary/20"
                     activeOpacity={0.8}
                   >
-                    <Text className="text-xs font-extrabold text-primary">Mở bộ thẻ SRS ôn tập ngay</Text>
+                    <Text className="text-xs font-extrabold text-primary">{t('progressScreen.openSrsCards')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -464,8 +466,8 @@ export default function ProgressScreen() {
                       <Award size={16} color={theme.colors.primary} />
                     </View>
                     <View className="flex-1">
-                      <Text className="text-xs font-black text-primary">Xem toàn bộ lịch sử thi & kiểm tra</Text>
-                      <Text className="text-[10px] text-textTertiary font-medium">Bao gồm đề thi TOEIC, test đầu vào và kiểm tra khóa học</Text>
+                      <Text className="text-xs font-black text-primary">{t('progressScreen.viewAllExamHistory')}</Text>
+                      <Text className="text-[10px] text-textTertiary font-medium">{t('progressScreen.viewAllExamHistoryDesc')}</Text>
                     </View>
                   </View>
                   <ChevronRight size={16} color={theme.colors.primary} />
@@ -473,9 +475,9 @@ export default function ProgressScreen() {
                 {testAttempts.length === 0 && examHistory.length === 0 ? (
                   <View className="bg-surface rounded-3xl border border-border/80 p-8 items-center gap-2 shadow-sm">
                     <Clock size={36} color={theme.colors.textTertiary} />
-                    <Text className="text-sm font-bold text-textPrimary">Chưa có bài kiểm tra nào</Text>
+                    <Text className="text-sm font-bold text-textPrimary">{t('progressScreen.noTests')}</Text>
                     <Text className="text-xs text-textSecondary text-center leading-5">
-                      Hãy thử sức với các bài thi Full Test TOEIC hoặc bài kiểm tra chương để đo lường năng lực!
+                      {t('progressScreen.noTestsDesc')}
                     </Text>
                   </View>
                 ) : (
@@ -493,12 +495,12 @@ export default function ProgressScreen() {
                           <Text className="text-xs font-bold text-textPrimary">{exam.exam_title}</Text>
                           <View className="bg-primarySoft px-2 py-0.5 rounded-md">
                             <Text className="text-xs font-black text-primary">
-                              {exam.total_scaled_score ?? 0} điểm
+                              {exam.total_scaled_score ?? 0} {t('common.points')}
                             </Text>
                           </View>
                         </View>
                         <Text className="text-xs text-textSecondary mb-1 font-medium">
-                          Số câu đúng: {exam.correct_questions ?? 0}/{exam.total_questions}
+                          {t('progressScreen.correctQuestionsCount', { correct: exam.correct_questions ?? 0, total: exam.total_questions })}
                         </Text>
                         <Text className="text-[10px] text-textTertiary">{formatDate(exam.submitted_at)}</Text>
                       </View>
@@ -507,9 +509,7 @@ export default function ProgressScreen() {
                       <View key={att.attempt_id} className="bg-surface rounded-2xl border border-border/80 p-3.5 shadow-sm">
                         <View className="flex-row justify-between items-center mb-1">
                           <Text className="text-xs font-bold text-textPrimary">
-                            {att.test_type === 'final-test'
-                              ? 'Exit Test Tốt nghiệp'
-                              : `Kiểm tra chương ${att.order_index ?? ''}`}
+                            {att.test_type === 'final-test' ? t('progressScreen.exitTest') : t('progressScreen.chapterTest', { chapter: att.order_index ?? '' })}
                           </Text>
                           <View
                             className={`px-2 py-0.5 rounded-md ${
@@ -523,7 +523,7 @@ export default function ProgressScreen() {
                         </View>
                         <Text className="text-xs text-textSecondary mb-1 font-medium">
                           Số câu đúng: {att.correct_count}/{att.total_questions} -{' '}
-                          {att.is_passed ? 'Đạt tiêu chuẩn' : 'Chưa đạt'}
+                          {att.is_passed ? t('progressScreen.passed') : t('progressScreen.failed')}
                         </Text>
                         <Text className="text-[10px] text-textTertiary">{formatDate(att.submitted_at)}</Text>
                       </View>
@@ -543,10 +543,10 @@ export default function ProgressScreen() {
                       </View>
                       <View className="flex-1">
                         <Text className="text-sm font-extrabold text-textPrimary">
-                          Điểm kiểm tra từng chương - 2 Kỹ Năng
+                          {t('progressScreen.chapter2SkillsTitle')}
                         </Text>
                         <Text className="text-[11px] text-textTertiary">
-                          Khóa Listening & Reading (0% - 100%)
+                          {t('progressScreen.chapter2SkillsSub')}
                         </Text>
                       </View>
                     </View>
@@ -600,7 +600,7 @@ export default function ProgressScreen() {
                     maxScore={100}
                     targetScore={70}
                     accentColor={theme.colors.primary}
-                    emptyMessage="Chưa có dữ liệu bài kiểm tra chương khóa 2 Kỹ Năng."
+                    emptyMessage={t('progressScreen.empty2SkillsChapter')}
                   />
                 </View>
 
@@ -612,10 +612,10 @@ export default function ProgressScreen() {
                       </View>
                       <View className="flex-1">
                         <Text className="text-sm font-extrabold text-textPrimary">
-                          Điểm kiểm tra từng chương - 4 Kỹ Năng
+                          {t('progressScreen.chapter4SkillsTitle')}
                         </Text>
                         <Text className="text-[11px] text-textTertiary">
-                          Khóa Full 4 Kỹ Năng (0% - 100%)
+                          {t('progressScreen.chapter4SkillsSub')}
                         </Text>
                       </View>
                     </View>
@@ -669,7 +669,7 @@ export default function ProgressScreen() {
                     maxScore={100}
                     targetScore={70}
                     accentColor="#0d9488"
-                    emptyMessage="Chưa có dữ liệu bài kiểm tra chương khóa 4 Kỹ Năng."
+                    emptyMessage={t('progressScreen.empty4SkillsChapter')}
                   />
                 </View>
 
@@ -680,16 +680,16 @@ export default function ProgressScreen() {
                     </View>
                     <View className="flex-1">
                       <Text className="text-sm font-extrabold text-textPrimary">
-                        Tiến trình điểm TOEIC - Hệ 2 Kỹ Năng
+                        {t('progressScreen.toeic2SkillsTitle')}
                       </Text>
                       <Text className="text-[11px] text-textTertiary">
-                        Thang điểm chuẩn TOEIC (0 - 990 điểm)
+                        {t('progressScreen.toeic2SkillsScale')}
                       </Text>
                     </View>
                   </View>
 
                   <Text className="text-xs text-textSecondary leading-4 mb-3">
-                    Điểm đầu vào 2KN (Baseline), luyện đề Listening & Reading và tốt nghiệp cuối khóa 2KN.
+                    {t('progressScreen.toeic2SkillsDesc')}
                   </Text>
 
                   <View className="flex-row gap-2 mb-2.5">
@@ -728,21 +728,21 @@ export default function ProgressScreen() {
                     baselineScore={growth.toeic2SkillsStats.startScore > 0 ? growth.toeic2SkillsStats.startScore : undefined}
                     targetScore={Number(user?.target_toeic_score) || 750}
                     accentColor="#4f46e5"
-                    emptyMessage="Chưa có dữ liệu bài thi TOEIC 2 Kỹ Năng. Hãy làm bài thi thử hoặc đầu vào!"
+                    emptyMessage={t('progressScreen.empty2SkillsToeic')}
                   />
 
                   <View className="flex-row flex-wrap items-center gap-3 pt-3 mt-3 border-t border-border/60">
                     <View className="flex-row items-center gap-1.5">
                       <View className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                      <Text className="text-[10px] font-medium text-textTertiary">Điểm đầu vào 2KN</Text>
+                      <Text className="text-[10px] font-medium text-textTertiary">{t('progressScreen.baselineLegend2Skills')}</Text>
                     </View>
                     <View className="flex-row items-center gap-1.5">
                       <View className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-                      <Text className="text-[10px] font-medium text-textTertiary">Luyện đề TOEIC 2KN</Text>
+                      <Text className="text-[10px] font-medium text-textTertiary">{t('progressScreen.practiceLegend2Skills')}</Text>
                     </View>
                     <View className="flex-row items-center gap-1.5">
                       <View className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                      <Text className="text-[10px] font-medium text-textTertiary">Cuối khóa 2KN</Text>
+                      <Text className="text-[10px] font-medium text-textTertiary">{t('progressScreen.graduationLegend2Skills')}</Text>
                     </View>
                   </View>
                 </View>
@@ -754,16 +754,16 @@ export default function ProgressScreen() {
                     </View>
                     <View className="flex-1">
                       <Text className="text-sm font-extrabold text-textPrimary">
-                        Tiến trình điểm TOEIC - Hệ 4 Kỹ Năng
+                        {t('progressScreen.toeic4SkillsTitle')}
                       </Text>
                       <Text className="text-[11px] text-textTertiary">
-                        Thang điểm chuẩn TOEIC (0 - 990 điểm)
+                        {t('progressScreen.toeic4SkillsScale')}
                       </Text>
                     </View>
                   </View>
 
                   <Text className="text-xs text-textSecondary leading-4 mb-3">
-                    Điểm đầu vào 4KN (Baseline), luyện đề Speaking & Writing và tốt nghiệp cuối khóa 4KN.
+                    {t('progressScreen.toeic4SkillsDesc')}
                   </Text>
 
                   <View className="flex-row gap-2 mb-2.5">
@@ -802,21 +802,21 @@ export default function ProgressScreen() {
                     baselineScore={growth.toeic4SkillsStats.startScore > 0 ? growth.toeic4SkillsStats.startScore : undefined}
                     targetScore={Number(user?.target_toeic_score) || 750}
                     accentColor="#7c3aed"
-                    emptyMessage="Chưa có dữ liệu bài thi TOEIC 4 Kỹ Năng. Hãy làm bài thi thử hoặc đầu vào 4KN!"
+                    emptyMessage={t('progressScreen.empty4SkillsToeic')}
                   />
 
                   <View className="flex-row flex-wrap items-center gap-3 pt-3 mt-3 border-t border-border/60">
                     <View className="flex-row items-center gap-1.5">
                       <View className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-                      <Text className="text-[10px] font-medium text-textTertiary">Điểm đầu vào 4KN</Text>
+                      <Text className="text-[10px] font-medium text-textTertiary">{t('progressScreen.baselineLegend4Skills')}</Text>
                     </View>
                     <View className="flex-row items-center gap-1.5">
                       <View className="w-2.5 h-2.5 rounded-full bg-purple-500" />
-                      <Text className="text-[10px] font-medium text-textTertiary">Luyện đề 4 Kỹ Năng</Text>
+                      <Text className="text-[10px] font-medium text-textTertiary">{t('progressScreen.practiceLegend4Skills')}</Text>
                     </View>
                     <View className="flex-row items-center gap-1.5">
                       <View className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                      <Text className="text-[10px] font-medium text-textTertiary">Cuối khóa 4KN</Text>
+                      <Text className="text-[10px] font-medium text-textTertiary">{t('progressScreen.graduationLegend4Skills')}</Text>
                     </View>
                   </View>
                 </View>
@@ -832,8 +832,8 @@ export default function ProgressScreen() {
         courses={growth.enrolled2SkillsList}
         selectedCourseId={growth.selected2SkillsCourseId}
         onSelectCourse={growth.setSelected2SkillsCourseId}
-        title="Lọc khóa 2 Kỹ Năng"
-        allLabel="Tất cả khóa 2KN"
+        title={t('progressScreen.filter2SkillsTitle')}
+        allLabel={t('progressScreen.filter2SkillsAll')}
       />
 
       <ProgressCourseFilterModal
@@ -842,8 +842,8 @@ export default function ProgressScreen() {
         courses={growth.enrolled4SkillsList}
         selectedCourseId={growth.selected4SkillsCourseId}
         onSelectCourse={growth.setSelected4SkillsCourseId}
-        title="Lọc khóa 4 Kỹ Năng"
-        allLabel="Tất cả khóa 4KN"
+        title={t('progressScreen.filter4SkillsTitle')}
+        allLabel={t('progressScreen.filter4SkillsAll')}
       />
     </SafeAreaView>
   )

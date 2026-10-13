@@ -1,4 +1,5 @@
 // Màn hình trung tâm luyện tập 4 kỹ năng nghe nói đọc viết và tiện ích học tập cho ứng dụng di động
+import { useMemo } from 'react'
 import {
   View,
   Text,
@@ -7,6 +8,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import {
   Headphones,
   Mic,
@@ -18,69 +20,70 @@ import {
   Award,
   Sparkles,
   ArrowRight,
-  Play,
   Clock,
   FileText,
   Target,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 
-const CORE_MODULES = [
-  {
-    id: 'listening',
-    title: 'Nghe chép chính tả (Dictation)',
-    desc: 'Luyện tai nghe chi tiết từng câu, tua ngắt đoạn âm thanh chuẩn ETS',
-    icon: Headphones,
-    color: '#059669',
-    bgColor: 'bg-emerald-500/10',
-    borderColor: 'border-emerald-500/25',
-    tag: 'LISTENING • ETS',
-    tagBg: 'bg-emerald-100/90',
-    tagText: 'text-emerald-900',
-    highlight: 'Phản xạ nghe câu',
-  },
-  {
-    id: 'speaking',
-    title: 'Luyện Nói & Chấm phát âm AI',
-    desc: 'Ghi âm câu nói, Gemini AI phân tích ngữ điệu và phát hiện từ phát âm sai',
-    icon: Mic,
-    color: '#9333ea',
-    bgColor: 'bg-purple-500/10',
-    borderColor: 'border-purple-500/25',
-    tag: 'SPEAKING • GEMINI AI',
-    tagBg: 'bg-purple-100/90',
-    tagText: 'text-purple-900',
-    highlight: 'Chấm điểm chuẩn IPA',
-  },
-  {
-    id: 'writing',
-    title: 'Luyện Viết câu & Đoạn văn',
-    desc: 'Thực hành viết theo chủ đề gợi ý, nhận gợi ý sửa lỗi ngữ pháp tức thì',
-    icon: PenTool,
-    color: '#ea580c',
-    bgColor: 'bg-orange-500/10',
-    borderColor: 'border-orange-500/25',
-    tag: 'WRITING • AI REVIEW',
-    tagBg: 'bg-orange-100/90',
-    tagText: 'text-orange-900',
-    highlight: 'Gợi ý sửa ngữ pháp',
-  },
-  {
-    id: 'grammar',
-    title: 'Ngữ pháp TOEIC trọng điểm',
-    desc: 'Tổng hợp các chủ điểm ngữ pháp hay xuất hiện nhất trong Part 5 & Part 6',
-    icon: BookOpenCheck,
-    color: '#0284c7',
-    bgColor: 'bg-sky-500/10',
-    borderColor: 'border-sky-500/25',
-    tag: 'GRAMMAR • PART 5 & 6',
-    tagBg: 'bg-sky-100/90',
-    tagText: 'text-sky-900',
-    highlight: 'Công thức & mẹo làm bài',
-  },
-]
-
 export default function PracticeScreen() {
+  const { t } = useTranslation()
+
+  const coreModules = useMemo(() => [
+    {
+      id: 'listening',
+      title: t('practice.dictationTitle'),
+      desc: t('practice.dictationDesc'),
+      icon: Headphones,
+      color: '#059669',
+      bgColor: 'bg-emerald-500/10',
+      borderColor: 'border-emerald-500/25',
+      tag: 'LISTENING • ETS',
+      tagBg: 'bg-emerald-100/90',
+      tagText: 'text-emerald-900',
+      highlight: t('practice.dictationHighlight'),
+    },
+    {
+      id: 'speaking',
+      title: t('practice.aiSpeakingTitle'),
+      desc: t('practice.aiSpeakingDesc'),
+      icon: Mic,
+      color: '#9333ea',
+      bgColor: 'bg-purple-500/10',
+      borderColor: 'border-purple-500/25',
+      tag: 'SPEAKING • GEMINI AI',
+      tagBg: 'bg-purple-100/90',
+      tagText: 'text-purple-900',
+      highlight: t('practice.aiSpeakingHighlight'),
+    },
+    {
+      id: 'writing',
+      title: t('practice.aiWritingTitle'),
+      desc: t('practice.aiWritingDesc'),
+      icon: PenTool,
+      color: '#ea580c',
+      bgColor: 'bg-orange-500/10',
+      borderColor: 'border-orange-500/25',
+      tag: 'WRITING • AI REVIEW',
+      tagBg: 'bg-orange-100/90',
+      tagText: 'text-orange-900',
+      highlight: t('practice.aiWritingHighlight'),
+    },
+    {
+      id: 'grammar',
+      title: t('practice.grammarKeyTitle'),
+      desc: t('practice.grammarKeyDesc'),
+      icon: BookOpenCheck,
+      color: '#0284c7',
+      bgColor: 'bg-sky-500/10',
+      borderColor: 'border-sky-500/25',
+      tag: 'GRAMMAR • PART 5 & 6',
+      tagBg: 'bg-sky-100/90',
+      tagText: 'text-sky-900',
+      highlight: t('practice.grammarKeyHighlight'),
+    },
+  ], [t])
+
   const handlePressModule = (id: string) => {
     if (id === 'toeic') {
       router.push('/toeic')
@@ -106,9 +109,9 @@ export default function PracticeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View className="mb-4">
-          <Text className="text-2xl font-black text-textPrimary tracking-tight">Trung Tâm Luyện Tập</Text>
+          <Text className="text-2xl font-black text-textPrimary tracking-tight">{t('practice.practiceCenterTitle')}</Text>
           <Text className="text-xs text-textTertiary mt-1 leading-5">
-            Hệ sinh thái bài tập đa chiều giúp bứt phá phản xạ và tối ưu điểm số TOEIC
+            {t('practice.practiceCenterSubtitle')}
           </Text>
         </View>
 
@@ -129,25 +132,25 @@ export default function PracticeScreen() {
           </View>
 
           <Text className="text-xl font-black text-white leading-7 mb-1.5">
-            Luyện Phản Xạ 4 Kỹ Năng Cốt Lõi
+            {t('practice.reflexCoreSkills')}
           </Text>
 
           <Text className="text-xs text-slate-300 leading-5 mb-4">
-            Chấm phát âm thời gian thực với AI, nghe chép chính tả ngắt câu và phòng thi thử 120 phút.
+            {t('practice.hubDesc')}
           </Text>
 
           <View className="flex-row items-center gap-2 pt-3 border-t border-slate-800">
             <View className="flex-1 bg-slate-900/80 rounded-2xl p-2.5 items-center border border-slate-800">
-              <Text className="text-xs font-black text-white">4 Kỹ năng</Text>
-              <Text className="text-[10px] font-bold text-emerald-400 mt-0.5">Nghe Nói Đọc Viết</Text>
+              <Text className="text-xs font-black text-white">{t('practice.fourSkills')}</Text>
+              <Text className="text-[10px] font-bold text-emerald-400 mt-0.5">{t('practice.fourSkillsDesc')}</Text>
             </View>
             <View className="flex-1 bg-slate-900/80 rounded-2xl p-2.5 items-center border border-slate-800">
               <Text className="text-xs font-black text-white">AI Gemini</Text>
-              <Text className="text-[10px] font-bold text-purple-400 mt-0.5">Chấm phát âm</Text>
+              <Text className="text-[10px] font-bold text-purple-400 mt-0.5">{t('practice.pronounceCheck')}</Text>
             </View>
             <View className="flex-1 bg-slate-900/80 rounded-2xl p-2.5 items-center border border-slate-800">
-              <Text className="text-xs font-black text-white">200 Câu</Text>
-              <Text className="text-[10px] font-bold text-sky-400 mt-0.5">Thi thử ETS</Text>
+              <Text className="text-xs font-black text-white">{t('practice.twoHundredQuestions')}</Text>
+              <Text className="text-[10px] font-bold text-sky-400 mt-0.5">{t('practice.etsMockTest')}</Text>
             </View>
           </View>
         </View>
@@ -156,13 +159,13 @@ export default function PracticeScreen() {
           <View className="flex-row items-center gap-2">
             <View className="w-1.5 h-4 bg-primary rounded-full" />
             <Text className="text-sm font-black text-textPrimary tracking-wide">
-              LUYỆN 4 KỸ NĂNG CỐT LÕI
+              {t('practice.coreSkillsSection')}
             </Text>
           </View>
         </View>
 
         <View className="gap-3.5 mb-6">
-          {CORE_MODULES.map((item) => {
+          {coreModules.map((item) => {
             const IconComponent = item.icon
             return (
               <TouchableOpacity
@@ -212,7 +215,7 @@ export default function PracticeScreen() {
           <View className="flex-row items-center gap-2">
             <View className="w-1.5 h-4 bg-streak rounded-full" />
             <Text className="text-sm font-black text-textPrimary tracking-wide">
-              THỰC HÀNH & ÔN TẬP CHUYÊN SÂU
+              {t('practice.deepPracticeSection')}
             </Text>
           </View>
         </View>
@@ -237,7 +240,7 @@ export default function PracticeScreen() {
                   </View>
                 </View>
                 <Text className="text-base font-black text-textPrimary leading-snug">
-                  Phòng Thi TOEIC Online
+                  {t('practice.toeicOnlineRoom')}
                 </Text>
               </View>
             </View>
@@ -247,23 +250,23 @@ export default function PracticeScreen() {
           </View>
 
           <Text className="text-xs text-textSecondary leading-5 mb-3.5">
-            Luyện đề thi thử 120 phút chuẩn format ETS 200 câu, bảng câu hỏi tương tác và tính điểm quy đổi 990.
+            {t('practice.toeicOnlineRoomDesc')}
           </Text>
 
           <View className="flex-row items-center gap-2 pt-3 border-t border-border/60">
             <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-border/70 flex-row items-center justify-center gap-1.5">
               <Clock size={13} color={theme.colors.textSecondary} />
-              <Text className="text-[11px] font-bold text-textPrimary">120 phút</Text>
+              <Text className="text-[11px] font-bold text-textPrimary">{t('practice.oneTwentyMins')}</Text>
             </View>
 
             <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-border/70 flex-row items-center justify-center gap-1.5">
               <FileText size={13} color={theme.colors.textSecondary} />
-              <Text className="text-[11px] font-bold text-textPrimary">200 câu</Text>
+              <Text className="text-[11px] font-bold text-textPrimary">{t('practice.twoHundredQuestions')}</Text>
             </View>
 
             <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-border/70 flex-row items-center justify-center gap-1.5">
               <Target size={13} color={theme.colors.textSecondary} />
-              <Text className="text-[11px] font-bold text-textPrimary">Thang 990</Text>
+              <Text className="text-[11px] font-bold text-textPrimary">{t('practice.scale990')}</Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -283,13 +286,13 @@ export default function PracticeScreen() {
               </View>
             </View>
             <Text className="text-xs font-black text-textPrimary leading-snug mb-1.5">
-              Nhật Ký Hàng Ngày
+              {t('practice.dailyJournal')}
             </Text>
             <Text className="text-[11px] text-textSecondary leading-4 mb-3" numberOfLines={2}>
-              Viết ngắn 3-5 câu mỗi ngày duy trì tư duy tiếng Anh
+              {t('practice.dailyJournalDesc')}
             </Text>
             <View className="flex-row items-center justify-between pt-2 border-t border-border/50">
-              <Text className="text-[10px] font-bold text-primary">Viết ngay</Text>
+              <Text className="text-[10px] font-bold text-primary">{t('practice.writeNow')}</Text>
               <ArrowRight size={12} color={theme.colors.primary} />
             </View>
           </TouchableOpacity>
@@ -308,13 +311,13 @@ export default function PracticeScreen() {
               </View>
             </View>
             <Text className="text-xs font-black text-textPrimary leading-snug mb-1.5">
-              Sổ Tay Lỗi Sai
+              {t('practice.mistakesNotebook')}
             </Text>
             <Text className="text-[11px] text-textSecondary leading-4 mb-3" numberOfLines={2}>
-              Tự động lưu câu sai để ôn luyện lại đến khi thuộc
+              {t('practice.mistakesNotebookDesc')}
             </Text>
             <View className="flex-row items-center justify-between pt-2 border-t border-border/50">
-              <Text className="text-[10px] font-bold text-amber-600">Ôn tập</Text>
+              <Text className="text-[10px] font-bold text-amber-600">{t('practice.reviewNow')}</Text>
               <ArrowRight size={12} color="#d97706" />
             </View>
           </TouchableOpacity>

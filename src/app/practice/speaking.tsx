@@ -1,5 +1,6 @@
 // Màn hình luyện nói Speaking với ghi âm micro phân tích phát âm và chấm điểm AI
 import { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -40,6 +41,7 @@ import {
 } from '@/features/practice/services/practice.service'
 
 export default function SpeakingPracticeScreen() {
+  const { t } = useTranslation()
   const { data: exercises, isLoading, isError, refetch } = useSpeakingExercisesQuery()
   const [selectedExercise, setSelectedExercise] = useState<BackendSpeakingExercise | null>(null)
   const [recordedUri, setRecordedUri] = useState<string | null>(null)
@@ -197,7 +199,7 @@ export default function SpeakingPracticeScreen() {
         </TouchableOpacity>
         <View className="flex-1 items-center mx-2">
           <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
-            {activeExercise?.title || 'Luyện nói Speaking'}
+            {activeExercise?.title || t('practiceSub.speakingTitle')}
           </Text>
           <Text className="text-[11px] text-textTertiary font-medium">
             {activeExercise?.exercise_type || 'READ_ALOUD'} • {activeExercise?.difficulty_level || 'MEDIUM'}
@@ -238,7 +240,7 @@ export default function SpeakingPracticeScreen() {
           <View className="flex-row mb-3">
             <View className="flex-row items-center gap-1.5 bg-purple-500/10 px-2.5 py-1 rounded-xl border border-purple-500/20">
               <Sparkles size={13} color={theme.colors.ai} />
-              <Text className="text-xs font-bold text-purple-700">Đọc to câu tiếng Anh sau</Text>
+              <Text className="text-xs font-bold text-purple-700">{t('practiceSub.readAloudPrompt')}</Text>
             </View>
           </View>
 
@@ -275,11 +277,7 @@ export default function SpeakingPracticeScreen() {
           </View>
 
           <Text className="text-xs text-textSecondary text-center font-medium max-w-[260px] leading-5">
-            {isRecording
-              ? 'Đang thu âm giọng đọc... Chạm nút vuông để hoàn tất'
-              : recordedUri
-              ? 'Đã ghi âm thành công. Bạn có thể nghe lại hoặc gửi chấm AI'
-              : 'Chạm vào biểu tượng micro để bắt đầu ghi âm'}
+            {isRecording ? t('practiceSub.recordingInProgress') : recordedUri ? t('practiceSub.recordedReady') : t('practiceSub.tapToRecord')}
           </Text>
         </View>
 
@@ -296,7 +294,7 @@ export default function SpeakingPracticeScreen() {
                 <Play size={16} color={theme.colors.textPrimary} className="ml-0.5" />
               )}
               <Text className="text-xs font-bold text-textPrimary">
-                {playbackStatus.playing ? 'Tạm dừng' : 'Nghe lại giọng thu'}
+                {playbackStatus.playing ? t('practiceSub.pauseAudio') : t('practiceSub.listenRecording')}
               </Text>
             </TouchableOpacity>
 
@@ -310,7 +308,7 @@ export default function SpeakingPracticeScreen() {
               activeOpacity={0.8}
             >
               <RotateCcw size={15} color={theme.colors.textSecondary} />
-              <Text className="text-xs font-semibold text-textSecondary">Ghi âm lại</Text>
+              <Text className="text-xs font-semibold text-textSecondary">{t('practiceSub.rerecord')}</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -329,7 +327,7 @@ export default function SpeakingPracticeScreen() {
             ) : (
               <>
                 <Sparkles size={16} color="#ffffff" className="mr-2" />
-                <Text className="text-xs font-extrabold text-primaryForeground">Chấm điểm phát âm cùng Gemini AI</Text>
+                <Text className="text-xs font-extrabold text-primaryForeground">{t('practiceSub.evaluateSpeakingBtn')}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -340,17 +338,17 @@ export default function SpeakingPracticeScreen() {
             <View className="flex-row justify-around mb-4 pb-4 border-b border-border/60">
               <View className="items-center">
                 <Text className="text-2xl font-black text-primary">{assessmentResult.overall_score ?? 85}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">Tổng điểm</Text>
+                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">{t('practiceSub.overallScore')}</Text>
               </View>
               <View className="w-[1px] bg-border" />
               <View className="items-center">
                 <Text className="text-2xl font-black text-textPrimary">{assessmentResult.pronunciation_score ?? 80}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">Phát âm</Text>
+                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">{t('practiceSub.pronunciationScore')}</Text>
               </View>
               <View className="w-[1px] bg-border" />
               <View className="items-center">
                 <Text className="text-2xl font-black text-textPrimary">{assessmentResult.fluency_score ?? 85}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">Lưu loát</Text>
+                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">{t('practiceSub.fluencyScore')}</Text>
               </View>
             </View>
 

@@ -1,5 +1,6 @@
 // Màn hình Lịch sử thi TOEIC hiển thị các bài làm trước đây, điểm số và xem lại chi tiết
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -25,6 +26,7 @@ import { theme } from '@/styles/theme'
 import { useToeicExamHistoryQuery } from '@/features/toeic/hooks/use.toeic.query'
 
 export default function ToeicHistoryScreen() {
+  const { t } = useTranslation()
   const { data: history = [], isLoading, isError, refetch } = useToeicExamHistoryQuery()
   const [filterType, setFilterType] = useState<string>('ALL')
 
@@ -60,8 +62,8 @@ export default function ToeicHistoryScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-base font-black text-textPrimary">Lịch sử thi TOEIC</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">{totalAttempts} lượt làm bài</Text>
+          <Text className="text-base font-black text-textPrimary">{t('toeicExam.historyTitle')}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{t('toeicExam.historySubtitle', { count: totalAttempts })}</Text>
         </View>
       </View>
 
@@ -89,8 +91,8 @@ export default function ToeicHistoryScreen() {
                   <TrendingUp size={16} color={theme.colors.primary} />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-xs font-black text-primary">Xem toàn bộ lịch sử thi & kiểm tra</Text>
-                  <Text className="text-[10px] text-textTertiary font-medium">Bao gồm cả bài kiểm tra chương và Exit Test</Text>
+                  <Text className="text-xs font-black text-primary">{t('toeicExam.viewFullHistory')}</Text>
+                  <Text className="text-[10px] text-textTertiary font-medium">{t('toeicExam.viewFullHistorySub')}</Text>
                 </View>
               </View>
               <ChevronRight size={16} color={theme.colors.primary} />
@@ -102,7 +104,7 @@ export default function ToeicHistoryScreen() {
                   <Award size={16} color={theme.colors.primary} />
                 </View>
                 <Text className="text-base font-black text-textPrimary">{highestScore || 0}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">Điểm max</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('toeicExam.highestScore')}</Text>
               </View>
 
               <View className="flex-1 bg-surface rounded-2xl p-3 items-center border border-border/80 shadow-sm">
@@ -110,7 +112,7 @@ export default function ToeicHistoryScreen() {
                   <Headphones size={16} color={theme.colors.info} />
                 </View>
                 <Text className="text-base font-black text-textPrimary">{highestListening || 0}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">LC max</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('toeicExam.lcMax')}</Text>
               </View>
 
               <View className="flex-1 bg-surface rounded-2xl p-3 items-center border border-border/80 shadow-sm">
@@ -118,15 +120,15 @@ export default function ToeicHistoryScreen() {
                   <BookOpen size={16} color={theme.colors.streak} />
                 </View>
                 <Text className="text-base font-black text-textPrimary">{highestReading || 0}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">RC max</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('toeicExam.rcMax')}</Text>
               </View>
             </View>
 
             <View className="flex-row gap-2 mb-3.5">
               {[
-                { key: 'ALL', label: 'Tất cả' },
-                { key: 'FULL_TEST', label: 'Full Test' },
-                { key: 'PLACEMENT', label: 'Đầu vào' },
+                { key: 'ALL', label: t('toeicExam.all') },
+                { key: 'FULL_TEST', label: t('toeicExam.fullTest') },
+                { key: 'PLACEMENT', label: t('toeicExam.placement') },
               ].map((tab) => (
                 <TouchableOpacity
                   key={tab.key}

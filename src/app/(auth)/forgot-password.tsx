@@ -3,7 +3,6 @@ import { useState } from 'react'
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,6 +11,7 @@ import {
 } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
 import { KeyRound, Mail, Lock, Eye, EyeOff, AlertCircle, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { AuthInput } from '@/features/auth/components/auth.input'
@@ -19,6 +19,7 @@ import { AuthBackground } from '@/features/auth/components/auth.background'
 import { theme } from '@/styles/theme'
 
 export default function ForgotPasswordScreen() {
+  const { t } = useTranslation()
   const router = useRouter()
   const { forgotPassword, resetPassword, isLoading, error, clearError } = useAuthStore()
 
@@ -37,7 +38,7 @@ export default function ForgotPasswordScreen() {
     clearError()
 
     if (!email.trim()) {
-      setClientError('Vui lòng nhập địa chỉ email của bạn')
+      setClientError(t('auth.enterEmailValidation'))
       return
     }
 
@@ -52,15 +53,15 @@ export default function ForgotPasswordScreen() {
     clearError()
 
     if (!otp.trim() || otp.trim().length < 6) {
-      setClientError('Vui lòng nhập mã xác thực OTP 6 số')
+      setClientError(t('auth.enterOtpValidation'))
       return
     }
     if (!newPassword || newPassword.length < 6) {
-      setClientError('Mật khẩu mới phải có ít nhất 6 ký tự')
+      setClientError(t('auth.passwordMinLength'))
       return
     }
     if (newPassword !== confirmPassword) {
-      setClientError('Mật khẩu xác nhận không trùng khớp')
+      setClientError(t('auth.confirmPasswordMismatch'))
       return
     }
 
@@ -125,17 +126,17 @@ export default function ForgotPasswordScreen() {
 
             <Text className="text-xl font-black text-textPrimary mb-1.5 text-center">
               {isResetSuccess
-                ? 'Đặt lại thành công!'
+                ? t('auth.resetPasswordSuccess')
                 : isSent
-                  ? 'Xác thực OTP & Mật khẩu mới'
-                  : 'Quên mật khẩu?'}
+                  ? t('auth.resetOtpHeader')
+                  : t('auth.forgotPasswordTitle')}
             </Text>
             <Text className="text-xs text-textSecondary text-center leading-relaxed mb-6 max-w-[280px]">
               {isResetSuccess
-                ? 'Mật khẩu tài khoản của bạn đã được cập nhật thành công. Hãy đăng nhập lại.'
+                ? t('auth.resetPasswordSuccessDesc')
                 : isSent
-                  ? `Mã xác thực gồm 6 số đã được gửi tới ${email}. Vui lòng kiểm tra và thiết lập mật khẩu mới.`
-                  : 'Nhập email tài khoản của bạn để nhận mã xác thực đặt lại mật khẩu mới.'}
+                  ? t('auth.resetOtpSentDesc', { email })
+                  : t('auth.forgotPasswordDesc')}
             </Text>
 
             {activeError && (
@@ -151,13 +152,13 @@ export default function ForgotPasswordScreen() {
                 onPress={() => router.replace('/(auth)/login')}
                 activeOpacity={0.8}
               >
-                <Text className="text-white text-base font-bold">Đăng nhập ngay</Text>
+                <Text className="text-white text-base font-bold">{t('auth.login')}</Text>
               </TouchableOpacity>
             ) : isSent ? (
               <>
                 <AuthInput
                   containerClassName="w-full mb-3.5"
-                  label="Mã xác thực OTP (6 chữ số)"
+                  label={t('auth.otpCode')}
                   renderIcon={(color) => <ShieldCheck size={20} color={color} />}
                   placeholder="123456"
                   keyboardType="number-pad"
@@ -171,9 +172,9 @@ export default function ForgotPasswordScreen() {
 
                 <AuthInput
                   containerClassName="w-full mb-3.5"
-                  label="Mật khẩu mới"
+                  label={t('auth.newPassword')}
                   renderIcon={(color) => <Lock size={20} color={color} />}
-                  placeholder="Ít nhất 6 ký tự"
+                  placeholder={t('auth.passwordPlaceholder')}
                   secureTextEntry={!showPassword}
                   value={newPassword}
                   onChangeText={(val) => {
@@ -196,9 +197,9 @@ export default function ForgotPasswordScreen() {
 
                 <AuthInput
                   containerClassName="w-full mb-4"
-                  label="Xác nhận mật khẩu mới"
+                  label={t('auth.confirmPassword')}
                   renderIcon={(color) => <Lock size={20} color={color} />}
-                  placeholder="Nhập lại mật khẩu mới"
+                  placeholder={t('auth.confirmPasswordPlaceholder')}
                   secureTextEntry={!showConfirmPassword}
                   value={confirmPassword}
                   onChangeText={(val) => {
@@ -230,7 +231,7 @@ export default function ForgotPasswordScreen() {
                   {isLoading ? (
                     <ActivityIndicator color="#ffffff" />
                   ) : (
-                    <Text className="text-white text-base font-bold">Xác nhận đổi mật khẩu</Text>
+                    <Text className="text-white text-base font-bold">{t('auth.confirmChangePassword')}</Text>
                   )}
                 </TouchableOpacity>
 
@@ -239,16 +240,16 @@ export default function ForgotPasswordScreen() {
                   onPress={handleSendOtp}
                   disabled={isLoading}
                 >
-                  <Text className="text-primary text-xs font-bold">Chưa nhận được mã? Gửi lại OTP</Text>
+                  <Text className="text-primary text-xs font-bold">{t('auth.didNotReceiveResend')}</Text>
                 </TouchableOpacity>
               </>
             ) : (
               <>
                 <AuthInput
                   containerClassName="w-full mb-4"
-                  label="Địa chỉ Email"
+                  label={t('auth.email')}
                   renderIcon={(color) => <Mail size={20} color={color} />}
-                  placeholder="name@example.com"
+                  placeholder={t('auth.emailPlaceholder')}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -270,7 +271,7 @@ export default function ForgotPasswordScreen() {
                   {isLoading ? (
                     <ActivityIndicator color="#ffffff" />
                   ) : (
-                    <Text className="text-white text-base font-bold">Gửi mã OTP xác thực</Text>
+                    <Text className="text-white text-base font-bold">{t('auth.sendOtpButton')}</Text>
                   )}
                 </TouchableOpacity>
               </>

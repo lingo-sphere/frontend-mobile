@@ -1,11 +1,12 @@
 // Modal điều chỉnh điểm số mục tiêu TOEIC của học viên với các mốc điểm chuẩn
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { Check } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { userService } from '@/features/user/services/user.service'
@@ -13,27 +14,31 @@ import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 import { theme } from '@/styles/theme'
 
-const SCORE_MILESTONES = [
-  { score: 450, desc: 'Cơ bản - Tốt nghiệp CĐ/ĐH' },
-  { score: 550, desc: 'Trung cấp - Doanh nghiệp tiêu chuẩn' },
-  { score: 650, desc: 'Khá - Giao tiếp làm việc tự tin' },
-  { score: 750, desc: 'Nâng cao - Tập đoàn Đa quốc gia' },
-  { score: 850, desc: 'Chuyên nghiệp - Thành thạo cao cấp' },
-  { score: 900, desc: 'Xuất sắc - Gần như bản ngữ' },
-]
-
 interface UserScoreEditModalProps {
   visible: boolean
   onClose: () => void
 }
 
 export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps) {
+  const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
 
   const currentTarget = user?.target_toeic_score ?? user?.target_score ?? 650
   const [selectedScore, setSelectedScore] = useState(currentTarget)
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const scoreMilestones = useMemo(
+    () => [
+      { score: 450, desc: t('modals.milestone450') },
+      { score: 550, desc: t('modals.milestone550') },
+      { score: 650, desc: t('modals.milestone650') },
+      { score: 750, desc: t('modals.milestone750') },
+      { score: 850, desc: t('modals.milestone850') },
+      { score: 900, desc: t('modals.milestone900') },
+    ],
+    [t],
+  )
 
   const handleSave = async () => {
     try {
@@ -52,13 +57,13 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
 
       showToast({
         type: 'success',
-        message: `Đã cập nhật mục tiêu TOEIC: ${selectedScore}+ điểm`,
+        message: t('modals.scoreTargetUpdated', { score: selectedScore }),
       })
       onClose()
     } catch {
       showToast({
         type: 'error',
-        message: 'Không thể cập nhật mục tiêu. Vui lòng thử lại.',
+        message: t('modals.scoreTargetError'),
       })
     } finally {
       setIsSubmitting(false)
@@ -69,8 +74,8 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
     <AppBottomSheet
       visible={visible}
       onClose={onClose}
-      title="Mục tiêu điểm TOEIC"
-      subtitle="Chọn mức điểm bạn muốn hướng tới để hệ thống đề xuất lộ trình phù hợp"
+      title={t('modals.editScoreTitle')}
+      subtitle={t('modals.editScoreDesc')}
       footer={
         <View className="flex-row gap-2.5">
           <TouchableOpacity
@@ -79,7 +84,7 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
             disabled={isSubmitting}
             activeOpacity={0.7}
           >
-            <Text className="text-xs font-bold text-textSecondary">Hủy</Text>
+            <Text className="text-xs font-bold text-textSecondary">{t('common.cancel')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -93,7 +98,7 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
             ) : (
               <>
                 <Check size={15} color={theme.colors.white} style={{ marginRight: 6 }} />
-                <Text className="text-xs font-bold text-white">Lưu mục tiêu</Text>
+                <Text className="text-xs font-bold text-white">{t('modals.saveScore')}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -101,7 +106,7 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
       }
     >
       <View className="gap-2 pb-2">
-        {SCORE_MILESTONES.map((item) => {
+        {scoreMilestones.map((item) => {
           const isSelected = selectedScore === item.score
 
           return (

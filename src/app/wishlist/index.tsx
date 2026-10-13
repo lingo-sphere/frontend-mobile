@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import { ArrowLeft, Heart, ShoppingBag, Trash2 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
@@ -18,22 +19,23 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function WishlistScreen() {
+  const { t, i18n } = useTranslation()
   const { items, isLoading, isError, refetch, removeFromWishlist, isRemoving } = useWishlist()
 
   const handleAddToCart = async (courseId: string) => {
     try {
       await cartService.addToCart(courseId)
       showConfirm({
-        title: 'Thành công',
-        message: 'Đã thêm khóa học vào giỏ hàng!',
-        confirmText: 'Xem giỏ hàng',
-        cancelText: 'Tiếp tục xem',
+        title: t('wishlist.addedToCartTitle'),
+        message: t('wishlist.addedToCartMsg'),
+        confirmText: t('wishlist.viewCart'),
+        cancelText: t('wishlist.continueBrowsing'),
         onConfirm: () => router.push('/cart'),
       })
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể thêm khóa học vào giỏ hàng.',
+        title: t('common.error'),
+        message: t('wishlist.addToCartError'),
         type: 'error',
       })
     }
@@ -44,13 +46,13 @@ export default function WishlistScreen() {
       await removeFromWishlist(courseId)
       showToast({
         type: 'info',
-        title: 'Đã xóa',
-        message: 'Đã xóa khóa học khỏi danh sách yêu thích.',
+        title: t('wishlist.removeSuccess'),
+        message: t('wishlist.removeSuccess'),
       })
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể xóa khóa học khỏi danh sách yêu thích.',
+        title: t('common.error'),
+        message: t('wishlist.removeError'),
         type: 'error',
       })
     }
@@ -67,29 +69,31 @@ export default function WishlistScreen() {
           <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-3">
-          <Text className="text-lg font-bold text-textPrimary">Khóa học yêu thích</Text>
-          <Text className="text-xs text-textSecondary font-medium">{items.length} khóa học đã lưu</Text>
+          <Text className="text-lg font-bold text-textPrimary">{t('wishlist.title')}</Text>
+          <Text className="text-xs text-textSecondary font-medium">
+            {t('wishlist.savedCount', { count: items.length })}
+          </Text>
         </View>
       </View>
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm font-medium text-textSecondary">Đang tải danh sách yêu thích...</Text>
+          <Text className="mt-3 text-sm font-medium text-textSecondary">{t('wishlist.loading')}</Text>
         </View>
       ) : isError ? (
         <View className="flex-1 items-center justify-center px-8">
           <View className="w-14 h-14 rounded-2xl bg-error/10 items-center justify-center mb-3">
             <Heart size={28} color={theme.colors.error} />
           </View>
-          <Text className="text-base font-bold text-textPrimary">Không thể tải danh sách</Text>
-          <Text className="text-sm text-textSecondary text-center mt-1.5">Đã xảy ra lỗi khi đồng bộ dữ liệu.</Text>
+          <Text className="text-base font-bold text-textPrimary">{t('wishlist.errorTitle')}</Text>
+          <Text className="text-sm text-textSecondary text-center mt-1.5">{t('wishlist.errorDesc')}</Text>
           <TouchableOpacity
             className="mt-4 bg-primary px-5 py-2.5 rounded-xl shadow-sm"
             onPress={() => refetch()}
             activeOpacity={0.8}
           >
-            <Text className="text-white text-sm font-bold">Thử lại</Text>
+            <Text className="text-white text-sm font-bold">{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       ) : items.length === 0 ? (
@@ -97,16 +101,16 @@ export default function WishlistScreen() {
           <View className="w-20 h-20 rounded-full bg-primarySoft items-center justify-center mb-4">
             <Heart size={36} color={theme.colors.primary} />
           </View>
-          <Text className="text-lg font-bold text-textPrimary">Chưa có khóa học yêu thích</Text>
+          <Text className="text-lg font-bold text-textPrimary">{t('wishlist.emptyTitle')}</Text>
           <Text className="text-sm text-textSecondary text-center mt-2 leading-5">
-            Lưu lại các khóa học bạn quan tâm để dễ dàng theo dõi và đăng ký sau.
+            {t('wishlist.emptyDesc')}
           </Text>
           <TouchableOpacity
             className="mt-6 bg-primary px-6 py-3.5 rounded-2xl shadow-sm"
             onPress={() => router.push('/(tabs)/courses')}
             activeOpacity={0.8}
           >
-            <Text className="text-white text-sm font-bold">Khám phá khóa học ngay</Text>
+            <Text className="text-white text-sm font-bold">{t('wishlist.exploreCourses')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -133,10 +137,12 @@ export default function WishlistScreen() {
                   {item.title}
                 </Text>
                 {item.instructor_name ? (
-                  <Text className="text-xs text-textSecondary font-medium">Giảng viên: {item.instructor_name}</Text>
+                  <Text className="text-xs text-textSecondary font-medium">
+                    {t('wishlist.instructor')}: {item.instructor_name}
+                  </Text>
                 ) : null}
                 <Text className="text-sm font-black text-primary">
-                  {item.price.toLocaleString('vi-VN')} đ
+                  {item.price.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {i18n.language === 'en' ? 'VND' : 'đ'}
                 </Text>
               </View>
 

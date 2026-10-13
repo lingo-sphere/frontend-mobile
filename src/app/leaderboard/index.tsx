@@ -1,5 +1,5 @@
 // Màn hình Bảng xếp hạng vinh danh học viên theo tuần tháng và toàn thời gian
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   Crown,
@@ -28,9 +29,11 @@ import type { LeaderboardEntry } from '@/features/user/services/user.service'
 function PodiumItem({
   entry,
   rank,
+  defaultName,
 }: {
   entry?: LeaderboardEntry
   rank: 1 | 2 | 3
+  defaultName: string
 }) {
   if (!entry) return <View className="flex-1 items-center" />
 
@@ -69,7 +72,7 @@ function PodiumItem({
       </View>
 
       <Text className="text-xs font-bold text-textPrimary mt-2.5 text-center" numberOfLines={1}>
-        {entry.full_name || 'Học viên'}
+        {entry.full_name || defaultName}
       </Text>
 
       <View className="flex-row items-center gap-1 mt-1 mb-2">
@@ -83,6 +86,7 @@ function PodiumItem({
 }
 
 export default function LeaderboardScreen() {
+  const { t } = useTranslation()
   const currentUser = useAuthStore((state) => state.user)
   const [period, setPeriod] = useState<LeaderboardPeriod>('weekly')
   const { data: leaderboard = [], isLoading, refetch } = useLeaderboardQuery(period)
@@ -96,6 +100,15 @@ export default function LeaderboardScreen() {
     (e) => e.user_id === currentUser?.user_id,
   )
 
+  const periodTabs = useMemo(
+    () => [
+      { key: 'weekly', label: t('leaderboard.weekly') },
+      { key: 'monthly', label: t('leaderboard.monthly') },
+      { key: 'all-time', label: t('leaderboard.allTime') },
+    ],
+    [t],
+  )
+
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <View className="flex-row items-center px-4 py-3.5 border-b border-primary/10 bg-surface">
@@ -107,18 +120,14 @@ export default function LeaderboardScreen() {
           <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-3">
-          <Text className="text-lg font-bold text-textPrimary">Bảng Vinh Danh</Text>
-          <Text className="text-xs text-textSecondary font-medium">Thi đua học tập & tích lũy XP</Text>
+          <Text className="text-lg font-bold text-textPrimary">{t('leaderboard.hallOfFame')}</Text>
+          <Text className="text-xs text-textSecondary font-medium">{t('leaderboard.competeSubtitle')}</Text>
         </View>
         <View className="w-10" />
       </View>
 
       <View className="flex-row px-4 py-3 bg-surface gap-2 border-b border-primary/10">
-        {[
-          { key: 'weekly', label: 'Tuần này' },
-          { key: 'monthly', label: 'Tháng này' },
-          { key: 'all-time', label: 'Toàn thời gian' },
-        ].map((tab) => {
+        {periodTabs.map((tab) => {
           const isSelected = period === tab.key
           return (
             <TouchableOpacity
@@ -146,7 +155,7 @@ export default function LeaderboardScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm font-medium text-textSecondary">Đang tải bảng xếp hạng...</Text>
+          <Text className="mt-3 text-sm font-medium text-textSecondary">{t('leaderboard.loading')}</Text>
         </View>
       ) : (
         <FlatList
@@ -164,9 +173,9 @@ export default function LeaderboardScreen() {
             leaderboard.length >= 3 ? (
               <View className="bg-surface rounded-3xl p-4 border border-primary/10 shadow-sm mb-2">
                 <View className="flex-row justify-center items-end py-4 gap-2">
-                  <PodiumItem entry={top2} rank={2} />
-                  <PodiumItem entry={top1} rank={1} />
-                  <PodiumItem entry={top3} rank={3} />
+                  <PodiumItem entry={top2} rank={2} defaultName={t('leaderboard.student')} />
+                  <PodiumItem entry={top1} rank={1} defaultName={t('leaderboard.student')} />
+                  <PodiumItem entry={top3} rank={3} defaultName={t('leaderboard.student')} />
                 </View>
               </View>
             ) : null
@@ -177,9 +186,9 @@ export default function LeaderboardScreen() {
                 <View className="w-16 h-16 rounded-full bg-primarySoft items-center justify-center mb-3">
                   <Award size={32} color={theme.colors.primary} />
                 </View>
-                <Text className="text-base font-bold text-textPrimary">Chưa có dữ liệu bảng vinh danh</Text>
+                <Text className="text-base font-bold text-textPrimary">{t('leaderboard.emptyTitle')}</Text>
                 <Text className="text-xs text-textSecondary text-center mt-1.5 px-8 leading-relaxed">
-                  Hãy học bài hoặc làm đề thi để trở thành người dẫn đầu tuần này!
+                  {t('leaderboard.emptyDesc')}
                 </Text>
               </View>
             ) : null
@@ -187,6 +196,8 @@ export default function LeaderboardScreen() {
           renderItem={({ item, index }) => {
             const actualRank = index + 4
             const isMe = item.user_id === currentUser?.user_id
+            const studentFallback = t('leaderboard.student')
+            const youLabel = t('leaderboard.you')
 
             return (
               <View className={`flex-row items-center px-4 py-3 rounded-2xl border shadow-sm ${
@@ -200,12 +211,12 @@ export default function LeaderboardScreen() {
                 </View>
                 <View className="flex-1">
                   <Text className={`text-sm font-bold ${isMe ? 'text-primary' : 'text-textPrimary'}`}>
-                    {item.full_name || 'Học viên'} {isMe ? '(Bạn)' : ''}
+                    {item.full_name || studentFallback} {isMe ? youLabel : ''}
                   </Text>
                   {item.streak_count ? (
                     <View className="flex-row items-center gap-1 mt-0.5">
                       <Flame size={12} color={theme.colors.streak} />
-                      <Text className="text-[11px] text-streak font-bold">{`${item.streak_count} ngày`}</Text>
+                      <Text className="text-[11px] text-streak font-bold">{`${item.streak_count} ${t('common.streakDays')}`}</Text>
                     </View>
                   ) : null}
                 </View>
@@ -223,8 +234,8 @@ export default function LeaderboardScreen() {
         <View className="absolute bottom-0 left-0 right-0 flex-row items-center bg-surface border-t border-primary/10 px-5 py-4 shadow-lg">
           <Text className="text-2xl font-black text-primary mr-3.5">#{currentUserEntry.rank || '—'}</Text>
           <View className="flex-1">
-            <Text className="text-sm font-bold text-textPrimary">Vị trí hiện tại của bạn</Text>
-            <Text className="text-xs text-textSecondary font-medium">Tiếp tục học để thăng hạng!</Text>
+            <Text className="text-sm font-bold text-textPrimary">{t('leaderboard.yourPosition')}</Text>
+            <Text className="text-xs text-textSecondary font-medium">{t('leaderboard.keepLearning')}</Text>
           </View>
           <View className="flex-row items-center gap-1.5 bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20">
             <Zap size={15} color={theme.colors.warning} />

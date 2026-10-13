@@ -1,5 +1,6 @@
 // Màn hình lật thẻ flashcard 3D và chấm điểm lặp lại ngắt quãng SRS cho học viên trên ứng dụng di động
 import { useState, useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -19,6 +20,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 
 export default function SrsReviewScreen() {
+  const { t } = useTranslation()
   const router = useRouter()
   const params = useLocalSearchParams<{ deckId?: string }>()
   const deckId = params.deckId || ''
@@ -203,7 +205,7 @@ export default function SrsReviewScreen() {
             onPress={() => router.replace('/(tabs)/vocabulary')}
             activeOpacity={0.85}
           >
-            <Text className="text-xs font-extrabold text-primaryForeground">Về trang Từ vựng</Text>
+            <Text className="text-xs font-extrabold text-primaryForeground">{t('vocabExtra.backToVocabulary')}</Text>
             <ArrowRight size={16} color="#ffffff" style={{ marginLeft: 6 }} />
           </TouchableOpacity>
         </View>
@@ -289,7 +291,7 @@ export default function SrsReviewScreen() {
 
             <View className="flex-row items-center justify-center gap-2 py-2.5 rounded-2xl bg-surfaceSubtle border border-border/60">
               <RotateCw size={13} color={theme.colors.textTertiary} />
-              <Text className="text-[11px] font-bold text-textTertiary">Chạm vào thẻ để lật xem nghĩa</Text>
+              <Text className="text-[11px] font-bold text-textTertiary">{t('vocabExtra.srsTapToFlip')}</Text>
             </View>
           </Animated.View>
 
@@ -369,7 +371,7 @@ export default function SrsReviewScreen() {
 
             <View className="flex-row items-center justify-center gap-2 py-2.5 rounded-2xl bg-surfaceSubtle border border-border/60">
               <RotateCw size={13} color={theme.colors.textTertiary} />
-              <Text className="text-[11px] font-bold text-textTertiary">Chạm để lật lại từ vựng</Text>
+              <Text className="text-[11px] font-bold text-textTertiary">{t('vocabExtra.srsTapToFlipBack')}</Text>
             </View>
           </Animated.View>
         </TouchableOpacity>
@@ -377,7 +379,7 @@ export default function SrsReviewScreen() {
 
       <View className="px-4 pb-6 pt-1">
         <Text className="text-xs font-bold text-textSecondary text-center mb-2.5">
-          Bạn nhớ từ vựng này như thế nào?
+          {t('vocabExtra.srsHowWellRemember')}
         </Text>
         <View className="flex-row gap-2">
           <TouchableOpacity
@@ -386,8 +388,8 @@ export default function SrsReviewScreen() {
             activeOpacity={0.75}
           >
             <View className="w-1.5 h-1.5 rounded-full bg-rose-500 mb-1" />
-            <Text className="text-xs font-black text-rose-600">Chưa nhớ</Text>
-            <Text className="text-[9px] font-bold text-rose-500/80 mt-0.5">Lặp lại ngay</Text>
+            <Text className="text-xs font-black text-rose-600">{t('vocabExtra.again')}</Text>
+            <Text className="text-[9px] font-bold text-rose-500/80 mt-0.5">{t('vocabExtra.repeatImmediately')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -396,8 +398,8 @@ export default function SrsReviewScreen() {
             activeOpacity={0.75}
           >
             <View className="w-1.5 h-1.5 rounded-full bg-amber-500 mb-1" />
-            <Text className="text-xs font-black text-amber-700">Khó</Text>
-            <Text className="text-[9px] font-bold text-amber-600/80 mt-0.5">Ôn sớm</Text>
+            <Text className="text-xs font-black text-amber-700">{t('vocabExtra.hard')}</Text>
+            <Text className="text-[9px] font-bold text-amber-600/80 mt-0.5">{t('vocabExtra.reviewSoon')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -406,8 +408,8 @@ export default function SrsReviewScreen() {
             activeOpacity={0.75}
           >
             <View className="w-1.5 h-1.5 rounded-full bg-emerald-500 mb-1" />
-            <Text className="text-xs font-black text-emerald-700">Tốt</Text>
-            <Text className="text-[9px] font-bold text-emerald-600/80 mt-0.5">Đã nhớ</Text>
+            <Text className="text-xs font-black text-emerald-700">{t('vocabExtra.good')}</Text>
+            <Text className="text-[9px] font-bold text-emerald-600/80 mt-0.5">{t('vocabExtra.remembered')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -416,8 +418,8 @@ export default function SrsReviewScreen() {
             activeOpacity={0.75}
           >
             <View className="w-1.5 h-1.5 rounded-full bg-sky-500 mb-1" />
-            <Text className="text-xs font-black text-sky-700">Dễ</Text>
-            <Text className="text-[9px] font-bold text-sky-600/80 mt-0.5">Thuộc kỹ</Text>
+            <Text className="text-xs font-black text-sky-700">{t('vocabExtra.easy')}</Text>
+            <Text className="text-[9px] font-bold text-sky-600/80 mt-0.5">{t('vocabExtra.mastered')}</Text>
           </TouchableOpacity>
         </View>
       </View>

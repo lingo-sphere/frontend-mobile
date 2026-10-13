@@ -1,5 +1,6 @@
 // Màn hình phòng thi TOEIC 120 phút với bảng câu hỏi Floating Answer Palette và chấm điểm 990
 import { useState, useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -56,6 +57,7 @@ interface FlatQuestion {
 }
 
 export default function ToeicExamRoomScreen() {
+  const { t } = useTranslation()
   const { examId } = useLocalSearchParams<{ examId: string }>()
   const navigation = useNavigation()
   const { data: exam, isLoading, isError, refetch } = useToeicExamDetailQuery(examId || '')
@@ -240,10 +242,10 @@ export default function ToeicExamRoomScreen() {
       }
       e.preventDefault()
       showConfirm({
-        title: 'Rời phòng thi TOEIC?',
-        message: 'Bạn đang trong phòng thi. Nếu thoát bây giờ, bài thi của bạn sẽ không được hoàn thành. Bạn có chắc chắn muốn rời đi?',
-        confirmText: 'Thoát phòng thi',
-        cancelText: 'Làm tiếp',
+        title: t('toeicExam.leaveExamTitle'),
+        message: t('toeicExam.leaveExamMsg'),
+        confirmText: t('toeicExam.leaveExamConfirm'),
+        cancelText: t('toeicExam.continueExam'),
         variant: 'destructive',
         onConfirm: () => navigation.dispatch(e.data.action),
       })
@@ -628,7 +630,7 @@ export default function ToeicExamRoomScreen() {
         ) : (
           <View className="p-8 items-center bg-surface rounded-3xl border border-border/80 shadow-sm">
             <Text className="text-xs text-textSecondary text-center leading-5">
-              Đề thi chưa có câu hỏi hoặc đang được định dạng. Bạn có thể nhấn Nộp bài để xem báo cáo kết quả.
+              {t('toeicExam.questionNotReady')}
             </Text>
           </View>
         )}
@@ -652,7 +654,7 @@ export default function ToeicExamRoomScreen() {
           >
             <LayoutGrid size={14} color={theme.colors.primary} />
             <Text className="text-xs font-black text-primary">
-              Câu {currentIndex + 1} ({answeredCount}/{totalQuestions})
+              {t('toeicExam.question', { number: currentIndex + 1 })} ({answeredCount}/{totalQuestions})
             </Text>
           </TouchableOpacity>
 
@@ -693,26 +695,26 @@ export default function ToeicExamRoomScreen() {
       <AppBottomSheet
         visible={isPaletteVisible}
         onClose={() => setIsPaletteVisible(false)}
-        title="Bảng câu hỏi (Answer Palette)"
-        subtitle={`Đã làm ${answeredCount} / ${totalQuestions} câu`}
+        title={t('toeicExam.answerPalette')}
+        subtitle={t('toeicExam.answeredCountProgress', { answered: answeredCount, total: totalQuestions })}
       >
         <View className="pb-4">
           <View className="flex-row items-center justify-around py-2 mb-3 bg-surfaceSubtle rounded-2xl border border-border/60">
             <View className="flex-row items-center gap-1.5">
               <View className="w-2.5 h-2.5 rounded-full bg-primary" />
-              <Text className="text-[10px] font-semibold text-textSecondary">Đã làm</Text>
+              <Text className="text-[10px] font-semibold text-textSecondary">{t('toeicExam.answered')}</Text>
             </View>
             <View className="flex-row items-center gap-1.5">
               <View className="w-2.5 h-2.5 rounded-full bg-surface border border-border" />
-              <Text className="text-[10px] font-semibold text-textSecondary">Chưa làm</Text>
+              <Text className="text-[10px] font-semibold text-textSecondary">{t('toeicExam.notAnswered')}</Text>
             </View>
             <View className="flex-row items-center gap-1.5">
               <View className="w-2.5 h-2.5 rounded-full border-2 border-warning bg-surface" />
-              <Text className="text-[10px] font-semibold text-textSecondary">Đang xem</Text>
+              <Text className="text-[10px] font-semibold text-textSecondary">{t('toeicExam.currentViewing')}</Text>
             </View>
             <View className="flex-row items-center gap-1.5">
               <View className="w-2.5 h-2.5 rounded-full bg-streak" />
-              <Text className="text-[10px] font-semibold text-textSecondary">Ghim ({Object.values(flaggedQuestions).filter(Boolean).length})</Text>
+              <Text className="text-[10px] font-semibold text-textSecondary">{t('toeicExam.flagged', { count: Object.values(flaggedQuestions).filter(Boolean).length })}</Text>
             </View>
           </View>
 
@@ -762,14 +764,14 @@ export default function ToeicExamRoomScreen() {
               <View className="w-20 h-20 rounded-full bg-streakSoft items-center justify-center mb-2 border border-streak/20">
                 <Award size={44} color={theme.colors.streak} />
               </View>
-              <Text className="text-xl font-black text-textPrimary mt-1">Kết Quả Thi TOEIC ETS</Text>
+              <Text className="text-xl font-black text-textPrimary mt-1">{t('toeicExam.resultTitle')}</Text>
               <Text className="text-xs text-textSecondary mt-0.5 text-center">{exam.title}</Text>
             </View>
 
             <View className="items-center mb-4">
               <View className="bg-surface py-4 px-8 rounded-3xl items-center border-2 border-primary shadow-sm">
                 <Text className="text-5xl font-black text-primary">{examResult.total_scaled_score ?? 785}</Text>
-                <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">ĐIỂM TỔNG / 990</Text>
+                <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">{t('toeicExam.totalScoreOver990')}</Text>
               </View>
             </View>
 
@@ -787,17 +789,17 @@ export default function ToeicExamRoomScreen() {
             <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm gap-2.5 mb-5">
               <View className="flex-row items-center gap-2.5">
                 <CheckCircle2 size={16} color={theme.colors.success} />
-                <Text className="flex-1 text-xs text-textSecondary font-medium">Số câu đúng:</Text>
+                <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.correctCount')}</Text>
                 <Text className="text-xs font-black text-textPrimary">{examResult.total_correct} câu</Text>
               </View>
               <View className="flex-row items-center gap-2.5">
                 <XCircle size={16} color={theme.colors.error} />
-                <Text className="flex-1 text-xs text-textSecondary font-medium">Số câu sai/chưa làm:</Text>
+                <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.incorrectCount')}</Text>
                 <Text className="text-xs font-black text-textPrimary">{examResult.total_incorrect} câu</Text>
               </View>
               <View className="flex-row items-center gap-2.5">
                 <Award size={16} color={theme.colors.primary} />
-                <Text className="flex-1 text-xs text-textSecondary font-medium">Tỷ lệ chính xác:</Text>
+                <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.accuracy')}</Text>
                 <Text className="text-xs font-black text-primary">{examResult.accuracy_percent}%</Text>
               </View>
             </View>
@@ -810,7 +812,7 @@ export default function ToeicExamRoomScreen() {
               }}
               activeOpacity={0.85}
             >
-              <Text className="text-xs font-extrabold text-primaryForeground">Hoàn tất bài thi</Text>
+              <Text className="text-xs font-extrabold text-primaryForeground">{t('toeicExam.finishExam')}</Text>
             </TouchableOpacity>
           </SafeAreaView>
         </Modal>

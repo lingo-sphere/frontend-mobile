@@ -1,5 +1,6 @@
 // Màn hình Xem lại chi tiết bài làm TOEIC, đáp án chọn, đáp án đúng và lời giải thích
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -45,28 +46,30 @@ function QuestionReviewCard({
   item: QuestionAnswerItem
   onPlayAudio: (url?: string) => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <View className="bg-surface rounded-3xl p-4 border border-primary/10 shadow-sm">
       <View className="flex-row justify-between items-center mb-3">
         <View className="bg-primarySoft px-2.5 py-0.5 rounded-lg border border-primary/20">
-          <Text className="text-xs font-black text-primary">Câu {item.question_number}</Text>
+          <Text className="text-xs font-black text-primary">{t('toeicExam.question', { number: item.question_number })}</Text>
         </View>
 
         <View>
           {item.is_correct ? (
             <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-primarySoft border border-primary/30">
               <CheckCircle2 size={13} color={theme.colors.primary} />
-              <Text className="text-[11px] font-bold text-primary">Chính xác</Text>
+              <Text className="text-[11px] font-bold text-primary">{t('toeicExam.correct')}</Text>
             </View>
           ) : item.is_skipped ? (
             <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-surfaceSubtle border border-primary/10">
               <HelpCircle size={13} color={theme.colors.textSecondary} />
-              <Text className="text-[11px] font-bold text-textSecondary">Chưa làm</Text>
+              <Text className="text-[11px] font-bold text-textSecondary">{t('toeicExam.skipped')}</Text>
             </View>
           ) : (
             <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-error/10 border border-error/20">
               <XCircle size={13} color={theme.colors.error} />
-              <Text className="text-[11px] font-bold text-error">Chưa đúng</Text>
+              <Text className="text-[11px] font-bold text-error">{t('toeicExam.incorrect')}</Text>
             </View>
           )}
         </View>
@@ -91,7 +94,7 @@ function QuestionReviewCard({
           activeOpacity={0.7}
         >
           <Volume2 size={15} color={theme.colors.primary} />
-          <Text className="text-xs font-bold text-primary">Nghe audio câu hỏi</Text>
+          <Text className="text-xs font-bold text-primary">{t('toeicExam.listenQuestionAudio')}</Text>
         </TouchableOpacity>
       ) : null}
 
@@ -152,7 +155,7 @@ function QuestionReviewCard({
         <View className="mt-3 bg-primarySoft/60 rounded-2xl p-3.5 border border-primary/15">
           <View className="flex-row items-center gap-1.5 mb-1">
             <Lightbulb size={15} color={theme.colors.primary} />
-            <Text className="text-xs font-bold text-primary">Giải thích chi tiết</Text>
+            <Text className="text-xs font-bold text-primary">{t('toeicExam.detailedExplanation')}</Text>
           </View>
           <Text className="text-xs text-textPrimary leading-relaxed">{item.explanation}</Text>
         </View>
@@ -162,6 +165,7 @@ function QuestionReviewCard({
 }
 
 export default function ExamAttemptDetailScreen() {
+  const { t } = useTranslation()
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>()
   const { data: result, isLoading } = useExamAttemptResultQuery(attemptId || '')
   const [filter, setFilter] = useState<'ALL' | 'CORRECT' | 'INCORRECT' | 'SKIPPED'>('ALL')
@@ -229,9 +233,9 @@ export default function ExamAttemptDetailScreen() {
           <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-3">
-          <Text className="text-lg font-bold text-textPrimary">Chi tiết bài làm TOEIC</Text>
+          <Text className="text-lg font-bold text-textPrimary">{t('toeicExam.examDetailTitle')}</Text>
           <Text className="text-xs text-textSecondary font-medium">
-            {totalQuestions} câu hỏi • Điểm {totalScore}/990
+            {t('toeicExam.examDetailSub', { total: totalQuestions, score: totalScore })}
           </Text>
         </View>
         <View className="w-10" />
@@ -276,29 +280,29 @@ export default function ExamAttemptDetailScreen() {
                     <Text className="text-lg font-black text-primary">
                       {correctCount}
                     </Text>
-                    <Text className="text-xs font-medium text-textSecondary mt-0.5">Đúng</Text>
+                    <Text className="text-xs font-medium text-textSecondary mt-0.5">{t('toeicExam.correct')}</Text>
                   </View>
                   <View className="items-center">
                     <Text className="text-lg font-black text-error">
                       {incorrectCount}
                     </Text>
-                    <Text className="text-xs font-medium text-textSecondary mt-0.5">Sai</Text>
+                    <Text className="text-xs font-medium text-textSecondary mt-0.5">{t('toeicExam.incorrect')}</Text>
                   </View>
                   <View className="items-center">
                     <Text className="text-lg font-black text-textSecondary">
                       {skippedCount}
                     </Text>
-                    <Text className="text-xs font-medium text-textSecondary mt-0.5">Bỏ qua</Text>
+                    <Text className="text-xs font-medium text-textSecondary mt-0.5">{t('toeicExam.skipped')}</Text>
                   </View>
                 </View>
               </View>
 
               <View className="flex-row flex-wrap gap-2 mb-3">
                 {[
-                  { key: 'ALL', label: `Tất cả (${totalQuestions})` },
-                  { key: 'CORRECT', label: `Đúng (${correctCount})` },
-                  { key: 'INCORRECT', label: `Sai (${incorrectCount})` },
-                  { key: 'SKIPPED', label: `Bỏ qua (${skippedCount})` },
+                  { key: 'ALL', label: `${t('toeicExam.all')} (${totalQuestions})` },
+                  { key: 'CORRECT', label: `${t('toeicExam.correct')} (${correctCount})` },
+                  { key: 'INCORRECT', label: `${t('toeicExam.incorrect')} (${incorrectCount})` },
+                  { key: 'SKIPPED', label: `${t('toeicExam.skipped')} (${skippedCount})` },
                 ].map((t) => {
                   const isSelected = filter === t.key
                   return (

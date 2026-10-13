@@ -45,11 +45,14 @@ export const apiClient: AxiosInstance = axios.create({
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
     const token = await storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN)
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`
-    }
-    if (config.headers && !config.headers['x-correlation-id']) {
-      config.headers['x-correlation-id'] = `trace_mobile_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
+    if (config.headers) {
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`
+      }
+      if (!config.headers['x-correlation-id']) {
+        config.headers['x-correlation-id'] = `trace_mobile_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
+      }
+      config.headers['Accept-Language'] = i18n.language || 'vi'
     }
     return config
   },

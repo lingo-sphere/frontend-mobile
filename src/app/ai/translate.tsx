@@ -1,5 +1,6 @@
 // Màn hình Dịch thuật đa ngữ cảnh thông minh bằng Gemini AI trích xuất từ vựng và ngữ pháp
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -36,6 +37,7 @@ const TONES = [
 ]
 
 export default function AiTranslationScreen() {
+  const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const isPremium = Boolean(user?.is_premium)
 
@@ -105,8 +107,8 @@ export default function AiTranslationScreen() {
           <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-3">
-          <Text className="text-lg font-bold text-textPrimary">Dịch Thuật Song Ngữ AI</Text>
-          <Text className="text-xs text-textSecondary font-medium">Phân tích ngữ cảnh & trích xuất từ vựng</Text>
+          <Text className="text-lg font-bold text-textPrimary">{t('aiScreen.translateTitle')}</Text>
+          <Text className="text-xs text-textSecondary font-medium">{t('aiScreen.translateSubtitle')}</Text>
         </View>
         {isPremium ? (
           <View className="flex-row items-center bg-warningSoft px-2.5 py-1 rounded-xl border border-warning/30 gap-1">
@@ -171,11 +173,7 @@ export default function AiTranslationScreen() {
           <TextInput
             className="h-[120px] text-sm text-textPrimary leading-relaxed"
             multiline
-            placeholder={
-              sourceLang === 'en'
-                ? 'Enter English text to translate...'
-                : 'Nhập văn bản tiếng Việt cần dịch...'
-            }
+            placeholder={t('aiScreen.sourceTextPlaceholder')}
             placeholderTextColor={theme.colors.textDisabled}
             value={sourceText}
             onChangeText={setSourceText}
@@ -197,7 +195,7 @@ export default function AiTranslationScreen() {
               ) : (
                 <View className="flex-row items-center gap-1.5">
                   <Sparkles size={16} color={theme.colors.white} />
-                  <Text className="text-white text-xs font-bold">Dịch bằng AI</Text>
+                  <Text className="text-white text-xs font-bold">{t('common.translate') || 'Dịch bằng AI'}</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -214,7 +212,7 @@ export default function AiTranslationScreen() {
                 activeOpacity={0.7}
               >
                 <Volume2 size={16} color={theme.colors.primary} />
-                <Text className="text-xs font-bold text-primary">Nghe</Text>
+                <Text className="text-xs font-bold text-primary">{t('aiScreen.listen')}</Text>
               </TouchableOpacity>
             </View>
 

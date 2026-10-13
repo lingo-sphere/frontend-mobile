@@ -13,7 +13,8 @@ import {
 } from 'react-native'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Search, X, BookOpen, Star, Users, Award, AlertCircle, Heart, ShoppingCart, ArrowRight, Sparkles } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
+import { Search, X, BookOpen, Star, Users, Award, AlertCircle, Heart, ShoppingCart, ArrowRight } from 'lucide-react-native'
 import { useAllCoursesQuery, useUserEnrollments } from '@/features/courses/hooks/use.courses.query'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -21,21 +22,22 @@ import type { Course } from '@/types/api.types'
 import { theme } from '@/styles/theme'
 import { resolveMediaUrl } from '@/lib/media.utils'
 
-const CATEGORIES = [
-  { id: 'all', label: 'Tất cả' },
-  { id: 'TOEIC', label: 'Luyện thi TOEIC' },
-  { id: 'COMMUNICATION', label: 'Giao tiếp' },
-  { id: 'GRAMMAR', label: 'Ngữ pháp' },
-  { id: 'VOCABULARY', label: 'Từ vựng' },
-]
-
 export default function CoursesScreen() {
   const router = useRouter()
+  const { t } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const { isInWishlist, toggleWishlist } = useWishlist(Boolean(user))
   const { isEnrolled } = useUserEnrollments(Boolean(user))
+
+  const categories = useMemo(() => [
+    { id: 'all', label: t('courses.catAll') },
+    { id: 'TOEIC', label: t('courses.catToeic') },
+    { id: 'COMMUNICATION', label: t('courses.catComm') },
+    { id: 'GRAMMAR', label: t('courses.catGrammar') },
+    { id: 'VOCABULARY', label: t('courses.catVocab') },
+  ], [t])
 
   const queryParams = useMemo(() => {
     return {
@@ -55,7 +57,7 @@ export default function CoursesScreen() {
 
   const renderCourseCard = ({ item }: { item: Course }) => {
     const isFree = !item.price || item.price === 0
-    const formattedPrice = item.price ? item.price.toLocaleString('vi-VN') + ' đ' : 'Miễn phí'
+    const formattedPrice = item.price ? item.price.toLocaleString('vi-VN') + ' đ' : t('courses.freeCourse')
     const formattedDiscount = item.discount_price ? item.discount_price.toLocaleString('vi-VN') + ' đ' : null
     const courseId = item._id
     const isWishlisted = courseId ? isInWishlist(courseId) : false
@@ -134,13 +136,13 @@ export default function CoursesScreen() {
             {item.title}
           </Text>
           <Text className="text-xs text-textSecondary leading-4 mb-2" numberOfLines={1}>
-            {item.description || 'Chương trình học bám sát cấu trúc đề thi thực tế chuẩn ETS'}
+            {item.description || t('courses.screenSubtitle')}
           </Text>
 
           <View className="flex-row items-center gap-2 mb-2.5">
             <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2 py-0.5 rounded-md">
               <BookOpen size={11} color={theme.colors.textSecondary} />
-              <Text className="text-[10px] font-bold text-textSecondary">{item.total_lessons} bài học</Text>
+              <Text className="text-[10px] font-bold text-textSecondary">{t('courses.lessonsCount', { count: item.total_lessons })}</Text>
             </View>
             <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2 py-0.5 rounded-md">
               <Star size={11} color="#f59e0b" fill="#f59e0b" />
@@ -149,14 +151,14 @@ export default function CoursesScreen() {
             </View>
             <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2 py-0.5 rounded-md">
               <Users size={11} color={theme.colors.textSecondary} />
-              <Text className="text-[10px] font-medium text-textSecondary">{item.students_count || 0} học viên</Text>
+              <Text className="text-[10px] font-medium text-textSecondary">{t('courses.studentsCount', { count: item.students_count || 0 })}</Text>
             </View>
           </View>
 
           <View className="flex-row justify-between items-center pt-2.5 border-t border-surfaceSubtle">
             {isOwned ? (
               <View className="bg-successSoft px-3 py-1 rounded-full border border-success/20">
-                <Text className="text-xs font-black text-success">Đã sở hữu</Text>
+                <Text className="text-xs font-black text-success">{t('courses.enrolled')}</Text>
               </View>
             ) : (
               <View className="flex-row items-baseline gap-1">
@@ -175,7 +177,7 @@ export default function CoursesScreen() {
               onPress={handleNavigate}
             >
               <Text className="text-xs font-bold text-white">
-                {isOwned ? 'Vào học' : isFree ? 'Học ngay' : 'Chi tiết'}
+                {isOwned ? t('courses.studyNow') : isFree ? t('courses.enrollNow') : t('courses.details')}
               </Text>
               <ArrowRight size={12} color="#ffffff" />
             </TouchableOpacity>
@@ -190,8 +192,8 @@ export default function CoursesScreen() {
       <View className="px-5 pt-3 pb-3 bg-surface border-b border-border shadow-xs">
         <View className="flex-row items-center justify-between mb-1">
           <View>
-            <Text className="text-2xl font-black text-textPrimary tracking-tight">Khóa học LingoSphere</Text>
-            <Text className="text-xs text-textTertiary mt-0.5">Lộ trình bài giảng chuẩn hóa từ cơ bản đến 900+ TOEIC</Text>
+            <Text className="text-2xl font-black text-textPrimary tracking-tight">{t('courses.screenTitle')}</Text>
+            <Text className="text-xs text-textTertiary mt-0.5">{t('courses.screenSubtitle')}</Text>
           </View>
           <View className="flex-row items-center gap-2">
             <TouchableOpacity
@@ -215,7 +217,7 @@ export default function CoursesScreen() {
           <Search size={18} color={theme.colors.textTertiary} className="mr-2" />
           <TextInput
             className="flex-1 text-xs text-textPrimary font-semibold"
-            placeholder="Tìm tên khóa học, kỹ năng, mục tiêu điểm..."
+            placeholder={t('courses.searchPlaceholder')}
             placeholderTextColor={theme.colors.textDisabled}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -228,7 +230,7 @@ export default function CoursesScreen() {
         </View>
 
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="py-1 gap-2">
-          {CATEGORIES.map((cat) => {
+          {categories.map((cat) => {
             const isSelected = selectedCategory === cat.id
             return (
               <TouchableOpacity
@@ -254,14 +256,14 @@ export default function CoursesScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center p-8">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="text-xs font-semibold text-textSecondary mt-3">Đang đồng bộ danh mục khóa học...</Text>
+          <Text className="text-xs font-semibold text-textSecondary mt-3">{t('courses.loadingCourses')}</Text>
         </View>
       ) : isError ? (
         <View className="flex-1 items-center justify-center p-8">
           <AlertCircle size={44} color={theme.colors.error} />
-          <Text className="text-sm font-bold text-error mt-3 mb-3">Không thể tải danh mục khóa học</Text>
+          <Text className="text-sm font-bold text-error mt-3 mb-3">{t('courses.loadError')}</Text>
           <TouchableOpacity className="bg-primary px-5 py-2.5 rounded-2xl shadow-xs" onPress={() => refetch()}>
-            <Text className="text-xs font-bold text-white">Thử lại</Text>
+            <Text className="text-xs font-bold text-white">{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -277,8 +279,8 @@ export default function CoursesScreen() {
           ListEmptyComponent={
             <View className="items-center justify-center py-16 bg-surface rounded-3xl border border-border p-6 mt-4">
               <BookOpen size={48} color={theme.colors.border} />
-              <Text className="text-sm font-extrabold text-textSecondary mt-3">Không tìm thấy khóa học phù hợp</Text>
-              <Text className="text-xs text-textTertiary text-center mt-1">Hãy thử tìm kiếm với từ khóa khác hoặc chuyển danh mục khác</Text>
+              <Text className="text-sm font-extrabold text-textSecondary mt-3">{t('common.noResults')}</Text>
+              <Text className="text-xs text-textTertiary text-center mt-1">{t('common.tryAnotherSearch')}</Text>
             </View>
           }
         />

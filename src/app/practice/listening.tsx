@@ -1,5 +1,6 @@
 // Màn hình luyện nghe chép chính tả Dictation với trình phát âm thanh và kiểm tra từng câu
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -30,6 +31,7 @@ import { useListeningExercisesQuery } from '@/features/practice/hooks/use.practi
 import { practiceService, type BackendListeningExercise } from '@/features/practice/services/practice.service'
 
 export default function ListeningPracticeScreen() {
+  const { t } = useTranslation()
   const { data: exercises, isLoading, isError, refetch } = useListeningExercisesQuery()
   const [selectedExercise, setSelectedExercise] = useState<BackendListeningExercise | null>(null)
   const [userInput, setUserInput] = useState('')
@@ -158,7 +160,7 @@ export default function ListeningPracticeScreen() {
           activeOpacity={0.85}
         >
           <RefreshCw size={16} color="#ffffff" />
-          <Text className="text-xs font-bold text-primaryForeground">Thử tải lại</Text>
+          <Text className="text-xs font-bold text-primaryForeground">{t('common.retry') || 'Thử tải lại'}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -179,7 +181,7 @@ export default function ListeningPracticeScreen() {
           onPress={() => router.back()}
           activeOpacity={0.85}
         >
-          <Text className="text-xs font-bold text-primaryForeground">Quay lại</Text>
+          <Text className="text-xs font-bold text-primaryForeground">{t('common.back')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -200,7 +202,7 @@ export default function ListeningPracticeScreen() {
         </TouchableOpacity>
         <View className="flex-1 items-center mx-2">
           <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
-            {activeExercise?.title || 'Nghe chép chính tả'}
+            {activeExercise?.title || t('practiceSub.dictationTitle')}
           </Text>
           <Text className="text-[11px] text-textTertiary font-medium">
             CEFR {activeExercise?.cefr_level || 'A2'} • {activeExercise?.difficulty_level || 'EASY'}
@@ -280,7 +282,7 @@ export default function ListeningPracticeScreen() {
               activeOpacity={0.8}
             >
               <Lightbulb size={16} color={theme.colors.warning} />
-              <Text className="text-xs font-bold text-amber-800">Gợi ý</Text>
+              <Text className="text-xs font-bold text-amber-800">{t('common.hint') || 'Gợi ý'}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -296,12 +298,12 @@ export default function ListeningPracticeScreen() {
 
         <View className="mb-4">
           <Text className="text-xs font-extrabold text-textPrimary mb-2 uppercase tracking-wide">
-            Gõ lại những gì bạn nghe được:
+            {t('practiceSub.typeWhatYouHear')}
           </Text>
           <TextInput
             className="bg-surface border border-border/80 rounded-2xl p-4 text-xs text-textPrimary min-h-[120px] leading-5 shadow-sm"
             multiline
-            placeholder="Lắng nghe cẩn thận và gõ lại từng từ nghe được tại đây..."
+            placeholder={t('practiceSub.dictationPlaceholder')}
             placeholderTextColor={theme.colors.textTertiary}
             value={userInput}
             onChangeText={(text) => {
@@ -337,7 +339,7 @@ export default function ListeningPracticeScreen() {
         {submittedSuccess && (
           <View className="flex-row items-center gap-2 bg-successSoft p-3 rounded-2xl mb-4 border border-success/30">
             <CheckCircle2 size={18} color={theme.colors.success} />
-            <Text className="text-xs text-success font-bold">Đã lưu kết quả bài làm vào hồ sơ học tập!</Text>
+            <Text className="text-xs text-success font-bold">{t('practiceSub.savedAttemptSuccess')}</Text>
           </View>
         )}
 
@@ -351,7 +353,7 @@ export default function ListeningPracticeScreen() {
               disabled={!userInput.trim()}
               activeOpacity={0.85}
             >
-              <Text className="text-xs font-extrabold text-primaryForeground">Kiểm tra đáp án</Text>
+              <Text className="text-xs font-extrabold text-primaryForeground">{t('practiceSub.checkAnswerBtn')}</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity
@@ -366,7 +368,7 @@ export default function ListeningPracticeScreen() {
                 <ActivityIndicator size="small" color="#ffffff" />
               ) : (
                 <Text className="text-xs font-extrabold text-primaryForeground">
-                  {submittedSuccess ? 'Đã hoàn thành' : 'Lưu kết quả & Tiếp tục'}
+                  {submittedSuccess ? t('practice.completed') : t('practiceSub.saveAndContinue')}
                 </Text>
               )}
             </TouchableOpacity>

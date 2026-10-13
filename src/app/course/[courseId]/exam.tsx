@@ -1,5 +1,6 @@
 // Màn hình thi tốt nghiệp, kiểm tra vượt cấp và làm bài Post-mini Test cuối chương kèm trợ lý AI giải thích lỗi sai
 import React, { useState, useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -97,6 +98,7 @@ function parseQuestionText(raw: unknown, defaultIndex: number): string {
 }
 
 export default function CourseExamScreen() {
+  const { t } = useTranslation()
   const router = useRouter()
   const navigation = useNavigation()
   const params = useLocalSearchParams<{ courseId: string; moduleId?: string; type?: string }>()
@@ -739,7 +741,7 @@ export default function CourseExamScreen() {
               title: 'Nộp bài thi',
               message: 'Bạn có chắc chắn muốn nộp bài thi ngay?',
               confirmText: 'Nộp bài',
-              cancelText: 'Làm tiếp',
+              cancelText: t('toeicExam.continueExam'),
               variant: 'primary',
               onConfirm: handleSubmit,
             })

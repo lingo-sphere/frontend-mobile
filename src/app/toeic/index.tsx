@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   Search,
@@ -32,6 +33,7 @@ import type { BackendToeicExam } from '@/features/toeic/schemas/exam.schema'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
 
 export default function ToeicExamListScreen() {
+  const { t } = useTranslation()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedType, setSelectedType] = useState<string>('ALL')
   const { data: exams, isLoading, isError, refetch } = useToeicExamsQuery()
@@ -72,8 +74,8 @@ export default function ToeicExamListScreen() {
   const handleStartExam = (exam: BackendToeicExam) => {
     if (!isExamReady(exam)) {
       showAlert({
-        title: 'Đề thi đang cập nhật',
-        message: 'Nội dung câu hỏi của đề thi này đang được ban học thuật kiểm duyệt và hoàn thiện. Vui lòng chọn đề thi khác!',
+        title: t('toeic.examUpdatingTitle'),
+        message: t('toeic.examUpdatingMsg'),
         type: 'info',
       })
       return
@@ -88,7 +90,7 @@ export default function ToeicExamListScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background items-center justify-center p-6">
         <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text className="mt-3 text-xs font-medium text-textSecondary">Đang tải danh sách đề thi TOEIC...</Text>
+        <Text className="mt-3 text-xs font-medium text-textSecondary">{t('toeic.loadingList')}</Text>
       </SafeAreaView>
     )
   }
@@ -97,11 +99,11 @@ export default function ToeicExamListScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background items-center justify-center p-6">
         <AlertCircle size={44} color={theme.colors.error} />
-        <Text className="text-base font-bold text-textPrimary mt-3">Không thể tải danh sách đề thi</Text>
-        <Text className="text-xs text-textTertiary text-center mt-1 mb-4">Vui lòng kiểm tra kết nối mạng và thử lại</Text>
+        <Text className="text-base font-bold text-textPrimary mt-3">{t('toeic.loadError')}</Text>
+        <Text className="text-xs text-textTertiary text-center mt-1 mb-4">{t('toeic.checkNetwork')}</Text>
         <TouchableOpacity className="flex-row items-center bg-primary px-5 py-2.5 rounded-xl shadow-xs" onPress={() => refetch()} activeOpacity={0.8}>
           <RefreshCw size={16} color="#ffffff" className="mr-1.5" />
-          <Text className="text-xs font-bold text-white">Thử lại</Text>
+          <Text className="text-xs font-bold text-white">{t('common.retry')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -118,8 +120,8 @@ export default function ToeicExamListScreen() {
           <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 items-center mx-2">
-          <Text className="text-base font-extrabold text-textPrimary">Phòng thi TOEIC Online</Text>
-          <Text className="text-[11px] text-textTertiary mt-0.5">Chuẩn cấu trúc ETS 200 câu • 120 phút</Text>
+          <Text className="text-base font-extrabold text-textPrimary">{t('toeic.roomTitle')}</Text>
+          <Text className="text-[11px] text-textTertiary mt-0.5">{t('toeic.roomSubtitle')}</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/exam-history')}
@@ -141,7 +143,7 @@ export default function ToeicExamListScreen() {
               <Search size={18} color={theme.colors.textTertiary} />
               <TextInput
                 className="flex-1 text-xs text-textPrimary font-medium ml-2"
-                placeholder="Tìm đề thi theo tên, mã đề (ETS 2024, Test 1...)"
+                placeholder={t('toeic.searchPlaceholder')}
                 placeholderTextColor={theme.colors.textDisabled}
                 value={searchQuery}
                 onChangeText={setSearchQuery}
@@ -162,28 +164,30 @@ export default function ToeicExamListScreen() {
                 <View className="flex-row items-center justify-between mb-2">
                   <View className="flex-row items-center gap-1.5 bg-emerald-500/20 px-2.5 py-1 rounded-full border border-emerald-500/30">
                     <Sparkles size={12} color="#34d399" />
-                    <Text className="text-[10px] font-extrabold text-emerald-300 tracking-wider">ĐỀ XUẤT ĐẦU VÀO</Text>
+                    <Text className="text-[10px] font-extrabold text-emerald-300 tracking-wider">
+                      {t('toeic.placementRecommendation')}
+                    </Text>
                   </View>
                   <View className="flex-row items-center gap-1">
                     <Clock size={12} color="#94a3b8" />
                     <Text className="text-xs font-semibold text-slate-300">
-                      {primaryPlacement.duration_minutes || 60} phút
+                      {primaryPlacement.duration_minutes || 60} {t('toeic.minutesUnit')}
                     </Text>
                   </View>
                 </View>
                 <Text className="text-base font-bold text-white mb-1.5">
-                  {primaryPlacement.title || 'Bài thi Đánh giá Trình độ Phân loại'}
+                  {primaryPlacement.title || t('toeic.placementTitle')}
                 </Text>
                 <Text className="text-xs text-slate-300 leading-4 mb-4">
-                  Xác định chuẩn xác trình độ hiện tại của bạn để nhận lộ trình học tập cá nhân hóa.
+                  {t('toeic.placementDesc')}
                 </Text>
                 <View className="flex-row items-center justify-between pt-3 border-t border-slate-800">
                   <Text className="text-xs font-bold text-emerald-400">
-                    Miễn phí • Đầy đủ Listening & Reading
+                    {t('toeic.placementFeatures')}
                   </Text>
                   <View className="flex-row items-center gap-1 bg-primary px-3.5 py-2 rounded-xl shadow-xs">
                     <Text className="text-xs font-bold text-white">
-                      {isExamReady(primaryPlacement) ? 'Vào thi ngay' : 'Đang cập nhật'}
+                      {isExamReady(primaryPlacement) ? t('toeic.enterTestNow') : t('toeic.updating')}
                     </Text>
                     {isExamReady(primaryPlacement) ? <ArrowRight size={13} color="#ffffff" /> : null}
                   </View>
@@ -198,7 +202,7 @@ export default function ToeicExamListScreen() {
                 activeOpacity={0.8}
               >
                 <Text className={`text-xs font-bold ${selectedType === 'ALL' ? 'text-white' : 'text-textSecondary'}`}>
-                  Tất cả ({allExams.length})
+                  {t('common.all')} ({allExams.length})
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -207,7 +211,7 @@ export default function ToeicExamListScreen() {
                 activeOpacity={0.8}
               >
                 <Text className={`text-xs font-bold ${selectedType === 'PLACEMENT' ? 'text-white' : 'text-textSecondary'}`}>
-                  Thi phân loại ({placementExams?.length || 0})
+                  {t('toeic.placementTests')} ({placementExams?.length || 0})
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -216,7 +220,7 @@ export default function ToeicExamListScreen() {
                 activeOpacity={0.8}
               >
                 <Text className={`text-xs font-bold ${selectedType === 'FULL_TEST' ? 'text-white' : 'text-textSecondary'}`}>
-                  Full Test (120p)
+                  {t('toeic.fullTest')}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -225,7 +229,7 @@ export default function ToeicExamListScreen() {
                 activeOpacity={0.8}
               >
                 <Text className={`text-xs font-bold ${selectedType === 'MINI_TEST' ? 'text-white' : 'text-textSecondary'}`}>
-                  Mini Test
+                  {t('toeic.miniTest')}
                 </Text>
               </TouchableOpacity>
             </ScrollView>
@@ -259,9 +263,9 @@ export default function ToeicExamListScreen() {
                   <Text className={`text-[10px] font-black ${ready ? 'text-warning' : 'text-textTertiary'}`}>
                     {ready
                       ? item.exam_type === 'FULL_TEST'
-                        ? `${questionCount || 200} CÂU`
-                        : `${questionCount} CÂU`
-                      : 'ĐANG CẬP NHẬT'}
+                        ? `${questionCount || 200} ${t('toeic.questionsUnit')}`
+                        : `${questionCount} ${t('toeic.questionsUnit')}`
+                      : t('toeic.updating')}
                   </Text>
                 </View>
               </View>
@@ -277,12 +281,12 @@ export default function ToeicExamListScreen() {
                 <View className="flex-row items-center gap-2">
                   <View className="flex-row items-center gap-1">
                     <Clock size={13} color={theme.colors.textTertiary} />
-                    <Text className="text-xs text-textSecondary font-medium">{item.duration_minutes} phút</Text>
+                    <Text className="text-xs text-textSecondary font-medium">{item.duration_minutes} {t('toeic.minutesUnit')}</Text>
                   </View>
                   <Text className="text-xs text-border">•</Text>
                   <View className="flex-row items-center gap-1">
                     <Award size={13} color={theme.colors.streak} />
-                    <Text className="text-xs text-textSecondary font-medium">{item.attempts_count ?? 0} lượt thi</Text>
+                    <Text className="text-xs text-textSecondary font-medium">{item.attempts_count ?? 0} {t('toeic.attemptsUnit')}</Text>
                   </View>
                 </View>
 
@@ -292,7 +296,7 @@ export default function ToeicExamListScreen() {
                   }`}
                 >
                   <Text className={`text-xs font-bold ${ready ? 'text-white' : 'text-textTertiary'}`}>
-                    {ready ? 'Vào thi' : 'Chưa mở'}
+                    {ready ? t('toeic.enterTest') : t('toeic.notAvailable')}
                   </Text>
                   {ready ? <ChevronRight size={13} color="#ffffff" /> : null}
                 </View>
@@ -303,9 +307,9 @@ export default function ToeicExamListScreen() {
         ListEmptyComponent={
           <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border mt-4">
             <HelpCircle size={44} color={theme.colors.border} />
-            <Text className="text-sm font-bold text-textPrimary mt-3">Không tìm thấy đề thi phù hợp</Text>
+            <Text className="text-sm font-bold text-textPrimary mt-3">{t('toeic.emptyTitle')}</Text>
             <Text className="text-xs text-textTertiary text-center mt-1 leading-5">
-              Thử tìm kiếm với từ khóa khác hoặc chuyển sang danh mục khác.
+              {t('toeic.emptyDesc')}
             </Text>
           </View>
         }

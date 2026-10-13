@@ -1,5 +1,6 @@
 // Màn hình bảng phiên âm quốc tế IPA 44 âm tương tác phát âm chuẩn trên di động
 import React, { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -50,6 +51,7 @@ function IpaCard({
 }
 
 export default function IpaScreen() {
+  const { t } = useTranslation()
   const { data: ipaSymbols = [], isLoading } = useIpaSymbolsQuery()
   const [playingId, setPlayingId] = useState<string | null>(null)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
@@ -87,8 +89,8 @@ export default function IpaScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-2.5">
-          <Text className="text-base font-black text-textPrimary">Bảng ký hiệu IPA</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">44 âm chuẩn quốc tế</Text>
+          <Text className="text-base font-black text-textPrimary">{t('vocabExtra.ipaTitle')}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{t('vocabExtra.ipaSubtitle')}</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/practice/speaking')}
@@ -109,10 +111,9 @@ export default function IpaScreen() {
           <View className="bg-primarySoft/60 p-3.5 rounded-2xl border border-primary/20 flex-row items-start gap-2.5">
             <Sparkles size={16} color={theme.colors.primary} className="mt-0.5" />
             <View className="flex-1">
-              <Text className="text-xs font-bold text-primary">Phương pháp luyện phát âm chuẩn</Text>
+              <Text className="text-xs font-bold text-primary">{t('vocabExtra.ipaMethodTitle')}</Text>
               <Text className="text-xs text-textSecondary mt-1 leading-5">
-                Chạm vào bất kỳ ô âm nào để nghe phát âm mẫu chuẩn xác của từng nguyên âm
-                và phụ âm theo chuẩn quốc tế Oxford / Cambridge.
+                {t('vocabExtra.ipaMethodDesc')}
               </Text>
             </View>
           </View>
@@ -121,7 +122,7 @@ export default function IpaScreen() {
             <View className="flex-row items-center gap-2">
               <View className="w-2 h-2 rounded-full bg-primary" />
               <Text className="text-xs font-black text-textPrimary uppercase tracking-wide">
-                1. Nguyên âm đơn (Monophthongs) - {vowels.length} âm
+                {t('vocabExtra.monophthongs', { count: vowels.length })}
               </Text>
             </View>
             <View className="flex-row flex-wrap gap-2">
@@ -143,7 +144,7 @@ export default function IpaScreen() {
             <View className="flex-row items-center gap-2">
               <View className="w-2 h-2 rounded-full bg-sky-500" />
               <Text className="text-xs font-black text-textPrimary uppercase tracking-wide">
-                2. Nguyên âm đôi (Diphthongs) - {diphthongs.length} âm
+                {t('vocabExtra.diphthongs', { count: diphthongs.length })}
               </Text>
             </View>
             <View className="flex-row flex-wrap gap-2">
@@ -165,7 +166,7 @@ export default function IpaScreen() {
             <View className="flex-row items-center gap-2">
               <View className="w-2 h-2 rounded-full bg-emerald-500" />
               <Text className="text-xs font-black text-textPrimary uppercase tracking-wide">
-                3. Phụ âm (Consonants) - {consonants.length} âm
+                {t('vocabExtra.consonants', { count: consonants.length })}
               </Text>
             </View>
             <View className="flex-row flex-wrap gap-2">

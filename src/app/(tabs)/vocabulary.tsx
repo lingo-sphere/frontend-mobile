@@ -27,12 +27,14 @@ import {
   Play,
 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import { usePublicDecksQuery, useTopicsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { theme } from '@/styles/theme'
 import type { BackendTopic } from '@/features/vocabulary/schemas/vocabulary.schema'
 
 export default function VocabularyScreen() {
   const router = useRouter()
+  const { t, i18n } = useTranslation()
   const { data: decks = [], isLoading: decksLoading, refetch: refetchDecks } = usePublicDecksQuery()
   const { data: topics = [], isLoading: topicsLoading, refetch: refetchTopics } = useTopicsQuery()
 
@@ -177,9 +179,9 @@ export default function VocabularyScreen() {
         }
       >
         <View className="mb-4">
-          <Text className="text-2xl font-black text-textPrimary tracking-tight">Sổ Từ Vựng & Flashcards</Text>
+          <Text className="text-2xl font-black text-textPrimary tracking-tight">{t('vocabulary.flashcardTitle')}</Text>
           <Text className="text-xs text-textTertiary mt-1 leading-5">
-            Ghi nhớ từ vựng sâu với thuật toán lặp lại ngắt quãng Spaced Repetition (SRS)
+            {t('vocabulary.flashcardSubtitle')}
           </Text>
         </View>
 
@@ -190,10 +192,10 @@ export default function VocabularyScreen() {
         >
           <Search size={16} color={theme.colors.textTertiary} style={{ marginRight: 10 }} />
           <Text className="flex-1 text-xs text-textTertiary">
-            Tra từ điển, phiên âm IPA, nghĩa tiếng Việt...
+            {t('vocabulary.searchPlaceholder')}
           </Text>
           <View className="bg-primarySoft px-2.5 py-1 rounded-xl border border-primary/20">
-            <Text className="text-[10px] font-black text-primary">Tra cứu</Text>
+            <Text className="text-[10px] font-black text-primary">{t('vocabulary.lookupButton')}</Text>
           </View>
         </TouchableOpacity>
 
@@ -206,7 +208,7 @@ export default function VocabularyScreen() {
             <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-emerald-500/10 border border-emerald-500/20">
               <Bookmark size={20} color="#059669" />
             </View>
-            <Text className="text-xs font-black text-textPrimary">Sổ tay từ</Text>
+            <Text className="text-xs font-black text-textPrimary">{t('vocabulary.notebook')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -217,7 +219,7 @@ export default function VocabularyScreen() {
             <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-amber-500/10 border border-amber-500/20">
               <BookA size={20} color="#d97706" />
             </View>
-            <Text className="text-xs font-black text-textPrimary">Tra từ điển</Text>
+            <Text className="text-xs font-black text-textPrimary">{t('vocabulary.dictionary')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -228,7 +230,7 @@ export default function VocabularyScreen() {
             <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-sky-500/10 border border-sky-500/20">
               <FolderOpen size={20} color="#0284c7" />
             </View>
-            <Text className="text-xs font-black text-textPrimary">Chủ đề từ</Text>
+            <Text className="text-xs font-black text-textPrimary">{t('vocabulary.topics')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -239,7 +241,7 @@ export default function VocabularyScreen() {
             <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-purple-500/10 border border-purple-500/20">
               <Sparkles size={20} color="#9333ea" />
             </View>
-            <Text className="text-xs font-black text-textPrimary">Bảng IPA</Text>
+            <Text className="text-xs font-black text-textPrimary">{t('vocabulary.ipaChart')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -251,7 +253,7 @@ export default function VocabularyScreen() {
             <View className="bg-amber-500/20 px-2.5 py-1 rounded-xl border border-amber-500/30 flex-row items-center gap-1.5">
               <Flame size={13} color="#f59e0b" />
               <Text className="text-[10px] font-black text-amber-400 tracking-wider uppercase">
-                Ôn tập SRS hôm nay
+                {t('vocabulary.srsReviewToday')}
               </Text>
             </View>
             <View className="bg-zinc-800/90 px-2 py-0.5 rounded-lg border border-zinc-700">
@@ -260,10 +262,10 @@ export default function VocabularyScreen() {
           </View>
 
           <Text className="text-lg font-black text-white leading-6 mt-1">
-            Chuyển Từ Vựng Vào Trí Nhớ Dài Hạn
+            {t('vocabulary.srsLongTermTitle')}
           </Text>
           <Text className="text-xs text-zinc-400 leading-5 mt-1 mb-4">
-            Ôn luyện đúng thời điểm theo chu kỳ ngắt quãng tối ưu để ghi nhớ bền vững.
+            {t('vocabulary.srsLongTermDesc')}
           </Text>
 
           <TouchableOpacity
@@ -282,7 +284,7 @@ export default function VocabularyScreen() {
             }}
           >
             <Play size={15} color="#ffffff" fill="#ffffff" />
-            <Text className="text-white text-xs font-black tracking-wide">Bắt đầu phiên ôn tập SRS</Text>
+            <Text className="text-white text-xs font-black tracking-wide">{t('vocabulary.startSrsSession')}</Text>
             <ArrowRight size={14} color="#ffffff" />
           </TouchableOpacity>
         </View>
@@ -291,11 +293,11 @@ export default function VocabularyScreen() {
           <View className="flex-row items-center gap-2">
             <View className="w-1.5 h-4 bg-primary rounded-full" />
             <Text className="text-sm font-black text-textPrimary tracking-wide">
-              CHỦ ĐỀ TỪ VỰNG (TOPICS)
+              {t('vocabulary.topicsSectionTitle')}
             </Text>
           </View>
           <TouchableOpacity onPress={() => router.push('/vocabulary/topics')}>
-            <Text className="text-xs font-bold text-primary">Xem tất cả</Text>
+            <Text className="text-xs font-bold text-primary">{t('common.viewAll')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -307,6 +309,7 @@ export default function VocabularyScreen() {
               const themeInfo = getTopicTheme(topic, index)
               const IconComp = themeInfo.icon
               const count = topic.lexical_count ?? 0
+              const topicName = i18n.language === 'en' ? (topic.name_en || topic.name_vi) : (topic.name_vi || topic.name_en)
 
               return (
                 <TouchableOpacity
@@ -317,7 +320,7 @@ export default function VocabularyScreen() {
                       pathname: '/vocabulary/topic/[topicId]',
                       params: {
                         topicId: topic._id || topic.id || '',
-                        title: topic.name_vi || topic.name_en || '',
+                        title: topicName,
                         name_en: topic.name_en || '',
                         name_vi: topic.name_vi || '',
                         cefr_level: topic.cefr_level || 'A1',
@@ -345,20 +348,20 @@ export default function VocabularyScreen() {
                     className="text-xs font-black text-textPrimary leading-snug mb-2"
                     numberOfLines={2}
                   >
-                    {topic.name_vi || topic.name_en}
+                    {topicName}
                   </Text>
 
                   <View className="flex-row items-center justify-between pt-2 border-t border-border/50">
                     {count > 0 ? (
                       <View className={`px-2 py-0.5 rounded-md ${themeInfo.badgeBg}`}>
                         <Text className={`text-[10px] font-extrabold ${themeInfo.badgeText}`}>
-                          {count} từ vựng
+                          {t('vocabulary.wordsUnit', { count })}
                         </Text>
                       </View>
                     ) : (
                       <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/50">
                         <Text className="text-[10px] font-medium text-textTertiary">
-                          Sắp ra mắt
+                          {t('vocabulary.comingSoon')}
                         </Text>
                       </View>
                     )}
@@ -369,14 +372,14 @@ export default function VocabularyScreen() {
             })}
           </View>
         ) : (
-          <Text className="text-xs text-textTertiary text-center my-4">Chưa có chủ đề từ vựng</Text>
+          <Text className="text-xs text-textTertiary text-center my-4">{t('vocabulary.noTopics')}</Text>
         )}
 
         <View className="flex-row justify-between items-center mb-3 px-0.5">
           <View className="flex-row items-center gap-2">
             <View className="w-1.5 h-4 bg-streak rounded-full" />
             <Text className="text-sm font-black text-textPrimary tracking-wide">
-              BỘ THẺ FLASHCARDS BÀI HỌC
+              {t('vocabulary.lessonDecksTitle')}
             </Text>
           </View>
         </View>
@@ -388,7 +391,7 @@ export default function VocabularyScreen() {
             {decks.slice(0, 5).map((deck, idx) => {
               const currentDeckId = deck._id || deck.id || String(idx)
               const cardCount = deck.card_count || deck.total_cards || 0
-              const rawName = deck.name || deck.name_vi || 'Bộ từ vựng'
+              const rawName = deck.name || deck.name_vi || t('vocabulary.title')
               const unitMatch = rawName.match(/^(Unit\s*\d+)[\s*:\-–]+\s*(.*)$/i)
               const unitLabel = unitMatch ? unitMatch[1] : null
               const remainder = unitMatch ? unitMatch[2] : rawName
@@ -430,7 +433,7 @@ export default function VocabularyScreen() {
                             <Text className="text-[10px] font-black text-primary">{deck.cefr_level || 'A2'}</Text>
                           </View>
                           <Text className="text-[11px] text-textTertiary font-semibold">
-                            • {cardCount} thẻ
+                            • {t('vocabulary.cardsUnit', { count: cardCount })}
                           </Text>
                         </View>
                         <Text className="text-sm font-black text-textPrimary leading-snug" numberOfLines={1}>
@@ -447,7 +450,7 @@ export default function VocabularyScreen() {
             })}
           </View>
         ) : (
-          <Text className="text-xs text-textTertiary text-center my-4">Chưa có bộ thẻ flashcard</Text>
+          <Text className="text-xs text-textTertiary text-center my-4">{t('vocabulary.noDecks')}</Text>
         )}
 
         <TouchableOpacity
@@ -460,13 +463,13 @@ export default function VocabularyScreen() {
           </View>
           <View className="flex-1 mr-2">
             <View className="flex-row items-center gap-1.5 mb-0.5">
-              <Text className="text-sm font-black text-textPrimary">Bảng Phiên Âm IPA Chuẩn Quốc Tế</Text>
+              <Text className="text-sm font-black text-textPrimary">{t('vocabulary.ipaStandardTitle')}</Text>
               <View className="bg-purple-100 px-1.5 py-0.5 rounded-md">
-                <Text className="text-[9px] font-black text-purple-900">44 ÂM</Text>
+                <Text className="text-[9px] font-black text-purple-900">{t('vocabulary.ipaSoundsCount')}</Text>
               </View>
             </View>
             <Text className="text-xs text-textSecondary leading-4">
-              Nguyên âm & phụ âm kèm âm thanh phát âm bản xứ US/UK
+              {t('vocabulary.ipaStandardDesc')}
             </Text>
           </View>
           <View className="w-8 h-8 rounded-xl bg-purple-50 items-center justify-center border border-purple-100">

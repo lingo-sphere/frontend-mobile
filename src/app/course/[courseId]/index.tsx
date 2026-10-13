@@ -1,5 +1,6 @@
 // Màn hình chi tiết khóa học và thanh toán trực tiếp cho ứng dụng di động
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -65,6 +66,7 @@ import { AppModal } from '@/components/ui/modal/app.modal'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function CourseDetailScreen() {
+  const { t, i18n } = useTranslation()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { height: screenHeight } = useWindowDimensions()
@@ -329,7 +331,7 @@ export default function CourseDetailScreen() {
 
   const modules: CourseModule[] = course?.curriculum || course?.modules || []
   const isFree = !course?.price || course.price === 0
-  const formattedPrice = course?.price ? course.price.toLocaleString('vi-VN') + ' đ' : 'Miễn phí'
+  const formattedPrice = course?.price ? (i18n.language === 'en' ? `${(course.price / 25000).toFixed(0)}` : course.price.toLocaleString('vi-VN') + ' đ') : t('courses.freeCourse')
   const hasAccess = isEnrolled || isFree
 
   const firstAvailableLesson = useMemo(() => {

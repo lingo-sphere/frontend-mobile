@@ -1,5 +1,6 @@
 // Màn hình Thư viện Ngữ pháp TOEIC trọng điểm tra cứu lý thuyết ví dụ và cấu trúc câu
 import React, { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,

@@ -1,5 +1,6 @@
 // Màn hình học bài giảng chuyên biệt với trình phát video tùy biến hiện đại, giáo trình bài học, ghi chú và thảo luận cho ứng dụng di động
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -52,6 +53,7 @@ import { theme } from '@/styles/theme'
 import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
 
 export default function CourseLearnScreen() {
+  const { t } = useTranslation()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ courseId: string; lessonId?: string; moduleId?: string; t?: string }>()
@@ -504,7 +506,7 @@ export default function CourseLearnScreen() {
           activeOpacity={0.7}
         >
           <ChevronLeft size={15} color={theme.colors.textPrimary} />
-          <Text className="text-[11px] font-bold text-textPrimary">Bài trước</Text>
+          <Text className="text-[11px] font-bold text-textPrimary">{t('common.previous') || 'Bài trước'}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity

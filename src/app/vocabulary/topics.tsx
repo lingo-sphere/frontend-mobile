@@ -1,5 +1,6 @@
 // Màn hình khám phá danh mục chủ đề từ vựng phân loại theo trình độ CEFR và tìm kiếm
 import { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -28,6 +29,8 @@ import type { BackendTopic } from '@/features/vocabulary/services/vocabulary.ser
 const CEFR_LEVELS = ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
 
 export default function VocabularyTopicsScreen() {
+  const { t, i18n } = useTranslation()
+  const isEn = i18n.language === 'en'
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedLevel, setSelectedLevel] = useState<string>('ALL')
 
@@ -98,7 +101,7 @@ export default function VocabularyTopicsScreen() {
         <Search size={16} color={theme.colors.textTertiary} />
         <TextInput
           className="flex-1 text-xs text-textPrimary ml-2"
-          placeholder="Tìm kiếm chủ đề (Công việc, Du lịch, Công nghệ...)"
+          placeholder={t('vocabExtra.topicsSearchPlaceholder')}
           placeholderTextColor={theme.colors.textTertiary}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -118,7 +121,7 @@ export default function VocabularyTopicsScreen() {
               activeOpacity={0.8}
             >
               <Text className={`text-xs font-bold ${isSelected ? 'text-primaryForeground' : 'text-textSecondary'}`}>
-                {lvl === 'ALL' ? 'Tất cả' : `Cấp độ ${lvl}`}
+                {lvl === 'ALL' ? t('vocabExtra.allLevels') : t('vocabExtra.levelPrefix', { level: lvl })}
               </Text>
             </TouchableOpacity>
           )
@@ -132,7 +135,7 @@ export default function VocabularyTopicsScreen() {
       return (
         <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-xs mt-4">
           <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text className="text-xs text-textSecondary font-semibold mt-2.5">Đang chuẩn bị danh mục chủ đề...</Text>
+          <Text className="text-xs text-textSecondary font-semibold mt-2.5">{t('vocabExtra.loadingTopics')}</Text>
         </View>
       )
     }
@@ -143,9 +146,9 @@ export default function VocabularyTopicsScreen() {
           <View className="w-14 h-14 rounded-2xl bg-errorSoft items-center justify-center mb-3 border border-error/20">
             <AlertCircle size={26} color={theme.colors.error} />
           </View>
-          <Text className="text-sm font-bold text-textPrimary">Không thể tải chủ đề từ vựng</Text>
+          <Text className="text-sm font-bold text-textPrimary">{t('vocabExtra.loadTopicsError')}</Text>
           <Text className="text-xs text-textSecondary text-center mt-1 mb-4 leading-5 max-w-[260px]">
-            Vui lòng kiểm tra lại kết nối mạng hoặc thử lại.
+            {t('vocabExtra.loadTopicsErrorSub')}
           </Text>
           <TouchableOpacity
             className="flex-row items-center bg-primary px-5 py-2.5 rounded-xl shadow-xs gap-2"
@@ -153,7 +156,7 @@ export default function VocabularyTopicsScreen() {
             activeOpacity={0.85}
           >
             <RefreshCw size={14} color="#ffffff" />
-            <Text className="text-xs font-bold text-primaryForeground">Thử tải lại</Text>
+            <Text className="text-xs font-bold text-primaryForeground">{t('vocabExtra.retry')}</Text>
           </TouchableOpacity>
         </View>
       )
@@ -162,9 +165,9 @@ export default function VocabularyTopicsScreen() {
     return (
       <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-xs mt-4">
         <FolderOpen size={38} color={theme.colors.textTertiary} />
-        <Text className="text-sm font-bold text-textPrimary mt-3">Không tìm thấy chủ đề phù hợp</Text>
+        <Text className="text-sm font-bold text-textPrimary mt-3">{t('vocabExtra.noTopicsFound')}</Text>
         <Text className="text-xs text-textSecondary text-center mt-1 leading-5 max-w-[260px]">
-          Thử tìm kiếm với từ khóa khác hoặc chọn cấp độ CEFR khác.
+          {t('vocabExtra.noTopicsFoundSub')}
         </Text>
       </View>
     )
@@ -181,8 +184,8 @@ export default function VocabularyTopicsScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 items-center mx-2">
-          <Text className="text-base font-black text-textPrimary">Chủ Đề Từ Vựng</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">Khung chuẩn năng lực CEFR</Text>
+          <Text className="text-base font-black text-textPrimary">{t('vocabExtra.topicsTitle')}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{t('vocabExtra.topicsSubtitle')}</Text>
         </View>
         <View className="w-9" />
       </View>
@@ -205,8 +208,8 @@ export default function VocabularyTopicsScreen() {
                   <BookOpen size={18} color={theme.colors.primary} />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-sm font-bold text-textPrimary leading-5">{item.name_vi}</Text>
-                  <Text className="text-[11px] text-textTertiary font-medium">{item.name_en}</Text>
+                  <Text className="text-sm font-bold text-textPrimary leading-5">{isEn ? (item.name_en || item.name_vi) : (item.name_vi || item.name_en)}</Text>
+                  <Text className="text-[11px] text-textTertiary font-medium">{isEn ? item.name_vi : item.name_en}</Text>
                 </View>
               </View>
               <View className={`px-2.5 py-1 rounded-xl border ${getCefrBadgeStyle(item.cefr_level || 'A1')}`}>
@@ -223,10 +226,10 @@ export default function VocabularyTopicsScreen() {
             <View className="flex-row items-center justify-between pt-2.5 border-t border-border/60">
               <View className="flex-row items-center gap-1.5">
                 <Sparkles size={13} color={theme.colors.warning} />
-                <Text className="text-[11px] font-bold text-textPrimary">{item.lexical_count || 0} từ vựng cốt lõi</Text>
+                <Text className="text-[11px] font-bold text-textPrimary">{t('vocabExtra.coreVocabularyCount', { count: item.lexical_count || 0 })}</Text>
               </View>
               <View className="flex-row items-center gap-0.5">
-                <Text className="text-xs font-bold text-primary">Khám phá</Text>
+                <Text className="text-xs font-bold text-primary">{t('vocabExtra.exploreTopic')}</Text>
                 <ChevronRight size={14} color={theme.colors.primary} />
               </View>
             </View>

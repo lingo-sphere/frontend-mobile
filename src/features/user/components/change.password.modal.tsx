@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { Lock, Eye, EyeOff, AlertCircle } from 'lucide-react-native'
 import { authService } from '@/features/auth/services/auth.service'
 import { theme } from '@/styles/theme'
@@ -20,6 +21,7 @@ interface ChangePasswordModalProps {
 }
 
 export function ChangePasswordModal({ visible, userId, onClose }: ChangePasswordModalProps) {
+  const { t } = useTranslation()
   const [oldPassword, setOldPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -33,15 +35,15 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
     setErrorMessage(null)
 
     if (!oldPassword) {
-      setErrorMessage('Vui lòng nhập mật khẩu hiện tại')
+      setErrorMessage(t('modals.enterCurrentPassword'))
       return
     }
     if (!newPassword || newPassword.length < 6) {
-      setErrorMessage('Mật khẩu mới phải có ít nhất 6 ký tự')
+      setErrorMessage(t('auth.passwordMinLength'))
       return
     }
     if (newPassword !== confirmPassword) {
-      setErrorMessage('Mật khẩu xác nhận không khớp')
+      setErrorMessage(t('modals.passwordMismatch'))
       return
     }
 
@@ -53,14 +55,14 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
       })
       showToast({
         type: 'success',
-        message: 'Đổi mật khẩu thành công!',
+        message: t('modals.passwordChangedSuccess'),
       })
       setOldPassword('')
       setNewPassword('')
       setConfirmPassword('')
       onClose()
     } catch (err: unknown) {
-      setErrorMessage(err instanceof Error ? err.message : 'Không thể đổi mật khẩu')
+      setErrorMessage(err instanceof Error ? err.message : t('modals.changePasswordError'))
     } finally {
       setLoading(false)
     }
@@ -70,8 +72,8 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
     <AppModal
       visible={visible}
       onClose={onClose}
-      title="Đổi mật khẩu"
-      subtitle="Thiết lập mật khẩu bảo mật cho tài khoản"
+      title={t('modals.changePasswordTitle')}
+      subtitle={t('modals.changePasswordSubtitle')}
       footer={
         <View className="flex-row gap-2.5">
           <TouchableOpacity
@@ -80,7 +82,7 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
             disabled={loading}
             activeOpacity={0.7}
           >
-            <Text className="text-xs font-bold text-textSecondary">Hủy</Text>
+            <Text className="text-xs font-bold text-textSecondary">{t('common.cancel')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -92,7 +94,7 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
             {loading ? (
               <ActivityIndicator size="small" color="#ffffff" />
             ) : (
-              <Text className="text-xs font-bold text-white">Lưu thay đổi</Text>
+              <Text className="text-xs font-bold text-white">{t('common.saveChanges')}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -107,12 +109,12 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
         )}
 
         <View className="gap-1.5">
-          <Text className="text-xs font-bold text-textSecondary">Mật khẩu hiện tại</Text>
+          <Text className="text-xs font-bold text-textSecondary">{t('modals.currentPassword')}</Text>
           <View className="flex-row items-center bg-background border border-border rounded-xl px-3.5 h-11">
             <Lock size={16} color={theme.colors.textTertiary} />
             <TextInput
               className="flex-1 ml-2 text-xs font-semibold text-textPrimary"
-              placeholder="Nhập mật khẩu hiện tại"
+              placeholder={t('modals.enterCurrentPassword')}
               placeholderTextColor={theme.colors.textDisabled}
               secureTextEntry={!showOld}
               value={oldPassword}
@@ -129,12 +131,12 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
         </View>
 
         <View className="gap-1.5">
-          <Text className="text-xs font-bold text-textSecondary">Mật khẩu mới</Text>
+          <Text className="text-xs font-bold text-textSecondary">{t('modals.newPassword')}</Text>
           <View className="flex-row items-center bg-background border border-border rounded-xl px-3.5 h-11">
             <Lock size={16} color={theme.colors.textTertiary} />
             <TextInput
               className="flex-1 ml-2 text-xs font-semibold text-textPrimary"
-              placeholder="Tối thiểu 6 ký tự"
+              placeholder={t('auth.passwordPlaceholder')}
               placeholderTextColor={theme.colors.textDisabled}
               secureTextEntry={!showNew}
               value={newPassword}
@@ -151,12 +153,12 @@ export function ChangePasswordModal({ visible, userId, onClose }: ChangePassword
         </View>
 
         <View className="gap-1.5">
-          <Text className="text-xs font-bold text-textSecondary">Xác nhận mật khẩu mới</Text>
+          <Text className="text-xs font-bold text-textSecondary">{t('modals.confirmNewPassword')}</Text>
           <View className="flex-row items-center bg-background border border-border rounded-xl px-3.5 h-11">
             <Lock size={16} color={theme.colors.textTertiary} />
             <TextInput
               className="flex-1 ml-2 text-xs font-semibold text-textPrimary"
-              placeholder="Nhập lại mật khẩu mới"
+              placeholder={t('auth.confirmPasswordPlaceholder')}
               placeholderTextColor={theme.colors.textDisabled}
               secureTextEntry={!showConfirm}
               value={confirmPassword}

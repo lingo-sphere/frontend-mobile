@@ -1,5 +1,6 @@
 // Màn hình trò chuyện trực tiếp cùng Gia sư AI Gemini giải thích bài tập và ngữ pháp tiếng Anh
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -34,6 +35,7 @@ const SUGGESTED_PROMPTS = [
 ]
 
 export default function AiTutorChatScreen() {
+  const { t } = useTranslation()
   const [messages, setMessages] = useState<AiChatMessage[]>([
     {
       role: 'assistant',
@@ -99,14 +101,14 @@ export default function AiTutorChatScreen() {
         <View className="flex-1 items-center mx-2">
           <View className="flex-row items-center gap-1.5">
             <Sparkles size={16} color={theme.colors.ai} />
-            <Text className="text-base font-bold text-textPrimary">Gia sư AI Gemini</Text>
+            <Text className="text-base font-bold text-textPrimary">{t('aiScreen.tutorTitle')}</Text>
           </View>
-          <Text className="text-[11px] text-textSecondary font-medium mt-0.5">Trợ lý ngôn ngữ thông minh 24/7</Text>
+          <Text className="text-[11px] text-textSecondary font-medium mt-0.5">{t('aiScreen.tutorSubtitle')}</Text>
         </View>
 
         <View className="flex-row items-center gap-1.5 bg-primarySoft px-3 py-1.5 rounded-full border border-primary/20">
           <Zap size={12} color={theme.colors.primary} />
-          <Text className="text-xs font-bold text-primary">{remainingQuota} câu/ngày</Text>
+          <Text className="text-xs font-bold text-primary">{t('aiScreen.quotaRemaining', { count: remainingQuota })}</Text>
         </View>
       </View>
 
@@ -166,7 +168,7 @@ export default function AiTutorChatScreen() {
               </View>
               <View className="max-w-[80%] px-4 py-3 rounded-2xl bg-surface border border-primary/10 rounded-bl-sm flex-row items-center gap-2 shadow-sm">
                 <ActivityIndicator size="small" color={theme.colors.ai} />
-                <Text className="text-xs text-textSecondary italic">Gemini AI đang soạn câu trả lời...</Text>
+                <Text className="text-xs text-textSecondary italic">{t('aiScreen.translating')}</Text>
               </View>
             </View>
           )}
@@ -208,7 +210,7 @@ export default function AiTutorChatScreen() {
           <TextInput
             className="flex-1 min-h-[44px] max-h-[100px] bg-surfaceSubtle rounded-2xl px-4 py-2.5 text-sm text-textPrimary border border-primary/15"
             multiline
-            placeholder="Hỏi Gia sư AI bất cứ điều gì về tiếng Anh..."
+            placeholder={t('aiScreen.inputPlaceholder')}
             placeholderTextColor={theme.colors.textDisabled}
             value={inputText}
             onChangeText={setInputText}

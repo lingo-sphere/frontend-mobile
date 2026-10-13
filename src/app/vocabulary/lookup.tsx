@@ -1,5 +1,6 @@
 // Màn hình tra cứu từ điển nhanh và lưu vào sổ tay từ vựng trên ứng dụng di động
 import React, { useState, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -27,6 +28,7 @@ import {
 import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
 
 export default function DictionaryLookupScreen() {
+  const { t } = useTranslation()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id
@@ -147,7 +149,7 @@ export default function DictionaryLookupScreen() {
           <Search size={16} color={theme.colors.textTertiary} />
           <TextInput
             className="flex-1 ml-2 text-xs text-textPrimary"
-            placeholder="Tra cứu từ vựng tiếng Anh..."
+            placeholder={t('vocabExtra.lookupPlaceholder')}
             placeholderTextColor={theme.colors.textTertiary}
             value={query}
             onChangeText={setQuery}

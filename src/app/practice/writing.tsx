@@ -1,5 +1,6 @@
 // Màn hình luyện viết câu và đoạn văn kèm chấm điểm và sửa lỗi ngữ pháp AI
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -29,6 +30,7 @@ import {
 } from '@/features/practice/services/practice.service'
 
 export default function WritingPracticeScreen() {
+  const { t } = useTranslation()
   const { data: exercises, isLoading, isError, refetch } = useWritingExercisesQuery()
   const [selectedExercise, setSelectedExercise] = useState<BackendWritingExercise | null>(null)
   const [essayText, setEssayText] = useState('')

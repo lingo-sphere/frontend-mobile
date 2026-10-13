@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { User, Phone, Check } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -20,6 +21,7 @@ interface UserEditModalProps {
 }
 
 export function UserEditModal({ visible, onClose }: UserEditModalProps) {
+  const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
 
@@ -31,8 +33,8 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
     if (!fullName.trim() || fullName.trim().length < 2) {
       showAlert({
         type: 'warning',
-        title: 'Họ tên không hợp lệ',
-        message: 'Vui lòng nhập tối thiểu 2 ký tự cho họ tên.',
+        title: t('modals.invalidNameTitle'),
+        message: t('modals.invalidNameMessage'),
       })
       return
     }
@@ -54,13 +56,13 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
 
       showToast({
         type: 'success',
-        message: 'Thông tin cá nhân đã được cập nhật thành công.',
+        message: t('modals.updateProfileSuccess'),
       })
       onClose()
     } catch {
       showToast({
         type: 'error',
-        message: 'Không thể cập nhật thông tin. Vui lòng thử lại.',
+        message: t('modals.updateProfileError'),
       })
     } finally {
       setIsSubmitting(false)
@@ -71,8 +73,8 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
     <AppModal
       visible={visible}
       onClose={onClose}
-      title="Chỉnh sửa thông tin"
-      subtitle="Cập nhật thông tin cá nhân tài khoản học viên"
+      title={t('modals.editInfoTitle')}
+      subtitle={t('modals.editInfoSubtitle')}
       footer={
         <View className="flex-row gap-2.5">
           <TouchableOpacity
@@ -81,7 +83,7 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
             disabled={isSubmitting}
             activeOpacity={0.7}
           >
-            <Text className="text-xs font-bold text-textSecondary">Hủy</Text>
+            <Text className="text-xs font-bold text-textSecondary">{t('common.cancel')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -95,7 +97,7 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
             ) : (
               <>
                 <Check size={15} color={theme.colors.white} style={{ marginRight: 6 }} />
-                <Text className="text-xs font-bold text-white">Lưu thay đổi</Text>
+                <Text className="text-xs font-bold text-white">{t('common.saveChanges')}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -104,28 +106,28 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
     >
       <View className="gap-3.5 pb-1">
         <View className="gap-1.5">
-          <Text className="text-xs font-bold text-textSecondary">Họ và tên</Text>
+          <Text className="text-xs font-bold text-textSecondary">{t('auth.fullName')}</Text>
           <View className="flex-row items-center bg-background border border-border rounded-xl px-3 h-11">
             <User size={18} color={theme.colors.textTertiary} />
             <TextInput
               className="flex-1 ml-2 text-xs font-semibold text-textPrimary"
               value={fullName}
               onChangeText={setFullName}
-              placeholder="Nhập họ và tên của bạn"
+              placeholder={t('auth.fullNamePlaceholder')}
               placeholderTextColor={theme.colors.textTertiary}
             />
           </View>
         </View>
 
         <View className="gap-1.5">
-          <Text className="text-xs font-bold text-textSecondary">Số điện thoại</Text>
+          <Text className="text-xs font-bold text-textSecondary">{t('auth.phoneNumber')}</Text>
           <View className="flex-row items-center bg-background border border-border rounded-xl px-3 h-11">
             <Phone size={18} color={theme.colors.textTertiary} />
             <TextInput
               className="flex-1 ml-2 text-xs font-semibold text-textPrimary"
               value={phoneNumber}
               onChangeText={setPhoneNumber}
-              placeholder="Nhập số điện thoại"
+              placeholder={t('auth.phoneNumberPlaceholder')}
               placeholderTextColor={theme.colors.textTertiary}
               keyboardType="phone-pad"
             />

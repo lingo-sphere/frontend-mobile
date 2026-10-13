@@ -1,5 +1,6 @@
 // Màn hình phòng chat cộng đồng học tập trực tuyến thời gian thực trên ứng dụng di động
 import React, { useState, useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -67,14 +68,14 @@ function getAvatarColor(key: string): string {
   return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length]
 }
 
-function formatMessageDate(dateStr: string): string {
+function formatMessageDate(dateStr: string, t: (k: string) => string, locale: string): string {
   const date = new Date(dateStr)
   const now = new Date()
   const isToday =
     date.getDate() === now.getDate() &&
     date.getMonth() === now.getMonth() &&
     date.getFullYear() === now.getFullYear()
-  if (isToday) return 'Hôm nay'
+  if (isToday) return t('communityExtra.today')
 
   const yesterday = new Date(now)
   yesterday.setDate(yesterday.getDate() - 1)
@@ -82,9 +83,9 @@ function formatMessageDate(dateStr: string): string {
     date.getDate() === yesterday.getDate() &&
     date.getMonth() === yesterday.getMonth() &&
     date.getFullYear() === yesterday.getFullYear()
-  if (isYesterday) return 'Hôm qua'
+  if (isYesterday) return t('communityExtra.yesterday')
 
-  return date.toLocaleDateString('vi-VN', {
+  return date.toLocaleDateString(locale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
@@ -92,6 +93,8 @@ function formatMessageDate(dateStr: string): string {
 }
 
 export default function CommunityScreen() {
+  const { t, i18n } = useTranslation()
+  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN'
   const insets = useSafeAreaInsets()
   const currentUser = useAuthStore((s) => s.user)
   const [inputText, setInputText] = useState('')
@@ -223,8 +226,8 @@ export default function CommunityScreen() {
 
   const handleDeleteMessage = (messageId: string) => {
     showConfirm({
-      title: 'Xóa tin nhắn',
-      message: 'Bạn có chắc chắn muốn xóa tin nhắn này không?',
+      title: t('communityExtra.deleteMessageTitle'),
+      message: t('communityExtra.deleteMessageConfirm'),
       confirmText: 'Xóa',
       cancelText: 'Hủy',
       variant: 'destructive',
@@ -288,7 +291,7 @@ export default function CommunityScreen() {
     const isReactionActive = activeReactionMsgId === item._id
     const prevItem = index > 0 ? messages[index - 1] : null
     const showDateSeparator =
-      !prevItem || formatMessageDate(item.created_at) !== formatMessageDate(prevItem.created_at)
+      !prevItem || formatMessageDate(item.created_at, t, locale) !== formatMessageDate(prevItem.created_at, t, locale)
 
     const avatarInitial = item.sender_name ? item.sender_name.charAt(0).toUpperCase() : 'U'
     const avatarColor = getAvatarColor(item.sender_id || item.sender_name)
@@ -307,7 +310,7 @@ export default function CommunityScreen() {
           <View className="items-center my-3">
             <View className="bg-surfaceSubtle px-3 py-1 rounded-full border border-border/60">
               <Text className="text-[11px] font-semibold text-textTertiary">
-                {formatMessageDate(item.created_at)}
+                {formatMessageDate(item.created_at, t, locale)}
               </Text>
             </View>
           </View>
@@ -714,7 +717,7 @@ export default function CommunityScreen() {
 
             <TextInput
               className="flex-1 bg-surfaceSubtle border border-border/80 rounded-2xl px-4 py-2.5 text-[15px] text-textPrimary max-h-28"
-              placeholder="Nhập tin nhắn..."
+              placeholder={t('communityExtra.typeMessagePlaceholder')}
               placeholderTextColor={theme.colors.textDisabled}
               value={inputText}
               onChangeText={handleTextChange}

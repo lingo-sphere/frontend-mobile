@@ -1,5 +1,6 @@
 // Màn hình Sổ tay từ vựng cá nhân hiển thị danh sách các từ đã lưu, phát âm và xóa từ
 import React, { useState, useEffect, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -128,6 +129,7 @@ function SavedItemCard({
 }
 
 export default function VocabularyNotebookScreen() {
+  const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id
 
@@ -225,7 +227,7 @@ export default function VocabularyNotebookScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-2.5">
-          <Text className="text-base font-black text-textPrimary">Sổ tay từ vựng</Text>
+          <Text className="text-base font-black text-textPrimary">{t('vocabExtra.notebookTitle')}</Text>
           <Text className="text-[11px] text-textTertiary font-medium">{totalItems} từ đã lưu</Text>
         </View>
         <TouchableOpacity

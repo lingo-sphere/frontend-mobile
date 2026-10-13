@@ -9,6 +9,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   Bell,
@@ -28,6 +29,7 @@ import { showAlert } from '@/components/ui/feedback/feedback.service'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
 
 export default function SettingsScreen() {
+  const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
 
   const [dailyGoal, setDailyGoal] = useState<number>(20)
@@ -50,8 +52,8 @@ export default function SettingsScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-base font-black text-textPrimary">Cài đặt hệ thống</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">Tùy chỉnh trải nghiệm học tập của bạn</Text>
+          <Text className="text-base font-black text-textPrimary">{t('settings.title')}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{t('settings.subtitle')}</Text>
         </View>
         <View className="w-9" />
       </View>
@@ -60,7 +62,7 @@ export default function SettingsScreen() {
         <View className="gap-2.5">
           <View className="flex-row items-center gap-1.5 px-1">
             <Clock size={15} color={theme.colors.primary} />
-            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">Mục tiêu học tập hàng ngày</Text>
+            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.dailyGoalSection')}</Text>
           </View>
           <View className="flex-row gap-2">
             {[10, 20, 30, 45].map((mins) => (
@@ -77,7 +79,7 @@ export default function SettingsScreen() {
                     dailyGoal === mins ? 'text-primaryForeground font-black' : 'font-semibold text-textSecondary'
                   }`}
                 >
-                  {mins} phút
+                  {mins} {t('settings.minutesUnit')}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -87,13 +89,13 @@ export default function SettingsScreen() {
         <View className="gap-2.5">
           <View className="flex-row items-center gap-1.5 px-1">
             <Bell size={15} color={theme.colors.primary} />
-            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">Thông báo & Nhắc nhở</Text>
+            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.notificationSection')}</Text>
           </View>
           <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
             <View className="flex-row justify-between items-center px-4 py-3.5 border-b border-border/60">
               <View className="flex-1 mr-2.5">
-                <Text className="text-xs font-bold text-textPrimary">Nhắc nhở học tập hàng ngày</Text>
-                <Text className="text-[11px] text-textTertiary mt-0.5">Thông báo duy trì chuỗi Streak mỗi buổi tối</Text>
+                <Text className="text-xs font-bold text-textPrimary">{t('settings.dailyReminderTitle')}</Text>
+                <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.dailyReminderDesc')}</Text>
               </View>
               <Switch
                 value={studyReminder}
@@ -104,8 +106,8 @@ export default function SettingsScreen() {
 
             <View className="flex-row justify-between items-center px-4 py-3.5">
               <View className="flex-1 mr-2.5">
-                <Text className="text-xs font-bold text-textPrimary">Thông báo bài kiểm tra & Sự kiện</Text>
-                <Text className="text-[11px] text-textTertiary mt-0.5">Nhận tin tức khi có đề thi TOEIC mới</Text>
+                <Text className="text-xs font-bold text-textPrimary">{t('settings.examReminderTitle')}</Text>
+                <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.examReminderDesc')}</Text>
               </View>
               <Switch
                 value={examNotification}
@@ -119,13 +121,13 @@ export default function SettingsScreen() {
         <View className="gap-2.5">
           <View className="flex-row items-center gap-1.5 px-1">
             <Volume2 size={15} color={theme.colors.primary} />
-            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">Âm thanh & Phát âm</Text>
+            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.audioSection')}</Text>
           </View>
           <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
             <View className="flex-row justify-between items-center px-4 py-3.5 border-b border-border/60">
               <View className="flex-1 mr-2.5">
-                <Text className="text-xs font-bold text-textPrimary">Tự động phát âm từ vựng</Text>
-                <Text className="text-[11px] text-textTertiary mt-0.5">Phát âm tiếng Anh ngay khi mở thẻ flashcard</Text>
+                <Text className="text-xs font-bold text-textPrimary">{t('settings.autoPlayAudioTitle')}</Text>
+                <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.autoPlayAudioDesc')}</Text>
               </View>
               <Switch
                 value={autoPlayAudio}
@@ -136,8 +138,8 @@ export default function SettingsScreen() {
 
             <View className="flex-row justify-between items-center px-4 py-3.5">
               <View className="flex-1 mr-2.5">
-                <Text className="text-xs font-bold text-textPrimary">Âm thanh hiệu ứng</Text>
-                <Text className="text-[11px] text-textTertiary mt-0.5">Âm thanh vui nhộn khi trả lời đúng bài tập</Text>
+                <Text className="text-xs font-bold text-textPrimary">{t('settings.soundEffectsTitle')}</Text>
+                <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.soundEffectsDesc')}</Text>
               </View>
               <Switch
                 value={soundEffects}
@@ -151,7 +153,7 @@ export default function SettingsScreen() {
         <View className="gap-2.5">
           <View className="flex-row items-center gap-1.5 px-1">
             <Shield size={15} color={theme.colors.primary} />
-            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">Tài khoản & Bảo mật</Text>
+            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.accountSection')}</Text>
           </View>
           <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
             <TouchableOpacity
@@ -161,7 +163,7 @@ export default function SettingsScreen() {
             >
               <View className="flex-row items-center gap-2.5">
                 <User size={16} color={theme.colors.textSecondary} />
-                <Text className="text-xs font-bold text-textPrimary">Chỉnh sửa thông tin cá nhân</Text>
+                <Text className="text-xs font-bold text-textPrimary">{t('settings.editProfile')}</Text>
               </View>
               <ChevronRight size={16} color={theme.colors.textTertiary} />
             </TouchableOpacity>
@@ -173,7 +175,7 @@ export default function SettingsScreen() {
             >
               <View className="flex-row items-center gap-2.5">
                 <Lock size={16} color={theme.colors.textSecondary} />
-                <Text className="text-xs font-bold text-textPrimary">Đổi mật khẩu</Text>
+                <Text className="text-xs font-bold text-textPrimary">{t('settings.changePassword')}</Text>
               </View>
               <ChevronRight size={16} color={theme.colors.textTertiary} />
             </TouchableOpacity>
@@ -182,8 +184,8 @@ export default function SettingsScreen() {
               className="flex-row justify-between items-center px-4 py-3.5"
               onPress={() =>
                 showAlert({
-                  title: 'Trung tâm trợ giúp',
-                  message: 'Liên hệ đội ngũ hỗ trợ LingoSphere qua email: support@lingosphere.vn',
+                  title: t('settings.helpCenter'),
+                  message: t('settings.helpCenterDesc'),
                   type: 'info',
                 })
               }
@@ -191,7 +193,7 @@ export default function SettingsScreen() {
             >
               <View className="flex-row items-center gap-2.5">
                 <HelpCircle size={16} color={theme.colors.textSecondary} />
-                <Text className="text-xs font-bold text-textPrimary">Trung tâm trợ giúp</Text>
+                <Text className="text-xs font-bold text-textPrimary">{t('settings.helpCenter')}</Text>
               </View>
               <ChevronRight size={16} color={theme.colors.textTertiary} />
             </TouchableOpacity>
@@ -201,7 +203,7 @@ export default function SettingsScreen() {
         <View className="flex-row items-center justify-center gap-1.5 py-4">
           <Info size={14} color={theme.colors.textTertiary} />
           <Text className="text-[11px] text-textTertiary font-medium">
-            LingoSphere Mobile • v1.0.0 • Nền tảng học tiếng Anh chuẩn quốc tế
+            {t('settings.versionSubtitle')}
           </Text>
         </View>
       </ScrollView>

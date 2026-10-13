@@ -1,5 +1,6 @@
 // Màn hình quản lý Sổ tay câu sai Mistake Vault và ôn tập ngắt quãng SRS
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -34,6 +35,7 @@ import {
 } from '@/features/practice/types/mistake'
 
 export default function MistakesScreen() {
+  const { t } = useTranslation()
   const [selectedFilter, setSelectedFilter] = useState<'ALL' | 'DUE' | 'NEED_PRACTICE' | 'MASTERED'>('ALL')
   const { data: mistakesData, isLoading, isError, refetch } = useMyMistakesQuery()
   const reviewMutation = useReviewMistakeMutation()
@@ -64,7 +66,7 @@ export default function MistakesScreen() {
 
   const handleDeleteMistake = (id: string) => {
     showConfirm({
-      title: 'Xóa câu sai',
+      title: t('practiceSub.deleteMistakeTitle'),
       message: 'Bạn có chắc muốn xóa câu hỏi này khỏi sổ tay?',
       confirmText: 'Xóa',
       cancelText: 'Hủy',

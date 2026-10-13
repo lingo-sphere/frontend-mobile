@@ -12,12 +12,14 @@ import {
 } from 'react-native'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
 import { ShieldCheck, Mail, AlertCircle, ArrowLeft, RefreshCw, CheckCircle2 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { AuthBackground } from '@/features/auth/components/auth.background'
 import { theme } from '@/styles/theme'
 
 export default function VerifyOtpScreen() {
+  const { t } = useTranslation()
   const router = useRouter()
   const params = useLocalSearchParams<{ email?: string }>()
   const targetEmail = params.email || ''
@@ -44,7 +46,7 @@ export default function VerifyOtpScreen() {
     clearError()
 
     if (!otp.trim() || otp.trim().length < 6) {
-      setClientError('Vui lòng nhập đầy đủ mã OTP 6 chữ số')
+      setClientError(t('auth.enterOtpValidation'))
       return
     }
 
@@ -105,9 +107,9 @@ export default function VerifyOtpScreen() {
               <ShieldCheck size={36} color={theme.colors.primary} />
             </View>
 
-            <Text className="text-xl font-black text-slate-900 text-center">Xác thực mã OTP</Text>
+            <Text className="text-xl font-black text-slate-900 text-center">{t('auth.verifyOtpTitle')}</Text>
             <Text className="text-xs text-slate-500 text-center mt-1 mb-4 leading-relaxed max-w-[280px]">
-              Mã xác nhận gồm 6 chữ số đã được gửi tới địa chỉ email của bạn
+              {t('auth.verifyOtpDescShort')}
             </Text>
 
             {targetEmail ? (
@@ -127,12 +129,12 @@ export default function VerifyOtpScreen() {
             {resendSuccess && (
               <View className="w-full flex-row items-center bg-primarySoft rounded-2xl p-3 mb-4 border border-primary/20">
                 <CheckCircle2 size={18} color={theme.colors.primary} />
-                <Text className="flex-1 text-xs text-primary font-bold ml-2.5">Đã gửi lại mã OTP thành công!</Text>
+                <Text className="flex-1 text-xs text-primary font-bold ml-2.5">{t('auth.resendOtpSuccess')}</Text>
               </View>
             )}
 
             <View className="w-full mb-4">
-              <Text className="text-xs font-bold text-textSecondary mb-2 text-center">Mã xác nhận 6 chữ số</Text>
+              <Text className="text-xs font-bold text-textSecondary mb-2 text-center">{t('auth.otpCode')}</Text>
               <TextInput
                 className="w-full h-14 bg-surfaceSubtle rounded-2xl border-2 border-primary text-2xl font-black text-textPrimary text-center tracking-[10px]"
                 placeholder="123456"
@@ -158,7 +160,7 @@ export default function VerifyOtpScreen() {
               {isLoading ? (
                 <ActivityIndicator color="#ffffff" />
               ) : (
-                <Text className="text-white text-base font-bold">Xác nhận & Kích hoạt</Text>
+                <Text className="text-white text-base font-bold">{t('auth.verifyAndContinue')}</Text>
               )}
             </TouchableOpacity>
 
@@ -170,11 +172,11 @@ export default function VerifyOtpScreen() {
                   activeOpacity={0.7}
                 >
                   <RefreshCw size={15} color={theme.colors.primary} />
-                  <Text className="text-xs font-bold text-primary ml-1.5">Gửi lại mã OTP</Text>
+                  <Text className="text-xs font-bold text-primary ml-1.5">{t('auth.resendOtp')}</Text>
                 </TouchableOpacity>
               ) : (
                 <Text className="text-xs text-textSecondary font-medium">
-                  Gửi lại mã sau <Text className="font-bold text-textPrimary">{countdown}s</Text>
+                  {t('auth.resendOtpCountdown', { seconds: countdown })}
                 </Text>
               )}
             </View>

@@ -2,11 +2,13 @@
 import { Tabs, Redirect } from 'expo-router'
 import { View, Text, TouchableOpacity, Platform, ActivityIndicator } from 'react-native'
 import { Home, BookOpen, Layers, Dumbbell, User } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
 import { FloatingActionsCluster } from '@/components/floating.actions.cluster'
 
 export default function TabLayout() {
+  const { t } = useTranslation()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const isHydrated = useAuthStore((state) => state.isHydrated)
 
@@ -54,7 +56,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="index"
           options={{
-            title: 'Tổng quan',
+            title: t('nav.dashboard'),
             tabBarIcon: ({ color, focused }) => (
               <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
                 <Home size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
@@ -65,7 +67,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="courses"
           options={{
-            title: 'Khóa học',
+            title: t('nav.courses'),
             tabBarIcon: ({ color, focused }) => (
               <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
                 <BookOpen size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
@@ -76,7 +78,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="vocabulary"
           options={{
-            title: 'Từ vựng',
+            title: t('nav.vocabulary'),
             tabBarButton: ({ onPress, onLongPress, accessibilityState, style, testID }) => {
               const isSelected = Boolean(accessibilityState?.selected)
               return (
@@ -122,7 +124,7 @@ export default function TabLayout() {
                       marginTop: 3,
                     }}
                   >
-                    Từ vựng
+                    {t('nav.vocabulary')}
                   </Text>
                 </TouchableOpacity>
               )
@@ -132,7 +134,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="practice"
           options={{
-            title: 'Luyện tập',
+            title: t('nav.practice'),
             tabBarIcon: ({ color, focused }) => (
               <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
                 <Dumbbell size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
@@ -143,7 +145,7 @@ export default function TabLayout() {
         <Tabs.Screen
           name="profile"
           options={{
-            title: 'Cá nhân',
+            title: t('nav.profile'),
             tabBarIcon: ({ color, focused }) => (
               <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
                 <User size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />

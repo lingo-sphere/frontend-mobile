@@ -1,4 +1,4 @@
-// Màn hình sổ tay ghi chú bài giảng video khóa học của học viên trên thiết bị di động.
+// Màn hình sổ tay ghi chú bài giảng video khóa học của học viên trên thiết bị di động
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import {
   View,
@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   Search,
@@ -25,6 +26,7 @@ import { CourseNoteCard } from '@/features/notes/components/course.note.card'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function NotesScreen() {
+  const { t } = useTranslation()
   const [notes, setNotes] = useState<UserCourseNoteItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isRefreshing, setIsRefreshing] = useState(false)
@@ -38,11 +40,11 @@ export default function NotesScreen() {
       const data = await courseService.getMyNotes()
       setNotes(data || [])
     } catch {
-      showToast({ type: 'error', message: 'Không thể tải danh sách ghi chú. Vui lòng thử lại.' })
+      showToast({ type: 'error', message: t('notes.loadError') })
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     fetchNotes()
@@ -54,7 +56,7 @@ export default function NotesScreen() {
       const data = await courseService.getMyNotes()
       setNotes(data || [])
     } catch {
-      showToast({ type: 'error', message: 'Không thể làm mới danh sách ghi chú.' })
+      showToast({ type: 'error', message: t('notes.refreshError') })
     } finally {
       setIsRefreshing(false)
     }
@@ -70,13 +72,13 @@ export default function NotesScreen() {
       } else {
         map.set(cId, {
           id: cId,
-          title: note.course_title || 'Khóa học',
+          title: note.course_title || t('nav.courses'),
           count: 1,
         })
       }
     }
     return Array.from(map.values())
-  }, [notes])
+  }, [notes, t])
 
   const filteredNotes = useMemo(() => {
     return notes.filter((note) => {
@@ -105,19 +107,22 @@ export default function NotesScreen() {
 
   const handleDeleteNote = (note: UserCourseNoteItem) => {
     showConfirm({
-      title: 'Xóa ghi chú',
-      message: `Bạn có chắc chắn muốn xóa ghi chú tại bài học "${note.lesson_title || 'này'}" (mốc ${note.formatted_time || '00:00'})? Hành động này không thể hoàn tác.`,
-      confirmText: 'Xóa vĩnh viễn',
-      cancelText: 'Hủy',
+      title: t('notes.deleteConfirmTitle'),
+      message: t('notes.deleteConfirmMessage', {
+        lesson: note.lesson_title || t('notes.thisLesson'),
+        time: note.formatted_time || '00:00',
+      }),
+      confirmText: t('notes.deletePermanently'),
+      cancelText: t('common.cancel'),
       variant: 'destructive',
       onConfirm: async () => {
         try {
           setIsDeletingId(note._id)
           await courseService.deleteCourseNote(note._id)
           setNotes((prev) => prev.filter((item) => item._id !== note._id))
-          showToast({ type: 'success', message: 'Đã xóa ghi chú thành công' })
+          showToast({ type: 'success', message: t('notes.deleteSuccess') })
         } catch {
-          showToast({ type: 'error', message: 'Không thể xóa ghi chú. Vui lòng thử lại.' })
+          showToast({ type: 'error', message: t('notes.deleteError') })
         } finally {
           setIsDeletingId(null)
         }
@@ -141,9 +146,9 @@ export default function NotesScreen() {
           <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-3">
-          <Text className="text-lg font-bold text-textPrimary">Sổ tay ghi chú</Text>
+          <Text className="text-lg font-bold text-textPrimary">{t('notes.title')}</Text>
           <Text className="text-xs text-textSecondary font-medium">
-            {notes.length} ghi chú bài giảng video
+            {t('notes.countDesc', { count: notes.length })}
           </Text>
         </View>
       </View>
@@ -152,7 +157,7 @@ export default function NotesScreen() {
         <Search size={18} color={theme.colors.textSecondary} />
         <TextInput
           className="flex-1 text-xs sm:text-sm text-textPrimary ml-2"
-          placeholder="Tìm kiếm nội dung, bài học, khóa học..."
+          placeholder={t('notes.searchPlaceholder')}
           placeholderTextColor={theme.colors.textDisabled}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -187,7 +192,7 @@ export default function NotesScreen() {
                     : 'font-semibold text-textSecondary'
                 }`}
               >
-                Tất cả ({notes.length})
+                {t('common.all')} ({notes.length})
               </Text>
             </TouchableOpacity>
 
@@ -224,7 +229,7 @@ export default function NotesScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm font-medium text-textSecondary">Đang tải ghi chú...</Text>
+          <Text className="mt-3 text-sm font-medium text-textSecondary">{t('notes.loading')}</Text>
         </View>
       ) : notes.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
@@ -232,17 +237,17 @@ export default function NotesScreen() {
             <BookOpen size={32} color={theme.colors.primary} />
           </View>
           <Text className="text-base font-bold text-textPrimary text-center">
-            Chưa có ghi chú bài học nào
+            {t('notes.emptyTitle')}
           </Text>
           <Text className="text-xs text-textSecondary text-center mt-2 leading-relaxed max-w-[300px]">
-            Trong quá trình học các khóa học, hãy sử dụng tính năng Ghi chú trong video bài giảng để lưu lại những điểm kiến thức quan trọng tại mốc thời gian đó nhé!
+            {t('notes.emptyDesc')}
           </Text>
           <TouchableOpacity
             onPress={() => router.push('/(tabs)/courses')}
             className="mt-6 flex-row items-center gap-2 bg-primary px-5 py-3 rounded-2xl shadow-xs"
             activeOpacity={0.85}
           >
-            <Text className="text-xs font-bold text-white">Đến Khóa học của tôi</Text>
+            <Text className="text-xs font-bold text-white">{t('notes.goToCourses')}</Text>
             <ArrowRight size={14} color="#ffffff" />
           </TouchableOpacity>
         </View>
@@ -252,10 +257,10 @@ export default function NotesScreen() {
             <Search size={26} color={theme.colors.textTertiary} />
           </View>
           <Text className="text-sm font-bold text-textPrimary text-center">
-            Không tìm thấy ghi chú phù hợp
+            {t('notes.noMatchTitle')}
           </Text>
           <Text className="text-xs text-textSecondary text-center mt-1.5 leading-relaxed max-w-[280px]">
-            Vui lòng thử lại với từ khóa tìm kiếm hoặc chọn bộ lọc khóa học khác.
+            {t('notes.noMatchDesc')}
           </Text>
           <TouchableOpacity
             onPress={handleClearFilters}
@@ -263,7 +268,7 @@ export default function NotesScreen() {
             activeOpacity={0.7}
           >
             <FilterX size={14} color={theme.colors.textSecondary} />
-            <Text className="text-xs font-semibold text-textSecondary">Xóa bộ lọc</Text>
+            <Text className="text-xs font-semibold text-textSecondary">{t('notes.clearFilters')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
