@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Clipboard,
   useWindowDimensions,
+  RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -19,11 +20,13 @@ import {
   Trash2,
   QrCode,
   CheckCircle2,
-  X,
   Heart,
   Copy,
   Check,
-  ArrowRight,
+  ShieldCheck,
+  Sparkles,
+  BookOpen,
+  User,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { cartService } from '@/features/cart/services/cart.service'
@@ -49,6 +52,7 @@ export default function CartScreen() {
   const [isPaid, setIsPaid] = useState(false)
   const [showPlacementPromptModal, setShowPlacementPromptModal] = useState(false)
   const [copiedField, setCopiedField] = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const handleCopyText = (text: string, field: string) => {
@@ -67,6 +71,18 @@ export default function CartScreen() {
       showToast({ type: 'error', message: t('errors.networkError') })
     } finally {
       setIsLoading(false)
+    }
+  }
+
+  const onRefresh = async () => {
+    setRefreshing(true)
+    try {
+      const data = await cartService.getCart()
+      setCart(data)
+    } catch {
+      showToast({ type: 'error', message: t('errors.networkError') })
+    } finally {
+      setRefreshing(false)
     }
   }
 
@@ -177,62 +193,66 @@ export default function CartScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
+      <View className="flex-row items-center px-4 py-3.5 bg-surface border-b border-slate-100 shadow-xs">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+          className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-slate-200/70"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={18} color={theme.colors.textPrimary} />
+          <ArrowLeft size={19} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1 ml-2.5">
-          <Text className="text-base font-black text-textPrimary">{t('cart.title')}</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">
+
+        <View className="flex-1 ml-3.5">
+          <Text className="text-lg font-black text-slate-900 tracking-tight">{t('cart.title')}</Text>
+          <Text className="text-xs text-slate-500 font-bold mt-0.5">
             {t('cart.coursesCount', { count: items.length })}
           </Text>
         </View>
-        <View className="flex-row items-center gap-1.5">
+
+        <View className="flex-row items-center gap-2">
           <TouchableOpacity
             onPress={() => router.push('/wishlist')}
-            className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+            className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-slate-200/70 shadow-xs"
             activeOpacity={0.7}
+            accessibilityLabel={t('wishlist.title')}
           >
-            <Heart size={16} color={theme.colors.textSecondary} />
+            <Heart size={18} color="#ef4444" />
           </TouchableOpacity>
+
           {items.length > 0 ? (
             <TouchableOpacity
               onPress={handleClearCart}
-              className="w-9 h-9 rounded-xl bg-errorSoft items-center justify-center border border-error/20"
+              className="w-10 h-10 rounded-2xl bg-rose-50 items-center justify-center border border-rose-200/70 shadow-xs"
               activeOpacity={0.7}
+              accessibilityLabel={t('cart.clearCartTitle')}
             >
-              <Trash2 size={15} color={theme.colors.error} />
+              <Trash2 size={16} color={theme.colors.error} />
             </TouchableOpacity>
           ) : null}
         </View>
       </View>
 
       {isLoading ? (
-        <View className="flex-1 items-center justify-center p-6">
-          <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-          </View>
-          <Text className="text-xs text-textSecondary font-semibold">{t('cart.loading')}</Text>
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text className="mt-3 text-sm font-bold text-slate-500">{t('cart.loading')}</Text>
         </View>
       ) : items.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
-          <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
-            <ShoppingCart size={32} color={theme.colors.textTertiary} />
+          <View className="w-20 h-20 rounded-3xl bg-emerald-50 border border-emerald-200 items-center justify-center mb-4 shadow-xs">
+            <ShoppingCart size={36} color={theme.colors.primary} />
           </View>
-          <Text className="text-base font-bold text-textPrimary">{t('cart.emptyTitle')}</Text>
-          <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
+          <Text className="text-lg font-black text-slate-900">{t('cart.emptyTitle')}</Text>
+          <Text className="text-xs text-slate-500 text-center mt-2 leading-relaxed max-w-[280px]">
             {t('cart.emptyDesc')}
           </Text>
           <TouchableOpacity
-            className="mt-5 bg-primary px-6 py-3 rounded-2xl shadow-sm"
+            className="mt-6 bg-primary px-6 py-3 rounded-2xl shadow-xs flex-row items-center gap-2"
             onPress={() => router.push('/(tabs)/courses')}
             activeOpacity={0.85}
           >
-            <Text className="text-primaryForeground text-xs font-bold">{t('cart.exploreCourses')}</Text>
+            <Sparkles size={16} color="#ffffff" />
+            <Text className="text-white text-xs font-black">{t('cart.exploreCourses')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -240,65 +260,127 @@ export default function CartScreen() {
           <FlatList
             data={items}
             keyExtractor={(item) => item.course_id}
-            contentContainerClassName="p-4 gap-3 pb-8"
+            contentContainerClassName="p-4 gap-3.5 pb-36"
             showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[theme.colors.primary]}
+              />
+            }
+            ListHeaderComponent={
+              <View className="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-3 flex-row items-center gap-2.5 mb-1">
+                <ShieldCheck size={20} color="#059669" />
+                <View className="flex-1">
+                  <Text className="text-xs font-black text-emerald-900">{t('cart.securePayment')}</Text>
+                  <Text className="text-[11px] font-semibold text-emerald-700 mt-0.5">
+                    {t('cart.lifetimeAccess')}
+                  </Text>
+                </View>
+              </View>
+            }
             renderItem={({ item }) => (
-              <View className="flex-row items-center bg-surface rounded-2xl p-3 border border-border/80 shadow-sm gap-3">
-                {item.thumbnail_url ? (
-                  <Image source={{ uri: resolveMediaUrl(item.thumbnail_url) }} className="w-20 h-16 rounded-xl" />
-                ) : (
-                  <View className="w-20 h-16 rounded-xl bg-primarySoft items-center justify-center border border-primary/20">
-                    <ShoppingCart size={22} color={theme.colors.primary} />
-                  </View>
-                )}
+              <View className="bg-surface rounded-3xl p-4 border border-slate-200/80 shadow-xs flex-row items-start gap-3.5">
+                <View className="w-24 h-20 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/60 relative">
+                  {item.thumbnail_url ? (
+                    <Image
+                      source={{ uri: resolveMediaUrl(item.thumbnail_url) }}
+                      className="w-full h-full"
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <View className="w-full h-full bg-emerald-50 items-center justify-center">
+                      <BookOpen size={24} color={theme.colors.primary} />
+                    </View>
+                  )}
+                </View>
 
-                <View className="flex-1 gap-1">
-                  <Text className="text-xs font-bold text-textPrimary leading-5" numberOfLines={2}>
+                <View className="flex-1 justify-between py-0.5 min-h-[76px]">
+                  <Text className="text-xs font-black text-slate-900 leading-snug" numberOfLines={2}>
                     {item.title}
                   </Text>
+
                   {item.instructor_name ? (
-                    <Text className="text-[10px] text-textTertiary font-medium">
-                      {t('cart.instructor')}: {item.instructor_name}
-                    </Text>
+                    <View className="flex-row items-center gap-1 mt-1">
+                      <User size={11} color="#64748b" />
+                      <Text className="text-[11px] text-slate-500 font-medium" numberOfLines={1}>
+                        {item.instructor_name}
+                      </Text>
+                    </View>
                   ) : null}
-                  <Text className="text-xs font-black text-primary">
-                    {item.price.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
-                  </Text>
+
+                  <View className="flex-row items-baseline gap-1 mt-1.5">
+                    <Text className="text-sm font-black text-emerald-600">
+                      {item.price.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
+                    </Text>
+                  </View>
                 </View>
 
                 <TouchableOpacity
-                  className="w-8 h-8 rounded-xl bg-errorSoft items-center justify-center border border-error/20"
+                  className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200/70 items-center justify-center mt-0.5"
                   onPress={() => handleRemoveItem(item.course_id)}
                   activeOpacity={0.7}
+                  accessibilityLabel={t('cart.removeItemSuccess')}
                 >
                   <Trash2 size={14} color={theme.colors.error} />
                 </TouchableOpacity>
               </View>
             )}
+            ListFooterComponent={
+              <View className="bg-surface rounded-3xl p-4 border border-slate-200/80 shadow-xs gap-2.5 mt-1">
+                <Text className="text-xs font-black text-slate-900 tracking-tight mb-1">
+                  {t('dashboard.overview')}
+                </Text>
+
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-xs font-semibold text-slate-500">{t('cart.subtotal')}</Text>
+                  <Text className="text-xs font-black text-slate-800">
+                    {totalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
+                  </Text>
+                </View>
+
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-xs font-semibold text-slate-500">{t('cart.discount')}</Text>
+                  <Text className="text-xs font-bold text-emerald-600">
+                    0 {t('common.currency')}
+                  </Text>
+                </View>
+
+                <View className="h-px bg-slate-100 my-1" />
+
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-sm font-black text-slate-900">{t('cart.totalPayment')}</Text>
+                  <Text className="text-base font-black text-emerald-600">
+                    {totalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
+                  </Text>
+                </View>
+              </View>
+            }
           />
 
-          <View className="bg-surface border-t border-border/70 px-4 py-3.5 gap-2.5 shadow-lg">
-            <View className="flex-row justify-between items-center">
-              <Text className="text-xs text-textSecondary font-semibold">{t('cart.totalPayment')}</Text>
-              <Text className="text-lg font-black text-primary">
+          <View className="absolute bottom-0 left-0 right-0 bg-surface/95 border-t border-slate-200/80 px-5 py-3.5 pb-6 shadow-lg backdrop-blur-md">
+            <View className="flex-row items-center justify-between mb-2.5">
+              <Text className="text-xs font-bold text-slate-500">{t('cart.totalPayment')}</Text>
+              <Text className="text-lg font-black text-emerald-600">
                 {totalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
               </Text>
             </View>
 
             <TouchableOpacity
-              className={`flex-row items-center justify-center bg-primary py-3.5 rounded-2xl shadow-sm ${
-                isProcessing ? 'opacity-50' : ''
+              className={`flex-row items-center justify-center bg-primary py-3.5 rounded-2xl shadow-sm gap-2 ${
+                isProcessing ? 'opacity-60' : ''
               }`}
               onPress={handleCheckout}
               disabled={isProcessing}
               activeOpacity={0.85}
             >
               {isProcessing ? (
-                <ActivityIndicator size="small" color={theme.colors.white} />
+                <ActivityIndicator size="small" color="#ffffff" />
               ) : (
                 <>
-                  <QrCode size={16} color={theme.colors.white} className="mr-2" />
-                  <Text className="text-primaryForeground text-xs font-extrabold">{t('cart.checkoutButton')}</Text>
+                  <QrCode size={17} color="#ffffff" />
+                  <Text className="text-white text-xs font-black">{t('cart.checkoutButton')}</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -312,62 +394,68 @@ export default function CartScreen() {
           onClose={closeQrModal}
           title={t('cart.qrModalTitle')}
           subtitle={t('cart.qrModalSubtitle')}
-          icon={<QrCode size={16} color={theme.colors.primary} />}
+          icon={<QrCode size={18} color={theme.colors.primary} />}
         >
           {isPaid ? (
             <View className="items-center py-5 gap-2">
-              <View className="w-14 h-14 rounded-full bg-successSoft items-center justify-center mb-0.5 border border-success/30">
-                <CheckCircle2 size={36} color={theme.colors.success} />
+              <View className="w-16 h-16 rounded-full bg-emerald-50 items-center justify-center mb-1 border border-emerald-200">
+                <CheckCircle2 size={40} color={theme.colors.success} />
               </View>
-              <Text className="text-base font-black text-success">{t('cart.paymentSuccessTitle')}</Text>
-              <Text className="text-xs text-textSecondary text-center leading-5 max-w-[260px]">
+              <Text className="text-base font-black text-emerald-700">{t('cart.paymentSuccessTitle')}</Text>
+              <Text className="text-xs text-slate-500 text-center leading-relaxed max-w-[260px]">
                 {t('cart.paymentSuccessDesc')}
               </Text>
               <TouchableOpacity
-                className="mt-3 bg-primary px-6 py-2.5 rounded-xl shadow-xs"
+                className="mt-4 bg-primary px-7 py-3 rounded-2xl shadow-xs"
                 onPress={() => {
                   closeQrModal()
                   router.push('/(tabs)/courses')
                 }}
                 activeOpacity={0.85}
               >
-                <Text className="text-white text-xs font-bold">{t('cart.learnNow')}</Text>
+                <Text className="text-white text-xs font-black">{t('cart.learnNow')}</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <View className="items-center gap-3">
+              <View className="flex-row items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
+                <View className="w-2 h-2 rounded-full bg-amber-500" />
+                <Text className="text-[11px] font-bold text-amber-800">{t('cart.waitingPayment')}</Text>
+              </View>
+
               {order.qr_url ? (
                 <Image
                   source={{ uri: order.qr_url }}
-                  className="w-48 h-48 rounded-2xl bg-white border border-border"
+                  className="w-48 h-48 rounded-2xl bg-white border border-slate-200"
                   resizeMode="contain"
                 />
               ) : (
-                <View className="w-48 h-48 rounded-2xl bg-surfaceSubtle items-center justify-center border border-border">
+                <View className="w-48 h-48 rounded-2xl bg-surfaceSubtle items-center justify-center border border-slate-200">
                   <ActivityIndicator size="large" color={theme.colors.primary} />
                 </View>
               )}
 
-              <View className="w-full bg-surfaceSubtle rounded-2xl p-3 border border-border/80 gap-2">
+              <View className="w-full bg-surfaceSubtle rounded-2xl p-3.5 border border-slate-200/80 gap-2.5">
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">{t('courseDetail.amountLabel')}</Text>
-                  <Text className="text-xs font-bold text-primary">
+                  <Text className="text-xs font-medium text-slate-500">{t('cart.amountLabel')}</Text>
+                  <Text className="text-sm font-black text-emerald-600">
                     {order.amount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
                   </Text>
                 </View>
 
                 {order.order_code ? (
-                  <View className="flex-row justify-between items-center">
-                    <Text className="text-xs text-textSecondary">{t('courseDetail.transferNote')}</Text>
+                  <View className="flex-row justify-between items-center pt-2 border-t border-slate-200/60">
+                    <Text className="text-xs font-medium text-slate-500">{t('cart.transferContentLabel')}</Text>
                     <TouchableOpacity
                       onPress={() => handleCopyText(String(order.order_code), 'code')}
-                      className="flex-row items-center gap-1 bg-surface px-2 py-1 rounded-lg border border-border/60"
+                      className="flex-row items-center gap-1.5 bg-surface px-2.5 py-1 rounded-xl border border-slate-200"
+                      activeOpacity={0.7}
                     >
-                      <Text className="text-xs font-black text-textPrimary">{order.order_code}</Text>
+                      <Text className="text-xs font-black text-slate-900">{order.order_code}</Text>
                       {copiedField === 'code' ? (
                         <Check size={12} color={theme.colors.success} />
                       ) : (
-                        <Copy size={12} color={theme.colors.textTertiary} />
+                        <Copy size={12} color="#94a3b8" />
                       )}
                     </TouchableOpacity>
                   </View>

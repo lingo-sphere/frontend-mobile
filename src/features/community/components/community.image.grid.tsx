@@ -1,17 +1,19 @@
 // Component hiển thị lưới ảnh thông minh 1 đến 4 ảnh cho tin nhắn chat cộng đồng
 import React from 'react'
-import { View, TouchableOpacity } from 'react-native'
+import { View, TouchableOpacity, GestureResponderEvent } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
 import { resolveMediaUrl } from '@/lib/media.utils'
 
 export interface CommunityImageGridProps {
   attachments: string[]
   onPressImage: (index: number) => void
+  onLongPress?: (e: GestureResponderEvent) => void
 }
 
 export function CommunityImageGrid({
   attachments,
   onPressImage,
+  onLongPress,
 }: CommunityImageGridProps) {
   if (!attachments || attachments.length === 0) return null
 
@@ -22,6 +24,8 @@ export function CommunityImageGrid({
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={() => onPressImage(0)}
+        onLongPress={onLongPress}
+        delayLongPress={280}
         className="overflow-hidden rounded-2xl border border-black/5 bg-surfaceSubtle shadow-xs"
       >
         <ExpoImage
@@ -43,6 +47,8 @@ export function CommunityImageGrid({
             key={idx}
             activeOpacity={0.9}
             onPress={() => onPressImage(idx)}
+            onLongPress={onLongPress}
+            delayLongPress={280}
             className="overflow-hidden rounded-xl bg-surfaceSubtle flex-1"
           >
             <ExpoImage
@@ -64,6 +70,8 @@ export function CommunityImageGrid({
         <TouchableOpacity
           activeOpacity={0.9}
           onPress={() => onPressImage(0)}
+          onLongPress={onLongPress}
+          delayLongPress={280}
           className="overflow-hidden rounded-xl bg-surfaceSubtle flex-1"
         >
           <ExpoImage
@@ -81,6 +89,8 @@ export function CommunityImageGrid({
               key={idx + 1}
               activeOpacity={0.9}
               onPress={() => onPressImage(idx + 1)}
+              onLongPress={onLongPress}
+              delayLongPress={280}
               className="overflow-hidden rounded-xl bg-surfaceSubtle flex-1"
             >
               <ExpoImage
@@ -105,6 +115,8 @@ export function CommunityImageGrid({
             key={idx}
             activeOpacity={0.9}
             onPress={() => onPressImage(idx)}
+            onLongPress={onLongPress}
+            delayLongPress={280}
             className="overflow-hidden rounded-xl bg-surfaceSubtle flex-1"
           >
             <ExpoImage
@@ -124,6 +136,8 @@ export function CommunityImageGrid({
             key={idx + 2}
             activeOpacity={0.9}
             onPress={() => onPressImage(idx + 2)}
+            onLongPress={onLongPress}
+            delayLongPress={280}
             className="overflow-hidden rounded-xl bg-surfaceSubtle flex-1"
           >
             <ExpoImage

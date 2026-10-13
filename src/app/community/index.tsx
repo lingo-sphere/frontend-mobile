@@ -11,6 +11,10 @@ import {
   KeyboardAvoidingView,
   Platform,
   Keyboard,
+  Modal,
+  Pressable,
+  StyleSheet,
+  type GestureResponderEvent,
 } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -29,7 +33,6 @@ import {
   Trash2,
   Image as ImageIcon,
   Users,
-  CornerUpRight,
   ThumbsUp,
   Quote,
   Smile,
@@ -92,6 +95,13 @@ function formatMessageDate(dateStr: string, t: (k: string) => string, locale: st
   })
 }
 
+interface ActiveReactionState {
+  messageId: string
+  touchY: number
+  align: 'left' | 'right'
+  currentReaction?: string
+}
+
 export default function CommunityScreen() {
   const { t, i18n } = useTranslation()
   const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN'
@@ -99,7 +109,7 @@ export default function CommunityScreen() {
   const currentUser = useAuthStore((s) => s.user)
   const [inputText, setInputText] = useState('')
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false)
-  const [activeReactionMsgId, setActiveReactionMsgId] = useState<string | null>(null)
+  const [activeReaction, setActiveReaction] = useState<ActiveReactionState | null>(null)
 
   const [isPickerVisible, setIsPickerVisible] = useState(false)
   const [isUploadingImages, setIsUploadingImages] = useState(false)
@@ -242,15 +252,27 @@ export default function CommunityScreen() {
     })
   }
 
-  const handleForwardMessage = (msg: ChatMessage) => {
-    if (msg.content) {
-      setInputText(msg.content)
-      showToast({
-        type: 'info',
-        title: t('communityExtra.forwardMsgTitle'),
-        message: t('communityExtra.forwardMsgNotice'),
-      })
+  const handleQuickLike = (item: ChatMessage) => {
+    const userReaction = item.reactions?.find((r) => r.user_ids?.includes(myUserId || ''))?.emoji
+    if (userReaction) {
+      reactToMessage(item._id, userReaction, 'remove')
+    } else {
+      reactToMessage(item._id, '👍', 'add')
     }
+  }
+
+  const handleLongPressReaction = (
+    item: ChatMessage,
+    e: GestureResponderEvent,
+    align: 'left' | 'right'
+  ) => {
+    const userReaction = item.reactions?.find((r) => r.user_ids?.includes(myUserId || ''))?.emoji
+    setActiveReaction({
+      messageId: item._id,
+      touchY: e.nativeEvent.pageY,
+      align,
+      currentReaction: userReaction,
+    })
   }
 
   const renderBadge = (badge: string) => {
@@ -288,7 +310,6 @@ export default function CommunityScreen() {
 
   const renderMessageItem = ({ item, index }: { item: ChatMessage; index: number }) => {
     const isMe = item.sender_id === myUserId
-    const isReactionActive = activeReactionMsgId === item._id
     const prevItem = index > 0 ? messages[index - 1] : null
     const showDateSeparator =
       !prevItem || formatMessageDate(item.created_at, t, locale) !== formatMessageDate(prevItem.created_at, t, locale)
@@ -303,6 +324,7 @@ export default function CommunityScreen() {
     const userReaction = item.reactions?.find((r) => r.user_ids?.includes(myUserId || ''))?.emoji
     const firstReaction = item.reactions?.[0]?.emoji
     const displayReaction = userReaction || firstReaction
+    const canDeleteOthers = currentUser?.role === 'ADMIN'
 
     return (
       <View className="mb-4">
@@ -340,25 +362,16 @@ export default function CommunityScreen() {
                 onPress={() => setReplyTo(item)}
                 className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-slate-100"
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel={t("communityExtra.replyA11y")}
+                accessibilityLabel={t('communityExtra.replyA11y')}
               >
                 <Quote size={12} color="#475569" fill="#475569" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => handleForwardMessage(item)}
-                className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-slate-100"
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel={t("communityExtra.forwardA11y")}
-              >
-                <CornerUpRight size={13} color="#475569" />
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={() => handleDeleteMessage(item._id)}
                 className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-rose-50"
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel={t("communityExtra.deleteA11y")}
+                accessibilityLabel={t('communityExtra.deleteA11y')}
               >
                 <Trash2 size={13} color="#e11d48" />
               </TouchableOpacity>
@@ -398,7 +411,7 @@ export default function CommunityScreen() {
               </View>
             )}
 
-            <View className={`relative ${isReactionActive ? 'z-50' : 'z-10'}`}>
+            <View className="relative z-10">
               {item.is_deleted ? (
                 <View className="p-3 bg-surfaceSubtle rounded-2xl border border-border/80">
                   <Text className="text-xs italic text-textDisabled">{t('communityExtra.messageRemoved')}</Text>
@@ -408,6 +421,7 @@ export default function CommunityScreen() {
                   <CommunityImageGrid
                     attachments={item.attachments || []}
                     onPressImage={(imgIdx) => handleOpenImageViewer(item.attachments || [], imgIdx)}
+                    onLongPress={(e) => handleLongPressReaction(item, e, isMe ? 'right' : 'left')}
                   />
                   <View className="absolute bottom-2 right-2 bg-black/60 px-2 py-0.5 rounded-full flex-row items-center gap-1">
                     <Text className="text-[10px] text-white font-medium">
@@ -420,7 +434,13 @@ export default function CommunityScreen() {
                   </View>
                 </View>
               ) : hasAttachments && hasContent ? (
-                <View
+                <TouchableOpacity
+                  activeOpacity={0.92}
+                  delayLongPress={280}
+                  onLongPress={(e) => handleLongPressReaction(item, e, isMe ? 'right' : 'left')}
+                  onPress={() => {
+                    if (activeReaction) setActiveReaction(null)
+                  }}
                   className={`overflow-hidden rounded-3xl shadow-xs ${
                     isMe
                       ? 'bg-primary rounded-br-sm'
@@ -441,6 +461,7 @@ export default function CommunityScreen() {
                     <CommunityImageGrid
                       attachments={item.attachments || []}
                       onPressImage={(imgIdx) => handleOpenImageViewer(item.attachments || [], imgIdx)}
+                      onLongPress={(e) => handleLongPressReaction(item, e, isMe ? 'right' : 'left')}
                     />
                   </View>
 
@@ -459,9 +480,15 @@ export default function CommunityScreen() {
                       <Pin size={10} color={isMe ? theme.colors.white : theme.colors.warning} />
                     )}
                   </View>
-                </View>
+                </TouchableOpacity>
               ) : (
-                <View
+                <TouchableOpacity
+                  activeOpacity={0.92}
+                  delayLongPress={280}
+                  onLongPress={(e) => handleLongPressReaction(item, e, isMe ? 'right' : 'left')}
+                  onPress={() => {
+                    if (activeReaction) setActiveReaction(null)
+                  }}
                   className={`p-3.5 shadow-xs ${
                     isMe
                       ? 'bg-primary rounded-3xl rounded-br-sm'
@@ -491,15 +518,21 @@ export default function CommunityScreen() {
                       <Pin size={10} color={isMe ? theme.colors.white : theme.colors.warning} />
                     )}
                   </View>
-                </View>
+                </TouchableOpacity>
               )}
 
               {!item.is_deleted && (
                 <TouchableOpacity
-                  onPress={() => setActiveReactionMsgId(isReactionActive ? null : item._id)}
-                  activeOpacity={0.8}
-                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                  className="absolute -bottom-2.5 right-2 bg-white rounded-full p-1 border border-slate-200 shadow-xs flex-row items-center gap-1 z-20 min-w-6 min-h-6 justify-center active:scale-110"
+                  onPress={() => handleQuickLike(item)}
+                  onLongPress={(e) => handleLongPressReaction(item, e, isMe ? 'right' : 'left')}
+                  delayLongPress={280}
+                  activeOpacity={0.75}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  className={`absolute -bottom-2.5 right-2 rounded-full px-2 py-0.5 border shadow-xs flex-row items-center gap-1 z-20 min-h-6 justify-center active:scale-105 ${
+                    userReaction
+                      ? 'bg-emerald-50 border-emerald-300'
+                      : 'bg-white border-slate-200'
+                  }`}
                 >
                   {displayReaction ? (
                     <Text className="text-xs leading-none">{displayReaction}</Text>
@@ -507,22 +540,12 @@ export default function CommunityScreen() {
                     <ThumbsUp size={11} color="#64748b" />
                   )}
                   {item.reactions && item.reactions.length > 0 && (
-                    <Text className="text-[10px] font-bold text-slate-700 leading-none">
+                    <Text className={`text-[10px] font-bold leading-none ${userReaction ? 'text-emerald-700' : 'text-slate-700'}`}>
                       {item.reactions.reduce((sum, r) => sum + r.count, 0)}
                     </Text>
                   )}
                 </TouchableOpacity>
               )}
-
-              <QuickReaction
-                visible={isReactionActive}
-                align={isMe ? 'right' : 'left'}
-                currentReaction={userReaction}
-                onSelect={(emoji, action) => {
-                  reactToMessage(item._id, emoji, action)
-                  setActiveReactionMsgId(null)
-                }}
-              />
             </View>
           </View>
 
@@ -532,28 +555,21 @@ export default function CommunityScreen() {
                 onPress={() => setReplyTo(item)}
                 className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-slate-100"
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel={t("communityExtra.replyA11y")}
+                accessibilityLabel={t('communityExtra.replyA11y')}
               >
                 <Quote size={12} color="#475569" fill="#475569" />
               </TouchableOpacity>
 
-              <TouchableOpacity
-                onPress={() => handleForwardMessage(item)}
-                className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-slate-100"
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel={t("communityExtra.forwardA11y")}
-              >
-                <CornerUpRight size={13} color="#475569" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => handleDeleteMessage(item._id)}
-                className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-rose-50"
-                hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel={t("communityExtra.deleteA11y")}
-              >
-                <Trash2 size={13} color="#e11d48" />
-              </TouchableOpacity>
+              {canDeleteOthers && (
+                <TouchableOpacity
+                  onPress={() => handleDeleteMessage(item._id)}
+                  className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-rose-50"
+                  hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  accessibilityLabel={t('communityExtra.deleteA11y')}
+                >
+                  <Trash2 size={13} color="#e11d48" />
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>
@@ -650,6 +666,9 @@ export default function CommunityScreen() {
             contentContainerClassName="p-4"
             onStartReached={loadMoreMessages}
             onStartReachedThreshold={0.1}
+            onScrollBeginDrag={() => {
+              if (activeReaction) setActiveReaction(null)
+            }}
             ListHeaderComponent={
               isLoadingMore ? (
                 <View className="py-2 items-center">
@@ -758,6 +777,48 @@ export default function CommunityScreen() {
         initialIndex={viewerIndex}
         onClose={() => setIsViewerVisible(false)}
       />
+
+      <Modal
+        visible={Boolean(activeReaction)}
+        transparent
+        animationType="none"
+        statusBarTranslucent
+        onRequestClose={() => setActiveReaction(null)}
+      >
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={() => setActiveReaction(null)}
+          className="bg-black/15"
+        >
+          {activeReaction && (
+            <View
+              style={{
+                position: 'absolute',
+                top: Math.max(
+                  insets.top + 12,
+                  activeReaction.touchY > insets.top + 90
+                    ? activeReaction.touchY - 60
+                    : activeReaction.touchY + 36
+                ),
+                [activeReaction.align === 'right' ? 'right' : 'left']: 16,
+              }}
+              onStartShouldSetResponder={() => true}
+              onTouchEnd={(e) => e.stopPropagation()}
+            >
+              <QuickReaction
+                visible={true}
+                isFloatingOverlay={true}
+                align={activeReaction.align}
+                currentReaction={activeReaction.currentReaction}
+                onSelect={(emoji, action) => {
+                  reactToMessage(activeReaction.messageId, emoji, action)
+                  setActiveReaction(null)
+                }}
+              />
+            </View>
+          )}
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   )
 }

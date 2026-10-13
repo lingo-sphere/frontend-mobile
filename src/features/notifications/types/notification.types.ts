@@ -27,8 +27,13 @@ export interface Notification {
   content: string
   content_vi?: string
   data?: Record<string, unknown>
+  source_service?: string
+  source_id?: string
   action_type?: string
   action_url?: string
+  action_params?: Record<string, unknown>
+  action_label?: string
+  action_label_vi?: string
   priority: NotificationPriority
   is_pinned?: boolean
   is_read: boolean

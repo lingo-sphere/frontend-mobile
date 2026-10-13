@@ -2,7 +2,7 @@
 import '@/global.css'
 import { useEffect, useState } from 'react'
 import { Platform, View, ActivityIndicator } from 'react-native'
-import { Stack, useRouter, useSegments } from 'expo-router'
+import { Stack, router, useSegments } from 'expo-router'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { QueryClientProvider } from '@tanstack/react-query'
 import * as WebBrowser from 'expo-web-browser'
@@ -27,7 +27,6 @@ if (Platform.OS === 'web') {
 const queryClient = getQueryClient()
 
 function NavigationWatcher() {
-  const router = useRouter()
   const segments = useSegments()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const isHydrated = useAuthStore((state) => state.isHydrated)

@@ -7,6 +7,7 @@ import {
   Animated,
   Easing,
   Platform,
+  StyleSheet,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
@@ -30,31 +31,53 @@ const TOAST_ICONS: Record<ToastType, React.ReactNode> = {
   info: <Info size={18} color={theme.colors.info} />,
 }
 
-const TOAST_STYLES: Record<
+const TOAST_THEMES: Record<
   ToastType,
-  { bg: string; border: string; iconBg: string }
+  { borderColor: string; iconBg: string }
 > = {
   success: {
-    bg: '#ffffff',
-    border: 'border-emerald-200/80',
-    iconBg: 'bg-emerald-50',
+    borderColor: '#a7f3d0',
+    iconBg: '#ecfdf5',
   },
   error: {
-    bg: '#ffffff',
-    border: 'border-rose-200/80',
-    iconBg: 'bg-rose-50',
+    borderColor: '#fecdd3',
+    iconBg: '#fff1f2',
   },
   warning: {
-    bg: '#ffffff',
-    border: 'border-amber-200/80',
-    iconBg: 'bg-amber-50',
+    borderColor: '#fde68a',
+    iconBg: '#fffbeb',
   },
   info: {
-    bg: '#ffffff',
-    border: 'border-sky-200/80',
-    iconBg: 'bg-sky-50',
+    borderColor: '#bae6fd',
+    iconBg: '#f0f9ff',
   },
 }
+
+const styles = StyleSheet.create({
+  card: {
+    width: '100%',
+    maxWidth: 420,
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    gap: 12,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  iconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+})
 
 export function AppToast() {
   const insets = useSafeAreaInsets()
@@ -123,7 +146,7 @@ export function AppToast() {
   if (!currentToast) return null
 
   const toastType = currentToast.type || 'info'
-  const styleConfig = TOAST_STYLES[toastType]
+  const styleConfig = TOAST_THEMES[toastType]
 
   return (
     <Animated.View
@@ -138,10 +161,10 @@ export function AppToast() {
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={dismiss}
-        className={`w-full max-w-[420px] flex-row items-center p-3 rounded-2xl bg-surface border ${styleConfig.border} shadow-xl shadow-black/10 gap-3`}
+        style={[styles.card, { borderColor: styleConfig.borderColor }]}
       >
         <View
-          className={`w-9 h-9 rounded-xl items-center justify-center ${styleConfig.iconBg}`}
+          style={[styles.iconBox, { backgroundColor: styleConfig.iconBg }]}
         >
           {TOAST_ICONS[toastType]}
         </View>

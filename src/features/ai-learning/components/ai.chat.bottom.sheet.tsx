@@ -15,6 +15,8 @@ import {
   Platform,
   Keyboard,
   useWindowDimensions,
+  LayoutAnimation,
+  UIManager,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
@@ -50,6 +52,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
   const [isExpanded, setIsExpanded] = useState(false)
   const [keyboardHeight, setKeyboardHeight] = useState(0)
   const [inputText, setInputText] = useState('')
+  const [isInputFocused, setIsInputFocused] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const initialGreeting = useMemo<AiChatMessage>(
@@ -65,7 +68,6 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
   const scrollViewRef = useRef<ScrollView>(null)
   const fadeAnim = useRef(new Animated.Value(0)).current
   const slideAnim = useRef(new Animated.Value(screenHeight)).current
-  const expandAnim = useRef(new Animated.Value(0)).current
   const prevVisibleRef = useRef(visible)
   const isClosingRef = useRef(false)
 
@@ -74,11 +76,6 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
 
   const standardHeight = Math.min(Math.round(screenHeight * 0.74), screenHeight - insets.top - 16)
   const expandedHeight = Math.min(Math.round(screenHeight * 0.94), screenHeight - insets.top - 8)
-
-  const currentHeight = expandAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [standardHeight, expandedHeight],
-  })
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
@@ -154,16 +151,11 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
   }, [visible])
 
   const toggleExpand = () => {
-    const nextState = !isExpanded
-    setIsExpanded(nextState)
-
-    Animated.spring(expandAnim, {
-      toValue: nextState ? 1 : 0,
-      damping: 22,
-      mass: 0.9,
-      stiffness: 180,
-      useNativeDriver: false,
-    }).start()
+    if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+      UIManager.setLayoutAnimationEnabledExperimental(true)
+    }
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
+    setIsExpanded((prev) => !prev)
   }
 
   const panResponder = useRef(
@@ -288,7 +280,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
             style={[
               styles.sheetContainer,
               {
-                height: currentHeight,
+                height: isExpanded ? expandedHeight : standardHeight,
                 paddingBottom: Platform.OS === 'ios' ? (keyboardHeight > 0 ? keyboardHeight : insets.bottom + 6) : insets.bottom + 6,
                 transform: [{ translateY: slideAnim }],
               },
@@ -497,19 +489,33 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
             </ScrollView>
 
             <View className="p-3.5 bg-surface border-t border-border/70">
-              <View className="flex-row items-center bg-surfaceSubtle rounded-3xl px-3.5 py-1.5 border border-border focus:border-violet-500">
+              <View
+                className={`flex-row items-center rounded-3xl px-3.5 py-1.5 border ${
+                  isInputFocused
+                    ? 'border-violet-500 bg-white'
+                    : 'border-border bg-surfaceSubtle'
+                }`}
+              >
                 <TextInput
-                  className="flex-1 min-h-[38px] max-h-[96px] text-xs text-textPrimary font-medium py-1.5"
+                  className="flex-1 text-xs text-textPrimary font-medium"
+                  style={{
+                    maxHeight: 96,
+                    paddingTop: Platform.OS === 'ios' ? 8 : 6,
+                    paddingBottom: Platform.OS === 'ios' ? 8 : 6,
+                    textAlignVertical: 'center',
+                  }}
                   multiline
                   placeholder={t('aiScreen.inputPlaceholder')}
                   placeholderTextColor={theme.colors.textDisabled}
                   value={inputText}
                   onChangeText={setInputText}
                   onFocus={() => {
+                    setIsInputFocused(true)
                     setTimeout(() => {
                       scrollViewRef.current?.scrollToEnd({ animated: true })
                     }, 150)
                   }}
+                  onBlur={() => setIsInputFocused(false)}
                 />
 
                 {inputText.trim().length > 0 && (

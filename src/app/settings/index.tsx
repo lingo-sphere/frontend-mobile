@@ -21,16 +21,18 @@ import {
   HelpCircle,
   ChevronRight,
   Info,
+  LogOut,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
-import { showAlert } from '@/components/ui/feedback/feedback.service'
+import { showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
 
 export default function SettingsScreen() {
   const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
+  const logout = useAuthStore((state) => state.logout)
 
   const [dailyGoal, setDailyGoal] = useState<number>(20)
   const [studyReminder, setStudyReminder] = useState<boolean>(true)
@@ -40,6 +42,20 @@ export default function SettingsScreen() {
 
   const [showPasswordModal, setShowPasswordModal] = useState<boolean>(false)
   const [showEditProfileModal, setShowEditProfileModal] = useState<boolean>(false)
+
+  const handleLogout = () => {
+    showConfirm({
+      title: t('profile.logoutConfirmTitle'),
+      message: t('profile.logoutConfirmMessage'),
+      confirmText: t('nav.logout'),
+      cancelText: t('common.cancel'),
+      variant: 'destructive',
+      onConfirm: async () => {
+        await logout()
+        router.replace('/(auth)/login')
+      },
+    })
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -199,6 +215,15 @@ export default function SettingsScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
+        <TouchableOpacity
+          className="flex-row items-center justify-center bg-rose-50/80 border border-rose-200/80 py-3.5 rounded-2xl shadow-xs active:bg-rose-100"
+          onPress={handleLogout}
+          activeOpacity={0.8}
+        >
+          <LogOut size={16} color="#e11d48" style={{ marginRight: 8 }} />
+          <Text className="text-xs font-black text-rose-600">{t('profile.logoutButton')}</Text>
+        </TouchableOpacity>
 
         <View className="flex-row items-center justify-center gap-1.5 py-4">
           <Info size={14} color={theme.colors.textTertiary} />

@@ -63,6 +63,7 @@ import { theme } from '@/styles/theme'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { CoursePlacementPromptModal } from '@/features/courses/components/course.placement.prompt.modal'
 import { AppModal } from '@/components/ui/modal/app.modal'
+import { AnimatedHeartButton } from '@/components/ui/animated.heart.button'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function CourseDetailScreen() {
@@ -415,17 +416,14 @@ export default function CourseDetailScreen() {
         <Text className="text-sm font-extrabold text-textPrimary flex-1 text-center mx-3" numberOfLines={1}>
           {course.title}
         </Text>
-        <TouchableOpacity
+        <AnimatedHeartButton
+          isLiked={isWishlisted}
           onPress={() => toggleWishlist(courseId)}
+          size={18}
+          activeColor={theme.colors.error}
+          inactiveColor={theme.colors.textSecondary}
           className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
-          activeOpacity={0.7}
-        >
-          <Heart
-            size={18}
-            color={isWishlisted ? theme.colors.error : theme.colors.textSecondary}
-            fill={isWishlisted ? theme.colors.error : 'transparent'}
-          />
-        </TouchableOpacity>
+        />
       </View>
 
       <ScrollView contentContainerClassName="px-5 pt-4 pb-[110px]" showsVerticalScrollIndicator={false}>

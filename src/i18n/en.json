@@ -556,6 +556,7 @@
     "loadingCourses": "Syncing courses catalogue...",
     "loadError": "Unable to load courses",
     "details": "Details",
+    "viewDetails": "View details",
     "studyNow": "Learn Now",
     "studentsCount": "{{count}} students",
     "paymentErrorTitle": "Payment Error",
@@ -566,6 +567,17 @@
     "stayHereBtn": "Stay",
     "addCartError": "Failed to add course to cart.",
     "studyScheduleSaved": "Study schedule & reminders saved!",
+    "bestsellerBadge": "Best Seller",
+    "savePercent": "Save {{percent}}%",
+    "exploreNow": "Explore Now",
+    "promoBadge": "Exclusive Offer Today",
+    "promoTitle": "Boost TOEIC 750+ with AI",
+    "promoSubtitle": "ETS-standard curriculum • Guaranteed 200+ pts gain in 30 days",
+    "promoTagSale": "UP TO 40% OFF",
+    "trustEts": "ETS Standard Tests",
+    "trustAi": "24/7 AI Feedback",
+    "trustGuarantee": "Score Guarantee",
+    "courseCatalog": "All Courses",
     "lessonCompletedTitle": "Congratulations!",
     "lessonCompletedMsg": "You have completed this lesson.",
     "progressUpdateError": "Unable to update lesson progress. Please try again.",
@@ -774,7 +786,8 @@
     "catAi": "AI Tutor",
     "catGamification": "Quest",
     "catMarketing": "Promotion",
-    "catSystem": "System"
+    "catSystem": "System",
+    "viewDetails": "View details"
   },
   "topics": {
     "title": "Vocabulary Topics"
@@ -1148,7 +1161,12 @@
     "paymentSuccessDesc": "All courses in your cart have been successfully activated on your account.",
     "learnNow": "Start Learning Now",
     "amountLabel": "Amount:",
-    "transferContentLabel": "Transfer note:"
+    "transferContentLabel": "Transfer note:",
+    "subtotal": "Subtotal:",
+    "discount": "Student Discount:",
+    "securePayment": "Secure & Instant 24/7 Activation",
+    "lifetimeAccess": "Lifetime course access",
+    "waitingPayment": "Waiting for automatic payment..."
   },
   "wishlist": {
     "title": "Saved Courses",
@@ -1166,7 +1184,11 @@
     "continueBrowsing": "Continue Browsing",
     "addToCartError": "Unable to add course to cart.",
     "removeSuccess": "Removed course from wishlist.",
-    "removeError": "Unable to remove course from wishlist."
+    "removeError": "Unable to remove course from wishlist.",
+    "totalEstimated": "Total Value:",
+    "addAllToCart": "Add all to cart",
+    "addAllSuccess": "Added all courses to cart!",
+    "details": "View details"
   },
   "upgrade": {
     "title": "Upgrade VIP PRO",

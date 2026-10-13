@@ -556,6 +556,7 @@
     "loadingCourses": "Đang đồng bộ danh mục khóa học...",
     "loadError": "Không thể tải danh mục khóa học",
     "details": "Chi tiết",
+    "viewDetails": "Xem chi tiết",
     "studyNow": "Vào học",
     "studentsCount": "{{count}} học viên",
     "paymentErrorTitle": "Lỗi thanh toán",
@@ -566,6 +567,17 @@
     "stayHereBtn": "Ở lại",
     "addCartError": "Không thể thêm khóa học vào giỏ hàng.",
     "studyScheduleSaved": "Đã lưu cài đặt lịch học & nhắc nhở!",
+    "bestsellerBadge": "Bán chạy nhất",
+    "savePercent": "Tiết kiệm {{percent}}%",
+    "exploreNow": "Khám phá ngay",
+    "promoBadge": "Ưu đãi độc quyền hôm nay",
+    "promoTitle": "Bứt Phá TOEIC 750+ Cùng AI",
+    "promoSubtitle": "Lộ trình tinh gọn chuẩn ETS • Cam kết tăng 200+ điểm sau 30 ngày",
+    "promoTagSale": "GIẢM ĐẾN 40%",
+    "trustEts": "Chuẩn đề thi ETS",
+    "trustAi": "AI sửa lỗi 24/7",
+    "trustGuarantee": "Cam kết đầu ra",
+    "courseCatalog": "Danh sách khóa học",
     "lessonCompletedTitle": "Chúc mừng!",
     "lessonCompletedMsg": "Bạn đã hoàn thành bài học này.",
     "progressUpdateError": "Không thể cập nhật tiến độ bài học. Vui lòng thử lại.",
@@ -774,7 +786,8 @@
     "catAi": "Gia sư AI",
     "catGamification": "Nhiệm vụ",
     "catMarketing": "Ưu đãi",
-    "catSystem": "Hệ thống"
+    "catSystem": "Hệ thống",
+    "viewDetails": "Xem chi tiết"
   },
   "topics": {
     "title": "Chủ đề từ vựng"
@@ -1148,7 +1161,12 @@
     "paymentSuccessDesc": "Toàn bộ khóa học trong giỏ hàng đã được kích hoạt thành công vào tài khoản của bạn.",
     "learnNow": "Bắt đầu học ngay",
     "amountLabel": "Số tiền:",
-    "transferContentLabel": "Nội dung CK:"
+    "transferContentLabel": "Nội dung CK:",
+    "subtotal": "Tạm tính:",
+    "discount": "Ưu đãi học viên:",
+    "securePayment": "Bảo mật & Kích hoạt tức thì 24/7",
+    "lifetimeAccess": "Mở khóa học trọn đời",
+    "waitingPayment": "Đang chờ thanh toán tự động..."
   },
   "wishlist": {
     "title": "Khóa học yêu thích",
@@ -1166,7 +1184,11 @@
     "continueBrowsing": "Tiếp tục xem",
     "addToCartError": "Không thể thêm khóa học vào giỏ hàng.",
     "removeSuccess": "Đã xóa khóa học khỏi danh sách yêu thích.",
-    "removeError": "Không thể xóa khóa học khỏi danh sách yêu thích."
+    "removeError": "Không thể xóa khóa học khỏi danh sách yêu thích.",
+    "totalEstimated": "Tổng giá trị:",
+    "addAllToCart": "Thêm tất cả vào giỏ hàng",
+    "addAllSuccess": "Đã thêm toàn bộ khóa học vào giỏ hàng!",
+    "details": "Xem chi tiết"
   },
   "upgrade": {
     "title": "Nâng cấp VIP PRO",

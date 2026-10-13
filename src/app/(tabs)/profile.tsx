@@ -18,7 +18,6 @@ import {
   Zap,
   Target,
   Globe,
-  LogOut,
   ChevronRight,
   HelpCircle,
   Edit3,
@@ -40,14 +39,14 @@ import { changeLanguage } from '@/i18n/i18n.config'
 import { theme } from '@/styles/theme'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
 import { UserScoreEditModal } from '@/features/user/components/user.score.edit.modal'
-import { showConfirm, showAlert } from '@/components/ui/feedback/feedback.service'
+import { showAlert } from '@/components/ui/feedback/feedback.service'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
 import { useMyXpLogsQuery, useMyAchievementsQuery } from '@/features/user/hooks/use.user.query'
 
 export default function ProfileScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
-  const { user, logout, isLoading } = useAuthStore()
+  const user = useAuthStore((s) => s.user)
   const [showEditModal, setShowEditModal] = useState(false)
   const [showScoreModal, setShowScoreModal] = useState(false)
   const [showPasswordModal, setShowPasswordModal] = useState(false)
@@ -58,20 +57,6 @@ export default function ProfileScreen() {
   const handleToggleLanguage = async () => {
     const nextLang = i18n.language && i18n.language.startsWith('en') ? 'vi' : 'en'
     await changeLanguage(nextLang)
-  }
-
-  const handleLogout = () => {
-    showConfirm({
-      title: t('profile.logoutConfirmTitle'),
-      message: t('profile.logoutConfirmMessage'),
-      confirmText: t('nav.logout'),
-      cancelText: t('common.cancel'),
-      variant: 'destructive',
-      onConfirm: async () => {
-        await logout()
-        router.replace('/(auth)/login')
-      },
-    })
   }
 
   const isPremium = Boolean(user?.is_premium)
@@ -253,10 +238,10 @@ export default function ProfileScreen() {
           </View>
         </TouchableOpacity>
 
-        <View className="flex-row items-center justify-between mt-2.5 mb-3.5 px-1">
+        <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
           <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-4 bg-amber-500 rounded-full" />
-            <Text className="text-sm font-black text-textPrimary tracking-wide">
+            <View className="w-1.5 h-3.5 bg-amber-500 rounded-full" />
+            <Text className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
               {t('profile.badgesSectionTitle')}
             </Text>
           </View>
@@ -283,161 +268,161 @@ export default function ProfileScreen() {
           </ScrollView>
         ) : (
           <View className="flex-row justify-between mb-5">
-            <View className="w-[31.5%] bg-surface rounded-3xl py-3.5 px-2 items-center border border-border/60 shadow-xs">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mb-1.5 bg-orange-500/10 border border-orange-500/20">
-                <Flame size={19} color="#ea580c" />
+            <View className="w-[31.5%] bg-white rounded-3xl py-4 px-2 items-center border border-orange-100 shadow-xs">
+              <View className="w-11 h-11 rounded-2xl items-center justify-center mb-2 bg-orange-50 border border-orange-200/70 shadow-2xs">
+                <Flame size={20} color="#ea580c" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.badgePersistent')}</Text>
-              <View className="bg-orange-100/90 px-2 py-0.5 rounded-md mt-1">
-                <Text className="text-[10px] font-extrabold text-orange-900">{user?.streak_count || 0} {t('profile.badgeDaysUnit')}</Text>
-              </View>
-            </View>
-
-            <View className="w-[31.5%] bg-surface rounded-3xl py-3.5 px-2 items-center border border-border/60 shadow-xs">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mb-1.5 bg-amber-500/10 border border-amber-500/20">
-                <Zap size={19} color="#f59e0b" />
-              </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.badgeActive')}</Text>
-              <View className="bg-amber-100/90 px-2 py-0.5 rounded-md mt-1">
-                <Text className="text-[10px] font-extrabold text-amber-900">{user?.xp || 0} {t('profile.badgeXpUnit')}</Text>
+              <Text className="text-xs font-extrabold text-slate-800 text-center">{t('profile.badgePersistent')}</Text>
+              <View className="bg-orange-50 px-2.5 py-0.5 rounded-full mt-1.5 border border-orange-200/60">
+                <Text className="text-[10px] font-black text-orange-800">{user?.streak_count || 0} {t('profile.badgeDaysUnit')}</Text>
               </View>
             </View>
 
-            <View className="w-[31.5%] bg-surface rounded-3xl py-3.5 px-2 items-center border border-border/60 shadow-xs">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mb-1.5 bg-emerald-500/10 border border-emerald-500/20">
-                <Target size={19} color="#059669" />
+            <View className="w-[31.5%] bg-white rounded-3xl py-4 px-2 items-center border border-amber-100 shadow-xs">
+              <View className="w-11 h-11 rounded-2xl items-center justify-center mb-2 bg-amber-50 border border-amber-200/70 shadow-2xs">
+                <Zap size={20} color="#d97706" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.badgeTarget')}</Text>
-              <View className="bg-emerald-100/90 px-2 py-0.5 rounded-md mt-1">
-                <Text className="text-[10px] font-extrabold text-emerald-900">{targetScore}+ TOEIC</Text>
+              <Text className="text-xs font-extrabold text-slate-800 text-center">{t('profile.badgeActive')}</Text>
+              <View className="bg-amber-50 px-2.5 py-0.5 rounded-full mt-1.5 border border-amber-200/60">
+                <Text className="text-[10px] font-black text-amber-800">{user?.xp || 0} {t('profile.badgeXpUnit')}</Text>
+              </View>
+            </View>
+
+            <View className="w-[31.5%] bg-white rounded-3xl py-4 px-2 items-center border border-emerald-100 shadow-xs">
+              <View className="w-11 h-11 rounded-2xl items-center justify-center mb-2 bg-emerald-50 border border-emerald-200/70 shadow-2xs">
+                <Target size={20} color="#059669" />
+              </View>
+              <Text className="text-xs font-extrabold text-slate-800 text-center">{t('profile.badgeTarget')}</Text>
+              <View className="bg-emerald-50 px-2.5 py-0.5 rounded-full mt-1.5 border border-emerald-200/60">
+                <Text className="text-[10px] font-black text-emerald-800">{targetScore}+ TOEIC</Text>
               </View>
             </View>
           </View>
         )}
 
-        <View className="flex-row items-center justify-between mt-2.5 mb-3.5 px-1">
+        <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
           <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-4 bg-primary rounded-full" />
-            <Text className="text-sm font-black text-textPrimary tracking-wide">
+            <View className="w-1.5 h-3.5 bg-emerald-500 rounded-full" />
+            <Text className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
               {t('profile.progressSectionTitle')}
             </Text>
           </View>
         </View>
 
-        <View className="bg-surface rounded-3xl border border-border/60 mb-5 overflow-hidden shadow-xs">
+        <View className="bg-white rounded-3xl border border-slate-150/80 mb-5 overflow-hidden shadow-xs">
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4 border-b border-border/50"
+            className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={() => router.push('/progress')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-emerald-500/10 border border-emerald-500/20">
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-emerald-50 border border-emerald-100 shadow-2xs">
                 <TrendingUp size={18} color="#059669" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.progressAnalysis')}</Text>
+              <Text className="text-[13px] font-bold text-slate-800">{t('profile.progressAnalysis')}</Text>
             </View>
-            <ChevronRight size={16} color={theme.colors.textTertiary} />
+            <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4 border-b border-border/50"
+            className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={() => router.push('/roadmap')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-sky-500/10 border border-sky-500/20">
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-sky-50 border border-sky-100 shadow-2xs">
                 <Compass size={18} color="#0284c7" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.roadmapGoal')}</Text>
+              <Text className="text-[13px] font-bold text-slate-800">{t('profile.roadmapGoal')}</Text>
             </View>
-            <ChevronRight size={16} color={theme.colors.textTertiary} />
+            <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4 border-b border-border/50"
+            className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={() => router.push('/notes')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-orange-500/10 border border-orange-500/20">
-                <FileEdit size={18} color="#ea580c" />
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-amber-50 border border-amber-100 shadow-2xs">
+                <FileEdit size={18} color="#d97706" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.personalNotes')}</Text>
+              <Text className="text-[13px] font-bold text-slate-800">{t('profile.personalNotes')}</Text>
             </View>
-            <ChevronRight size={16} color={theme.colors.textTertiary} />
+            <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4 border-b border-border/50"
+            className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={() => router.push('/exam-history')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-purple-500/10 border border-purple-500/20">
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-purple-50 border border-purple-100 shadow-2xs">
                 <History size={18} color="#9333ea" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.examHistory')}</Text>
+              <Text className="text-[13px] font-bold text-slate-800">{t('profile.examHistory')}</Text>
             </View>
-            <ChevronRight size={16} color={theme.colors.textTertiary} />
+            <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4 border-b border-border/50"
+            className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={() => router.push('/community')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-teal-500/10 border border-teal-500/20">
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-teal-50 border border-teal-100 shadow-2xs">
                 <MessageSquare size={18} color="#0d9488" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.communityChat')}</Text>
+              <Text className="text-[13px] font-bold text-slate-800">{t('profile.communityChat')}</Text>
             </View>
-            <ChevronRight size={16} color={theme.colors.textTertiary} />
+            <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4 border-b border-border/50"
+            className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={() => router.push('/wishlist')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-rose-500/10 border border-rose-500/20">
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-rose-50 border border-rose-100 shadow-2xs">
                 <Heart size={18} color="#e11d48" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.favoriteCourses')}</Text>
+              <Text className="text-[13px] font-bold text-slate-800">{t('profile.favoriteCourses')}</Text>
             </View>
-            <ChevronRight size={16} color={theme.colors.textTertiary} />
+            <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4"
+            className="flex-row items-center justify-between p-3.5 active:bg-amber-50/50"
             onPress={() => router.push('/upgrade')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-amber-500/10 border border-amber-500/20">
-                <Crown size={18} color="#f59e0b" />
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-amber-50 border border-amber-200 shadow-2xs">
+                <Crown size={18} color="#d97706" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.upgradeVipAccount')}</Text>
+              <Text className="text-[13px] font-extrabold text-slate-900">{t('profile.upgradeVipAccount')}</Text>
             </View>
-            <View className="flex-row items-center gap-1 bg-amber-100/90 px-2.5 py-1 rounded-full border border-amber-300/70">
-              <Text className="text-[10px] font-black text-amber-900">{t('profile.upgradeVipBadge')}</Text>
-              <ArrowRight size={12} color="#f59e0b" />
+            <View className="flex-row items-center gap-1 bg-amber-100 px-2.5 py-1 rounded-full border border-amber-300">
+              <Text className="text-[10px] font-black text-amber-950 uppercase">{t('profile.upgradeVipBadge')}</Text>
+              <ArrowRight size={11} color="#78350f" />
             </View>
           </TouchableOpacity>
         </View>
 
-        <View className="flex-row items-center justify-between mt-2.5 mb-3.5 px-1">
+        <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
           <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-4 bg-sky-500 rounded-full" />
-            <Text className="text-sm font-black text-textPrimary tracking-wide">
+            <View className="w-1.5 h-3.5 bg-sky-500 rounded-full" />
+            <Text className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
               {t('profile.xpLogSectionTitle')}
             </Text>
           </View>
-          <Text className="text-xs text-textTertiary font-semibold">{t('profile.xpLogRecent')}</Text>
+          <Text className="text-xs text-slate-400 font-semibold">{t('profile.xpLogRecent')}</Text>
         </View>
 
-        <View className="bg-surface rounded-3xl border border-border/60 p-4 mb-5 shadow-xs">
+        <View className="bg-white rounded-3xl border border-slate-150/80 p-3.5 mb-5 shadow-xs">
           {xpLogs && xpLogs.length > 0 ? (
             xpLogs.slice(0, 5).map((log, idx) => {
               const reason = (log.reason as string) || (log.action as string) || (log.title as string) || t('profile.xpLogDefaultReason')
@@ -446,91 +431,97 @@ export default function ProfileScreen() {
               return (
                 <View
                   key={(log.id as string) || (log._id as string) || String(idx)}
-                  className={`flex-row items-center justify-between py-2.5 ${idx !== 0 ? 'border-t border-border/50' : ''}`}
+                  className={`flex-row items-center justify-between py-2.5 px-1 ${idx !== 0 ? 'border-t border-slate-100' : ''}`}
                 >
                   <View className="flex-row items-center flex-1 mr-2">
-                    <View className="w-8 h-8 rounded-2xl bg-amber-500/10 border border-amber-500/20 items-center justify-center mr-2.5">
-                      <Zap size={14} color="#f59e0b" />
+                    <View className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-100 items-center justify-center mr-3 shadow-2xs">
+                      <Zap size={14} color="#d97706" />
                     </View>
                     <View className="flex-1">
-                      <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>
+                      <Text className="text-xs font-bold text-slate-800 leading-snug" numberOfLines={1}>
                         {reason}
                       </Text>
-                      <Text className="text-[10px] text-textTertiary mt-0.5">
+                      <Text className="text-[10px] text-slate-400 mt-0.5">
                         {createdAt}
                       </Text>
                     </View>
                   </View>
-                  <Text className="text-xs font-black text-emerald-600">
-                    +{amount} XP
-                  </Text>
+                  <View className="bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100">
+                    <Text className="text-xs font-black text-emerald-600">
+                      +{amount} XP
+                    </Text>
+                  </View>
                 </View>
               )
             })
           ) : (
-            <Text className="text-xs text-textTertiary text-center py-2">
+            <Text className="text-xs text-slate-400 text-center py-2">
               {t('profile.xpLogNoData')}
             </Text>
           )}
         </View>
 
-        <View className="flex-row items-center justify-between mt-2.5 mb-3.5 px-1">
+        <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
           <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-4 bg-slate-500 rounded-full" />
-            <Text className="text-sm font-black text-textPrimary tracking-wide">
+            <View className="w-1.5 h-3.5 bg-slate-500 rounded-full" />
+            <Text className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
               {t('profile.settingsSectionTitle')}
             </Text>
           </View>
         </View>
 
-        <View className="bg-surface rounded-3xl border border-border/60 mb-5 overflow-hidden shadow-xs">
+        <View className="bg-white rounded-3xl border border-slate-150/80 mb-6 overflow-hidden shadow-xs">
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4 border-b border-border/50"
+            className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={() => router.push('/settings')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-slate-100 border border-slate-200">
-                <Settings size={18} color={theme.colors.textPrimary} />
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-slate-50 border border-slate-200/80 shadow-2xs">
+                <Settings size={18} color="#475569" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.systemSettings')}</Text>
+              <Text className="text-[13px] font-bold text-slate-800">{t('profile.systemSettings')}</Text>
             </View>
-            <ChevronRight size={16} color={theme.colors.textTertiary} />
+            <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4 border-b border-border/50"
+            className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={() => setShowPasswordModal(true)}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-amber-500/10 border border-amber-500/20">
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-amber-50 border border-amber-100 shadow-2xs">
                 <Lock size={18} color="#d97706" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.changePassword')}</Text>
+              <Text className="text-[13px] font-bold text-slate-800">{t('profile.changePassword')}</Text>
             </View>
-            <ChevronRight size={16} color={theme.colors.textTertiary} />
+            <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4 border-b border-border/50"
+            className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={handleToggleLanguage}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-sky-500/10 border border-sky-500/20">
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-sky-50 border border-sky-100 shadow-2xs">
                 <Globe size={18} color="#0284c7" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.displayLanguage')}</Text>
+              <Text className="text-[13px] font-bold text-slate-800">{t('profile.displayLanguage')}</Text>
             </View>
-            <View className="flex-row items-center">
-              <Text className="text-xs font-bold text-textSecondary mr-1.5">{i18n.language && i18n.language.startsWith('en') ? 'English' : 'Ti\u1ebfng Vi\u1ec7t'}</Text>
-              <ChevronRight size={16} color={theme.colors.textTertiary} />
+            <View className="flex-row items-center gap-1.5">
+              <View className="bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200/80">
+                <Text className="text-[11px] font-bold text-slate-600">
+                  {i18n.language && i18n.language.startsWith('en') ? 'English' : 'Tiếng Việt'}
+                </Text>
+              </View>
+              <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
             </View>
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-row items-center justify-between p-4"
+            className="flex-row items-center justify-between p-3.5 active:bg-slate-50"
             onPress={() =>
               showAlert({
                 title: t('profile.helpAndSupport'),
@@ -541,32 +532,16 @@ export default function ProfileScreen() {
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-slate-100 border border-slate-200">
-                <HelpCircle size={18} color={theme.colors.textSecondary} />
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-indigo-50 border border-indigo-100 shadow-2xs">
+                <HelpCircle size={18} color="#4f46e5" />
               </View>
-              <Text className="text-xs font-black text-textPrimary">{t('profile.helpAndSupport')}</Text>
+              <Text className="text-[13px] font-bold text-slate-800">{t('profile.helpAndSupport')}</Text>
             </View>
-            <ChevronRight size={16} color={theme.colors.textTertiary} />
+            <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
-          className="flex-row items-center justify-center bg-rose-50 border border-rose-200 py-4 rounded-2xl mb-5 shadow-xs"
-          onPress={handleLogout}
-          disabled={isLoading}
-          activeOpacity={0.8}
-        >
-          {isLoading ? (
-            <ActivityIndicator color={theme.colors.error} />
-          ) : (
-            <>
-              <LogOut size={16} color="#e11d48" style={{ marginRight: 8 }} />
-              <Text className="text-xs font-black text-rose-600">{t('profile.logoutButton')}</Text>
-            </>
-          )}
-        </TouchableOpacity>
-
-        <Text className="text-[11px] text-textTertiary text-center mb-6">{t('profile.versionInfo')}</Text>
+        <Text className="text-[11px] text-slate-400 text-center mb-6">{t('profile.versionInfo')}</Text>
       </ScrollView>
 
       {user && (
