@@ -5,6 +5,7 @@ import { io, Socket } from 'socket.io-client'
 import { API_CONFIG } from '@/config/api.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { refreshAccessToken } from '@/services/api.client'
 import { communityService } from '@/features/community/services/community.service'
 import type {
   ChatMessage,
@@ -156,18 +157,34 @@ export function useCommunityChat() {
         setErrorBanner(null)
       })
 
-      socket.on('disconnect', () => {
+      socket.on('disconnect', (reason) => {
         setIsConnected(false)
+        if (reason === 'io server disconnect' && isSubscribed) {
+          refreshAccessToken().then((newToken) => {
+            if (newToken && socketRef.current) {
+              socketRef.current.auth = { token: newToken }
+              socketRef.current.connect()
+            }
+          }).catch(() => null)
+        }
       })
 
       socket.on('connect_error', () => {
         setIsConnected(false)
       })
 
-      socket.on('auth:error', (err: { message: string }) => {
+      socket.on('auth:error', async () => {
         setIsConnected(false)
-        if (err?.message) {
-          setErrorBanner(err.message)
+        try {
+          const newToken = await refreshAccessToken()
+          if (newToken && socketRef.current) {
+            socketRef.current.auth = { token: newToken }
+            socketRef.current.connect()
+          } else {
+            setErrorBanner(t('common.sessionExpired', { defaultValue: 'Phiên đăng nhập đã hết hạn' }))
+          }
+        } catch {
+          setErrorBanner(t('common.sessionExpired', { defaultValue: 'Phiên đăng nhập đã hết hạn' }))
         }
       })
 
@@ -280,13 +297,30 @@ export function useCommunityChat() {
   const sendMessage = useCallback((content: string, attachments?: string[]) => {
     const hasContent = Boolean(content && content.trim())
     const hasAttachments = Boolean(attachments && attachments.length > 0)
-    if (!socketRef.current || (!hasContent && !hasAttachments)) return
+    if (!hasContent && !hasAttachments) return
 
-    socketRef.current.emit('send_message', {
-      content: (content || '').trim(),
-      attachments: attachments || [],
-      reply_to_message_id: replyTo?._id,
-    })
+    if (!socketRef.current?.connected) {
+      storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN).then((tok) => {
+        if (tok && socketRef.current) {
+          socketRef.current.auth = { token: tok }
+          socketRef.current.connect()
+        }
+      }).catch(() => null)
+      refreshAccessToken().then((newToken) => {
+        if (newToken && socketRef.current) {
+          socketRef.current.auth = { token: newToken }
+          socketRef.current.connect()
+        }
+      }).catch(() => null)
+    }
+
+    if (socketRef.current) {
+      socketRef.current.emit('send_message', {
+        content: (content || '').trim(),
+        attachments: attachments || [],
+        reply_to_message_id: replyTo?._id,
+      })
+    }
 
     setReplyTo(null)
   }, [replyTo])

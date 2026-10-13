@@ -76,6 +76,43 @@ const processQueue = (error: unknown, token: string | null = null): void => {
   failedQueue = []
 }
 
+export async function refreshAccessToken(): Promise<string | null> {
+  const storedRefreshToken = await storage.secure.get(STORAGE_KEYS.REFRESH_TOKEN)
+  if (!storedRefreshToken) {
+    return null
+  }
+
+  const refreshHeaders: Record<string, string> = {
+    'x-refresh-token': storedRefreshToken,
+  }
+
+  const res = await axios.post<ApiResponse<{ access_token: string; refresh_token?: string }>>(
+    `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.AUTH.REFRESH_TOKEN}`,
+    {},
+    {
+      headers: refreshHeaders,
+    },
+  )
+
+  const responseData = res.data as unknown as {
+    data?: { access_token?: string; refresh_token?: string }
+    access_token?: string
+    refresh_token?: string
+  }
+  const tokenPayload = responseData?.data || responseData
+  const newAccessToken = tokenPayload?.access_token
+  const newRefreshToken = tokenPayload?.refresh_token
+
+  if (newAccessToken) {
+    await storage.secure.set(STORAGE_KEYS.ACCESS_TOKEN, newAccessToken)
+    if (newRefreshToken) {
+      await storage.secure.set(STORAGE_KEYS.REFRESH_TOKEN, newRefreshToken)
+    }
+    return newAccessToken
+  }
+  return null
+}
+
 apiClient.interceptors.response.use(
   (response) => {
     return response
@@ -127,45 +164,12 @@ apiClient.interceptors.response.use(
         isRefreshing = true
 
         try {
-          const storedRefreshToken = await storage.secure.get(STORAGE_KEYS.REFRESH_TOKEN)
-          if (!storedRefreshToken) {
-            processQueue(new Error(i18n.t('auth.notLoggedIn', { defaultValue: 'Not authenticated' })), null)
-            return Promise.reject(new Error(errorMsg || i18n.t('auth.loginRequired', { defaultValue: 'Login required' })))
-          }
-
-          const refreshHeaders: Record<string, string> = {
-            'x-refresh-token': storedRefreshToken,
-          }
-
-          const res = await axios.post<ApiResponse<{ access_token: string; refresh_token?: string }>>(
-            `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.AUTH.REFRESH_TOKEN}`,
-            {},
-            {
-              headers: refreshHeaders,
-            },
-          )
-
-          const responseData = res.data as unknown as {
-            data?: { access_token?: string; refresh_token?: string }
-            access_token?: string
-            refresh_token?: string
-          }
-          const tokenPayload = responseData?.data || responseData
-          const newAccessToken = tokenPayload?.access_token
-          const newRefreshToken = tokenPayload?.refresh_token
-
+          const newAccessToken = await refreshAccessToken()
           if (newAccessToken) {
-            await storage.secure.set(STORAGE_KEYS.ACCESS_TOKEN, newAccessToken)
-            if (newRefreshToken) {
-              await storage.secure.set(STORAGE_KEYS.REFRESH_TOKEN, newRefreshToken)
-            }
-
             if (originalRequest.headers) {
               originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
             }
-
             processQueue(null, newAccessToken)
-
             return apiClient(originalRequest)
           } else {
             throw new Error('Invalid token response structure')
