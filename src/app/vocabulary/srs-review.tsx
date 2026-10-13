@@ -13,7 +13,7 @@ import { useAudioPlayer } from 'expo-audio'
 import { X, Volume2, RotateCw, Award, ArrowRight, CheckCircle2, Sparkles } from 'lucide-react-native'
 import { useDeckDetailQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
-import type { LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
+import { getCardDisplayInfo, type LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { showToast } from '@/components/ui/feedback/feedback.service'
@@ -83,6 +83,7 @@ export default function SrsReviewScreen() {
   })
 
   const currentCard = cards[currentIndex]
+  const currentCardInfo = currentCard ? getCardDisplayInfo(currentCard) : null
 
   const handleRate = async (quality: number) => {
     const isCorrect = quality >= 3
@@ -242,13 +243,13 @@ export default function SrsReviewScreen() {
           >
             <View className="flex-row justify-between items-center">
               <View className="bg-primarySoft/80 px-3 py-1 rounded-xl border border-primary/20">
-                <Text className="text-xs font-bold text-primary">{currentCard?.cefr_level || 'Vocabulary'}</Text>
+                <Text className="text-xs font-bold text-primary">{currentCardInfo?.cefrLevel || 'Vocabulary'}</Text>
               </View>
               <TouchableOpacity
                 className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-border/60"
                 onPress={() => {
-                  if (currentCard?.word) {
-                    const audioUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(currentCard.word)}&type=2`
+                  if (currentCardInfo?.word) {
+                    const audioUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(currentCardInfo.word)}&type=2`
                     setActiveAudio(audioUrl)
                     player.replace(audioUrl)
                     player.play()
@@ -261,10 +262,10 @@ export default function SrsReviewScreen() {
             </View>
 
             <View className="items-center justify-center my-4">
-              <Text className="text-3xl font-black text-textPrimary text-center tracking-tight">{currentCard?.word}</Text>
-              {currentCard?.pronunciation ? (
+              <Text className="text-3xl font-black text-textPrimary text-center tracking-tight">{currentCardInfo?.word}</Text>
+              {currentCardInfo?.pronunciation ? (
                 <View className="bg-surfaceSubtle px-3 py-1 rounded-full mt-2.5 border border-border/60">
-                  <Text className="text-xs font-semibold text-textTertiary">/{currentCard.pronunciation}/</Text>
+                  <Text className="text-xs font-semibold text-textTertiary">/{currentCardInfo.pronunciation}/</Text>
                 </View>
               ) : null}
             </View>
@@ -282,9 +283,9 @@ export default function SrsReviewScreen() {
               transform: [{ rotateY: backInterpolate }],
             }}
           >
-            <Text className="text-lg font-bold text-textPrimary text-center mb-0.5">{currentCard?.word}</Text>
+            <Text className="text-lg font-bold text-textPrimary text-center mb-0.5">{currentCardInfo?.word}</Text>
             <Text className="text-xl font-black text-primary text-center mb-4">
-              {currentCard?.primary_meaning?.sm || currentCard?.primary_meaning?.d || 'Đang cập nhật'}
+              {currentCardInfo?.meaning || 'Đang cập nhật nghĩa'}
             </Text>
 
             {currentCard?.primary_meaning?.d ? (

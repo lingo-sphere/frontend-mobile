@@ -50,7 +50,7 @@ export interface SavedVocabularyResponse {
 export type { Deck, BackendTopic, BackendIpaSymbol, BackendGrammarPoint, LookupResponse, SearchHistoryResponse }
 
 export const vocabularyService = {
-  async getPublicDecks(params?: { cefr_level?: string; search?: string }): Promise<Deck[]> {
+  async getPublicDecks(params?: { topic_id?: string; cefr_level?: string; search?: string }): Promise<Deck[]> {
     return api.get<Deck[]>(
       API_CONFIG.ENDPOINTS.VOCABULARY.PUBLIC_DECKS,
       params as Record<string, unknown>,

@@ -61,7 +61,7 @@ export default function IpaScreen() {
   const consonants = ipaSymbols.filter((s) => s.symbol_type === 'CONSONANT')
 
   const handlePlaySound = (symbol: BackendIpaSymbol) => {
-    const soundKey = symbol.id
+    const soundKey = symbol.id || symbol._id || symbol.symbol || null
     setPlayingId(soundKey)
 
     const url = symbol.audio_url || symbol.example_audio_url
@@ -125,14 +125,17 @@ export default function IpaScreen() {
               </Text>
             </View>
             <View className="flex-row flex-wrap gap-2">
-              {vowels.map((item, idx) => (
-                <IpaCard
-                  key={item.id}
-                  item={item}
-                  isPlaying={playingId === item.id}
-                  onPlay={handlePlaySound}
-                />
-              ))}
+              {vowels.map((item, idx) => {
+                const itemKey = item.id || item._id || item.symbol || String(idx)
+                return (
+                  <IpaCard
+                    key={itemKey}
+                    item={item}
+                    isPlaying={Boolean(playingId && playingId === itemKey)}
+                    onPlay={handlePlaySound}
+                  />
+                )
+              })}
             </View>
           </View>
 
@@ -144,14 +147,17 @@ export default function IpaScreen() {
               </Text>
             </View>
             <View className="flex-row flex-wrap gap-2">
-              {diphthongs.map((item, idx) => (
-                <IpaCard
-                  key={item.id}
-                  item={item}
-                  isPlaying={playingId === item.id}
-                  onPlay={handlePlaySound}
-                />
-              ))}
+              {diphthongs.map((item, idx) => {
+                const itemKey = item.id || item._id || item.symbol || String(idx)
+                return (
+                  <IpaCard
+                    key={itemKey}
+                    item={item}
+                    isPlaying={Boolean(playingId && playingId === itemKey)}
+                    onPlay={handlePlaySound}
+                  />
+                )
+              })}
             </View>
           </View>
 
@@ -163,14 +169,17 @@ export default function IpaScreen() {
               </Text>
             </View>
             <View className="flex-row flex-wrap gap-2">
-              {consonants.map((item, idx) => (
-                <IpaCard
-                  key={item.id}
-                  item={item}
-                  isPlaying={playingId === item.id}
-                  onPlay={handlePlaySound}
-                />
-              ))}
+              {consonants.map((item, idx) => {
+                const itemKey = item.id || item._id || item.symbol || String(idx)
+                return (
+                  <IpaCard
+                    key={itemKey}
+                    item={item}
+                    isPlaying={Boolean(playingId && playingId === itemKey)}
+                    onPlay={handlePlaySound}
+                  />
+                )
+              })}
             </View>
           </View>
         </ScrollView>

@@ -36,17 +36,27 @@ export default function VocabularyTopicsScreen() {
     isLoading,
     isError,
     refetch,
-  } = useTopicsQuery(selectedLevel !== 'ALL' ? { cefr_level: selectedLevel } : undefined)
+  } = useTopicsQuery()
 
   const filteredTopics = useMemo(() => {
     return topics.filter((t) => {
-      const matchSearch =
-        t.name_vi.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        t.name_en.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        t.slug.toLowerCase().includes(searchQuery.toLowerCase())
-      return matchSearch
+      const topicLevel = t.cefr_level || 'A1'
+      const matchLevel =
+        selectedLevel === 'ALL' ||
+        topicLevel.toUpperCase() === selectedLevel.toUpperCase()
+
+      if (!matchLevel) return false
+
+      const q = searchQuery.toLowerCase().trim()
+      if (!q) return true
+
+      const nameVi = (t.name_vi || '').toLowerCase()
+      const nameEn = (t.name_en || '').toLowerCase()
+      const slug = (t.slug || '').toLowerCase()
+
+      return nameVi.includes(q) || nameEn.includes(q) || slug.includes(q)
     })
-  }, [topics, searchQuery])
+  }, [topics, searchQuery, selectedLevel])
 
   const getCefrBadgeStyle = (level: string) => {
     switch (level.toUpperCase()) {
@@ -65,46 +75,103 @@ export default function VocabularyTopicsScreen() {
   }
 
   const handleSelectTopic = (topic: BackendTopic) => {
+    const targetTopicId = topic._id || topic.id || ''
+    if (!targetTopicId) return
+
     router.push({
-      pathname: '/(tabs)/vocabulary',
+      pathname: '/vocabulary/topic/[topicId]',
+      params: {
+        topicId: targetTopicId,
+        title: topic.name_vi || topic.name_en || '',
+        name_en: topic.name_en || '',
+        name_vi: topic.name_vi || '',
+        cefr_level: topic.cefr_level || 'A1',
+        description_vi: topic.description_vi || '',
+        lexical_count: String(topic.lexical_count || 0),
+      },
     })
   }
 
-  if (isLoading) {
-    return (
-      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
-        <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        </View>
-        <Text className="text-xs text-textSecondary font-semibold">Đang chuẩn bị danh mục chủ đề...</Text>
-      </SafeAreaView>
-    )
-  }
+  const renderHeader = () => (
+    <View className="mb-3.5">
+      <View className="flex-row items-center bg-surface rounded-2xl px-3.5 h-11 border border-border/80 shadow-xs mb-3">
+        <Search size={16} color={theme.colors.textTertiary} />
+        <TextInput
+          className="flex-1 text-xs text-textPrimary ml-2"
+          placeholder="Tìm kiếm chủ đề (Công việc, Du lịch, Công nghệ...)"
+          placeholderTextColor={theme.colors.textTertiary}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
+      </View>
 
-  if (isError) {
-    return (
-      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
-        <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
-          <AlertCircle size={30} color={theme.colors.error} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="flex-row gap-2 pb-1">
+        {CEFR_LEVELS.map((lvl) => {
+          const isSelected = selectedLevel === lvl
+          return (
+            <TouchableOpacity
+              key={lvl}
+              className={`px-3 py-1.5 rounded-xl border ${
+                isSelected ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-border/80'
+              }`}
+              onPress={() => setSelectedLevel(lvl)}
+              activeOpacity={0.8}
+            >
+              <Text className={`text-xs font-bold ${isSelected ? 'text-primaryForeground' : 'text-textSecondary'}`}>
+                {lvl === 'ALL' ? 'Tất cả' : `Cấp độ ${lvl}`}
+              </Text>
+            </TouchableOpacity>
+          )
+        })}
+      </ScrollView>
+    </View>
+  )
+
+  const renderEmptyComponent = () => {
+    if (isLoading && topics.length === 0) {
+      return (
+        <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-xs mt-4">
+          <ActivityIndicator size="small" color={theme.colors.primary} />
+          <Text className="text-xs text-textSecondary font-semibold mt-2.5">Đang chuẩn bị danh mục chủ đề...</Text>
         </View>
-        <Text className="text-base font-bold text-textPrimary">Không thể tải chủ đề từ vựng</Text>
-        <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
-          Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.
+      )
+    }
+
+    if (isError && topics.length === 0) {
+      return (
+        <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-xs mt-4">
+          <View className="w-14 h-14 rounded-2xl bg-errorSoft items-center justify-center mb-3 border border-error/20">
+            <AlertCircle size={26} color={theme.colors.error} />
+          </View>
+          <Text className="text-sm font-bold text-textPrimary">Không thể tải chủ đề từ vựng</Text>
+          <Text className="text-xs text-textSecondary text-center mt-1 mb-4 leading-5 max-w-[260px]">
+            Vui lòng kiểm tra lại kết nối mạng hoặc thử lại.
+          </Text>
+          <TouchableOpacity
+            className="flex-row items-center bg-primary px-5 py-2.5 rounded-xl shadow-xs gap-2"
+            onPress={() => refetch()}
+            activeOpacity={0.85}
+          >
+            <RefreshCw size={14} color="#ffffff" />
+            <Text className="text-xs font-bold text-primaryForeground">Thử tải lại</Text>
+          </TouchableOpacity>
+        </View>
+      )
+    }
+
+    return (
+      <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-xs mt-4">
+        <FolderOpen size={38} color={theme.colors.textTertiary} />
+        <Text className="text-sm font-bold text-textPrimary mt-3">Không tìm thấy chủ đề phù hợp</Text>
+        <Text className="text-xs text-textSecondary text-center mt-1 leading-5 max-w-[260px]">
+          Thử tìm kiếm với từ khóa khác hoặc chọn cấp độ CEFR khác.
         </Text>
-        <TouchableOpacity
-          className="flex-row items-center bg-primary px-6 py-3 rounded-2xl shadow-sm gap-2"
-          onPress={() => refetch()}
-          activeOpacity={0.85}
-        >
-          <RefreshCw size={16} color="#ffffff" />
-          <Text className="text-xs font-bold text-primaryForeground">Thử tải lại</Text>
-        </TouchableOpacity>
-      </SafeAreaView>
+      </View>
     )
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -122,46 +189,13 @@ export default function VocabularyTopicsScreen() {
 
       <FlatList
         data={filteredTopics}
-        keyExtractor={(item) => item._id}
+        keyExtractor={(item, index) => item._id || item.id || String(index)}
         contentContainerClassName="p-4 pb-12"
         showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <View className="mb-3.5">
-            <View className="flex-row items-center bg-surface rounded-2xl px-3.5 h-11 border border-border/80 shadow-sm mb-3">
-              <Search size={16} color={theme.colors.textTertiary} />
-              <TextInput
-                className="flex-1 text-xs text-textPrimary ml-2"
-                placeholder="Tìm kiếm chủ đề (Công việc, Du lịch, Công nghệ...)"
-                placeholderTextColor={theme.colors.textTertiary}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-            </View>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="flex-row gap-2 pb-1">
-              {CEFR_LEVELS.map((lvl) => {
-                const isSelected = selectedLevel === lvl
-                return (
-                  <TouchableOpacity
-                    key={lvl}
-                    className={`px-3 py-1.5 rounded-xl border ${
-                      isSelected ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-border/80'
-                    }`}
-                    onPress={() => setSelectedLevel(lvl)}
-                    activeOpacity={0.8}
-                  >
-                    <Text className={`text-xs font-bold ${isSelected ? 'text-primaryForeground' : 'text-textSecondary'}`}>
-                      {lvl === 'ALL' ? 'Tất cả' : `Cấp độ ${lvl}`}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </ScrollView>
-          </View>
-        }
+        ListHeaderComponent={renderHeader}
         renderItem={({ item }) => (
           <TouchableOpacity
-            className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm mb-3"
+            className="bg-surface rounded-2xl p-4 border border-border/80 shadow-xs mb-3"
             onPress={() => handleSelectTopic(item)}
             activeOpacity={0.85}
           >
@@ -175,8 +209,8 @@ export default function VocabularyTopicsScreen() {
                   <Text className="text-[11px] text-textTertiary font-medium">{item.name_en}</Text>
                 </View>
               </View>
-              <View className={`px-2.5 py-1 rounded-xl border ${getCefrBadgeStyle(item.cefr_level)}`}>
-                <Text className="text-[10px] font-black">{item.cefr_level}</Text>
+              <View className={`px-2.5 py-1 rounded-xl border ${getCefrBadgeStyle(item.cefr_level || 'A1')}`}>
+                <Text className="text-[10px] font-black">{item.cefr_level || 'A1'}</Text>
               </View>
             </View>
 
@@ -198,15 +232,7 @@ export default function VocabularyTopicsScreen() {
             </View>
           </TouchableOpacity>
         )}
-        ListEmptyComponent={
-          <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-sm mt-4">
-            <FolderOpen size={40} color={theme.colors.textTertiary} />
-            <Text className="text-sm font-bold text-textPrimary mt-3">Không tìm thấy chủ đề phù hợp</Text>
-            <Text className="text-xs text-textSecondary text-center mt-1 leading-5 max-w-[260px]">
-              Thử tìm kiếm với từ khóa khác hoặc chọn cấp độ CEFR khác.
-            </Text>
-          </View>
-        }
+        ListEmptyComponent={renderEmptyComponent}
       />
     </SafeAreaView>
   )

@@ -108,10 +108,11 @@ export default function VocabularyScreen() {
             className="bg-streak py-3 rounded-2xl flex-row items-center justify-center gap-2 shadow-xs mt-1"
             activeOpacity={0.88}
             onPress={() => {
-              if (decks.length > 0 && decks[0]?._id) {
+              const firstDeckId = decks[0]?._id || decks[0]?.id
+              if (decks.length > 0 && firstDeckId) {
                 router.push({
                   pathname: '/vocabulary/srs-review',
-                  params: { deckId: decks[0]._id },
+                  params: { deckId: firstDeckId },
                 })
               } else {
                 router.push('/vocabulary/topics')
@@ -138,8 +139,21 @@ export default function VocabularyScreen() {
               <TouchableOpacity
                 key={topic._id}
                 className="w-[48.5%] bg-surface p-4 rounded-3xl border border-border/80 items-center shadow-xs"
+                onPress={() =>
+                  router.push({
+                    pathname: '/vocabulary/topic/[topicId]',
+                    params: {
+                      topicId: topic._id || topic.id || '',
+                      title: topic.name_vi || topic.name_en || '',
+                      name_en: topic.name_en || '',
+                      name_vi: topic.name_vi || '',
+                      cefr_level: topic.cefr_level || 'A1',
+                      description_vi: topic.description_vi || '',
+                      lexical_count: String(topic.lexical_count || 0),
+                    },
+                  })
+                }
                 activeOpacity={0.8}
-                onPress={() => router.push('/vocabulary/topics')}
               >
                 <View className="w-12 h-12 rounded-2xl bg-primarySoft items-center justify-center mb-2.5">
                   <BookA size={22} color={theme.colors.primary} />
@@ -165,18 +179,20 @@ export default function VocabularyScreen() {
           <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 20 }} />
         ) : decks.length > 0 ? (
           <View className="gap-2.5 mb-6">
-            {decks.slice(0, 5).map((deck) => (
-              <TouchableOpacity
-                key={deck._id}
-                className="flex-row items-center bg-surface p-4 rounded-3xl border border-border/80 shadow-xs"
-                activeOpacity={0.88}
-                onPress={() =>
-                  router.push({
-                    pathname: '/vocabulary/[deckId]',
-                    params: { deckId: deck._id },
-                  })
-                }
-              >
+            {decks.slice(0, 5).map((deck, idx) => {
+              const currentDeckId = deck._id || deck.id || String(idx)
+              return (
+                <TouchableOpacity
+                  key={currentDeckId}
+                  className="flex-row items-center bg-surface p-4 rounded-3xl border border-border/80 shadow-xs"
+                  activeOpacity={0.88}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/vocabulary/[deckId]',
+                      params: { deckId: currentDeckId },
+                    })
+                  }
+                >
                 <View className="w-12 h-12 rounded-2xl bg-streakSoft items-center justify-center mr-3.5">
                   <Layers size={22} color={theme.colors.streak} />
                 </View>
@@ -198,7 +214,8 @@ export default function VocabularyScreen() {
                   <ChevronRight size={16} color={theme.colors.textTertiary} />
                 </View>
               </TouchableOpacity>
-            ))}
+            )
+          })}
           </View>
         ) : (
           <Text className="text-xs text-textTertiary text-center my-4">Chưa có bộ thẻ flashcard</Text>

@@ -2,7 +2,7 @@
 import '@/global.css'
 import { useEffect } from 'react'
 import { Platform, View, ActivityIndicator } from 'react-native'
-import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router'
+import { Stack, useRouter, useSegments } from 'expo-router'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { QueryClientProvider } from '@tanstack/react-query'
 import * as WebBrowser from 'expo-web-browser'
@@ -28,13 +28,12 @@ const queryClient = getQueryClient()
 function NavigationWatcher() {
   const router = useRouter()
   const segments = useSegments()
-  const navigationState = useRootNavigationState()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const isHydrated = useAuthStore((state) => state.isHydrated)
   const kickoutMessage = useAuthStore((state) => state.kickoutMessage)
 
   useEffect(() => {
-    if (!navigationState?.key || !isHydrated) return
+    if (!isHydrated || !segments || !segments[0]) return
     if (kickoutMessage) return
 
     const currentUser = useAuthStore.getState().user
@@ -51,7 +50,7 @@ function NavigationWatcher() {
     } else if (isAuthenticated && inAuthGroup) {
       router.replace('/(tabs)')
     }
-  }, [isAuthenticated, isHydrated, kickoutMessage, segments, navigationState?.key, router])
+  }, [isAuthenticated, isHydrated, kickoutMessage, segments, router])
 
   return null
 }

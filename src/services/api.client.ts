@@ -218,7 +218,7 @@ export function parseWithSchema<T>(data: unknown, schema?: ZodType<T>, endpoint 
 
   if (typeof data === 'object' && data !== null && !Array.isArray(data)) {
     const obj = data as Record<string, unknown>
-    const arrayKeys = ['items', 'data', 'results', 'decks', 'vocabularies', 'lexical_items']
+    const arrayKeys = ['items', 'data', 'results', 'result', 'decks', 'vocabularies', 'lexical_items']
     for (const key of arrayKeys) {
       const nestedArray = obj[key]
       if (nestedArray && Array.isArray(nestedArray)) {
@@ -227,8 +227,8 @@ export function parseWithSchema<T>(data: unknown, schema?: ZodType<T>, endpoint 
       }
     }
 
-    const schemaStr = schema.toString().toLowerCase()
-    if (schemaStr.includes('array') || schemaStr.includes('list')) {
+    const typeName = (schema as { _def?: { typeName?: string } })._def?.typeName
+    if (typeName === 'ZodArray') {
       return [] as unknown as T
     }
   }

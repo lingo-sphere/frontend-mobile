@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAudioPlayer } from 'expo-audio'
 import { ArrowLeft, Play, Layers, Volume2, AlertCircle } from 'lucide-react-native'
 import { useDeckDetailQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
-import type { LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
+import { getCardDisplayInfo, type LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { theme } from '@/styles/theme'
 
 export default function DeckDetailScreen() {
@@ -28,36 +28,40 @@ export default function DeckDetailScreen() {
     player.play()
   }
 
-  const renderCardItem = ({ item, index }: { item: LexicalItem; index: number }) => (
-    <View className="flex-row items-center bg-surface p-4 rounded-2xl border border-primary/10 mb-2.5 shadow-sm">
-      <View className="w-7 h-7 rounded-full bg-primarySoft items-center justify-center mr-3 border border-primary/15">
-        <Text className="text-xs font-black text-primary">{index + 1}</Text>
-      </View>
-      <View className="flex-1">
-        <View className="flex-row items-center flex-wrap gap-1.5 mb-1">
-          <Text className="text-base font-bold text-textPrimary">{item.word}</Text>
-          {item.pronunciation ? (
-            <Text className="text-xs text-textSecondary font-mono">/{item.pronunciation}/</Text>
-          ) : null}
-          {item.cefr_level ? (
-            <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
-              <Text className="text-[10px] font-bold text-primary">{item.cefr_level}</Text>
-            </View>
-          ) : null}
+  const renderCardItem = ({ item, index }: { item: LexicalItem; index: number }) => {
+    const cardInfo = getCardDisplayInfo(item)
+
+    return (
+      <View className="flex-row items-center bg-surface p-4 rounded-2xl border border-primary/10 mb-2.5 shadow-sm">
+        <View className="w-7 h-7 rounded-full bg-primarySoft items-center justify-center mr-3 border border-primary/15">
+          <Text className="text-xs font-black text-primary">{index + 1}</Text>
         </View>
-        <Text className="text-xs text-textSecondary leading-relaxed">
-          {item.primary_meaning?.sm || item.primary_meaning?.d || 'Đang cập nhật nghĩa'}
-        </Text>
+        <View className="flex-1">
+          <View className="flex-row items-center flex-wrap gap-1.5 mb-1">
+            <Text className="text-base font-bold text-textPrimary">{cardInfo.word}</Text>
+            {cardInfo.pronunciation ? (
+              <Text className="text-xs text-textSecondary font-mono">/{cardInfo.pronunciation}/</Text>
+            ) : null}
+            {cardInfo.cefrLevel ? (
+              <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
+                <Text className="text-[10px] font-bold text-primary">{cardInfo.cefrLevel}</Text>
+              </View>
+            ) : null}
+          </View>
+          <Text className="text-xs text-textSecondary leading-relaxed">
+            {cardInfo.meaning || 'Đang cập nhật nghĩa'}
+          </Text>
+        </View>
+        <TouchableOpacity
+          className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center ml-2 border border-primary/20"
+          onPress={() => handlePlayWord(cardInfo.word)}
+          activeOpacity={0.7}
+        >
+          <Volume2 size={18} color={theme.colors.primary} />
+        </TouchableOpacity>
       </View>
-      <TouchableOpacity
-        className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center ml-2 border border-primary/20"
-        onPress={() => handlePlayWord(item.word)}
-        activeOpacity={0.7}
-      >
-        <Volume2 size={18} color={theme.colors.primary} />
-      </TouchableOpacity>
-    </View>
-  )
+    )
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>

@@ -4,7 +4,7 @@ import { vocabularyService } from '@/features/vocabulary/services/vocabulary.ser
 import { vocabularyKeys } from '@/features/vocabulary/keys/vocabulary.keys'
 
 export const vocabularyQueries = {
-  publicDecks: (params?: { cefr_level?: string; search?: string }, enabled = true) =>
+  publicDecks: (params?: { topic_id?: string; cefr_level?: string; search?: string }, enabled = true) =>
     queryOptions({
       queryKey: vocabularyKeys.publicDecks(params),
       queryFn: () => vocabularyService.getPublicDecks(params),
@@ -30,6 +30,13 @@ export const vocabularyQueries = {
       queryKey: vocabularyKeys.topics(params),
       queryFn: () => vocabularyService.getTopics(params),
       enabled,
+      staleTime: 5 * 60 * 1000,
+    }),
+  topic: (topicId: string, enabled = true) =>
+    queryOptions({
+      queryKey: vocabularyKeys.topic(topicId),
+      queryFn: () => vocabularyService.getTopicById(topicId),
+      enabled: Boolean(topicId) && enabled,
       staleTime: 5 * 60 * 1000,
     }),
   ipaSymbols: (symbolType?: string, enabled = true) =>
@@ -76,8 +83,15 @@ export const vocabularyQueries = {
     }),
 }
 
-export function usePublicDecksQuery(params?: { cefr_level?: string; search?: string }, enabled = true) {
+export function usePublicDecksQuery(
+  params?: { topic_id?: string; cefr_level?: string; search?: string },
+  enabled = true,
+) {
   return useQuery(vocabularyQueries.publicDecks(params, enabled))
+}
+
+export function useTopicDetailQuery(topicId: string, enabled = true) {
+  return useQuery(vocabularyQueries.topic(topicId, enabled))
 }
 
 export function useDeckDetailQuery(deckId: string, enabled = true) {
