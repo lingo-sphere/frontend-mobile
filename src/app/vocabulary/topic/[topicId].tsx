@@ -61,7 +61,7 @@ export default function TopicDetailScreen() {
     refetch: refetchDecks,
   } = usePublicDecksQuery(topicId ? { topic_id: topicId } : undefined, Boolean(topicId))
 
-  const topicNameVi = topicDetail?.name_vi || params.name_vi || params.title || 'Chủ đề từ vựng'
+  const topicNameVi = topicDetail?.name_vi || params.name_vi || params.title || t('vocabExtra.topicFallback')
   const topicNameEn = topicDetail?.name_en || params.name_en || ''
   const cefrLevel = topicDetail?.cefr_level || params.cefr_level || 'A1'
   const descriptionVi = topicDetail?.description_vi || params.description_vi || ''
@@ -113,7 +113,7 @@ export default function TopicDetailScreen() {
 
   const renderDeckItem = ({ item }: { item: Deck }) => {
     const cardCount = item.card_count || item.total_cards || 0
-    const rawName = item.name_vi || item.name || 'Bộ thẻ từ vựng'
+    const rawName = item.name_vi || item.name || t('vocabExtra.deckFallback')
     const unitMatch = rawName.match(/^(Unit\s*\d+)[\s*:\-–]+\s*(.*)$/i)
     const unitLabel = unitMatch ? unitMatch[1] : null
     const remainder = unitMatch ? unitMatch[2] : rawName
@@ -154,7 +154,7 @@ export default function TopicDetailScreen() {
                 </View>
 
                 <Text className="text-[11px] text-textTertiary font-semibold">
-                  • {cardCount} thẻ
+                  {t('vocabExtra.cardsBadge', { count: cardCount })}
                 </Text>
               </View>
 
@@ -182,7 +182,7 @@ export default function TopicDetailScreen() {
             activeOpacity={0.75}
           >
             <BookOpen size={14} color={theme.colors.textPrimary} />
-            <Text className="text-xs font-bold text-textPrimary">Xem từ vựng</Text>
+            <Text className="text-xs font-bold text-textPrimary">{t('vocabExtra.viewVocab')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -191,7 +191,7 @@ export default function TopicDetailScreen() {
             activeOpacity={0.85}
           >
             <Play size={14} color="#ffffff" fill="#ffffff" />
-            <Text className="text-xs font-bold text-white">Ôn tập SRS</Text>
+            <Text className="text-xs font-bold text-white">{t('vocabExtra.reviewSrs')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -221,7 +221,7 @@ export default function TopicDetailScreen() {
         </Text>
 
         <Text className="text-xs text-emerald-100/80 leading-5 mb-4">
-          {descriptionVi || 'Lộ trình từ vựng theo ngữ cảnh thực chiến, tối ưu hóa ghi nhớ dài hạn với Spaced Repetition System.'}
+          {descriptionVi || t('vocabExtra.topicDescDefault')}
         </Text>
 
         <View className="flex-row items-center gap-2 pt-3 border-t border-emerald-800/80">
@@ -230,7 +230,7 @@ export default function TopicDetailScreen() {
               <Sparkles size={12} color="#fde047" />
               <Text className="text-sm font-black text-white">{lexicalCount}</Text>
             </View>
-            <Text className="text-[10px] font-bold text-emerald-300">Từ vựng cốt lõi</Text>
+            <Text className="text-[10px] font-bold text-emerald-300">{t('vocabExtra.coreVocabBadge')}</Text>
           </View>
 
           <View className="flex-1 bg-emerald-950/60 rounded-2xl p-2.5 items-center border border-emerald-700/40">
@@ -238,7 +238,7 @@ export default function TopicDetailScreen() {
               <Layers size={12} color="#67e8f9" />
               <Text className="text-sm font-black text-white">{decks.length}</Text>
             </View>
-            <Text className="text-[10px] font-bold text-emerald-300">Bộ thẻ bài học</Text>
+            <Text className="text-[10px] font-bold text-emerald-300">{t('vocabExtra.lessonDeckBadge')}</Text>
           </View>
 
           <View className="flex-1 bg-emerald-950/60 rounded-2xl p-2.5 items-center border border-emerald-700/40">
@@ -246,7 +246,7 @@ export default function TopicDetailScreen() {
               <Brain size={12} color="#f472b6" />
               <Text className="text-sm font-black text-white">SRS</Text>
             </View>
-            <Text className="text-[10px] font-bold text-emerald-300">Ghi nhớ dài hạn</Text>
+            <Text className="text-[10px] font-bold text-emerald-300">{t('vocabExtra.longTermRetention')}</Text>
           </View>
         </View>
       </View>
@@ -255,7 +255,7 @@ export default function TopicDetailScreen() {
         <Search size={16} color={theme.colors.textTertiary} style={{ marginRight: 8 }} />
         <TextInput
           className="flex-1 text-xs text-textPrimary py-0"
-          placeholder="Tìm bộ thẻ theo tên bài, số Unit, Part..."
+          placeholder={t("vocabExtra.searchDeckPlaceholder")}
           placeholderTextColor={theme.colors.textDisabled}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -271,13 +271,13 @@ export default function TopicDetailScreen() {
         <View className="flex-row items-center gap-2">
           <View className="w-1.5 h-4 bg-primary rounded-full" />
           <Text className="text-sm font-black text-textPrimary tracking-wide">
-            DANH SÁCH BỘ THẺ
+            {t('vocabExtra.deckListTitle')}
           </Text>
           <View className="bg-primarySoft px-2 py-0.5 rounded-full border border-primary/20">
             <Text className="text-[11px] font-black text-primary">{filteredDecks.length}</Text>
           </View>
         </View>
-        <Text className="text-[11px] text-textTertiary font-semibold">Chạm thẻ để bắt đầu</Text>
+        <Text className="text-[11px] text-textTertiary font-semibold">{t('vocabExtra.tapCardToStart')}</Text>
       </View>
     </View>
   )
@@ -287,7 +287,7 @@ export default function TopicDetailScreen() {
       return (
         <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-xs mt-2">
           <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text className="text-xs font-semibold text-textSecondary mt-2">Đang tải các bộ thẻ ôn tập...</Text>
+          <Text className="text-xs font-semibold text-textSecondary mt-2">{t('vocabExtra.loadingDecks')}</Text>
         </View>
       )
     }
@@ -296,13 +296,13 @@ export default function TopicDetailScreen() {
       return (
         <View className="p-6 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-xs mt-2">
           <AlertCircle size={28} color={theme.colors.error} />
-          <Text className="text-xs font-bold text-textPrimary mt-2">Không thể tải bộ thẻ</Text>
+          <Text className="text-xs font-bold text-textPrimary mt-2">{t('vocabExtra.cannotLoadDecks')}</Text>
           <TouchableOpacity
             className="flex-row items-center bg-primary px-4 py-2 rounded-xl mt-3 gap-1.5"
             onPress={() => refetchDecks()}
           >
             <RefreshCw size={13} color="#ffffff" />
-            <Text className="text-xs font-bold text-white">Thử lại</Text>
+            <Text className="text-xs font-bold text-white">{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       )
@@ -314,15 +314,15 @@ export default function TopicDetailScreen() {
           <View className="w-12 h-12 rounded-2xl bg-surfaceSubtle items-center justify-center mb-3 border border-border/60">
             <Search size={22} color={theme.colors.textTertiary} />
           </View>
-          <Text className="text-sm font-bold text-textPrimary text-center">Không tìm thấy bộ thẻ</Text>
+          <Text className="text-sm font-bold text-textPrimary text-center">{t('vocabExtra.noDecksFound')}</Text>
           <Text className="text-xs text-textSecondary text-center mt-1 leading-5">
-            Không có kết quả nào khớp với "{searchQuery}"
+            {t('vocabExtra.noMatchForQuery', { query: searchQuery })}
           </Text>
           <TouchableOpacity
             className="mt-3.5 px-4 py-2 bg-surfaceSubtle rounded-xl border border-border/80"
             onPress={() => setSearchQuery('')}
           >
-            <Text className="text-xs font-bold text-textPrimary">Xóa tìm kiếm</Text>
+            <Text className="text-xs font-bold text-textPrimary">{t('vocabExtra.clearSearch')}</Text>
           </TouchableOpacity>
         </View>
       )
@@ -333,22 +333,22 @@ export default function TopicDetailScreen() {
         <View className="w-12 h-12 rounded-2xl bg-primarySoft items-center justify-center mb-3">
           <BookA size={24} color={theme.colors.primary} />
         </View>
-        <Text className="text-sm font-bold text-textPrimary text-center">Chưa có bộ thẻ cho chủ đề này</Text>
+        <Text className="text-sm font-bold text-textPrimary text-center">{t('vocabExtra.noDecksForTopic')}</Text>
         <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[270px]">
-          Chủ đề này có {lexicalCount} từ vựng cốt lõi đang tiếp tục được bổ sung thêm bộ thẻ. Bạn có thể tra từ điển hoặc chọn chủ đề khác.
+          {t('vocabExtra.topicLexicalNotice', { count: lexicalCount })}
         </Text>
         <View className="flex-row gap-2 mt-4">
           <TouchableOpacity
             className="px-4 py-2 bg-surfaceSubtle rounded-xl border border-border/80"
             onPress={() => router.push('/vocabulary/lookup')}
           >
-            <Text className="text-xs font-bold text-textPrimary">Tra từ điển</Text>
+            <Text className="text-xs font-bold text-textPrimary">{t('vocabExtra.lookupDict')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             className="px-4 py-2 bg-primary rounded-xl"
             onPress={() => router.back()}
           >
-            <Text className="text-xs font-bold text-white">Chủ đề khác</Text>
+            <Text className="text-xs font-bold text-white">{t('vocabExtra.otherTopic')}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -372,7 +372,7 @@ export default function TopicDetailScreen() {
           </Text>
           <View className="flex-row items-center gap-1.5 mt-0.5">
             <View className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <Text className="text-[11px] text-textTertiary font-semibold">Khung chuẩn năng lực {cefrLevel}</Text>
+            <Text className="text-[11px] text-textTertiary font-semibold">{t('vocabExtra.cefrLevelStandard', { level: cefrLevel })}</Text>
           </View>
         </View>
 

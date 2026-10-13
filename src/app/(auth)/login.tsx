@@ -218,7 +218,7 @@ export default function LoginScreen() {
               <AuthInput
                 label={t('auth.fullName')}
                 renderIcon={(color) => <User size={18} color={color} />}
-                placeholder="Nguyễn Văn A"
+                placeholder={t('auth.fullNamePlaceholder')}
                 autoCorrect={false}
                 value={fullName}
                 onChangeText={(val) => {

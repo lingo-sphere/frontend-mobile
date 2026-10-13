@@ -151,8 +151,8 @@ export default function VocabularyNotebookScreen() {
       setTotalItems(res.pagination?.total || 0)
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể tải danh sách từ vựng đã lưu',
+        title: t('common.error'),
+        message: t('vocabExtra.cannotLoadSavedWords'),
         type: 'error',
       })
     } finally {
@@ -167,18 +167,18 @@ export default function VocabularyNotebookScreen() {
   const handleUnsave = (item: SavedMeaningItem) => {
     if (!userId) {
       showAlert({
-        title: 'Yêu cầu đăng nhập',
-        message: 'Vui lòng đăng nhập để thao tác',
+        title: t('auth.login'),
+        message: t('vocabExtra.loginRequired'),
         type: 'info',
       })
       return
     }
 
     showConfirm({
-      title: 'Bỏ lưu từ',
-      message: `Bạn có chắc chắn muốn xóa "${item.word}" khỏi sổ tay?`,
-      confirmText: 'Xóa',
-      cancelText: 'Hủy',
+      title: t('vocabExtra.unsaveConfirmTitle'),
+      message: t('vocabExtra.unsaveConfirmMsg', { word: item.word }),
+      confirmText: t('common.delete'),
+      cancelText: t('common.cancel'),
       variant: 'destructive',
       onConfirm: async () => {
         try {
@@ -192,13 +192,13 @@ export default function VocabularyNotebookScreen() {
           setTotalItems((prev) => Math.max(0, prev - 1))
           showToast({
             type: 'info',
-            title: 'Đã xóa',
-            message: `Đã bỏ lưu "${item.word}" khỏi sổ tay.`,
+            title: t('common.deleted', { defaultValue: 'Deleted' }),
+            message: t('vocabExtra.unsavedSuccessMsg', { word: item.word }),
           })
         } catch {
           showAlert({
-            title: 'Lỗi',
-            message: 'Không thể bỏ lưu từ này',
+            title: t('common.error'),
+            message: t('vocabExtra.cannotUnsaveWord'),
             type: 'error',
           })
         } finally {
@@ -228,7 +228,7 @@ export default function VocabularyNotebookScreen() {
         </TouchableOpacity>
         <View className="flex-1 ml-2.5">
           <Text className="text-base font-black text-textPrimary">{t('vocabExtra.notebookTitle')}</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">{totalItems} từ đã lưu</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{t('vocabExtra.savedWordsCount', { count: totalItems })}</Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/vocabulary/lookup')}
@@ -244,7 +244,7 @@ export default function VocabularyNotebookScreen() {
           <Search size={16} color={theme.colors.textTertiary} />
           <TextInput
             className="flex-1 ml-2 text-xs text-textPrimary"
-            placeholder="Tìm kiếm từ đã lưu trong sổ tay..."
+            placeholder={t("vocabExtra.searchNotebookPlaceholder")}
             placeholderTextColor={theme.colors.textTertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -256,18 +256,18 @@ export default function VocabularyNotebookScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-2 text-xs text-textSecondary font-medium">Đang tải sổ tay từ vựng...</Text>
+          <Text className="mt-2 text-xs text-textSecondary font-medium">{t('vocabExtra.loadingNotebook')}</Text>
         </View>
       ) : filteredItems.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
           <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
             <BookOpen size={30} color={theme.colors.textTertiary} />
           </View>
-          <Text className="text-base font-bold text-textPrimary">Chưa có từ vựng nào</Text>
+          <Text className="text-base font-bold text-textPrimary">{t('vocabExtra.noWordsInNotebook')}</Text>
           <Text className="text-xs text-textSecondary text-center mt-2 leading-5 max-w-[280px]">
             {searchQuery
-              ? 'Không tìm thấy từ vựng phù hợp với từ khóa tìm kiếm.'
-              : 'Hãy lưu các từ mới khi học bài để dễ dàng ôn tập lại sau này.'}
+              ? t('vocabExtra.noWordMatchQuery')
+              : t('vocabExtra.saveWordsPrompt')}
           </Text>
           <TouchableOpacity
             className="flex-row items-center bg-primary px-6 py-3 rounded-2xl mt-5 shadow-sm gap-2"
@@ -275,7 +275,7 @@ export default function VocabularyNotebookScreen() {
             activeOpacity={0.85}
           >
             <Sparkles size={16} color={theme.colors.white} />
-            <Text className="text-primaryForeground text-xs font-bold">Tra từ điển ngay</Text>
+            <Text className="text-primaryForeground text-xs font-bold">{t('vocabExtra.lookupDictNow')}</Text>
           </TouchableOpacity>
         </View>
       ) : (

@@ -1,4 +1,4 @@
-// Màn hình Thư viện Ngữ pháp TOEIC trọng điểm tra cứu lý thuyết ví dụ và cấu trúc câu
+// Màn hình thư viện ngữ pháp TOEIC trọng điểm tra cứu lý thuyết ví dụ và cấu trúc câu
 import React, { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -25,6 +25,7 @@ import { useGrammarPointsQuery } from '@/features/vocabulary/hooks/use.vocabular
 import type { BackendGrammarPoint } from '@/features/vocabulary/services/vocabulary.service'
 
 function GrammarItemCard({ item }: { item: BackendGrammarPoint }) {
+  const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
 
   return (
@@ -58,7 +59,7 @@ function GrammarItemCard({ item }: { item: BackendGrammarPoint }) {
 
       {item.structure_form ? (
         <View className="mt-2.5 bg-surfaceSubtle rounded-xl p-2.5 border border-border/60">
-          <Text className="text-[10px] text-textTertiary font-bold uppercase tracking-wider">Cấu trúc cốt lõi:</Text>
+          <Text className="text-[10px] text-textTertiary font-bold uppercase tracking-wider">{t('practice.coreStructure')}</Text>
           <Text className="text-xs font-black text-primary font-mono mt-0.5">{item.structure_form}</Text>
         </View>
       ) : null}
@@ -67,7 +68,7 @@ function GrammarItemCard({ item }: { item: BackendGrammarPoint }) {
         <View className="mt-3.5 pt-3 border-t border-border/60 gap-3">
           {item.rule_vi || item.description_vi ? (
             <View className="gap-1">
-              <Text className="text-xs font-bold text-textPrimary">Quy tắc & Cách dùng:</Text>
+              <Text className="text-xs font-bold text-textPrimary">{t('practice.rulesAndUsage')}</Text>
               <Text className="text-xs text-textSecondary leading-5">
                 {item.rule_vi || item.description_vi || item.description_en}
               </Text>
@@ -76,7 +77,7 @@ function GrammarItemCard({ item }: { item: BackendGrammarPoint }) {
 
           {item.examples && item.examples.length > 0 ? (
             <View className="gap-1.5">
-              <Text className="text-xs font-bold text-textPrimary">Ví dụ minh họa:</Text>
+              <Text className="text-xs font-bold text-textPrimary">{t('practice.examples')}</Text>
               {item.examples.map((ex, idx) => (
                 <View key={idx} className="bg-surfaceSubtle rounded-xl p-2.5 gap-0.5 border border-border/60">
                   <Text className="text-xs font-bold text-textPrimary">{ex.sentence_en}</Text>
@@ -92,7 +93,7 @@ function GrammarItemCard({ item }: { item: BackendGrammarPoint }) {
             <View className="bg-amber-500/10 rounded-xl p-3 border border-amber-500/20 gap-1">
               <View className="flex-row items-center gap-1.5">
                 <AlertTriangle size={14} color={theme.colors.warning} />
-                <Text className="text-xs font-bold text-amber-900">Lỗi sai thường gặp</Text>
+                <Text className="text-xs font-bold text-amber-900">{t('practice.commonMistakes')}</Text>
               </View>
               <Text className="text-xs text-amber-800 leading-5">{item.common_mistakes}</Text>
             </View>
@@ -102,7 +103,7 @@ function GrammarItemCard({ item }: { item: BackendGrammarPoint }) {
             <View className="bg-primarySoft/60 rounded-xl p-3 border border-primary/20 gap-1">
               <View className="flex-row items-center gap-1.5">
                 <Lightbulb size={14} color={theme.colors.primary} />
-                <Text className="text-xs font-bold text-primary">Mẹo thi TOEIC</Text>
+                <Text className="text-xs font-bold text-primary">{t('practice.toeicTips')}</Text>
               </View>
               <Text className="text-xs text-textSecondary leading-5">{item.usage_notes}</Text>
             </View>
@@ -114,6 +115,7 @@ function GrammarItemCard({ item }: { item: BackendGrammarPoint }) {
 }
 
 export default function GrammarLibraryScreen() {
+  const { t } = useTranslation()
   const { data: grammarList = [], isLoading } = useGrammarPointsQuery()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('ALL')
@@ -150,8 +152,8 @@ export default function GrammarLibraryScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-2.5">
-          <Text className="text-base font-black text-textPrimary">Ngữ pháp TOEIC</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">Trọng điểm Part 5 & Part 6</Text>
+          <Text className="text-base font-black text-textPrimary">{t('practice.toeicGrammarTitle')}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{t('practice.part56Focus')}</Text>
         </View>
         <View className="w-9" />
       </View>
@@ -161,7 +163,7 @@ export default function GrammarLibraryScreen() {
           <Search size={16} color={theme.colors.textTertiary} />
           <TextInput
             className="flex-1 ml-2 text-xs text-textPrimary"
-            placeholder="Tìm kiếm điểm ngữ pháp, thì, liên từ..."
+            placeholder={t("practice.grammarSearchPlaceholder")}
             placeholderTextColor={theme.colors.textTertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -190,7 +192,7 @@ export default function GrammarLibraryScreen() {
                   selectedCategory === item ? 'text-primaryForeground' : 'text-textSecondary'
                 }`}
               >
-                {item === 'ALL' ? 'Tất cả' : item}
+                {item === 'ALL' ? t('practice.allCategory') : item}
               </Text>
             </TouchableOpacity>
           )}
@@ -200,16 +202,16 @@ export default function GrammarLibraryScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-2 text-xs text-textSecondary font-medium">Đang tải danh sách điểm ngữ pháp...</Text>
+          <Text className="mt-2 text-xs text-textSecondary font-medium">{t('practice.loadingGrammar')}</Text>
         </View>
       ) : filteredList.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
           <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
             <BookOpen size={30} color={theme.colors.textTertiary} />
           </View>
-          <Text className="text-base font-bold text-textPrimary">Không tìm thấy điểm ngữ pháp</Text>
+          <Text className="text-base font-bold text-textPrimary">{t('practice.noGrammarFound')}</Text>
           <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
-            Thử tìm kiếm với từ khóa khác hoặc chuyển sang danh mục chủ điểm khác.
+            {t('practice.noGrammarDesc')}
           </Text>
         </View>
       ) : (

@@ -66,7 +66,6 @@ class FeedbackManager {
     const enriched: AlertPayload = {
       type: payload.type || 'info',
       variant: payload.variant || (payload.type === 'error' ? 'destructive' : 'primary'),
-      confirmText: payload.confirmText || 'Đồng ý',
       ...payload,
     }
     this.alertListeners.forEach((listener) => listener(enriched))
@@ -76,8 +75,6 @@ class FeedbackManager {
     this.showAlert({
       ...payload,
       type: 'confirm',
-      cancelText: payload.cancelText || 'Hủy',
-      confirmText: payload.confirmText || 'Xác nhận',
     })
   }
 

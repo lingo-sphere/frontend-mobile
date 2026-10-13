@@ -199,7 +199,7 @@ export default function ProgressScreen() {
 
       return {
         courseId,
-        title: meta?.title || 'Khóa học tiếng Anh',
+        title: meta?.title || t('progressScreen.defaultCourseTitle'),
         category: meta?.category || 'TOEIC',
         targetScore: meta?.target_score,
         progressPercent,
@@ -301,7 +301,7 @@ export default function ProgressScreen() {
             className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'SKILLS' ? 'bg-primary' : ''}`}
           >
             <Text className={`text-xs ${activeTab === 'SKILLS' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
-              Kỹ năng
+              {t('progressScreen.skillsTab')}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -309,7 +309,7 @@ export default function ProgressScreen() {
             className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'TESTS' ? 'bg-primary' : ''}`}
           >
             <Text className={`text-xs ${activeTab === 'TESTS' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
-              Kiểm tra
+              {t('progressScreen.examsTab')}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -317,7 +317,7 @@ export default function ProgressScreen() {
             className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'GROWTH' ? 'bg-primary' : ''}`}
           >
             <Text className={`text-xs ${activeTab === 'GROWTH' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
-              Tăng trưởng
+              {t('progressScreen.growthTab')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -522,7 +522,7 @@ export default function ProgressScreen() {
                           </View>
                         </View>
                         <Text className="text-xs text-textSecondary mb-1 font-medium">
-                          Số câu đúng: {att.correct_count}/{att.total_questions} -{' '}
+                          {t('progressScreen.correctCountDesc', { correct: att.correct_count, total: att.total_questions })}
                           {att.is_passed ? t('progressScreen.passed') : t('progressScreen.failed')}
                         </Text>
                         <Text className="text-[10px] text-textTertiary">{formatDate(att.submitted_at)}</Text>
@@ -570,7 +570,7 @@ export default function ProgressScreen() {
                   <View className="flex-row gap-2 my-2.5">
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Cao nhất
+                        {t('progressScreen.highestStat')}
                       </Text>
                       <Text className="text-base font-black text-textPrimary mt-0.5">
                         {growth.chapter2SkillsStats.maxScore}%
@@ -578,7 +578,7 @@ export default function ProgressScreen() {
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Trung bình
+                        {t('progressScreen.averageStat')}
                       </Text>
                       <Text className="text-base font-black text-textPrimary mt-0.5">
                         {growth.chapter2SkillsStats.avgScore}%
@@ -586,7 +586,7 @@ export default function ProgressScreen() {
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Tỷ lệ đạt
+                        {t('progressScreen.passRateStat')}
                       </Text>
                       <Text className="text-base font-black text-emerald-600 mt-0.5">
                         {growth.chapter2SkillsStats.passRate}%
@@ -639,7 +639,7 @@ export default function ProgressScreen() {
                   <View className="flex-row gap-2 my-2.5">
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Cao nhất
+                        {t('progressScreen.highestStat')}
                       </Text>
                       <Text className="text-base font-black text-textPrimary mt-0.5">
                         {growth.chapter4SkillsStats.maxScore}%
@@ -647,7 +647,7 @@ export default function ProgressScreen() {
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Trung bình
+                        {t('progressScreen.averageStat')}
                       </Text>
                       <Text className="text-base font-black text-textPrimary mt-0.5">
                         {growth.chapter4SkillsStats.avgScore}%
@@ -655,7 +655,7 @@ export default function ProgressScreen() {
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Tỷ lệ đạt
+                        {t('progressScreen.passRateStat')}
                       </Text>
                       <Text className="text-base font-black text-teal-600 mt-0.5">
                         {growth.chapter4SkillsStats.passRate}%
@@ -695,35 +695,35 @@ export default function ProgressScreen() {
                   <View className="flex-row gap-2 mb-2.5">
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Đầu vào 2KN
+                        {t('progressScreen.baseline2Skills')}
                       </Text>
                       <Text className="text-base font-black text-textSecondary mt-0.5">
-                        {growth.toeic2SkillsStats.startScore > 0 ? `${growth.toeic2SkillsStats.startScore}đ` : '—'}
+                        {growth.toeic2SkillsStats.startScore > 0 ? t('progressScreen.pointsUnit', { points: growth.toeic2SkillsStats.startScore }) : '—'}
                       </Text>
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Kỷ lục
+                        {t('progressScreen.record')}
                       </Text>
                       <Text className="text-base font-black text-indigo-600 mt-0.5">
-                        {growth.toeic2SkillsStats.bestTestScore > 0 ? `${growth.toeic2SkillsStats.bestTestScore}đ` : '—'}
+                        {growth.toeic2SkillsStats.bestTestScore > 0 ? t('progressScreen.pointsUnit', { points: growth.toeic2SkillsStats.bestTestScore }) : '—'}
                       </Text>
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Tăng trưởng
+                        {t('progressScreen.growth')}
                       </Text>
                       <Text className="text-base font-black text-emerald-600 mt-0.5">
                         {growth.toeic2SkillsStats.netGrowth >= 0
-                          ? `+${growth.toeic2SkillsStats.netGrowth}đ`
-                          : `${growth.toeic2SkillsStats.netGrowth}đ`}
+                          ? t('progressScreen.netGrowthPlus', { points: growth.toeic2SkillsStats.netGrowth })
+                          : t('progressScreen.netGrowthNormal', { points: growth.toeic2SkillsStats.netGrowth })}
                       </Text>
                     </View>
                   </View>
 
                   <GrowthMobileChart
                     data={growth.toeic2SkillsPoints}
-                    unit="đ"
+                    unit={t('progressScreen.pointsShort')}
                     maxScore={990}
                     baselineScore={growth.toeic2SkillsStats.startScore > 0 ? growth.toeic2SkillsStats.startScore : undefined}
                     targetScore={Number(user?.target_toeic_score) || 750}
@@ -769,35 +769,35 @@ export default function ProgressScreen() {
                   <View className="flex-row gap-2 mb-2.5">
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Đầu vào 4KN
+                        {t('progressScreen.baseline4Skills')}
                       </Text>
                       <Text className="text-base font-black text-textSecondary mt-0.5">
-                        {growth.toeic4SkillsStats.startScore > 0 ? `${growth.toeic4SkillsStats.startScore}đ` : '—'}
+                        {growth.toeic4SkillsStats.startScore > 0 ? t('progressScreen.pointsUnit', { points: growth.toeic4SkillsStats.startScore }) : '—'}
                       </Text>
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Kỷ lục
+                        {t('progressScreen.record')}
                       </Text>
                       <Text className="text-base font-black text-purple-600 mt-0.5">
-                        {growth.toeic4SkillsStats.bestTestScore > 0 ? `${growth.toeic4SkillsStats.bestTestScore}đ` : '—'}
+                        {growth.toeic4SkillsStats.bestTestScore > 0 ? t('progressScreen.pointsUnit', { points: growth.toeic4SkillsStats.bestTestScore }) : '—'}
                       </Text>
                     </View>
                     <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Tăng trưởng
+                        {t('progressScreen.growth')}
                       </Text>
                       <Text className="text-base font-black text-emerald-600 mt-0.5">
                         {growth.toeic4SkillsStats.netGrowth >= 0
-                          ? `+${growth.toeic4SkillsStats.netGrowth}đ`
-                          : `${growth.toeic4SkillsStats.netGrowth}đ`}
+                          ? t('progressScreen.netGrowthPlus', { points: growth.toeic4SkillsStats.netGrowth })
+                          : t('progressScreen.netGrowthNormal', { points: growth.toeic4SkillsStats.netGrowth })}
                       </Text>
                     </View>
                   </View>
 
                   <GrowthMobileChart
                     data={growth.toeic4SkillsPoints}
-                    unit="đ"
+                    unit={t('progressScreen.pointsShort')}
                     maxScore={990}
                     baselineScore={growth.toeic4SkillsStats.startScore > 0 ? growth.toeic4SkillsStats.startScore : undefined}
                     targetScore={Number(user?.target_toeic_score) || 750}

@@ -104,7 +104,7 @@ export default function IpaScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-2 text-xs text-textSecondary font-medium">Đang tải 44 ký hiệu IPA...</Text>
+          <Text className="mt-2 text-xs text-textSecondary font-medium">{t('vocabExtra.loadingIpa')}</Text>
         </View>
       ) : (
         <ScrollView contentContainerClassName="p-4 gap-4 pb-10" showsVerticalScrollIndicator={false}>

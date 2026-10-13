@@ -1,4 +1,4 @@
-// Màn hình Nhật ký tiếng Anh hàng ngày kết hợp Gia sư AI chấm điểm và sửa lỗi
+// Màn hình {t('practice.dailyJournal')} hàng ngày kết hợp Gia sư AI chấm điểm và sửa lỗi
 import React, { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -37,15 +37,14 @@ interface JournalEvaluation {
   teacher_advice?: string
 }
 
-const MOODS = [
-  { id: 'happy', label: '😊 Vui vẻ' },
-  { id: 'relaxed', label: '😌 Thư thái' },
-  { id: 'thoughtful', label: '🤔 Suy ngẫm' },
-  { id: 'energetic', label: '⚡ Năng lượng' },
-]
-
 export default function DailyJournalScreen() {
   const { t } = useTranslation()
+  const moods = useMemo(() => [
+    { id: 'happy', label: t('practice.moodHappy') },
+    { id: 'relaxed', label: t('practice.moodRelaxed') },
+    { id: 'thoughtful', label: t('practice.moodThoughtful') },
+    { id: 'energetic', label: t('practice.moodEnergetic') },
+  ], [t])
   const { data: promptData } = useDailyJournalPromptQuery()
 
   const [entryText, setEntryText] = useState('')
@@ -60,14 +59,14 @@ export default function DailyJournalScreen() {
     return entryText.trim().split(/\s+/).filter(Boolean).length
   }, [entryText])
 
-  const promptTitle = promptData?.topic_vi || 'Kỷ niệm đáng nhớ trong tuần'
+  const promptTitle = promptData?.topic_vi || t('practice.defaultJournalTopic')
   const promptEn = promptData?.topic_en || 'Write about a memorable experience you had this week and what lessons you learned from it.'
 
   const handleSubmit = async () => {
     if (wordCount < 10) {
       showAlert({
-        title: 'Chưa đủ độ dài',
-        message: 'Vui lòng viết tối thiểu 10 từ tiếng Anh để AI có thể đánh giá chuẩn xác.',
+        title: t('practice.notEnoughWordsTitle'),
+        message: t('practice.notEnoughWordsMsg'),
         type: 'warning',
       })
       return
@@ -86,8 +85,8 @@ export default function DailyJournalScreen() {
       }
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể kết nối đến hệ thống đánh giá AI. Vui lòng thử lại sau.',
+        title: t('common.error'),
+        message: t('practice.aiConnectErrorMsg'),
         type: 'error',
       })
     } finally {
@@ -102,8 +101,8 @@ export default function DailyJournalScreen() {
       setHistoryList(res || [])
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể tải lịch sử nhật ký',
+        title: t('common.error'),
+        message: t('practice.cannotLoadJournalHistory'),
         type: 'error',
       })
     } finally {
@@ -128,8 +127,8 @@ export default function DailyJournalScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-2.5">
-          <Text className="text-base font-black text-textPrimary">Nhật ký tiếng Anh</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">Luyện viết phản xạ cùng Gia sư AI</Text>
+          <Text className="text-base font-black text-textPrimary">{t('practice.dailyJournal')}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{t('practice.journalSub')}</Text>
         </View>
         <TouchableOpacity
           onPress={() => setActiveTab(activeTab === 'WRITE' ? 'HISTORY' : 'WRITE')}
@@ -151,25 +150,25 @@ export default function DailyJournalScreen() {
         {activeTab === 'HISTORY' ? (
           <View className="gap-3">
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">
-              Các bài nhật ký đã viết
+              {t('practice.writtenJournals')}
             </Text>
             {loadingHistory ? (
               <View className="py-10 items-center justify-center">
                 <ActivityIndicator size="large" color={theme.colors.primary} />
-                <Text className="mt-2 text-xs text-textSecondary font-medium">Đang tải lịch sử nhật ký...</Text>
+                <Text className="mt-2 text-xs text-textSecondary font-medium">{t('practice.loadingJournal')}</Text>
               </View>
             ) : historyList.length === 0 ? (
               <View className="items-center py-10 bg-surface rounded-3xl p-6 border border-border/80 shadow-sm">
-                <Text className="text-base font-bold text-textPrimary">Chưa có bài nhật ký nào</Text>
+                <Text className="text-base font-bold text-textPrimary">{t('practice.noJournalYet')}</Text>
                 <Text className="text-xs text-textSecondary mt-1.5 text-center leading-5 max-w-[260px]">
-                  Hãy viết trang nhật ký đầu tiên để theo dõi sự tiến bộ ngôn ngữ hàng ngày.
+                  {t('practice.noJournalDesc')}
                 </Text>
                 <TouchableOpacity
                   className="mt-4 bg-primary px-5 py-2.5 rounded-2xl shadow-sm"
                   onPress={() => setActiveTab('WRITE')}
                   activeOpacity={0.85}
                 >
-                  <Text className="text-primaryForeground text-xs font-bold">Viết nhật ký ngay</Text>
+                  <Text className="text-primaryForeground text-xs font-bold">{t('practice.writeJournalNow')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -179,7 +178,7 @@ export default function DailyJournalScreen() {
                     <Text className="text-[10px] text-textTertiary font-medium">
                       {item.created_at
                         ? new Date(String(item.created_at)).toLocaleDateString('vi-VN')
-                        : 'Mới đây'}
+                        : t('practice.recent')}
                     </Text>
                     {item.overall_score ? (
                       <View className="bg-primarySoft px-2.5 py-0.5 rounded-md border border-primary/20">
@@ -201,23 +200,23 @@ export default function DailyJournalScreen() {
             <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm gap-2">
               <View className="flex-row items-center gap-1.5 bg-primarySoft px-2.5 py-1 rounded-xl border border-primary/20 self-start">
                 <BookCheck size={13} color={theme.colors.primary} />
-                <Text className="text-[10px] font-extrabold text-primary uppercase">Chủ đề hôm nay</Text>
+                <Text className="text-[10px] font-extrabold text-primary uppercase">{t('practice.todayTopic')}</Text>
               </View>
               <Text className="text-base font-bold text-textPrimary leading-6">{promptTitle}</Text>
               <Text className="text-xs italic text-textSecondary leading-5">"{promptEn}"</Text>
 
               <View className="flex-row flex-wrap gap-2 mt-1">
-                <Text className="text-[10px] text-textTertiary bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/60">💡 Viết từ 30-100 từ</Text>
-                <Text className="text-[10px] text-textTertiary bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/60">💡 Diễn đạt câu văn tự nhiên</Text>
+                <Text className="text-[10px] text-textTertiary bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/60">{t('practice.journalHint1')}</Text>
+                <Text className="text-[10px] text-textTertiary bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/60">{t('practice.journalHint2')}</Text>
               </View>
             </View>
 
             <View className="gap-2">
               <Text className="text-xs font-extrabold text-textSecondary uppercase tracking-wide">
-                Tâm trạng hôm nay của bạn:
+                {t('practice.yourMoodToday')}
               </Text>
               <View className="flex-row flex-wrap gap-2">
-                {MOODS.map((m) => (
+                {moods.map((m) => (
                   <TouchableOpacity
                     key={m.id}
                     className={`border px-3.5 py-1.5 rounded-full ${
@@ -242,7 +241,7 @@ export default function DailyJournalScreen() {
 
             <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm gap-3">
               <View className="flex-row justify-between items-center">
-                <Text className="text-xs font-extrabold text-textPrimary uppercase">Trang viết của bạn</Text>
+                <Text className="text-xs font-extrabold text-textPrimary uppercase">{t('practice.yourWritingPage')}</Text>
                 <View
                   className={`px-2 py-0.5 rounded-md border ${
                     wordCount >= 10 ? 'bg-successSoft border-success/30' : 'bg-surfaceSubtle border-border/60'
@@ -253,7 +252,7 @@ export default function DailyJournalScreen() {
                       wordCount >= 10 ? 'text-success' : 'text-textTertiary'
                     }`}
                   >
-                    {wordCount} từ (tối thiểu 10 từ)
+                    {t('practice.wordsCountMin', { count: wordCount })}
                   </Text>
                 </View>
               </View>
@@ -261,7 +260,7 @@ export default function DailyJournalScreen() {
               <TextInput
                 className="min-h-[140px] bg-surfaceSubtle rounded-2xl p-4 text-xs text-textPrimary border border-border/70 leading-5"
                 multiline
-                placeholder="Hôm nay bạn trải qua những điều gì? Hãy viết những dòng cảm nghĩ bằng tiếng Anh tại đây..."
+                placeholder={t("practice.journalPlaceholder")}
                 placeholderTextColor={theme.colors.textTertiary}
                 value={entryText}
                 onChangeText={setEntryText}
@@ -281,7 +280,7 @@ export default function DailyJournalScreen() {
                 ) : (
                   <>
                     <Sparkles size={16} color={theme.colors.white} className="mr-1.5" />
-                    <Text className="text-primaryForeground text-xs font-extrabold">Gia sư AI Chấm bài & Sửa lỗi</Text>
+                    <Text className="text-primaryForeground text-xs font-extrabold">{t('practice.aiTutorEvaluate')}</Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -297,9 +296,9 @@ export default function DailyJournalScreen() {
                     <Text className="text-xs font-bold text-primary ml-0.5">/10</Text>
                   </View>
                   <View className="flex-1">
-                    <Text className="text-sm font-bold text-textPrimary">Đánh giá từ Gia sư AI</Text>
+                    <Text className="text-sm font-bold text-textPrimary">{t('practice.aiEvaluationHeader')}</Text>
                     <Text className="text-[11px] text-textTertiary font-medium mt-0.5">
-                      Đã phân tích {evaluation.word_count || wordCount} từ
+                      {t('practice.analyzedWords', { count: evaluation.word_count || wordCount })}
                     </Text>
                   </View>
                 </View>
@@ -308,7 +307,7 @@ export default function DailyJournalScreen() {
                   <View className="bg-successSoft rounded-2xl p-3.5 border border-success/30 gap-1">
                     <View className="flex-row items-center gap-1.5 mb-1">
                       <CheckCircle2 size={15} color={theme.colors.success} />
-                      <Text className="text-xs font-bold text-success">Bản viết trau chuốt chuẩn xác:</Text>
+                      <Text className="text-xs font-bold text-success">{t('practice.polishedVersion')}</Text>
                     </View>
                     <Text className="text-xs text-textPrimary leading-5">
                       {evaluation.corrected_text || evaluation.improved_version}
@@ -320,7 +319,7 @@ export default function DailyJournalScreen() {
                   <View className="bg-amber-500/10 rounded-2xl p-3.5 border border-amber-500/20 gap-1.5">
                     <View className="flex-row items-center gap-1.5 mb-1">
                       <AlertTriangle size={15} color={theme.colors.warning} />
-                      <Text className="text-xs font-bold text-amber-900">Nhận xét Ngữ pháp:</Text>
+                      <Text className="text-xs font-bold text-amber-900">{t('practice.grammarFeedback')}</Text>
                     </View>
                     {evaluation.grammar_feedback.map((item, idx) => (
                       <Text key={idx} className="text-xs text-amber-800 leading-5 ml-1">
@@ -334,7 +333,7 @@ export default function DailyJournalScreen() {
                   <View className="bg-primarySoft/60 rounded-2xl p-3.5 border border-primary/20 gap-1">
                     <View className="flex-row items-center gap-1.5 mb-1">
                       <Lightbulb size={15} color={theme.colors.primary} />
-                      <Text className="text-xs font-bold text-primary">Lời khuyên tiến bộ:</Text>
+                      <Text className="text-xs font-bold text-primary">{t('practice.progressAdvice')}</Text>
                     </View>
                     <Text className="text-xs text-textSecondary leading-5">{evaluation.teacher_advice}</Text>
                   </View>
@@ -349,7 +348,7 @@ export default function DailyJournalScreen() {
                   activeOpacity={0.8}
                 >
                   <RotateCcw size={15} color={theme.colors.primary} className="mr-1.5" />
-                  <Text className="text-xs font-bold text-primary">Viết trang nhật ký mới</Text>
+                  <Text className="text-xs font-bold text-primary">{t('practice.writeNewJournal')}</Text>
                 </TouchableOpacity>
               </View>
             ) : null}

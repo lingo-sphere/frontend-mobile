@@ -117,7 +117,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
         await storage.remove(STORAGE_KEYS.USER)
         set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
-        throw new Error('Tài khoản Quản trị viên (ADMIN) không được phép sử dụng ứng dụng di động. Vui lòng đăng nhập trên hệ thống Admin Web.')
+        throw new Error(i18n.t('auth.adminNotAllowed'))
       }
       let isPremium = Boolean(res.user?.is_premium)
       let profileUser: Partial<User> = {}
@@ -137,7 +137,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         isLoading: false,
       })
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đăng nhập không thành công'
+      const msg = err instanceof Error ? err.message : i18n.t('auth.loginFailed')
       set({ error: msg, isLoading: false })
       throw err
     }
@@ -153,7 +153,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
         await storage.remove(STORAGE_KEYS.USER)
         set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
-        throw new Error('Tài khoản Quản trị viên (ADMIN) không được phép sử dụng ứng dụng di động. Vui lòng đăng nhập trên hệ thống Admin Web.')
+        throw new Error(i18n.t('auth.adminNotAllowed'))
       }
       let isPremium = Boolean(res.user?.is_premium)
       let profileUser: Partial<User> = {}
@@ -173,7 +173,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         isLoading: false,
       })
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đăng nhập qua mạng xã hội không thành công'
+      const msg = err instanceof Error ? err.message : i18n.t('auth.socialLoginFailed')
       set({ error: msg, isLoading: false })
       throw err
     }
@@ -186,7 +186,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       await authService.register(payload)
       set({ isLoading: false })
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đăng ký không thành công'
+      const msg = err instanceof Error ? err.message : i18n.t('auth.registerFailed')
       set({ error: msg, isLoading: false })
       throw err
     }
@@ -202,7 +202,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
         await storage.remove(STORAGE_KEYS.USER)
         set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
-        throw new Error('Tài khoản Quản trị viên (ADMIN) không được phép sử dụng ứng dụng di động. Vui lòng đăng nhập trên hệ thống Admin Web.')
+        throw new Error(i18n.t('auth.adminNotAllowed'))
       }
       set({
         user: res.user || null,
@@ -211,7 +211,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         isLoading: false,
       })
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Mã xác thực OTP không chính xác hoặc đã hết hạn'
+      const msg = err instanceof Error ? err.message : i18n.t('auth.invalidOtpOrExpired')
       set({ error: msg, isLoading: false })
       throw err
     }
@@ -223,7 +223,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       await authService.resendVerificationOtp(payload)
       set({ isLoading: false })
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể gửi lại mã xác thực'
+      const msg = err instanceof Error ? err.message : i18n.t('auth.cannotResendOtp')
       set({ error: msg, isLoading: false })
       throw err
     }
@@ -235,7 +235,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       await authService.forgotPassword(payload)
       set({ isLoading: false })
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể gửi yêu cầu đặt lại mật khẩu'
+      const msg = err instanceof Error ? err.message : i18n.t('auth.cannotRequestResetPassword')
       set({ error: msg, isLoading: false })
       throw err
     }
@@ -247,7 +247,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       await authService.resetPassword(payload)
       set({ isLoading: false })
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Đặt lại mật khẩu không thành công'
+      const msg = err instanceof Error ? err.message : i18n.t('auth.resetPasswordFailed')
       set({ error: msg, isLoading: false })
       throw err
     }
@@ -334,8 +334,8 @@ export const useAuthStore = create<AuthState>((set) => ({
           profileErr instanceof Error &&
           (profileErr.message.includes('401') ||
             profileErr.message.includes('Unauthorized') ||
-            profileErr.message.includes('hết hạn') ||
-            profileErr.message.includes('không chính xác'))
+            profileErr.message.includes('h\u1ebft h\u1ea1n') ||
+            profileErr.message.includes('kh\u00f4ng ch\u00ednh x\u00e1c'))
         if (isAuthError) {
           await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
           await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)

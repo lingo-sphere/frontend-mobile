@@ -25,6 +25,7 @@ import {
   Sparkles,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useTranslation } from 'react-i18next'
 
 export interface LessonVideoPlayerProps {
   player: VideoPlayer
@@ -67,6 +68,7 @@ export function LessonVideoPlayer({
   onProgress,
   onComplete,
 }: LessonVideoPlayerProps) {
+  const { t } = useTranslation()
   const videoViewRef = useRef<VideoView>(null)
   const [showControls, setShowControls] = useState(true)
   const [hasEnded, setHasEnded] = useState(false)
@@ -339,10 +341,10 @@ export function LessonVideoPlayer({
           <BookOpen size={26} color={theme.colors.primary} />
         </View>
         <Text className="text-white text-xs font-bold text-center">
-          Chuyên đề bài học lý thuyết
+          {t('courses.theoryLessonTopic')}
         </Text>
         <Text className="text-white/60 text-[11px] mt-1 text-center max-w-[280px]">
-          {lessonTitle || 'Nội dung bài học dạng tài liệu và câu hỏi thực hành bên dưới'}
+          {lessonTitle || t('courses.defaultLessonContent')}
         </Text>
       </View>
     )
@@ -405,9 +407,9 @@ export function LessonVideoPlayer({
           <View className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-400/40 items-center justify-center mb-2.5 shadow-md">
             <CheckCircle2 size={26} color={theme.colors.primary} />
           </View>
-          <Text className="text-white text-sm font-black mb-1">Hoàn thành bài giảng!</Text>
+          <Text className="text-white text-sm font-black mb-1">{t('courses.lectureCompleted')}</Text>
           <Text className="text-white/70 text-[11px] text-center mb-4 max-w-[260px]" numberOfLines={1}>
-            {lessonTitle || 'Bạn đã hoàn tất bài học này.'}
+            {lessonTitle || t('courses.lessonCompletedDefault')}
           </Text>
 
           <View className="flex-row items-center gap-3">
@@ -417,7 +419,7 @@ export function LessonVideoPlayer({
               activeOpacity={0.8}
             >
               <RotateCcw size={15} color="#ffffff" />
-              <Text className="text-white text-xs font-bold">Xem lại</Text>
+              <Text className="text-white text-xs font-bold">{t('courses.reviewLesson')}</Text>
             </TouchableOpacity>
 
             {hasNextLesson && onNextLesson ? (
@@ -426,7 +428,7 @@ export function LessonVideoPlayer({
                 onPress={onNextLesson}
                 activeOpacity={0.85}
               >
-                <Text className="text-white text-xs font-black">Bài tiếp theo</Text>
+                <Text className="text-white text-xs font-black">{t('courses.nextLesson')}</Text>
                 <ChevronRight size={16} color="#ffffff" />
               </TouchableOpacity>
             ) : null}
@@ -441,13 +443,13 @@ export function LessonVideoPlayer({
               <View className="flex-row items-center gap-1.5 bg-black/60 px-3 py-1 rounded-full border border-white/15">
                 <View className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-emerald-400' : 'bg-amber-400'}`} />
                 <Text className="text-white text-[11px] font-extrabold">
-                  {lessonNumber && totalLessons ? `BÀI ${lessonNumber}/${totalLessons}` : 'BÀI HỌC'}
+                  {lessonNumber && totalLessons ? t('courses.lessonProgress', { current: lessonNumber, total: totalLessons }) : t('courses.lessonLabel')}
                 </Text>
               </View>
               {isFreePreview ? (
                 <View className="flex-row items-center gap-1 bg-emerald-500/80 px-2.5 py-0.5 rounded-full border border-emerald-300/30">
                   <Sparkles size={10} color="#ffffff" />
-                  <Text className="text-white text-[10px] font-bold">Học thử</Text>
+                  <Text className="text-white text-[10px] font-bold">{t('courses.trialLesson')}</Text>
                 </View>
               ) : null}
             </View>

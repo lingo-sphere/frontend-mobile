@@ -27,20 +27,19 @@ import { theme } from '@/styles/theme'
 import { useAiQuotaQuery, useAiChatMutation } from '@/features/ai-learning/hooks/use.ai.query'
 import type { AiChatMessage } from '@/features/ai-learning/services/ai.service'
 
-const SUGGESTED_PROMPTS = [
-  'Giải thích câu hỏi ngữ pháp TOEIC',
-  'Sửa lỗi bài viết tiếng Anh',
-  'Mẹo thi TOEIC Listening Part 3 & 4',
-  'Cách phân biệt Among và Between',
-]
-
 export default function AiTutorChatScreen() {
   const { t } = useTranslation()
+  const suggestedPrompts = useMemo(() => [
+    t('aiScreen.suggestedPrompt1'),
+    t('aiScreen.suggestedPrompt2'),
+    t('aiScreen.suggestedPrompt3'),
+    t('aiScreen.suggestedPrompt4'),
+  ], [t])
   const [messages, setMessages] = useState<AiChatMessage[]>([
     {
       role: 'assistant',
       content:
-        'Xin chào! Mình là Gia sư AI Gemini của LingoSphere. Bạn đang gặp thắc mắc về ngữ pháp, từ vựng hay muốn mình giải thích chi tiết câu hỏi bài thi nào?',
+        t('aiScreen.tutorGreeting'),
     },
   ])
   const [inputText, setInputText] = useState('')
@@ -74,12 +73,12 @@ export default function AiTutorChatScreen() {
             ...prev,
             {
               role: 'assistant',
-              content: data.response || 'Mình đã nhận được câu hỏi nhưng chưa có phản hồi.',
+              content: data.response || t('aiScreen.receivedNoResponse'),
             },
           ])
         },
         onError: (err) => {
-          setErrorMessage(err.message || 'Không thể kết nối đến Gia sư AI. Vui lòng thử lại.')
+          setErrorMessage(err.message || t('aiScreen.cannotConnectTutor'))
         },
       }
     )
@@ -182,16 +181,16 @@ export default function AiTutorChatScreen() {
                 className="flex-row items-center gap-1 px-2.5 py-1 rounded-xl bg-error/20"
               >
                 <RefreshCw size={12} color={theme.colors.error} />
-                <Text className="text-[11px] font-bold text-error">Thử lại</Text>
+                <Text className="text-[11px] font-bold text-error">{t('aiScreen.tryAgain')}</Text>
               </TouchableOpacity>
             </View>
           )}
 
           {messages.length <= 1 && (
             <View className="mt-4 p-4 bg-surface rounded-3xl border border-primary/10 shadow-sm">
-              <Text className="text-xs font-bold text-textPrimary mb-3">Gợi ý câu hỏi bắt đầu:</Text>
+              <Text className="text-xs font-bold text-textPrimary mb-3">{t('aiScreen.quickSuggestions')}</Text>
               <View className="flex-row flex-wrap gap-2">
-                {SUGGESTED_PROMPTS.map((prompt, idx) => (
+                {suggestedPrompts.map((prompt, idx) => (
                   <TouchableOpacity
                     key={idx}
                     className="bg-primarySoft px-3.5 py-2 rounded-full border border-primary/20"

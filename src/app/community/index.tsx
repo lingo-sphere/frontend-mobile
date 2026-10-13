@@ -194,15 +194,15 @@ export default function CommunityScreen() {
       } else {
         showToast({
           type: 'error',
-          title: 'Tải ảnh thất bại',
-          message: 'Không thể tải ảnh lên máy chủ. Vui lòng kiểm tra lại kết nối.',
+          title: t('communityExtra.uploadFailedTitle'),
+          message: t('communityExtra.uploadFailedMsg'),
         })
       }
     } catch (err: unknown) {
       showToast({
         type: 'error',
-        title: 'Lỗi tải ảnh',
-        message: err instanceof Error ? err.message : 'Đã có lỗi khi tải ảnh lên.',
+        title: t('communityExtra.uploadErrorTitle'),
+        message: err instanceof Error ? err.message : t('communityExtra.uploadErrorMsg'),
       })
     } finally {
       setIsUploadingImages(false)
@@ -228,15 +228,15 @@ export default function CommunityScreen() {
     showConfirm({
       title: t('communityExtra.deleteMessageTitle'),
       message: t('communityExtra.deleteMessageConfirm'),
-      confirmText: 'Xóa',
-      cancelText: 'Hủy',
+      confirmText: t('common.delete'),
+      cancelText: t('common.cancel'),
       variant: 'destructive',
       onConfirm: () => {
         deleteMessage(messageId)
         showToast({
           type: 'info',
-          title: 'Đã xóa',
-          message: 'Tin nhắn đã được gỡ bỏ.',
+          title: t('common.deleted', { defaultValue: 'Deleted' }),
+          message: t('communityExtra.deletedMsgNotice'),
         })
       },
     })
@@ -247,8 +247,8 @@ export default function CommunityScreen() {
       setInputText(msg.content)
       showToast({
         type: 'info',
-        title: 'Chuyển tiếp tin nhắn',
-        message: 'Nội dung tin nhắn đã được chèn vào khung soạn tin.',
+        title: t('communityExtra.forwardMsgTitle'),
+        message: t('communityExtra.forwardMsgNotice'),
       })
     }
   }
@@ -280,7 +280,7 @@ export default function CommunityScreen() {
         return (
           <View className="flex-row items-center bg-emerald-500/10 px-1.5 py-0.5 rounded-full border border-emerald-500/20 gap-0.5">
             <Award size={10} color="#059669" />
-            <Text className="text-[10px] font-bold text-emerald-600">Học viên</Text>
+            <Text className="text-[10px] font-bold text-emerald-600">{t('communityExtra.studentBadge')}</Text>
           </View>
         )
     }
@@ -340,7 +340,7 @@ export default function CommunityScreen() {
                 onPress={() => setReplyTo(item)}
                 className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-slate-100"
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="Trả lời tin nhắn"
+                accessibilityLabel={t("communityExtra.replyA11y")}
               >
                 <Quote size={12} color="#475569" fill="#475569" />
               </TouchableOpacity>
@@ -349,7 +349,7 @@ export default function CommunityScreen() {
                 onPress={() => handleForwardMessage(item)}
                 className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-slate-100"
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="Chuyển tiếp tin nhắn"
+                accessibilityLabel={t("communityExtra.forwardA11y")}
               >
                 <CornerUpRight size={13} color="#475569" />
               </TouchableOpacity>
@@ -358,7 +358,7 @@ export default function CommunityScreen() {
                 onPress={() => handleDeleteMessage(item._id)}
                 className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-rose-50"
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="Xóa tin nhắn"
+                accessibilityLabel={t("communityExtra.deleteA11y")}
               >
                 <Trash2 size={13} color="#e11d48" />
               </TouchableOpacity>
@@ -401,7 +401,7 @@ export default function CommunityScreen() {
             <View className={`relative ${isReactionActive ? 'z-50' : 'z-10'}`}>
               {item.is_deleted ? (
                 <View className="p-3 bg-surfaceSubtle rounded-2xl border border-border/80">
-                  <Text className="text-xs italic text-textDisabled">Tin nhắn đã bị gỡ bỏ</Text>
+                  <Text className="text-xs italic text-textDisabled">{t('communityExtra.messageRemoved')}</Text>
                 </View>
               ) : isImageOnly ? (
                 <View className="relative overflow-hidden rounded-2xl shadow-xs">
@@ -532,7 +532,7 @@ export default function CommunityScreen() {
                 onPress={() => setReplyTo(item)}
                 className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-slate-100"
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="Trả lời tin nhắn"
+                accessibilityLabel={t("communityExtra.replyA11y")}
               >
                 <Quote size={12} color="#475569" fill="#475569" />
               </TouchableOpacity>
@@ -541,7 +541,7 @@ export default function CommunityScreen() {
                 onPress={() => handleForwardMessage(item)}
                 className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-slate-100"
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="Chuyển tiếp tin nhắn"
+                accessibilityLabel={t("communityExtra.forwardA11y")}
               >
                 <CornerUpRight size={13} color="#475569" />
               </TouchableOpacity>
@@ -550,7 +550,7 @@ export default function CommunityScreen() {
                 onPress={() => handleDeleteMessage(item._id)}
                 className="w-7 h-7 rounded-full bg-white items-center justify-center border border-slate-200/90 shadow-xs active:bg-rose-50"
                 hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-                accessibilityLabel="Xóa tin nhắn"
+                accessibilityLabel={t("communityExtra.deleteA11y")}
               >
                 <Trash2 size={13} color="#e11d48" />
               </TouchableOpacity>
@@ -585,7 +585,7 @@ export default function CommunityScreen() {
 
           <View>
             <Text className="text-base font-bold text-textPrimary tracking-tight" numberOfLines={1}>
-              {room?.title || 'Phòng học cộng đồng'}
+              {room?.title || t('communityExtra.defaultCommunityRoom')}
             </Text>
             <View className="flex-row items-center gap-1.5 mt-0.5">
               <View
@@ -594,7 +594,7 @@ export default function CommunityScreen() {
                 }`}
               />
               <Text className="text-xs text-textSecondary font-medium">
-                {isConnected ? `${onlineCount} học viên trực tuyến` : 'Đang kết nối lại...'}
+                {isConnected ? t('communityExtra.onlineStudents', { count: onlineCount }) : t('communityExtra.reconnecting')}
               </Text>
             </View>
           </View>
@@ -634,7 +634,7 @@ export default function CommunityScreen() {
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text className="mt-3 text-sm font-medium text-textSecondary">
-            Đang tải dữ liệu phòng chat cộng đồng...
+            {t('communityExtra.loadingCommunityChat')}
           </Text>
         </View>
       ) : (
@@ -663,10 +663,10 @@ export default function CommunityScreen() {
                   <Smile size={32} color={theme.colors.primary} />
                 </View>
                 <Text className="text-base font-bold text-textPrimary">
-                  Chào mừng bạn đến với cộng đồng!
+                  {t('communityExtra.welcomeCommunity')}
                 </Text>
                 <Text className="text-xs text-textSecondary text-center mt-1 px-8 leading-relaxed">
-                  Hãy gửi lời chào đầu tiên hoặc chia sẻ bài tập để cùng học tập và tiến bộ.
+                  {t('communityExtra.welcomeCommunityDesc')}
                 </Text>
               </View>
             }
@@ -675,7 +675,7 @@ export default function CommunityScreen() {
           {typingUsers.length > 0 && (
             <View className="px-4 py-1">
               <Text className="text-[11px] italic text-textSecondary font-medium">
-                {typingUsers.join(', ')} đang soạn tin...
+                {t('communityExtra.typingStatus', { users: typingUsers.join(', ') })}
               </Text>
             </View>
           )}
@@ -685,7 +685,7 @@ export default function CommunityScreen() {
               <View className="flex-row items-center gap-2 flex-1">
                 <Reply size={14} color={theme.colors.primary} />
                 <Text className="text-xs text-textPrimary flex-1" numberOfLines={1}>
-                  Trả lời <Text className="font-bold">{replyTo.sender_name}</Text>: {replyTo.content}
+                  {t('communityExtra.replyingToUser')} <Text className="font-bold">{replyTo.sender_name}</Text>: {replyTo.content}
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setReplyTo(null)} className="p-1">
@@ -697,7 +697,7 @@ export default function CommunityScreen() {
           {isUploadingImages && (
             <View className="flex-row items-center px-4 py-2 bg-surfaceSubtle border-t border-border/80 gap-2">
               <ActivityIndicator size="small" color={theme.colors.primary} />
-              <Text className="text-xs text-primary font-bold">Đang tải ảnh lên máy chủ...</Text>
+              <Text className="text-xs text-primary font-bold">{t('communityExtra.uploadingImageServer')}</Text>
             </View>
           )}
 
@@ -710,7 +710,7 @@ export default function CommunityScreen() {
               disabled={isUploadingImages}
               className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-border/80 active:opacity-70"
               activeOpacity={0.7}
-              accessibilityLabel="Chọn ảnh giống Zalo"
+              accessibilityLabel={t("communityExtra.chooseImageA11y")}
             >
               <ImageIcon size={20} color={theme.colors.primary} />
             </TouchableOpacity>

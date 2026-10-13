@@ -1,5 +1,6 @@
 // Component Modal chọn ảnh đa phương tiện phong cách Zalo hỗ trợ cử chỉ vuốt đóng và animation mượt mà
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -51,12 +52,14 @@ export interface ZaloImagePickerModalProps {
 }
 
 export function ZaloImagePickerModal({
+
   visible,
   onClose,
   onSend,
   maxSelection = MAX_SELECTION_DEFAULT,
   isUploading = false,
 }: ZaloImagePickerModalProps) {
+  const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const { width: windowWidth, height: windowHeight } = useWindowDimensions()
   const itemSize = useMemo(() => Math.floor((windowWidth - 8) / 3), [windowWidth])
@@ -218,8 +221,8 @@ export function ZaloImagePickerModal({
     if (selectedPhotos.length >= maxSelection) {
       showToast({
         type: 'warning',
-        title: 'Đã đạt giới hạn',
-        message: `Mỗi lần gửi tối đa ${maxSelection} ảnh. Vui lòng bỏ chọn bớt ảnh để chọn ảnh khác.`,
+        title: t('communityExtra.limitReachedTitle'),
+        message: t('communityExtra.limitReachedMsg', { max: maxSelection }),
       })
       return
     }
@@ -243,8 +246,8 @@ export function ZaloImagePickerModal({
     if (assetSize && assetSize > MAX_FILE_SIZE_BYTES) {
       showToast({
         type: 'error',
-        title: 'Kích thước vượt giới hạn',
-        message: 'Mỗi tấm ảnh không được vượt quá 100MB.',
+        title: t('communityExtra.sizeLimitTitle'),
+        message: t('communityExtra.sizeLimitMsg'),
       })
       return
     }
@@ -262,8 +265,8 @@ export function ZaloImagePickerModal({
     if (isMaxReached) {
       showToast({
         type: 'warning',
-        title: 'Đã đạt giới hạn',
-        message: `Bạn đã chọn đủ ${maxSelection} ảnh. Vui lòng bỏ chọn bớt để chụp ảnh mới.`,
+        title: t('communityExtra.limitReachedTitle'),
+        message: t('communityExtra.limitReachedCameraMsg', { max: maxSelection }),
       })
       return
     }
@@ -273,8 +276,8 @@ export function ZaloImagePickerModal({
       if (!cameraPermission.granted) {
         showToast({
           type: 'warning',
-          title: 'Quyền máy ảnh',
-          message: 'Vui lòng cấp quyền máy ảnh để chụp hình trực tiếp.',
+          title: t('communityExtra.cameraPermissionTitle'),
+          message: t('communityExtra.cameraPermissionMsg'),
         })
         return
       }
@@ -289,8 +292,8 @@ export function ZaloImagePickerModal({
         if (asset.fileSize && asset.fileSize > MAX_FILE_SIZE_BYTES) {
           showToast({
             type: 'error',
-            title: 'Kích thước vượt giới hạn',
-            message: 'Ảnh vừa chụp vượt quá 100MB.',
+            title: t('communityExtra.sizeLimitTitle'),
+            message: t('communityExtra.capturedPhotoTooLarge'),
           })
           return
         }
@@ -315,8 +318,8 @@ export function ZaloImagePickerModal({
     } catch (err: unknown) {
       showToast({
         type: 'error',
-        title: 'Máy ảnh',
-        message: err instanceof Error ? err.message : 'Không thể khởi động máy ảnh',
+        title: t('communityExtra.cameraErrorTitle'),
+        message: err instanceof Error ? err.message : t('communityExtra.cameraErrorMsg'),
       })
     }
   }
@@ -387,20 +390,20 @@ export function ZaloImagePickerModal({
 
               <View className="items-center">
                 <View className="flex-row items-center gap-1">
-                  <Text className="text-sm font-bold text-slate-900 tracking-wide">Gần đây</Text>
+                  <Text className="text-sm font-bold text-slate-900 tracking-wide">{t('communityExtra.recentPhotos')}</Text>
                   <ChevronDown size={14} color="#334155" />
                 </View>
                 <View className="mt-1">
                   {isMaxReached ? (
                     <View className="bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
                       <Text className="text-[10px] font-bold text-amber-800">
-                        Đã chọn đủ {selectedPhotos.length}/{maxSelection} ảnh (Tối đa)
+                        {t('communityExtra.selectedMaxPhotos', { count: selectedPhotos.length, max: maxSelection })}
                       </Text>
                     </View>
                   ) : (
                     <View className="bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">
                       <Text className="text-[10px] font-bold text-[#0084ff]">
-                        Đã chọn {selectedPhotos.length}/{maxSelection} ảnh (Tối đa {maxSelection})
+                        {t('communityExtra.selectedPhotosCount', { count: selectedPhotos.length, max: maxSelection })}
                       </Text>
                     </View>
                   )}
@@ -424,7 +427,7 @@ export function ZaloImagePickerModal({
             {isMaxReached && (
               <View className="bg-amber-50 px-4 py-1.5 border-b border-amber-200 flex-row items-center justify-center">
                 <Text className="text-[11px] font-medium text-amber-800">
-                  Đã đạt tối đa 4 ảnh. Chạm vào ảnh đã chọn để bỏ chọn.
+                  {t('communityExtra.maxFourPhotosHint')}
                 </Text>
               </View>
             )}
@@ -434,23 +437,23 @@ export function ZaloImagePickerModal({
             {isLoadingPhotos && photos.length === 0 ? (
               <View className="flex-1 items-center justify-center">
                 <ActivityIndicator size="large" color="#0084ff" />
-                <Text className="text-xs text-slate-500 mt-3 font-medium">Đang tải thư viện ảnh...</Text>
+                <Text className="text-xs text-slate-500 mt-3 font-medium">{t('communityExtra.loadingPhotoLibrary')}</Text>
               </View>
             ) : hasPermission === false ? (
               <View className="flex-1 items-center justify-center p-6 bg-white">
                 <Camera size={44} color="#94a3b8" />
                 <Text className="text-sm font-bold text-slate-900 mt-3 text-center">
-                  Cần quyền truy cập bộ sưu tập
+                  {t('communityExtra.needGalleryPermission')}
                 </Text>
                 <Text className="text-xs text-slate-500 mt-1.5 text-center leading-relaxed">
-                  Để chọn và gửi ảnh, vui lòng cấp quyền truy cập ảnh trên thiết bị của bạn.
+                  {t('communityExtra.galleryPermissionDesc')}
                 </Text>
                 <TouchableOpacity
                   onPress={loadInitialPhotos}
                   className="mt-4 bg-[#0084ff] px-5 py-2.5 rounded-full shadow-sm active:opacity-90"
                   activeOpacity={0.8}
                 >
-                  <Text className="text-xs font-bold text-white">Thử lại quyền</Text>
+                  <Text className="text-xs font-bold text-white">{t('communityExtra.retryPermission')}</Text>
                 </TouchableOpacity>
               </View>
             ) : (
@@ -485,7 +488,7 @@ export function ZaloImagePickerModal({
                         <View className="w-12 h-12 rounded-full bg-white items-center justify-center mb-1.5 shadow-xs border border-slate-200/50">
                           <Camera size={24} color={isMaxReached ? '#94a3b8' : '#1e293b'} />
                         </View>
-                        <Text className="text-xs font-bold text-slate-800 tracking-tight">Chụp ảnh</Text>
+                        <Text className="text-xs font-bold text-slate-800 tracking-tight">{t('communityExtra.takePhoto')}</Text>
                         {isMaxReached && (
                           <View className="absolute inset-0 bg-white/40" />
                         )}
@@ -579,7 +582,7 @@ export function ZaloImagePickerModal({
               {isUploading ? (
                 <>
                   <ActivityIndicator size="small" color="#ffffff" />
-                  <Text className="text-xs font-bold text-white">Đang tải...</Text>
+                  <Text className="text-xs font-bold text-white">{t('common.loading')}</Text>
                 </>
               ) : (
                 <>
@@ -588,7 +591,7 @@ export function ZaloImagePickerModal({
                       selectedPhotos.length > 0 ? 'text-white' : 'text-slate-400'
                     }`}
                   >
-                    Gửi {selectedPhotos.length > 0 ? `(${selectedPhotos.length})` : ''}
+                    {t('communityExtra.sendWithCount')} {selectedPhotos.length > 0 ? `(${selectedPhotos.length})` : ''}
                   </Text>
                   <Send
                     size={15}

@@ -1,5 +1,6 @@
 // Modal dạng BottomSheet cho phép học viên lựa chọn lọc khóa học hiển thị trên biểu đồ tiến độ chương học
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { BookOpen, Check, Layers } from 'lucide-react-native'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
@@ -27,9 +28,13 @@ export function ProgressCourseFilterModal({
   courses,
   selectedCourseId,
   onSelectCourse,
-  title = 'Lọc theo khóa học',
-  allLabel = 'Tất cả khóa học',
+  title,
+  allLabel,
 }: ProgressCourseFilterModalProps) {
+  const { t } = useTranslation()
+  const displayTitle = title || t('progressScreen.filterCourseTitle')
+  const displayAllLabel = allLabel || t('progressScreen.allCoursesTitle')
+
   const handleSelect = (courseId: string) => {
     onSelectCourse(courseId)
     onClose()
@@ -39,8 +44,8 @@ export function ProgressCourseFilterModal({
     <AppBottomSheet
       visible={visible}
       onClose={onClose}
-      title={title}
-      subtitle="Chọn khóa học để xem chi tiết điểm số các bài kiểm tra từng chương"
+      title={displayTitle}
+      subtitle={t("progressScreen.filterCourseSubtitle")}
     >
       <ScrollView className="max-h-[380px] pb-4 gap-2">
         <TouchableOpacity
@@ -69,10 +74,10 @@ export function ProgressCourseFilterModal({
                   selectedCourseId === 'all' ? 'text-primary' : 'text-textPrimary'
                 }`}
               >
-                {allLabel}
+                {displayAllLabel}
               </Text>
               <Text className="text-[10px] text-textTertiary mt-0.5">
-                Xem toàn bộ bài kiểm tra chương của mọi khóa đã đăng ký
+                {t('progressScreen.viewAllChapterTests')}
               </Text>
             </View>
           </View>
@@ -118,7 +123,7 @@ export function ProgressCourseFilterModal({
                   </Text>
                   {c.target_score ? (
                     <Text className="text-[10px] text-textTertiary mt-0.5">
-                      Mục tiêu đầu ra: {c.target_score}đ TOEIC
+                      {t('progressScreen.targetOutputToeic', { score: c.target_score })}
                     </Text>
                   ) : null}
                 </View>

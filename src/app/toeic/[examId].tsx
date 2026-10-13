@@ -83,7 +83,7 @@ export default function ToeicExamRoomScreen() {
 
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
-      showToast({ type: 'error', message: 'Vui lòng đăng nhập để bắt đầu bài thi TOEIC!' })
+      showToast({ type: 'error', message: t('toeic.loginToTakeExam') })
       router.replace('/(auth)/login')
     }
   }, [isAuthLoading, isAuthenticated])
@@ -213,7 +213,7 @@ export default function ToeicExamRoomScreen() {
           setAttemptId(startRes.attempt_id)
         }
       } catch {
-        showToast({ type: 'error', message: 'Không thể khởi tạo phiên làm bài. Vui lòng thử lại!' })
+        showToast({ type: 'error', message: t('toeic.cannotInitAttempt') })
         router.back()
       }
     }
@@ -325,10 +325,10 @@ export default function ToeicExamRoomScreen() {
   const confirmSubmit = () => {
     const unanswered = totalQuestions - answeredCount
     showConfirm({
-      title: 'Nộp bài thi',
-      message: `Bạn đã làm ${answeredCount}/${totalQuestions} câu. Còn ${unanswered} câu chưa làm. Bạn có chắc muốn nộp bài?`,
-      confirmText: 'Nộp bài ngay',
-      cancelText: 'Làm tiếp',
+      title: t('toeic.submitExamTitle'),
+      message: t('toeic.submitExamMsg', { answered: answeredCount, total: totalQuestions, unanswered }),
+      confirmText: t('toeic.submitExamNow'),
+      cancelText: t('toeic.continueTest'),
       variant: 'primary',
       onConfirm: submitExam,
     })
@@ -381,7 +381,7 @@ export default function ToeicExamRoomScreen() {
     if (currentUser) {
       useAuthStore.getState().setUser({ ...currentUser, ...payload, ...(updatedUser || {}) })
     }
-    showToast({ type: 'success', message: `Đã cập nhật kỷ lục mới (${upgradeData.newTotal}đ) vào hồ sơ!` })
+    showToast({ type: 'success', message: t('toeic.newRecordSaved', { score: upgradeData.newTotal }) })
   }
 
   const submitExam = async () => {
@@ -396,7 +396,7 @@ export default function ToeicExamRoomScreen() {
         }))
 
       if (!attemptId) {
-        showToast({ type: 'error', message: 'Không tìm thấy phiên làm bài hợp lệ. Vui lòng đăng nhập và thử lại.' })
+        showToast({ type: 'error', message: t('toeic.noValidSession') })
         return
       }
 
@@ -404,7 +404,7 @@ export default function ToeicExamRoomScreen() {
       setExamResult(res)
       checkScoreUpgrade(res)
     } catch {
-      showToast({ type: 'error', message: 'Nộp bài thi thất bại. Vui lòng kiểm tra kết nối và thử lại!' })
+      showToast({ type: 'error', message: t('toeic.submitFailed') })
     } finally {
       setIsSubmitting(false)
     }
@@ -426,7 +426,7 @@ export default function ToeicExamRoomScreen() {
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
-        <Text className="text-xs text-textSecondary font-semibold">Đang chuẩn bị đề thi TOEIC ETS...</Text>
+        <Text className="text-xs text-textSecondary font-semibold">{t('toeic.preparingExam')}</Text>
       </SafeAreaView>
     )
   }
@@ -437,9 +437,9 @@ export default function ToeicExamRoomScreen() {
         <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
           <AlertCircle size={30} color={theme.colors.error} />
         </View>
-        <Text className="text-base font-bold text-textPrimary">Không thể tải phòng thi</Text>
+        <Text className="text-base font-bold text-textPrimary">{t('toeic.loadError')}</Text>
         <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
-          Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.
+          {t('toeic.checkNetwork')}
         </Text>
         <TouchableOpacity
           className="flex-row items-center bg-primary px-6 py-3 rounded-2xl shadow-sm gap-2"
@@ -447,7 +447,7 @@ export default function ToeicExamRoomScreen() {
           activeOpacity={0.85}
         >
           <RefreshCw size={16} color="#ffffff" />
-          <Text className="text-xs font-bold text-primaryForeground">Thử tải lại</Text>
+          <Text className="text-xs font-bold text-primaryForeground">{t('common.retry')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -459,16 +459,16 @@ export default function ToeicExamRoomScreen() {
         <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
           <HelpCircle size={30} color={theme.colors.textTertiary} />
         </View>
-        <Text className="text-base font-bold text-textPrimary mb-1">Không tìm thấy đề thi</Text>
+        <Text className="text-base font-bold text-textPrimary mb-1">{t('toeic.emptyTitle')}</Text>
         <Text className="text-xs text-textSecondary text-center mb-5 leading-5">
-          Đề thi này không tồn tại hoặc đã được chuyển sang kỳ thi khác.
+          {t('toeic.emptyDesc')}
         </Text>
         <TouchableOpacity
           className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
           onPress={() => router.back()}
           activeOpacity={0.85}
         >
-          <Text className="text-xs font-bold text-primaryForeground">Quay lại</Text>
+          <Text className="text-xs font-bold text-primaryForeground">{t('common.back')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -481,17 +481,17 @@ export default function ToeicExamRoomScreen() {
           <BookOpen size={30} color={theme.colors.textTertiary} />
         </View>
         <Text className="text-base font-extrabold text-textPrimary mb-1 text-center">
-          Đề thi đang được cập nhật
+          {t('toeic.examUpdatingTitle')}
         </Text>
         <Text className="text-xs text-textSecondary text-center mb-6 leading-5 max-w-[280px]">
-          Nội dung câu hỏi của bộ đề thi này hiện đang được ban học thuật kiểm duyệt và hoàn thiện. Vui lòng quay lại sau!
+          {t('toeic.examUpdatingMsg')}
         </Text>
         <TouchableOpacity
           className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
           onPress={() => router.back()}
           activeOpacity={0.85}
         >
-          <Text className="text-xs font-bold text-primaryForeground">Quay lại danh sách đề thi</Text>
+          <Text className="text-xs font-bold text-primaryForeground">{t('toeic.backToExams')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -512,7 +512,7 @@ export default function ToeicExamRoomScreen() {
         </View>
 
         <TouchableOpacity className="bg-primary px-3.5 py-1.5 rounded-xl shadow-sm" onPress={confirmSubmit} activeOpacity={0.85}>
-          <Text className="text-xs font-extrabold text-primaryForeground">Nộp bài</Text>
+          <Text className="text-xs font-extrabold text-primaryForeground">{t('toeic.submitExam')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -571,12 +571,12 @@ export default function ToeicExamRoomScreen() {
                       flaggedQuestions[currentQuestion.questionNumber] ? 'text-streak' : 'text-textTertiary'
                     }`}
                   >
-                    {flaggedQuestions[currentQuestion.questionNumber] ? 'Đã ghim' : 'Ghim'}
+                    {flaggedQuestions[currentQuestion.questionNumber] ? t('toeicExam.flagged') : t('toeic.markQuestion')}
                   </Text>
                 </TouchableOpacity>
                 <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/50">
                   <Text className="text-[11px] font-semibold text-textTertiary">
-                    Câu {currentQuestion.questionNumber} / {totalQuestions}
+                    {t('courseExam.questionCounter', { current: currentQuestion.questionNumber, total: totalQuestions })}
                   </Text>
                 </View>
               </View>
@@ -790,12 +790,12 @@ export default function ToeicExamRoomScreen() {
               <View className="flex-row items-center gap-2.5">
                 <CheckCircle2 size={16} color={theme.colors.success} />
                 <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.correctCount')}</Text>
-                <Text className="text-xs font-black text-textPrimary">{examResult.total_correct} câu</Text>
+                <Text className="text-xs font-black text-textPrimary">{examResult.total_correct} {t('toeicExam.correctCount')}</Text>
               </View>
               <View className="flex-row items-center gap-2.5">
                 <XCircle size={16} color={theme.colors.error} />
                 <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.incorrectCount')}</Text>
-                <Text className="text-xs font-black text-textPrimary">{examResult.total_incorrect} câu</Text>
+                <Text className="text-xs font-black text-textPrimary">{examResult.total_incorrect} {t('toeicExam.incorrectCount')}</Text>
               </View>
               <View className="flex-row items-center gap-2.5">
                 <Award size={16} color={theme.colors.primary} />
@@ -822,7 +822,7 @@ export default function ToeicExamRoomScreen() {
         <UserScoreUpgradeModal
           visible={showUpgradeModal}
           onClose={() => setShowUpgradeModal(false)}
-          examTitle={exam?.title || 'Đề thi TOEIC'}
+          examTitle={exam?.title || t('toeic.toeicTestTitle')}
           currentScores={{
             total: Number(
               user?.placement_test_score ??

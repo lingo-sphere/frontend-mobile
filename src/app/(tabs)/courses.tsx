@@ -24,7 +24,7 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 
 export default function CoursesScreen() {
   const router = useRouter()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
@@ -57,8 +57,8 @@ export default function CoursesScreen() {
 
   const renderCourseCard = ({ item }: { item: Course }) => {
     const isFree = !item.price || item.price === 0
-    const formattedPrice = item.price ? item.price.toLocaleString('vi-VN') + ' đ' : t('courses.freeCourse')
-    const formattedDiscount = item.discount_price ? item.discount_price.toLocaleString('vi-VN') + ' đ' : null
+    const formattedPrice = item.price ? (i18n.language === 'en' ? `${(item.price / 25000).toFixed(0)} USD` : `${item.price.toLocaleString('vi-VN')} ${t('common.currency')}`) : t('courses.freeCourse')
+    const formattedDiscount = item.discount_price ? (i18n.language === 'en' ? `${(item.discount_price / 25000).toFixed(0)} USD` : `${item.discount_price.toLocaleString('vi-VN')} ${t('common.currency')}`) : null
     const courseId = item._id
     const isWishlisted = courseId ? isInWishlist(courseId) : false
     const isOwned = Boolean(courseId && isEnrolled(courseId)) || Boolean(item.slug && isEnrolled(item.slug))

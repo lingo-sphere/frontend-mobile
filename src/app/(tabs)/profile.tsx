@@ -273,7 +273,7 @@ export default function ProfileScreen() {
                   <Award size={20} color="#f59e0b" />
                 </View>
                 <Text className="text-xs font-black text-textPrimary text-center" numberOfLines={1}>
-                  {(ach.title as string) || (ach.name as string) || 'Huy hiệu'}
+                  {(ach.title as string) || (ach.name as string) || t('profile.badgeFallback', { defaultValue: 'Badge' })}
                 </Text>
                 <Text className="text-[10px] font-bold text-amber-600 mt-0.5 text-center" numberOfLines={1}>
                   {ach.reward_xp ? `+${ach.reward_xp} XP` : t('profile.badgeEarned')}
@@ -524,7 +524,7 @@ export default function ProfileScreen() {
               <Text className="text-xs font-black text-textPrimary">{t('profile.displayLanguage')}</Text>
             </View>
             <View className="flex-row items-center">
-              <Text className="text-xs font-bold text-textSecondary mr-1.5">{i18n.language && i18n.language.startsWith('en') ? 'English' : 'Tiếng Việt'}</Text>
+              <Text className="text-xs font-bold text-textSecondary mr-1.5">{i18n.language && i18n.language.startsWith('en') ? 'English' : 'Ti\u1ebfng Vi\u1ec7t'}</Text>
               <ChevronRight size={16} color={theme.colors.textTertiary} />
             </View>
           </TouchableOpacity>

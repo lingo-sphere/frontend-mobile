@@ -1,5 +1,6 @@
 // Custom hook quản lý trạng thái kết nối socket và tin nhắn phòng chat cộng đồng trên ứng dụng di động
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { io, Socket } from 'socket.io-client'
 import { API_CONFIG } from '@/config/api.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
@@ -13,6 +14,7 @@ import type {
 } from '@/features/community/types/community.types'
 
 export function useCommunityChat() {
+  const { t } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
 
@@ -57,7 +59,7 @@ export function useCommunityChat() {
       setHasMore(Boolean(msgData?.has_more))
       setNextCursor(msgData?.next_cursor)
     } catch {
-      setErrorBanner('Không thể kết nối đến máy chủ cộng đồng')
+      setErrorBanner(t('communityExtra.cannotConnectCommunity'))
     } finally {
       setIsLoading(false)
     }
@@ -96,7 +98,7 @@ export function useCommunityChat() {
           }
         }
       } catch {
-        if (isMounted) setErrorBanner('Không thể kết nối đến máy chủ cộng đồng')
+        if (isMounted) setErrorBanner(t('communityExtra.cannotConnectCommunity'))
       } finally {
         if (isMounted) setIsLoading(false)
       }
@@ -172,9 +174,9 @@ export function useCommunityChat() {
       socket.on('auth:forbidden', (data: EligibilityResponse) => {
         setEligibility(data)
         if (data.status === 'BANNED') {
-          setErrorBanner(`Bạn đã bị cấm: ${data.banned_reason || 'Vi phạm tiêu chuẩn cộng đồng'}`)
+          setErrorBanner(t('communityExtra.bannedNotice', { reason: data.banned_reason || t('communityExtra.communityViolation') }))
         } else if (data.status === 'KICKED') {
-          setErrorBanner('Bạn đang trong thời gian chờ sau khi bị đuổi khỏi phòng chat')
+          setErrorBanner(t('communityExtra.kickedCooldown'))
         }
       })
 
@@ -244,7 +246,7 @@ export function useCommunityChat() {
       socket.on('member:muted', (data: { target_user_id: string; muted_until: string }) => {
         const myId = user?.user_id
         if (myId === data.target_user_id) {
-          setErrorBanner(`Bạn vừa bị cấm phát ngôn trong phòng chat đến ${new Date(data.muted_until).toLocaleTimeString()}`)
+          setErrorBanner(t('communityExtra.mutedNotice', { time: new Date(data.muted_until).toLocaleTimeString() }))
         }
       })
 

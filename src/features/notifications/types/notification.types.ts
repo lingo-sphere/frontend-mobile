@@ -1,4 +1,5 @@
 // Định nghĩa các kiểu dữ liệu thông báo và phân loại thông báo trên ứng dụng di động
+import i18n from '@/i18n/i18n.config'
 
 export type NotificationCategory =
   | 'AUTH'
@@ -36,18 +37,6 @@ export interface Notification {
 }
 
 export function getCategoryLabel(category: NotificationCategory): string {
-  const labelsVi: Record<NotificationCategory, string> = {
-    AUTH: 'Bảo mật',
-    SUBSCRIPTION: 'Gói VIP',
-    USER: 'Tài khoản',
-    VOCABULARY: 'Từ vựng',
-    PRACTICE: 'Luyện tập',
-    EXAM: 'Bài thi',
-    COURSE: 'Khóa học',
-    AI: 'Gia sư AI',
-    GAMIFICATION: 'Nhiệm vụ',
-    MARKETING: 'Ưu đãi',
-    SYSTEM: 'Hệ thống',
-  }
-  return labelsVi[category] || category
+  const catKey = 'cat' + category.charAt(0) + category.slice(1).toLowerCase()
+  return i18n.t(`notifications.${catKey}`, { defaultValue: category })
 }

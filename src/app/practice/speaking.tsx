@@ -139,7 +139,7 @@ export default function SpeakingPracticeScreen() {
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
           <ActivityIndicator size="large" color={theme.colors.ai} />
         </View>
-        <Text className="text-xs text-textSecondary font-semibold">Đang chuẩn bị phòng luyện nói AI...</Text>
+        <Text className="text-xs text-textSecondary font-semibold">{t('practice.preparingSpeaking')}</Text>
       </SafeAreaView>
     )
   }
@@ -150,9 +150,9 @@ export default function SpeakingPracticeScreen() {
         <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
           <AlertCircle size={30} color={theme.colors.error} />
         </View>
-        <Text className="text-base font-bold text-textPrimary">Không thể tải bài tập nói</Text>
+        <Text className="text-base font-bold text-textPrimary">{t('practice.cannotLoadSpeaking')}</Text>
         <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
-          Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.
+          {t('practice.checkNetworkRetry')}
         </Text>
         <TouchableOpacity
           className="flex-row items-center bg-primary px-6 py-3 rounded-2xl shadow-sm gap-2"
@@ -160,7 +160,7 @@ export default function SpeakingPracticeScreen() {
           activeOpacity={0.85}
         >
           <RefreshCw size={16} color="#ffffff" />
-          <Text className="text-xs font-bold text-primaryForeground">Thử tải lại</Text>
+          <Text className="text-xs font-bold text-primaryForeground">{t('common.retry')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -172,16 +172,16 @@ export default function SpeakingPracticeScreen() {
         <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
           <HelpCircle size={30} color={theme.colors.textTertiary} />
         </View>
-        <Text className="text-base font-bold text-textPrimary">Chưa có bài tập nói</Text>
+        <Text className="text-base font-bold text-textPrimary">{t('practice.noSpeakingExercises')}</Text>
         <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
-          Các chủ đề nói đang được ban học thuật bổ sung, vui lòng quay lại sau.
+          {t('practice.speakingTopicsUpdating')}
         </Text>
         <TouchableOpacity
           className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
           onPress={() => router.back()}
           activeOpacity={0.85}
         >
-          <Text className="text-xs font-bold text-primaryForeground">Quay lại</Text>
+          <Text className="text-xs font-bold text-primaryForeground">{t('common.back')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -228,7 +228,7 @@ export default function SpeakingPracticeScreen() {
                   activeOpacity={0.8}
                 >
                   <Text className={`text-xs font-bold ${isSelected ? 'text-primaryForeground' : 'text-textSecondary'}`}>
-                    Câu {index + 1}
+                    {t('practice.questionNumberPrefix', { num: index + 1 })}
                   </Text>
                 </TouchableOpacity>
               )
@@ -354,21 +354,21 @@ export default function SpeakingPracticeScreen() {
 
             {assessmentResult.transcribed_text ? (
               <View className="mb-3 bg-surfaceSubtle p-3 rounded-2xl border border-border/60">
-                <Text className="text-[10px] font-extrabold text-textTertiary uppercase mb-1">Văn bản AI nhận diện:</Text>
+                <Text className="text-[10px] font-extrabold text-textTertiary uppercase mb-1">{t('practice.speechRecognized')}</Text>
                 <Text className="text-xs text-textPrimary italic leading-5">"{assessmentResult.transcribed_text}"</Text>
               </View>
             ) : null}
 
             {assessmentResult.feedback_vi ? (
               <View className="bg-purple-500/10 p-3.5 rounded-2xl mb-3 border border-purple-500/20">
-                <Text className="text-xs font-bold text-purple-900 mb-1">Nhận xét từ gia sư AI:</Text>
+                <Text className="text-xs font-bold text-purple-900 mb-1">{t('practice.tutorFeedback')}</Text>
                 <Text className="text-xs text-purple-800 leading-5">{assessmentResult.feedback_vi}</Text>
               </View>
             ) : null}
 
             {assessmentResult.better_version ? (
               <View className="bg-successSoft p-3.5 rounded-2xl border border-success/30">
-                <Text className="text-xs font-bold text-success mb-1">Cách phát âm & diễn đạt tự nhiên hơn:</Text>
+                <Text className="text-xs font-bold text-success mb-1">{t('practice.naturalPronunciation')}</Text>
                 <Text className="text-xs text-emerald-900 leading-5">{assessmentResult.better_version}</Text>
               </View>
             ) : null}

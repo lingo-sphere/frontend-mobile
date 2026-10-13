@@ -104,10 +104,10 @@ function QuestionReviewCard({
 
       <View className="gap-2">
         {(item.options || [
-          { key: 'A', text: 'Đáp án A' },
-          { key: 'B', text: 'Đáp án B' },
-          { key: 'C', text: 'Đáp án C' },
-          { key: 'D', text: 'Đáp án D' },
+          { key: 'A', text: t('courseExam.optionDefaultText', { key: 'A' }) },
+          { key: 'B', text: t('courseExam.optionDefaultText', { key: 'B' }) },
+          { key: 'C', text: t('courseExam.optionDefaultText', { key: 'C' }) },
+          { key: 'D', text: t('courseExam.optionDefaultText', { key: 'D' }) },
         ]).map((opt) => {
           const isSelected = item.selected_option === opt.key
           const isCorrect = item.correct_option === opt.key
@@ -244,7 +244,7 @@ export default function ExamAttemptDetailScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-3 text-sm font-medium text-textSecondary">Đang tải kết quả và đáp án...</Text>
+          <Text className="mt-3 text-sm font-medium text-textSecondary">{t('toeic.loadingResults')}</Text>
         </View>
       ) : (
         <FlatList

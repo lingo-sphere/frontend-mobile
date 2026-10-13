@@ -237,13 +237,13 @@ export default function CourseLearnScreen() {
       setCompletedLessons((prev) => new Set(prev).add(lesId))
       showToast({
         type: 'success',
-        title: 'Chúc mừng!',
-        message: 'Bạn đã hoàn thành bài học này.',
+        title: t('courses.lessonCompletedTitle'),
+        message: t('courses.lessonCompletedMsg'),
       })
     } catch {
       showAlert({
-        title: 'Thông báo',
-        message: 'Không thể cập nhật tiến độ bài học. Vui lòng thử lại.',
+        title: t('common.notice', { defaultValue: 'Notice' }),
+        message: t('courses.progressUpdateError'),
         type: 'error',
       })
     } finally {
@@ -265,13 +265,13 @@ export default function CourseLearnScreen() {
       setNewNoteContent('')
       showToast({
         type: 'success',
-        title: 'Thành công',
-        message: 'Đã thêm ghi chú bài học.',
+        title: t('common.success'),
+        message: t('courses.noteAddedSuccess'),
       })
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể thêm ghi chú. Vui lòng thử lại.',
+        title: t('common.error'),
+        message: t('courses.noteAddError'),
         type: 'error',
       })
     } finally {
@@ -285,13 +285,13 @@ export default function CourseLearnScreen() {
       setLessonNotes((prev) => prev.filter((n) => n._id !== noteId))
       showToast({
         type: 'success',
-        title: 'Thành công',
-        message: 'Đã xóa ghi chú.',
+        title: t('common.success'),
+        message: t('courses.noteDeletedSuccess'),
       })
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể xóa ghi chú. Vui lòng thử lại.',
+        title: t('common.error'),
+        message: t('notes.deleteError'),
         type: 'error',
       })
     }
@@ -312,13 +312,13 @@ export default function CourseLearnScreen() {
       setNewQnABody('')
       showToast({
         type: 'success',
-        title: 'Thành công',
-        message: 'Đã gửi câu hỏi thảo luận.',
+        title: t('common.success'),
+        message: t('courseLearn.qnaSubmitted'),
       })
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể đăng câu hỏi. Vui lòng thử lại.',
+        title: t('common.error'),
+        message: t('courseLearn.qnaSubmitError'),
         type: 'error',
       })
     } finally {
@@ -357,13 +357,13 @@ export default function CourseLearnScreen() {
       setReplyingQnAId(null)
       showToast({
         type: 'success',
-        title: 'Thành công',
-        message: 'Đã gửi câu trả lời.',
+        title: t('common.success'),
+        message: t('courseLearn.replySubmitted'),
       })
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể gửi câu trả lời. Vui lòng thử lại.',
+        title: t('common.error'),
+        message: t('courseLearn.replySubmitError'),
         type: 'error',
       })
     } finally {
@@ -377,7 +377,7 @@ export default function CourseLearnScreen() {
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
-        <Text className="text-textSecondary text-xs font-semibold">Đang chuẩn bị không gian học...</Text>
+        <Text className="text-textSecondary text-xs font-semibold">{t('courseLearn.preparingSpace')}</Text>
       </SafeAreaView>
     )
   }
@@ -389,17 +389,17 @@ export default function CourseLearnScreen() {
           <BookOpen size={28} color={theme.colors.error} />
         </View>
         <Text className="text-base font-bold text-textPrimary text-center mb-1">
-          Không tìm thấy bài giảng
+          {t('courseLearn.lessonNotFound')}
         </Text>
         <Text className="text-xs text-textSecondary text-center mb-5 leading-5">
-          Khóa học hoặc bài học này có thể đã được cập nhật lại.
+          {t('courseLearn.lessonNotFoundDesc')}
         </Text>
         <TouchableOpacity
           className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
           onPress={() => router.back()}
           activeOpacity={0.85}
         >
-          <Text className="text-primaryForeground text-xs font-bold">Quay lại khóa học</Text>
+          <Text className="text-primaryForeground text-xs font-bold">{t('courseLearn.backToCourse')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -442,7 +442,7 @@ export default function CourseLearnScreen() {
             </Text>
           </View>
           <Text className="text-xs font-bold text-textPrimary" numberOfLines={1} ellipsizeMode="tail">
-            {currentLesson?.title || 'Đang tải bài giảng...'}
+            {currentLesson?.title || t('courseLearn.loadingLesson')}
           </Text>
         </View>
 
@@ -464,14 +464,14 @@ export default function CourseLearnScreen() {
         <View className="bg-primarySoft/80 px-4 py-2 flex-row items-center justify-between border-b border-primary/20">
           <View className="flex-row items-center gap-1.5">
             <Sparkles size={14} color={theme.colors.primary} />
-            <Text className="text-[11px] font-bold text-primary">Đang học thử bài giảng mẫu miễn phí</Text>
+            <Text className="text-[11px] font-bold text-primary">{t('courseLearn.trialBanner')}</Text>
           </View>
           <TouchableOpacity
             className="bg-primary px-3 py-1.5 rounded-lg shadow-sm"
             onPress={() => router.push('/cart')}
             activeOpacity={0.85}
           >
-            <Text className="text-[11px] font-extrabold text-primaryForeground">Đăng ký học</Text>
+            <Text className="text-[11px] font-extrabold text-primaryForeground">{t('courseLearn.enrollCourse')}</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -506,7 +506,7 @@ export default function CourseLearnScreen() {
           activeOpacity={0.7}
         >
           <ChevronLeft size={15} color={theme.colors.textPrimary} />
-          <Text className="text-[11px] font-bold text-textPrimary">{t('common.previous') || 'Bài trước'}</Text>
+          <Text className="text-[11px] font-bold text-textPrimary">{t('courses.reviewLesson')}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -524,12 +524,12 @@ export default function CourseLearnScreen() {
           ) : isCurrentLessonDone ? (
             <>
               <CheckCircle2 size={15} color={theme.colors.success} />
-              <Text className="text-[11px] font-bold text-success">Đã hoàn thành</Text>
+              <Text className="text-[11px] font-bold text-success">{t('courses.lessonCompletedDefault')}</Text>
             </>
           ) : (
             <>
               <Check size={15} color="#ffffff" strokeWidth={2.5} />
-              <Text className="text-[11px] font-extrabold text-primaryForeground">Hoàn thành bài</Text>
+              <Text className="text-[11px] font-extrabold text-primaryForeground">{t('courses.lectureCompleted')}</Text>
             </>
           )}
         </TouchableOpacity>
@@ -542,7 +542,7 @@ export default function CourseLearnScreen() {
           onPress={handleNextLesson}
           activeOpacity={0.7}
         >
-          <Text className="text-[11px] font-bold text-textPrimary">Bài sau</Text>
+          <Text className="text-[11px] font-bold text-textPrimary">{t('courses.nextLesson')}</Text>
           <ChevronRight size={15} color={theme.colors.textPrimary} />
         </TouchableOpacity>
       </View>
@@ -559,7 +559,7 @@ export default function CourseLearnScreen() {
               activeTab === 'content' ? 'font-extrabold text-primary' : 'font-semibold text-textSecondary'
             }`}
           >
-            Nội dung
+            {t('courseLearn.tabContent')}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -573,7 +573,7 @@ export default function CourseLearnScreen() {
               activeTab === 'notes' ? 'font-extrabold text-primary' : 'font-semibold text-textSecondary'
             }`}
           >
-            Ghi chú ({lessonNotes.length})
+            {t('courseLearn.tabNotes', { count: lessonNotes.length })}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -587,7 +587,7 @@ export default function CourseLearnScreen() {
               activeTab === 'qna' ? 'font-extrabold text-primary' : 'font-semibold text-textSecondary'
             }`}
           >
-            Hỏi đáp ({lessonQnA.length})
+            {t('courseLearn.tabQna', { count: lessonQnA.length })}
           </Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -601,7 +601,7 @@ export default function CourseLearnScreen() {
               activeTab === 'syllabus' ? 'font-extrabold text-primary' : 'font-semibold text-textSecondary'
             }`}
           >
-            Giáo trình
+            {t('courseLearn.tabSyllabus')}
           </Text>
         </TouchableOpacity>
       </View>
@@ -617,14 +617,14 @@ export default function CourseLearnScreen() {
               <View className="flex-row items-center justify-between mb-2">
                 <View className="bg-primarySoft/70 px-2 py-0.5 rounded-md border border-primary/20">
                   <Text className="text-[10px] font-extrabold text-primary uppercase tracking-wide">
-                    Bài {currentLessonIndex + 1} / {allLessons.length}
+                    {t('courseLearn.lessonProgress', { current: currentLessonIndex + 1, total: allLessons.length })}
                   </Text>
                 </View>
                 {currentLesson?.duration_seconds ? (
                   <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2 py-0.5 rounded-md">
                     <Clock size={11} color={theme.colors.textTertiary} />
                     <Text className="text-[10px] font-semibold text-textTertiary">
-                      {Math.round(currentLesson.duration_seconds / 60)} phút
+                      {t('courseDetail.minutesUnit', { count: Math.round(currentLesson.duration_seconds / 60) })}
                     </Text>
                   </View>
                 ) : null}
@@ -635,7 +635,7 @@ export default function CourseLearnScreen() {
               <Text className="text-xs text-textSecondary leading-5">
                 {currentLesson?.description ||
                   currentLesson?.content_html ||
-                  'Nội dung lý thuyết chuyên sâu và bài tập củng cố được đính kèm trong bài giảng.'}
+                  t('courses.theoryLessonTopic')}
               </Text>
 
               {currentLesson?.theory_file_url ? (
@@ -645,14 +645,14 @@ export default function CourseLearnScreen() {
                     const url = resolveMediaUrl(currentLesson.theory_file_url)
                     if (url) {
                       Linking.openURL(url).catch(() => {
-                        showToast({ message: 'Không thể mở tài liệu đính kèm', type: 'error' })
+                        showToast({ message: t('courseLearn.cannotOpenDoc'), type: 'error' })
                       })
                     }
                   }}
                   activeOpacity={0.8}
                 >
                   <FileText size={16} color={theme.colors.primary} />
-                  <Text className="text-xs font-bold text-primary">Xem tài liệu lý thuyết bài học</Text>
+                  <Text className="text-xs font-bold text-primary">{t('courseLearn.viewTheoryDoc')}</Text>
                   <ExternalLink size={13} color={theme.colors.primary} />
                 </TouchableOpacity>
               ) : null}
@@ -669,8 +669,8 @@ export default function CourseLearnScreen() {
                     )
                     if (!hasChallenge) {
                       showAlert({
-                        title: 'Thử thách đang cập nhật',
-                        message: 'Nội dung bài kiểm tra thử thách vượt cấp cho chương này đang được hoàn thiện. Vui lòng quay lại sau!',
+                        title: t('courseDetail.challengeUpdatingTitle'),
+                        message: t('courseDetail.challengeUpdatingMsg'),
                         type: 'info',
                       })
                       return
@@ -690,8 +690,8 @@ export default function CourseLearnScreen() {
                     <Zap size={16} color={theme.colors.warning} />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-xs font-extrabold text-amber-900">Thử thách vượt cấp</Text>
-                    <Text className="text-[10px] font-semibold text-amber-700">Kiểm tra năng lực</Text>
+                    <Text className="text-xs font-extrabold text-amber-900">{t('courseLearn.chapterChallenge')}</Text>
+                    <Text className="text-[10px] font-semibold text-amber-700">{t('courseLearn.testAbility')}</Text>
                   </View>
                 </TouchableOpacity>
 
@@ -704,8 +704,8 @@ export default function CourseLearnScreen() {
                     )
                     if (!hasPostMini) {
                       showAlert({
-                        title: 'Bài kiểm tra đang cập nhật',
-                        message: 'Nội dung bài Post-mini Test cho chương này đang được hoàn thiện. Vui lòng quay lại sau!',
+                        title: t('courseDetail.postMiniTestUpdatingTitle'),
+                        message: t('courseDetail.postMiniTestUpdatingMsg'),
                         type: 'info',
                       })
                       return
@@ -726,7 +726,7 @@ export default function CourseLearnScreen() {
                   </View>
                   <View className="flex-1">
                     <Text className="text-xs font-extrabold text-primary">Post-mini Test</Text>
-                    <Text className="text-[10px] font-semibold text-primary/70">Đánh giá cuối chương</Text>
+                    <Text className="text-[10px] font-semibold text-primary/70">{t('courseLearn.endOfChapterReview')}</Text>
                   </View>
                 </TouchableOpacity>
               </View>
@@ -736,23 +736,23 @@ export default function CourseLearnScreen() {
               <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
                 <View className="flex-row items-center justify-between mb-3 pb-2 border-b border-border/60">
                   <Text className="text-xs font-extrabold text-textPrimary">
-                    Câu hỏi củng cố ({currentLesson.questions.length} câu)
+                    {t('courseLearn.reinforceQuestions', { count: currentLesson.questions.length })}
                   </Text>
                   <Text className="text-[10px] font-semibold text-textTertiary">
-                    {quizSubmitted ? 'Đã có kết quả' : 'Chưa nộp bài'}
+                    {quizSubmitted ? t('courseLearn.hasResult') : t('courseLearn.notSubmitted')}
                   </Text>
                 </View>
 
                 {currentLesson.questions.map((q: LessonQuestion, qIdx: number) => {
                   const qKey = q._id || `q-${qIdx}`
                   const selectedOpt = quizAnswers[qKey]
-                  const qTitle = q.prompt || q.question_text || `Câu hỏi ${qIdx + 1}`
+                  const qTitle = q.prompt || q.question_text || t('courseLearn.questionNumber', { number: qIdx + 1 })
                   const correctTarget = (q.correct_option || q.correct_answer || '').trim()
 
                   return (
                     <View key={qKey} className="mb-4 pb-3.5 border-b border-border/60 last:border-b-0 last:mb-1">
                       <Text className="text-xs font-bold text-textPrimary mb-2 leading-5">
-                        Câu {qIdx + 1}: {qTitle}
+                        {t('courseLearn.questionHeader', { number: qIdx + 1, title: qTitle })}
                       </Text>
                       <View className="gap-1.5">
                         {q.options?.map((opt, optIdx: number) => {
@@ -817,7 +817,7 @@ export default function CourseLearnScreen() {
                   activeOpacity={0.85}
                 >
                   <Text className="text-xs font-extrabold text-primaryForeground">
-                    {quizSubmitted ? 'Đã kiểm tra đáp án' : 'Nộp bài kiểm tra kiến thức'}
+                    {quizSubmitted ? t('courseLearn.checkedAnswers') : t('courseLearn.submitQuiz')}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -829,16 +829,16 @@ export default function CourseLearnScreen() {
           <View className="gap-3.5">
             <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
               <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-xs font-extrabold text-textPrimary">Thêm ghi chú bài giảng</Text>
+                <Text className="text-xs font-extrabold text-textPrimary">{t('courseLearn.addNoteTitle')}</Text>
                 <View className="bg-primarySoft px-2 py-0.5 rounded-md">
                   <Text className="text-[10px] font-bold text-primary">
-                    Mốc {Math.floor((player?.currentTime || 0) / 60)}:{Math.floor((player?.currentTime || 0) % 60).toString().padStart(2, '0')}
+                    {t('courseLearn.timestampMarker', { time: `${Math.floor((player?.currentTime || 0) / 60)}:${Math.floor((player?.currentTime || 0) % 60).toString().padStart(2, '0')}` })}
                   </Text>
                 </View>
               </View>
               <TextInput
                 className="bg-surfaceSubtle border border-border/80 rounded-xl p-3 text-xs text-textPrimary h-20 mb-3"
-                placeholder="Nhập nội dung quan trọng cần ghi nhớ cho bài học này..."
+                placeholder={t("courseLearn.notePlaceholder")}
                 placeholderTextColor={theme.colors.textDisabled}
                 multiline
                 value={newNoteContent}
@@ -855,7 +855,7 @@ export default function CourseLearnScreen() {
                 ) : (
                   <>
                     <Plus size={15} color="#ffffff" />
-                    <Text className="text-xs font-extrabold text-primaryForeground">Lưu ghi chú</Text>
+                    <Text className="text-xs font-extrabold text-primaryForeground">{t('courseLearn.saveNoteBtn')}</Text>
                   </>
                 )}
               </TouchableOpacity>
@@ -900,7 +900,7 @@ export default function CourseLearnScreen() {
               {lessonNotes.length === 0 && (
                 <View className="bg-surface rounded-2xl p-6 border border-border/80 items-center justify-center">
                   <Text className="text-xs text-textTertiary font-medium">
-                    Chưa có ghi chú nào cho bài học này.
+                    {t('courseLearn.noNotesYet')}
                   </Text>
                 </View>
               )}
@@ -911,17 +911,17 @@ export default function CourseLearnScreen() {
         {activeTab === 'qna' && (
           <View className="gap-3.5">
             <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
-              <Text className="text-xs font-extrabold text-textPrimary mb-2">Đặt câu hỏi thảo luận</Text>
+              <Text className="text-xs font-extrabold text-textPrimary mb-2">{t('courseLearn.askQuestionTitle')}</Text>
               <TextInput
                 className="bg-surfaceSubtle border border-border/80 rounded-xl px-3 py-2 text-xs text-textPrimary mb-2"
-                placeholder="Tiêu đề câu hỏi ngắn gọn..."
+                placeholder={t("courseLearn.questionTitlePlaceholder")}
                 placeholderTextColor={theme.colors.textDisabled}
                 value={newQnATitle}
                 onChangeText={setNewQnATitle}
               />
               <TextInput
                 className="bg-surfaceSubtle border border-border/80 rounded-xl p-3 text-xs text-textPrimary h-16 mb-3"
-                placeholder="Chi tiết nội dung bạn chưa hiểu rõ..."
+                placeholder={t("courseLearn.questionDetailPlaceholder")}
                 placeholderTextColor={theme.colors.textDisabled}
                 multiline
                 value={newQnABody}
@@ -936,7 +936,7 @@ export default function CourseLearnScreen() {
                 {isAskingQnA ? (
                   <ActivityIndicator size="small" color="#ffffff" />
                 ) : (
-                  <Text className="text-xs font-extrabold text-primaryForeground">Gửi câu hỏi</Text>
+                  <Text className="text-xs font-extrabold text-primaryForeground">{t('courseLearn.sendQuestionBtn')}</Text>
                 )}
               </TouchableOpacity>
             </View>
@@ -972,7 +972,7 @@ export default function CourseLearnScreen() {
                       {item.answers.map((ans, aIdx) => (
                         <View key={ans._id || aIdx} className="border-b border-border/60 pb-1.5 last:border-b-0 last:pb-0">
                           <Text className="text-[11px] font-extrabold text-primary">
-                            {ans.author || 'Gia sư / Học viên'}
+                            {ans.author || t('courseLearn.tutorOrStudent')}
                           </Text>
                           <Text className="text-[11px] text-textSecondary leading-4 mt-0.5">{ans.body}</Text>
                         </View>
@@ -987,7 +987,7 @@ export default function CourseLearnScreen() {
                   >
                     <MessageSquare size={12} color={theme.colors.primary} />
                     <Text className="text-[11px] font-bold text-primary">
-                      {replyingQnAId === item._id ? 'Đóng ô trả lời' : 'Trả lời thảo luận'}
+                      {replyingQnAId === item._id ? t('courseLearn.closeReply') : t('courseLearn.replyDiscussion')}
                     </Text>
                   </TouchableOpacity>
 
@@ -995,7 +995,7 @@ export default function CourseLearnScreen() {
                     <View className="mt-2 flex-row gap-2">
                       <TextInput
                         className="flex-1 bg-surfaceSubtle border border-border rounded-xl px-3 py-2 text-xs text-textPrimary"
-                        placeholder="Nhập câu trả lời..."
+                        placeholder={t("courseLearn.replyPlaceholder")}
                         placeholderTextColor={theme.colors.textDisabled}
                         value={replyText}
                         onChangeText={setReplyText}
@@ -1019,7 +1019,7 @@ export default function CourseLearnScreen() {
               {lessonQnA.length === 0 && (
                 <View className="bg-surface rounded-2xl p-6 border border-border/80 items-center justify-center">
                   <Text className="text-xs text-textTertiary font-medium">
-                    Chưa có câu hỏi thảo luận nào.
+                    {t('courseLearn.noQuestionsYet')}
                   </Text>
                 </View>
               )}
@@ -1036,11 +1036,11 @@ export default function CourseLearnScreen() {
                 <View key={modKey} className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
                   <View className="flex-row items-center justify-between mb-1">
                     <Text className="text-xs font-extrabold text-primary">
-                      Chương {mIdx + 1}: {mod.title}
+                      {t('courseLearn.chapterTitle', { number: mIdx + 1, title: mod.title })}
                     </Text>
                     <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md">
                       <Text className="text-[10px] font-semibold text-textTertiary">
-                        {modLessons.length} bài
+                        {t('courseLearn.lessonsCount', { count: modLessons.length })}
                       </Text>
                     </View>
                   </View>

@@ -24,6 +24,7 @@ import {
   feedbackService,
   type AlertPayload,
 } from '@/components/ui/feedback/feedback.service'
+import { useTranslation } from 'react-i18next'
 
 interface AlertVisuals {
   icon: React.ReactNode
@@ -51,19 +52,19 @@ function resolveAlertVisuals(alert: AlertPayload): AlertVisuals {
   const isDestructive = alert.variant === 'destructive'
 
   const isExit =
-    text.includes('rời') ||
-    text.includes('thoát') ||
-    text.includes('đăng xuất') ||
+    text.includes('r\u1eddi') ||
+    text.includes('tho\u00e1t') ||
+    text.includes('\u0111\u0103ng xu\u1ea5t') ||
     text.includes('exit') ||
     text.includes('leave') ||
     text.includes('logout')
 
   const isDelete =
-    text.includes('xóa') ||
+    text.includes('x\u00f3a') ||
     text.includes('delete') ||
     text.includes('remove') ||
-    text.includes('bỏ lưu') ||
-    text.includes('gỡ')
+    text.includes('b\u1ecf l\u01b0u') ||
+    text.includes('g\u1ee1')
 
   if (isExit || isDelete || isDestructive) {
     return {
@@ -131,6 +132,7 @@ function resolveAlertVisuals(alert: AlertPayload): AlertVisuals {
 }
 
 export function AppAlertDialog() {
+  const { t } = useTranslation()
   const [currentAlert, setCurrentAlert] = useState<AlertPayload | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
   const fadeAnim = useRef(new Animated.Value(0)).current
@@ -333,7 +335,7 @@ export function AppAlertDialog() {
                     <ActivityIndicator size="small" color="#ffffff" />
                   ) : (
                     <Text className="text-sm font-bold text-white">
-                      {currentAlert.confirmText || 'Xác nhận'}
+                      {currentAlert.confirmText || t('common.confirm')}
                     </Text>
                   )}
                 </TouchableOpacity>
@@ -345,7 +347,7 @@ export function AppAlertDialog() {
                   activeOpacity={0.7}
                 >
                   <Text className="text-sm font-bold text-textPrimary">
-                    {currentAlert.cancelText || 'Hủy'}
+                    {currentAlert.cancelText || t('common.cancel')}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -363,7 +365,7 @@ export function AppAlertDialog() {
                     adjustsFontSizeToFit
                     minimumFontScale={0.85}
                   >
-                    {currentAlert.cancelText || 'Hủy'}
+                    {currentAlert.cancelText || t('common.cancel')}
                   </Text>
                 </TouchableOpacity>
 
@@ -383,7 +385,7 @@ export function AppAlertDialog() {
                       adjustsFontSizeToFit
                       minimumFontScale={0.85}
                     >
-                      {currentAlert.confirmText || 'Xác nhận'}
+                      {currentAlert.confirmText || t('common.confirm')}
                     </Text>
                   )}
                 </TouchableOpacity>
@@ -402,7 +404,7 @@ export function AppAlertDialog() {
                   <ActivityIndicator size="small" color="#ffffff" />
                 ) : (
                   <Text className="text-sm font-bold text-white">
-                    {currentAlert.confirmText || 'Đồng ý'}
+                    {currentAlert.confirmText || t('common.ok')}
                   </Text>
                 )}
               </TouchableOpacity>

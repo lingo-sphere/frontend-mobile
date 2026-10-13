@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { Award, Sparkles, TrendingUp, Check } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
 import { theme } from '@/styles/theme'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 
@@ -38,6 +39,7 @@ export function UserScoreUpgradeModal({
   currentTargetScore,
   onConfirm,
 }: UserScoreUpgradeModalProps) {
+  const { t } = useTranslation()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const diffTotal = newScores.total - currentScores.total
@@ -67,7 +69,7 @@ export function UserScoreUpgradeModal({
     <AppBottomSheet
       visible={visible}
       onClose={onClose}
-      title="Cập nhật điểm mới vào hồ sơ?"
+      title={t('modals.updateScoreTitle')}
       subtitle={examTitle}
       footer={
         <View className="flex-row gap-2.5">
@@ -77,7 +79,7 @@ export function UserScoreUpgradeModal({
             disabled={isSubmitting}
             activeOpacity={0.7}
           >
-            <Text className="text-xs font-bold text-textSecondary">Để sau (Giữ điểm cũ)</Text>
+            <Text className="text-xs font-bold text-textSecondary">{t('modals.keepOldScore')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -91,7 +93,7 @@ export function UserScoreUpgradeModal({
             ) : (
               <>
                 <Sparkles size={15} color={theme.colors.white} />
-                <Text className="text-xs font-bold text-white">Cập nhật hồ sơ</Text>
+                <Text className="text-xs font-bold text-white">{t('modals.updateProfileScore')}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -106,12 +108,12 @@ export function UserScoreUpgradeModal({
           <View className="flex-1">
             <View className="flex-row items-center gap-1.5">
               <Text className="text-xs font-extrabold text-amber-700 dark:text-amber-400">
-                Kỷ lục năng lực mới!
+                {t('modals.newRecord')}
               </Text>
               <TrendingUp size={13} color={theme.colors.warning} />
             </View>
             <Text className="text-[11px] text-textSecondary leading-4 mt-0.5">
-              Kết quả bài thi này cao hơn điểm hiện tại trong hồ sơ năng lực của bạn.
+              {t('modals.newRecordDesc')}
             </Text>
           </View>
         </View>
@@ -119,45 +121,45 @@ export function UserScoreUpgradeModal({
         <View className="flex-row gap-2.5">
           <View className="flex-1 bg-surfaceSubtle/60 border border-border rounded-2xl p-3.5">
             <Text className="text-[10px] font-bold text-textTertiary uppercase tracking-wider mb-2">
-              Hồ sơ hiện tại
+              {t('modals.currentProfile')}
             </Text>
             <View className="items-baseline flex-row gap-1">
               <Text className="text-2xl font-black text-textSecondary">
                 {currentScores.total}
               </Text>
-              <Text className="text-[10px] text-textTertiary">điểm</Text>
+              <Text className="text-[10px] text-textTertiary">{t('common.scoreUnit')}</Text>
             </View>
 
             <View className="mt-2.5 pt-2.5 border-t border-border/60 gap-1.5">
               {currentScores.listening !== undefined && (
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[11px] text-textTertiary">Nghe:</Text>
+                  <Text className="text-[11px] text-textTertiary">{t('toeic.listening')}:</Text>
                   <Text className="text-[11px] font-semibold text-textSecondary">
-                    {currentScores.listening}đ
+                    {currentScores.listening}
                   </Text>
                 </View>
               )}
               {currentScores.reading !== undefined && (
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[11px] text-textTertiary">Đọc:</Text>
+                  <Text className="text-[11px] text-textTertiary">{t('toeic.reading')}:</Text>
                   <Text className="text-[11px] font-semibold text-textSecondary">
-                    {currentScores.reading}đ
+                    {currentScores.reading}
                   </Text>
                 </View>
               )}
               {is4Skills && currentScores.speaking !== undefined && (
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[11px] text-textTertiary">Nói:</Text>
+                  <Text className="text-[11px] text-textTertiary">{t('practice.speaking')}:</Text>
                   <Text className="text-[11px] font-semibold text-textSecondary">
-                    {currentScores.speaking}đ
+                    {currentScores.speaking}
                   </Text>
                 </View>
               )}
               {is4Skills && currentScores.writing !== undefined && (
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[11px] text-textTertiary">Viết:</Text>
+                  <Text className="text-[11px] text-textTertiary">{t('practice.writing')}:</Text>
                   <Text className="text-[11px] font-semibold text-textSecondary">
-                    {currentScores.writing}đ
+                    {currentScores.writing}
                   </Text>
                 </View>
               )}
@@ -167,12 +169,12 @@ export function UserScoreUpgradeModal({
           <View className="flex-1 bg-primarySoft/30 border border-primary/40 rounded-2xl p-3.5">
             <View className="flex-row items-center justify-between mb-2">
               <Text className="text-[10px] font-extrabold text-primary uppercase tracking-wider">
-                Bài thi mới
+                {t('modals.newExamScore')}
               </Text>
               {diffTotal > 0 && (
                 <View className="bg-emerald-500/15 px-1.5 py-0.5 rounded-md">
                   <Text className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">
-                    +{diffTotal}đ
+                    +{diffTotal}
                   </Text>
                 </View>
               )}
@@ -181,16 +183,16 @@ export function UserScoreUpgradeModal({
               <Text className="text-2xl font-black text-primary">
                 {newScores.total}
               </Text>
-              <Text className="text-[10px] font-semibold text-primary">điểm</Text>
+              <Text className="text-[10px] font-semibold text-primary">{t('common.scoreUnit')}</Text>
             </View>
 
             <View className="mt-2.5 pt-2.5 border-t border-primary/20 gap-1.5">
               {newScores.listening !== undefined && (
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[11px] text-textSecondary">Nghe:</Text>
+                  <Text className="text-[11px] text-textSecondary">{t('toeic.listening')}:</Text>
                   <View className="flex-row items-center gap-1">
                     <Text className="text-[11px] font-bold text-textPrimary">
-                      {newScores.listening}đ
+                      {newScores.listening}
                     </Text>
                     {diffListening > 0 && (
                       <Text className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
@@ -202,10 +204,10 @@ export function UserScoreUpgradeModal({
               )}
               {newScores.reading !== undefined && (
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[11px] text-textSecondary">Đọc:</Text>
+                  <Text className="text-[11px] text-textSecondary">{t('toeic.reading')}:</Text>
                   <View className="flex-row items-center gap-1">
                     <Text className="text-[11px] font-bold text-textPrimary">
-                      {newScores.reading}đ
+                      {newScores.reading}
                     </Text>
                     {diffReading > 0 && (
                       <Text className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
@@ -217,10 +219,10 @@ export function UserScoreUpgradeModal({
               )}
               {is4Skills && newScores.speaking !== undefined && (
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[11px] text-textSecondary">Nói:</Text>
+                  <Text className="text-[11px] text-textSecondary">{t('practice.speaking')}:</Text>
                   <View className="flex-row items-center gap-1">
                     <Text className="text-[11px] font-bold text-textPrimary">
-                      {newScores.speaking}đ
+                      {newScores.speaking}
                     </Text>
                     {diffSpeaking > 0 && (
                       <Text className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
@@ -232,10 +234,10 @@ export function UserScoreUpgradeModal({
               )}
               {is4Skills && newScores.writing !== undefined && (
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[11px] text-textSecondary">Viết:</Text>
+                  <Text className="text-[11px] text-textSecondary">{t('practice.writing')}:</Text>
                   <View className="flex-row items-center gap-1">
                     <Text className="text-[11px] font-bold text-textPrimary">
-                      {newScores.writing}đ
+                      {newScores.writing}
                     </Text>
                     {diffWriting > 0 && (
                       <Text className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
@@ -253,7 +255,7 @@ export function UserScoreUpgradeModal({
           <View className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex-row items-center gap-2.5">
             <Check size={16} color={theme.colors.primary} />
             <Text className="text-[11px] text-emerald-700 dark:text-emerald-300 flex-1 leading-4">
-              Điểm mới đã đạt hoặc vượt mục tiêu cũ ({currentTargetScore}đ). Hệ thống sẽ tự động tịnh tiến mục tiêu mới cho bạn!
+              {t('modals.targetSurpassed', { target: currentTargetScore })}
             </Text>
           </View>
         )}

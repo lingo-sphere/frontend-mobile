@@ -1,6 +1,7 @@
 // Màn hình thi tốt nghiệp, kiểm tra vượt cấp và làm bài Post-mini Test cuối chương kèm trợ lý AI giải thích lỗi sai
 import React, { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
+import i18n from '@/i18n/i18n.config'
 import {
   View,
   Text,
@@ -92,9 +93,9 @@ function parseQuestionText(raw: unknown, defaultIndex: number): string {
   if (typeof raw === 'string') return raw
   if (raw && typeof raw === 'object') {
     const o = raw as Record<string, unknown>
-    return String(o.text || o.title || o.content || o.question_text || o.question || `Câu hỏi ${defaultIndex}`)
+    return String(o.text || o.title || o.content || o.question_text || o.question || i18n.t('courseExam.questionFallback', { index: defaultIndex }))
   }
-  return `Câu hỏi ${defaultIndex}`
+  return i18n.t('courseExam.questionFallback', { index: defaultIndex })
 }
 
 export default function CourseExamScreen() {
@@ -181,10 +182,10 @@ export default function CourseExamScreen() {
         const opts = Array.isArray(rawOpts)
           ? rawOpts.map((opt, optIdx) => parseOption(opt, optIdx))
           : [
-              { key: 'A', text: 'Đáp án A' },
-              { key: 'B', text: 'Đáp án B' },
-              { key: 'C', text: 'Đáp án C' },
-              { key: 'D', text: 'Đáp án D' },
+              { key: 'A', text: t('courseExam.optionDefaultText', { key: 'A' }) },
+              { key: 'B', text: t('courseExam.optionDefaultText', { key: 'B' }) },
+              { key: 'C', text: t('courseExam.optionDefaultText', { key: 'C' }) },
+              { key: 'D', text: t('courseExam.optionDefaultText', { key: 'D' }) },
             ]
 
         const rawQ = q as Record<string, unknown>
@@ -227,10 +228,10 @@ export default function CourseExamScreen() {
           const opts = Array.isArray(rawOpts)
             ? rawOpts.map((opt, optIdx) => parseOption(opt, optIdx))
             : [
-                { key: 'A', text: 'Đáp án A' },
-                { key: 'B', text: 'Đáp án B' },
-                { key: 'C', text: 'Đáp án C' },
-                { key: 'D', text: 'Đáp án D' },
+                { key: 'A', text: t('courseExam.optionDefaultText', { key: 'A' }) },
+                { key: 'B', text: t('courseExam.optionDefaultText', { key: 'B' }) },
+                { key: 'C', text: t('courseExam.optionDefaultText', { key: 'C' }) },
+                { key: 'D', text: t('courseExam.optionDefaultText', { key: 'D' }) },
               ]
 
           const rawQ = q as Record<string, unknown>
@@ -259,10 +260,10 @@ export default function CourseExamScreen() {
               const opts = Array.isArray(rawOpts)
                 ? rawOpts.map((opt, optIdx) => parseOption(opt, optIdx))
                 : [
-                    { key: 'A', text: 'Đáp án A' },
-                    { key: 'B', text: 'Đáp án B' },
-                    { key: 'C', text: 'Đáp án C' },
-                    { key: 'D', text: 'Đáp án D' },
+                    { key: 'A', text: t('courseExam.optionDefaultText', { key: 'A' }) },
+                    { key: 'B', text: t('courseExam.optionDefaultText', { key: 'B' }) },
+                    { key: 'C', text: t('courseExam.optionDefaultText', { key: 'C' }) },
+                    { key: 'D', text: t('courseExam.optionDefaultText', { key: 'D' }) },
                   ]
 
               const rawQ = q as unknown as Record<string, unknown>
@@ -416,7 +417,7 @@ export default function CourseExamScreen() {
     }
     showToast({
       type: 'success',
-      message: `Đã cập nhật kỷ lục mới (${upgradeData.convertedToeicScore}đ) vào hồ sơ!`,
+      message: t('courseExam.recordUpdated', { score: upgradeData.convertedToeicScore }),
     })
   }
 
@@ -443,10 +444,10 @@ export default function CourseExamScreen() {
       }
       e.preventDefault()
       showConfirm({
-        title: 'Thoát bài thi?',
-        message: 'Bài thi đang diễn ra. Nếu rời khỏi phòng thi bây giờ, tiến trình làm bài của bạn sẽ không được bảo lưu. Bạn có chắc chắn muốn thoát?',
-        confirmText: 'Rời phòng thi',
-        cancelText: 'Tiếp tục làm bài',
+        title: t('toeicExam.leaveExamTitle'),
+        message: t('toeicExam.leaveExamMsg'),
+        confirmText: t('toeicExam.leaveExamConfirm'),
+        cancelText: t('toeicExam.continueExam'),
         variant: 'destructive',
         onConfirm: () => navigation.dispatch(e.data.action),
       })
@@ -461,13 +462,13 @@ export default function CourseExamScreen() {
       .map((q) => ({
         question_number: q.questionNumber,
         question_text: q.questionText,
-        user_selected_answer: answers[q.questionNumber] || 'Không chọn',
+        user_selected_answer: answers[q.questionNumber] || t('courseExam.notSelected'),
         correct_answer: q.correctAnswer || 'A',
-        category: q.category || 'Ngữ pháp & Từ vựng',
+        category: q.category || t('courseExam.grammarAndVocab'),
       }))
 
     if (wrongList.length === 0) {
-      showToast({ type: 'success', message: 'Hoàn hảo! Bạn đã làm đúng tất cả các câu hỏi.' })
+      showToast({ type: 'success', message: t('courseExam.perfectToast') })
       return
     }
 
@@ -475,10 +476,10 @@ export default function CourseExamScreen() {
     try {
       const title =
         examType === 'post-mini'
-          ? 'Post-mini Test cuối chương'
+          ? t('courseExam.postMiniHeader')
           : examType === 'challenge'
-            ? 'Thử thách vượt cấp'
-            : 'Thi tốt nghiệp kết khóa'
+            ? t('courseExam.challengeExamName')
+            : t('courseExam.finalExamName')
 
       const data = await courseService.explainTestMistakes(courseId, {
         test_title: title,
@@ -488,7 +489,7 @@ export default function CourseExamScreen() {
       setAiExplanations(data)
       setIsAiModalVisible(true)
     } catch {
-      showToast({ type: 'error', message: 'Không thể kết nối với gia sư AI lúc này.' })
+      showToast({ type: 'error', message: t('courseExam.aiTutorConnectError') })
     } finally {
       setIsLoadingAi(false)
     }
@@ -506,7 +507,7 @@ export default function CourseExamScreen() {
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
-        <Text className="text-xs text-textSecondary font-semibold">Đang chuẩn bị đề thi khóa học...</Text>
+        <Text className="text-xs text-textSecondary font-semibold">{t('courseExam.preparingExam')}</Text>
       </SafeAreaView>
     )
   }
@@ -518,29 +519,29 @@ export default function CourseExamScreen() {
           <TouchableOpacity onPress={() => router.back()} className="p-1.5 rounded-xl bg-surfaceSubtle">
             <ArrowLeft size={18} color={theme.colors.textPrimary} />
           </TouchableOpacity>
-          <Text className="text-sm font-extrabold text-textPrimary ml-3">Bài kiểm tra khóa học</Text>
+          <Text className="text-sm font-extrabold text-textPrimary ml-3">{t('courseExam.courseExamTitle')}</Text>
         </View>
         <View className="flex-1 items-center justify-center p-8">
           <View className="w-16 h-16 rounded-3xl bg-warningSoft items-center justify-center mb-4 border border-warning/20">
             <Lock size={30} color={theme.colors.warning} />
           </View>
-          <Text className="text-base font-extrabold text-textPrimary text-center">Khóa học chưa được mở khóa</Text>
+          <Text className="text-base font-extrabold text-textPrimary text-center">{t('courseExam.courseNotUnlocked')}</Text>
           <Text className="text-xs text-textSecondary text-center mt-2 max-w-[280px] leading-5">
-            Bài thi này chỉ dành cho học viên đã mua hoặc đăng ký khóa học. Vui lòng mở khóa khóa học để tham gia làm bài thi.
+            {t('courseExam.courseNotUnlockedDesc')}
           </Text>
           <TouchableOpacity
             className="mt-6 bg-primary px-6 py-3 rounded-2xl shadow-sm w-full max-w-[280px] items-center"
             onPress={() => router.push('/cart')}
             activeOpacity={0.85}
           >
-            <Text className="text-primaryForeground text-xs font-bold">Mua khóa học ngay</Text>
+            <Text className="text-primaryForeground text-xs font-bold">{t('courseExam.buyCourseNow')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             className="mt-3 py-2 px-6 items-center"
             onPress={() => router.back()}
             activeOpacity={0.85}
           >
-            <Text className="text-textSecondary text-xs font-semibold">Quay lại khóa học</Text>
+            <Text className="text-textSecondary text-xs font-semibold">{t('courseExam.backToCourse')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -554,22 +555,22 @@ export default function CourseExamScreen() {
           <TouchableOpacity onPress={() => router.back()} className="p-1.5 rounded-xl bg-surfaceSubtle">
             <ArrowLeft size={18} color={theme.colors.textPrimary} />
           </TouchableOpacity>
-          <Text className="text-sm font-extrabold text-textPrimary ml-3">Bài kiểm tra khóa học</Text>
+          <Text className="text-sm font-extrabold text-textPrimary ml-3">{t('courseExam.courseExamTitle')}</Text>
         </View>
         <View className="flex-1 items-center justify-center p-8">
           <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
             <BookOpen size={30} color={theme.colors.textTertiary} />
           </View>
-          <Text className="text-base font-extrabold text-textPrimary">Chưa có câu hỏi kiểm tra</Text>
+          <Text className="text-base font-extrabold text-textPrimary">{t('courseExam.noQuestionsTitle')}</Text>
           <Text className="text-xs text-textSecondary text-center mt-2 max-w-[280px] leading-5">
-            Nội dung bài thi cho phần này đang được ban học thuật kiểm duyệt và cập nhật.
+            {t('courseExam.noQuestionsDesc')}
           </Text>
           <TouchableOpacity
             className="mt-6 bg-primary px-6 py-3 rounded-2xl shadow-sm"
             onPress={() => router.back()}
             activeOpacity={0.85}
           >
-            <Text className="text-primaryForeground text-xs font-bold">Quay lại khóa học</Text>
+            <Text className="text-primaryForeground text-xs font-bold">{t('courseExam.backToCourse')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -596,27 +597,27 @@ export default function CourseExamScreen() {
             </View>
 
             <Text className="text-xl font-black text-textPrimary mb-1 text-center">
-              {examResult.passed ? 'Chúc mừng bạn đã đạt tiêu chuẩn!' : 'Chưa đạt điểm mục tiêu'}
+              {examResult.passed ? t('courseExam.passedCongrat') : t('courseExam.notPassed')}
             </Text>
             <Text className="text-xs text-textSecondary mb-6 text-center">
               {examType === 'post-mini'
-                ? 'Bài kiểm tra Post-mini Test cuối chương'
+                ? t('courseExam.postMiniResultTitle')
                 : examType === 'challenge'
-                  ? 'Bài kiểm tra thử thách vượt cấp chương'
-                  : 'Bài thi tốt nghiệp kết khóa học'}
+                  ? t('courseExam.challengeResultTitle')
+                  : t('courseExam.finalExamResultTitle')}
             </Text>
 
             <View className="flex-row w-full bg-surfaceSubtle rounded-2xl py-4 mb-6 border border-border/60">
               <View className="flex-1 items-center">
                 <Text className="text-2xl font-black text-primary">{examResult.score}%</Text>
-                <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">Điểm số</Text>
+                <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">{t('courseExam.scoreLabel')}</Text>
               </View>
               <View className="w-[1px] bg-border" />
               <View className="flex-1 items-center">
                 <Text className="text-2xl font-black text-textPrimary">
                   {examResult.correctCount}/{examResult.totalQuestions}
                 </Text>
-                <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">Số câu đúng</Text>
+                <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">{t('courseExam.correctAnswersCount')}</Text>
               </View>
             </View>
 
@@ -633,7 +634,7 @@ export default function CourseExamScreen() {
                   <>
                     <Sparkles size={17} color="#ffffff" />
                     <Text className="text-white text-xs font-bold">
-                      Gia sư AI giải thích {wrongCount} câu sai
+                      {t('courseExam.aiTutorExplainMistakes', { count: wrongCount })}
                     </Text>
                   </>
                 )}
@@ -645,7 +646,7 @@ export default function CourseExamScreen() {
               onPress={() => router.back()}
               activeOpacity={0.85}
             >
-              <Text className="text-primaryForeground text-xs font-bold">Quay lại bài học</Text>
+              <Text className="text-primaryForeground text-xs font-bold">{t('courseExam.backToLesson')}</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -654,14 +655,14 @@ export default function CourseExamScreen() {
           <AppModal
             visible={isAiModalVisible}
             onClose={() => setIsAiModalVisible(false)}
-            title="Gia sư AI giải thích lỗi sai"
-            subtitle="Phân tích chi tiết câu hỏi và gợi ý cải thiện"
+            title={t("courseExam.aiTutorModalTitle")}
+            subtitle={t("courseExam.aiTutorModalSubtitle")}
             icon={<Bot size={18} color={theme.colors.ai} />}
           >
             <View className="gap-3.5 pb-2">
               {aiExplanations.overall_advice && (
                 <View className="bg-aiSoft border border-purple-200/80 rounded-2xl p-4">
-                  <Text className="text-xs font-extrabold text-purple-900 mb-1">Lời khuyên cải thiện:</Text>
+                  <Text className="text-xs font-extrabold text-purple-900 mb-1">{t('courseExam.adviceHeader')}</Text>
                   <Text className="text-xs text-purple-800 leading-5">
                     {aiExplanations.overall_advice}
                   </Text>
@@ -671,31 +672,31 @@ export default function CourseExamScreen() {
               {aiExplanations.explanations?.map((item, idx) => (
                 <View key={idx} className="bg-surfaceSubtle rounded-2xl p-4 border border-border gap-2">
                   <Text className="text-xs font-extrabold text-primary leading-5">
-                    Câu {item.question_number}: {item.question_text}
+                    {t('toeicExam.question')} {item.question_number}: {item.question_text}
                   </Text>
                   <View className="flex-row gap-3 py-1">
                     <Text className="text-xs text-rose-600 font-bold">
-                      Bạn chọn: {item.user_selected}
+                      {t('courseExam.yourChoice')}{item.user_selected}
                     </Text>
                     <Text className="text-xs text-emerald-600 font-bold">
-                      Đáp án đúng: {item.correct_answer}
+                      {t('courseExam.correctChoice')}{item.correct_answer}
                     </Text>
                   </View>
                   <View className="bg-rose-500/10 p-3 rounded-xl border border-rose-500/20">
                     <Text className="text-[11px] text-rose-900 leading-4">
-                      <Text className="font-extrabold">Vì sao sai: </Text>
+                      <Text className="font-extrabold">{t('courseExam.whyWrong')}</Text>
                       {item.why_wrong}
                     </Text>
                   </View>
                   <View className="bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20">
                     <Text className="text-[11px] text-emerald-900 leading-4">
-                      <Text className="font-extrabold">Giải thích đúng: </Text>
+                      <Text className="font-extrabold">{t('courseExam.correctExplanation')}</Text>
                       {item.why_correct}
                     </Text>
                   </View>
                   {item.recommended_topic ? (
                     <Text className="text-[11px] text-textTertiary italic">
-                      Chủ đề cần ôn luyện: {item.recommended_topic}
+                      {t('courseExam.recommendedTopic')}{item.recommended_topic}
                     </Text>
                   ) : null}
                 </View>
@@ -711,8 +712,8 @@ export default function CourseExamScreen() {
     examType === 'post-mini'
       ? 'Post-mini Test'
       : examType === 'challenge'
-        ? 'Kiểm tra vượt cấp'
-        : 'Thi kết khóa'
+        ? t('courseExam.challengeHeader')
+        : t('courseExam.finalExamHeader')
 
   const answeredCount = Object.keys(answers).length
   const progressPercent = Math.round((answeredCount / questions.length) * 100)
@@ -738,9 +739,9 @@ export default function CourseExamScreen() {
           className="bg-primary px-3 py-1.5 rounded-xl shadow-sm"
           onPress={() => {
             showConfirm({
-              title: 'Nộp bài thi',
-              message: 'Bạn có chắc chắn muốn nộp bài thi ngay?',
-              confirmText: 'Nộp bài',
+              title: t('toeicExam.submitExamTitle'),
+              message: t('toeicExam.submitExamMsg'),
+              confirmText: t('toeicExam.submitExamConfirm'),
               cancelText: t('toeicExam.continueExam'),
               variant: 'primary',
               onConfirm: handleSubmit,
@@ -752,7 +753,7 @@ export default function CourseExamScreen() {
           {isSubmitting ? (
             <ActivityIndicator size="small" color="#ffffff" />
           ) : (
-            <Text className="text-primaryForeground text-xs font-extrabold">Nộp bài</Text>
+            <Text className="text-primaryForeground text-xs font-extrabold">{t('courseExam.submitExamBtn')}</Text>
           )}
         </TouchableOpacity>
       </View>
@@ -766,7 +767,7 @@ export default function CourseExamScreen() {
           <View className="flex-row items-center gap-1.5">
             <View className="bg-primarySoft px-2.5 py-0.5 rounded-md">
               <Text className="text-xs font-extrabold text-primary">
-                Câu {currentIndex + 1} / {questions.length}
+                {t('courseExam.questionCounter', { current: currentIndex + 1, total: questions.length })}
               </Text>
             </View>
             {currentQuestion?.category ? (
@@ -784,7 +785,7 @@ export default function CourseExamScreen() {
           >
             <LayoutGrid size={13} color={theme.colors.textSecondary} />
             <Text className="text-[11px] font-bold text-textSecondary">
-              Đã làm: {answeredCount}/{questions.length}
+              {t('courseExam.answeredCounter', { answered: answeredCount, total: questions.length })}
             </Text>
           </TouchableOpacity>
         </View>
@@ -813,7 +814,7 @@ export default function CourseExamScreen() {
               activeOpacity={0.7}
             >
               <Volume2 size={15} color={theme.colors.primary} />
-              <Text className="text-xs font-bold text-primary">Nghe audio câu hỏi</Text>
+              <Text className="text-xs font-bold text-primary">{t('toeicExam.listenQuestionAudio')}</Text>
             </TouchableOpacity>
           ) : null}
 
@@ -866,7 +867,7 @@ export default function CourseExamScreen() {
           activeOpacity={0.7}
         >
           <ChevronLeft size={16} color={theme.colors.textPrimary} />
-          <Text className="text-xs font-bold text-textPrimary ml-1">Câu trước</Text>
+          <Text className="text-xs font-bold text-textPrimary ml-1">{t('courseExam.prevQuestion')}</Text>
         </TouchableOpacity>
 
         {currentIndex === questions.length - 1 ? (
@@ -876,7 +877,7 @@ export default function CourseExamScreen() {
             disabled={isSubmitting}
             activeOpacity={0.85}
           >
-            <Text className="text-xs font-extrabold text-primaryForeground">Nộp bài thi</Text>
+            <Text className="text-xs font-extrabold text-primaryForeground">{t('courseExam.submitExamCard')}</Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
@@ -884,7 +885,7 @@ export default function CourseExamScreen() {
             onPress={() => setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))}
             activeOpacity={0.85}
           >
-            <Text className="text-xs font-extrabold text-primaryForeground">Câu tiếp theo</Text>
+            <Text className="text-xs font-extrabold text-primaryForeground">{t('courseExam.nextQuestion')}</Text>
             <ChevronRight size={16} color="#ffffff" />
           </TouchableOpacity>
         )}
@@ -893,8 +894,8 @@ export default function CourseExamScreen() {
       <AppBottomSheet
         visible={isPaletteVisible}
         onClose={() => setIsPaletteVisible(false)}
-        title="Danh sách câu hỏi"
-        subtitle={`Đã trả lời ${answeredCount} / ${questions.length} câu`}
+        title={t("toeicExam.answerPalette")}
+        subtitle={t("courseExam.questionPaletteSubtitle", { answered: answeredCount, total: questions.length })}
       >
         <View className="flex-row flex-wrap gap-2 pb-4">
           {questions.map((q, idx) => {
@@ -937,7 +938,7 @@ export default function CourseExamScreen() {
         <UserScoreUpgradeModal
           visible={showUpgradeModal}
           onClose={() => setShowUpgradeModal(false)}
-          examTitle={`Bài thi cuối khóa • ${course?.title || 'Khóa học'}`}
+          examTitle={t('courseExam.finalExamPaletteTitle', { title: course?.title || t('courseExam.defaultCourseTitle') })}
           currentScores={{
             total: Number(
               user?.placement_test_score ??

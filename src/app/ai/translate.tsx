@@ -29,15 +29,14 @@ import {
 } from '@/features/ai-learning/services/ai.service'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
 
-const TONES = [
-  { id: 'standard', label: 'Tiêu chuẩn' },
-  { id: 'formal', label: 'Trang trọng' },
-  { id: 'academic', label: 'Học thuật' },
-  { id: 'casual', label: 'Thân mật' },
-]
-
 export default function AiTranslationScreen() {
   const { t } = useTranslation()
+  const tones = useMemo(() => [
+    { id: 'standard', label: t('aiScreen.toneStandard') },
+    { id: 'formal', label: t('aiScreen.toneFormal') },
+    { id: 'academic', label: t('aiScreen.toneAcademic') },
+    { id: 'casual', label: t('aiScreen.toneCasual') },
+  ], [t])
   const user = useAuthStore((state) => state.user)
   const isPremium = Boolean(user?.is_premium)
 
@@ -78,8 +77,8 @@ export default function AiTranslationScreen() {
       }
     } catch {
       showAlert({
-        title: 'Lỗi dịch thuật',
-        message: 'Hệ thống AI đang bận hoặc văn bản quá dài. Vui lòng thử lại sau.',
+        title: t('aiScreen.translateErrorTitle'),
+        message: t('aiScreen.translateErrorMsg'),
         type: 'error',
       })
     } finally {
@@ -124,7 +123,7 @@ export default function AiTranslationScreen() {
         <View className="flex-row items-center bg-surface rounded-2xl p-2.5 border border-primary/10 shadow-sm">
           <View className="flex-1 items-center py-2">
             <Text className="text-sm font-bold text-textPrimary">
-              {sourceLang === 'en' ? '🇬🇧 Tiếng Anh' : '🇻🇳 Tiếng Việt'}
+              {sourceLang === 'en' ? t('aiScreen.langEn') : t('aiScreen.langVi')}
             </Text>
           </View>
 
@@ -138,23 +137,23 @@ export default function AiTranslationScreen() {
 
           <View className="flex-1 items-center py-2">
             <Text className="text-sm font-bold text-textPrimary">
-              {targetLang === 'en' ? '🇬🇧 Tiếng Anh' : '🇻🇳 Tiếng Việt'}
+              {targetLang === 'en' ? t('aiScreen.langEn') : t('aiScreen.langVi')}
             </Text>
           </View>
         </View>
 
         <View className="flex-row gap-2">
-          {TONES.map((t) => {
-            const isSelected = selectedTone === t.id
+          {tones.map((item) => {
+            const isSelected = selectedTone === item.id
             return (
               <TouchableOpacity
-                key={t.id}
+                key={item.id}
                 className={`flex-1 py-2 rounded-2xl border items-center transition-all ${
                   isSelected
                     ? 'bg-primary border-primary shadow-sm'
                     : 'bg-surface border-primary/10'
                 }`}
-                onPress={() => setSelectedTone(t.id)}
+                onPress={() => setSelectedTone(item.id)}
                 activeOpacity={0.7}
               >
                 <Text
@@ -162,7 +161,7 @@ export default function AiTranslationScreen() {
                     isSelected ? 'text-white font-bold' : 'text-textSecondary font-semibold'
                   }`}
                 >
-                  {t.label}
+                  {item.label}
                 </Text>
               </TouchableOpacity>
             )
@@ -181,7 +180,7 @@ export default function AiTranslationScreen() {
           />
 
           <View className="flex-row justify-between items-center pt-3 border-t border-primary/10">
-            <Text className="text-xs text-textSecondary font-medium">{sourceText.length} ký tự</Text>
+            <Text className="text-xs text-textSecondary font-medium">{t('aiScreen.charactersCount', { count: sourceText.length })}</Text>
             <TouchableOpacity
               className={`flex-row items-center bg-primary px-5 py-2.5 rounded-2xl shadow-sm ${
                 (!sourceText.trim() || isLoading) ? 'opacity-50' : ''
@@ -195,7 +194,7 @@ export default function AiTranslationScreen() {
               ) : (
                 <View className="flex-row items-center gap-1.5">
                   <Sparkles size={16} color={theme.colors.white} />
-                  <Text className="text-white text-xs font-bold">{t('common.translate') || 'Dịch bằng AI'}</Text>
+                  <Text className="text-white text-xs font-bold">{t('common.translate', { defaultValue: 'Translate' })}</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -205,7 +204,7 @@ export default function AiTranslationScreen() {
         {result ? (
           <View className="bg-surface rounded-3xl p-5 border border-primary/10 gap-4 shadow-sm">
             <View className="flex-row justify-between items-center">
-              <Text className="text-xs font-bold text-textSecondary uppercase tracking-wider">Bản dịch AI</Text>
+              <Text className="text-xs font-bold text-textSecondary uppercase tracking-wider">{t('aiScreen.aiTranslationHeader')}</Text>
               <TouchableOpacity
                 className="flex-row items-center bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20 gap-1.5"
                 onPress={() => handlePlayAudio(result.translated_text)}
@@ -222,7 +221,7 @@ export default function AiTranslationScreen() {
               <View className="bg-primarySoft/60 rounded-2xl p-3.5 gap-1.5 border border-primary/15">
                 <View className="flex-row items-center gap-1.5">
                   <Lightbulb size={16} color={theme.colors.primary} />
-                  <Text className="text-xs font-bold text-primary">Giải thích ngữ cảnh</Text>
+                  <Text className="text-xs font-bold text-primary">{t('aiScreen.contextExplanation')}</Text>
                 </View>
                 <Text className="text-xs text-textPrimary leading-relaxed">{result.context_explanation}</Text>
               </View>
@@ -233,7 +232,7 @@ export default function AiTranslationScreen() {
                 <View className="flex-row items-center gap-1.5">
                   <BookOpen size={16} color={theme.colors.warning} />
                   <Text className="text-xs font-bold text-textPrimary">
-                    Từ vựng quan trọng trích xuất
+                    {t('aiScreen.keyVocabExtracted')}
                   </Text>
                 </View>
                 <View className="gap-2">
@@ -256,7 +255,7 @@ export default function AiTranslationScreen() {
 
             {result.grammar_notes && result.grammar_notes.length > 0 ? (
               <View className="gap-1.5">
-                <Text className="text-xs font-bold text-textPrimary">Ghi chú ngữ pháp:</Text>
+                <Text className="text-xs font-bold text-textPrimary">{t('aiScreen.grammarNotes')}</Text>
                 {result.grammar_notes.map((note, idx) => (
                   <Text key={idx} className="text-xs text-textSecondary leading-relaxed">
                     • {note}

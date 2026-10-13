@@ -70,7 +70,7 @@ export default function DeckDetailScreen() {
             ) : null}
           </View>
           <Text className="text-xs text-textSecondary leading-5 font-medium">
-            {cardInfo.meaning || 'Đang cập nhật nghĩa'}
+            {cardInfo.meaning || t('vocabExtra.meaningUpdating')}
           </Text>
         </View>
 
@@ -96,10 +96,10 @@ export default function DeckDetailScreen() {
           </View>
           <View className="flex-1">
             <Text className="text-lg font-black text-textPrimary leading-6">
-              {deck?.name || deck?.name_vi || 'Chi tiết bộ thẻ'}
+              {deck?.name || deck?.name_vi || t('vocabExtra.deckDetail')}
             </Text>
             <Text className="text-xs text-textSecondary mt-1 leading-5">
-              {deck?.description || deck?.description_vi || 'Bộ từ vựng phục vụ luyện thi và giao tiếp'}
+              {deck?.description || deck?.description_vi || t('vocabExtra.deckDescDefault')}
             </Text>
           </View>
         </View>
@@ -107,12 +107,12 @@ export default function DeckDetailScreen() {
         <View className="flex-row items-center gap-2 pt-3 border-t border-border/60">
           <View className="bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-border/80 flex-row items-center gap-1.5">
             <BookOpen size={13} color={theme.colors.textSecondary} />
-            <Text className="text-xs font-bold text-textPrimary">{cards.length} thẻ từ vựng</Text>
+            <Text className="text-xs font-bold text-textPrimary">{t('vocabExtra.cardsCount', { count: cards.length })}</Text>
           </View>
           {deck?.cefr_level ? (
             <View className="bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20 flex-row items-center gap-1.5">
               <Sparkles size={13} color={theme.colors.primary} />
-              <Text className="text-xs font-black text-primary">Cấp độ {deck.cefr_level}</Text>
+              <Text className="text-xs font-black text-primary">{t('vocabExtra.cefrLevelLabel', { level: deck.cefr_level })}</Text>
             </View>
           ) : null}
         </View>
@@ -122,7 +122,7 @@ export default function DeckDetailScreen() {
         <Search size={16} color={theme.colors.textTertiary} style={{ marginRight: 8 }} />
         <TextInput
           className="flex-1 text-xs text-textPrimary py-0"
-          placeholder="Tìm từ vựng trong danh sách..."
+          placeholder={t("vocabExtra.searchInList")}
           placeholderTextColor={theme.colors.textDisabled}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -136,9 +136,9 @@ export default function DeckDetailScreen() {
 
       <View className="flex-row items-center justify-between px-1">
         <Text className="text-sm font-black text-textPrimary uppercase tracking-wider">
-          Danh sách thẻ từ ({filteredCards.length})
+          {t('vocabExtra.cardListHeader', { count: filteredCards.length })}
         </Text>
-        <Text className="text-[11px] text-textTertiary font-semibold">Bấm loa để nghe phát âm</Text>
+        <Text className="text-[11px] text-textTertiary font-semibold">{t('vocabExtra.tapSpeakerToListen')}</Text>
       </View>
     </View>
   )
@@ -155,26 +155,26 @@ export default function DeckDetailScreen() {
         </TouchableOpacity>
         <View className="flex-1 ml-3 mr-2">
           <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
-            {deck?.name || deck?.name_vi || 'Chi tiết bộ thẻ'}
+            {deck?.name || deck?.name_vi || t('vocabExtra.deckDetail')}
           </Text>
-          <Text className="text-[11px] text-textTertiary font-semibold">{cards.length} thẻ từ vựng</Text>
+          <Text className="text-[11px] text-textTertiary font-semibold">{t('vocabExtra.cardsCount', { count: cards.length })}</Text>
         </View>
       </View>
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center p-8">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="text-sm font-semibold text-textSecondary mt-3">Đang tải nội dung bộ thẻ...</Text>
+          <Text className="text-sm font-semibold text-textSecondary mt-3">{t('vocabExtra.loadingDeckContent')}</Text>
         </View>
       ) : isError || !deck ? (
         <View className="flex-1 items-center justify-center p-8">
           <View className="w-14 h-14 rounded-2xl bg-error/10 items-center justify-center mb-3">
             <AlertCircle size={28} color={theme.colors.error} />
           </View>
-          <Text className="text-base font-black text-textPrimary mb-1">Không thể tải thông tin bộ thẻ</Text>
-          <Text className="text-xs text-textSecondary text-center mb-4">Vui lòng kiểm tra lại kết nối mạng.</Text>
+          <Text className="text-base font-black text-textPrimary mb-1">{t('vocabExtra.cannotLoadDeck')}</Text>
+          <Text className="text-xs text-textSecondary text-center mb-4">{t('vocabExtra.checkNetwork')}</Text>
           <TouchableOpacity className="bg-primary px-5 py-2.5 rounded-xl shadow-xs" onPress={() => refetch()}>
-            <Text className="text-white text-xs font-bold">Thử lại</Text>
+            <Text className="text-white text-xs font-bold">{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -189,7 +189,7 @@ export default function DeckDetailScreen() {
             ListEmptyComponent={
               <View className="py-12 items-center bg-surface rounded-3xl border border-border/80 shadow-xs mt-2 p-6">
                 <Text className="text-xs text-textSecondary text-center font-medium">
-                  {searchQuery ? `Không tìm thấy từ vựng nào khớp với "${searchQuery}"` : 'Chưa có thẻ từ vựng nào trong bộ này'}
+                  {searchQuery ? t('vocabExtra.noCardsMatched', { query: searchQuery }) : t('vocabExtra.noCardsInDeck')}
                 </Text>
               </View>
             }
@@ -213,7 +213,7 @@ export default function DeckDetailScreen() {
               activeOpacity={0.85}
             >
               <Play size={16} color="#ffffff" fill="#ffffff" style={{ marginRight: 8 }} />
-              <Text className="text-sm font-black text-white">Bắt đầu học thẻ nhớ SRS</Text>
+              <Text className="text-sm font-black text-white">{t('vocabExtra.startSrsLearning')}</Text>
             </TouchableOpacity>
           </View>
         </>

@@ -30,7 +30,7 @@ export default function SrsReviewScreen() {
 
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
-      showToast({ type: 'error', message: 'Vui lòng đăng nhập để thực hiện ôn tập SRS!' })
+      showToast({ type: 'error', message: t('vocabExtra.loginToReviewSrs') })
       router.replace('/(auth)/login')
     }
   }, [isAuthLoading, isAuthenticated, router])
@@ -128,7 +128,7 @@ export default function SrsReviewScreen() {
           }
         }
       } catch {
-        showToast({ type: 'error', message: 'Không thể đồng bộ kết quả ôn tập lên máy chủ!' })
+        showToast({ type: 'error', message: t('vocabExtra.cannotSyncSrs') })
       } finally {
         setSubmitting(false)
       }
@@ -141,7 +141,7 @@ export default function SrsReviewScreen() {
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
           <ActivityIndicator size="large" color={theme.colors.primary} />
         </View>
-        <Text className="text-xs text-textSecondary font-semibold">Đang chuẩn bị bộ thẻ flashcard...</Text>
+        <Text className="text-xs text-textSecondary font-semibold">{t('vocabExtra.preparingCards')}</Text>
       </SafeAreaView>
     )
   }
@@ -152,16 +152,16 @@ export default function SrsReviewScreen() {
         <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
           <RotateCw size={28} color={theme.colors.textTertiary} />
         </View>
-        <Text className="text-base font-bold text-textPrimary text-center mb-1">Bộ thẻ này chưa có từ vựng</Text>
+        <Text className="text-base font-bold text-textPrimary text-center mb-1">{t('vocabExtra.deckEmptyTitle')}</Text>
         <Text className="text-xs text-textSecondary text-center mb-5 leading-5">
-          Vui lòng thêm các thẻ từ vựng vào bộ thẻ trước khi bắt đầu phiên ôn tập SRS.
+          {t('vocabExtra.deckEmptyDesc')}
         </Text>
         <TouchableOpacity
           className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
           onPress={() => router.back()}
           activeOpacity={0.85}
         >
-          <Text className="text-primaryForeground text-xs font-bold">Quay lại danh sách</Text>
+          <Text className="text-primaryForeground text-xs font-bold">{t('vocabExtra.backToList')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -177,26 +177,26 @@ export default function SrsReviewScreen() {
           <View className="w-20 h-20 rounded-full bg-streakSoft items-center justify-center mb-4 border border-streak/20">
             <Award size={44} color={theme.colors.streak} />
           </View>
-          <Text className="text-2xl font-black text-textPrimary text-center">Xuất sắc! Đã hoàn thành</Text>
+          <Text className="text-2xl font-black text-textPrimary text-center">{t('vocabExtra.congratsCompletedTitle')}</Text>
           <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 mb-6 max-w-[280px]">
-            Bạn đã ôn tập xong toàn bộ {reviewResults.length} thẻ từ vựng theo thuật toán lặp lại ngắt quãng
+            {t('vocabExtra.congratsCompletedDesc', { count: reviewResults.length })}
           </Text>
 
           <View className="flex-row gap-3 w-full mb-6">
             <View className="flex-1 bg-surface py-4 px-4 rounded-2xl border border-border/80 shadow-sm items-center">
               <Text className="text-2xl font-black text-textPrimary">{rememberedCount}</Text>
-              <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">Đã thuộc tốt</Text>
+              <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">{t('vocabExtra.wellMastered')}</Text>
             </View>
             <View className="flex-1 bg-surface py-4 px-4 rounded-2xl border border-border/80 shadow-sm items-center">
               <Text className="text-2xl font-black text-primary">{accuracy}%</Text>
-              <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">Tỷ lệ chính xác</Text>
+              <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">{t('vocabExtra.accuracyRate')}</Text>
             </View>
           </View>
 
           {submitting && (
             <View className="flex-row items-center gap-1.5 mb-3">
               <ActivityIndicator size="small" color={theme.colors.primary} />
-              <Text className="text-[11px] text-textTertiary font-medium">Đang đồng bộ phiên học lên hệ thống...</Text>
+              <Text className="text-[11px] text-textTertiary font-medium">{t('vocabExtra.syncingSession')}</Text>
             </View>
           )}
 
@@ -337,7 +337,7 @@ export default function SrsReviewScreen() {
 
               <View className="bg-primarySoft p-4 rounded-2xl border border-primary/20 mb-3 items-center justify-center">
                 <Text className="text-2xl font-black text-primary text-center leading-8">
-                  {currentCardInfo?.meaning || 'Đang cập nhật nghĩa'}
+                  {currentCardInfo?.meaning || t('vocabExtra.meaningUpdating')}
                 </Text>
               </View>
 
@@ -354,7 +354,7 @@ export default function SrsReviewScreen() {
                 </View>
               ) : currentCardInfo?.definitionEn ? (
                 <View className="bg-surfaceSubtle p-3 rounded-2xl border border-border/60">
-                  <Text className="text-[10px] font-bold text-textTertiary uppercase mb-0.5">Định nghĩa</Text>
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase mb-0.5">{t('vocabExtra.definitionLabel')}</Text>
                   <Text className="text-xs text-textSecondary leading-5">
                     {currentCardInfo.definitionEn}
                   </Text>
@@ -363,7 +363,7 @@ export default function SrsReviewScreen() {
                 <View className="bg-surfaceSubtle p-2.5 rounded-2xl border border-border/60 flex-row items-center gap-2">
                   <Lightbulb size={14} color={theme.colors.warning} />
                   <Text className="text-[11px] text-textSecondary flex-1">
-                    Lặp lại ngắt quãng giúp ghim từ này vào trí nhớ dài hạn.
+                    {t('vocabExtra.srsTip')}
                   </Text>
                 </View>
               )}

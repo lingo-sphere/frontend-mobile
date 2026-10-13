@@ -262,7 +262,7 @@ export default function CartScreen() {
                     </Text>
                   ) : null}
                   <Text className="text-xs font-black text-primary">
-                    {item.price.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {i18n.language === 'en' ? 'VND' : 'đ'}
+                    {item.price.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
                   </Text>
                 </View>
 
@@ -281,7 +281,7 @@ export default function CartScreen() {
             <View className="flex-row justify-between items-center">
               <Text className="text-xs text-textSecondary font-semibold">{t('cart.totalPayment')}</Text>
               <Text className="text-lg font-black text-primary">
-                {totalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {i18n.language === 'en' ? 'VND' : 'đ'}
+                {totalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
               </Text>
             </View>
 
@@ -350,15 +350,15 @@ export default function CartScreen() {
 
               <View className="w-full bg-surfaceSubtle rounded-2xl p-3 border border-border/80 gap-2">
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">Số tiền:</Text>
+                  <Text className="text-xs text-textSecondary">{t('courseDetail.amountLabel')}</Text>
                   <Text className="text-xs font-bold text-primary">
-                    {order.amount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {i18n.language === 'en' ? 'VND' : 'đ'}
+                    {order.amount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
                   </Text>
                 </View>
 
                 {order.order_code ? (
                   <View className="flex-row justify-between items-center">
-                    <Text className="text-xs text-textSecondary">Nội dung CK:</Text>
+                    <Text className="text-xs text-textSecondary">{t('courseDetail.transferNote')}</Text>
                     <TouchableOpacity
                       onPress={() => handleCopyText(String(order.order_code), 'code')}
                       className="flex-row items-center gap-1 bg-surface px-2 py-1 rounded-lg border border-border/60"

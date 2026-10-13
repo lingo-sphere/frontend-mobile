@@ -1,5 +1,6 @@
 // Biểu đồ đường cong diện tích SVG trực quan hóa tiến độ tăng trưởng điểm số trên thiết bị di động
 import React, { useState, useId } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -39,8 +40,10 @@ export function GrowthMobileChart({
   targetScore,
   accentColor = theme.colors.primary,
   height = 220,
-  emptyMessage = 'Chưa có đủ dữ liệu bài thi để dựng biểu đồ',
+  emptyMessage,
 }: GrowthMobileChartProps) {
+  const { t } = useTranslation()
+  const displayEmptyMessage = emptyMessage || t('progressScreen.emptyGrowthChart')
   const gradientId = useId()
   const [containerWidth, setContainerWidth] = useState<number>(340)
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
@@ -78,10 +81,10 @@ export function GrowthMobileChart({
           <Sparkles size={22} color={accentColor} />
         </View>
         <Text className="text-xs font-bold text-textPrimary text-center mb-1">
-          Bắt đầu hành trình bứt phá
+          {t('progressScreen.startBreakthroughJourney')}
         </Text>
         <Text className="text-[11px] text-textTertiary text-center leading-4 max-w-[240px]">
-          {emptyMessage}
+          {displayEmptyMessage}
         </Text>
       </View>
     )
@@ -275,7 +278,7 @@ export function GrowthMobileChart({
                     textAnchor="middle"
                   >
                     {targetScore}
-                    {unit} Mục tiêu
+                    {t('progressScreen.targetUnitLabel', { unit })}
                   </SvgText>
                 </G>
               )}

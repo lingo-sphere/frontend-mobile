@@ -1,5 +1,6 @@
 // Quản lý và xử lý dữ liệu 4 biểu đồ tiến độ: kiểm tra chương 2KN, chương 4KN, TOEIC 2KN và TOEIC 4KN trên ứng dụng di động.
 import { useState, useMemo } from 'react'
+import i18n from '@/i18n/i18n.config'
 import type { TestAttemptItem } from '@/features/progress/types/progress.types'
 import type { Course, CourseEnrollment } from '@/types/api.types'
 
@@ -51,21 +52,24 @@ interface UseProgressGrowthAnalyticsProps {
   placementSkillsType?: string
 }
 
+const t = i18n.t.bind(i18n)
+
 function formatDateLabel(isoString?: string): string {
-  if (!isoString) return 'Mốc'
+  if (!isoString) return t('progressScreen.milestonePoint')
   try {
     const d = new Date(isoString)
     return `${d.getDate()}/${d.getMonth() + 1}`
   } catch {
-    return 'Mốc'
+    return t('progressScreen.milestonePoint')
   }
 }
 
 function formatFullDate(isoString?: string): string {
-  if (!isoString) return 'Gần đây'
+  if (!isoString) return t('progressScreen.recentPoint')
   try {
     const d = new Date(isoString)
-    return new Intl.DateTimeFormat('vi-VN', {
+    const locale = i18n.language && i18n.language.startsWith('en') ? 'en-US' : 'vi-VN'
+    return new Intl.DateTimeFormat(locale, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -84,14 +88,14 @@ export function isCourse4Skills(course?: Course): boolean {
   const skills = course.skills
   if (Array.isArray(skills) && (skills.includes('SPEAKING') || skills.includes('WRITING') || skills.length >= 4)) return true
   const title = course.title || ''
-  if (/4\s*(kỹ\s*năng|skills)/i.test(title)) return true
+  if (/4\s*(k\u1ef9\s*n\u0103ng|skills)/i.test(title)) return true
   return false
 }
 
 export function isToeicAttempt4Skills(exam: ToeicExamHistoryItem): boolean {
   const title = exam.exam_title || ''
   const type = exam.exam_type || ''
-  if (/4\s*(kỹ\s*năng|skills)/i.test(title) || /speaking|writing/i.test(title)) return true
+  if (/4\s*(k\u1ef9\s*n\u0103ng|skills)/i.test(title) || /speaking|writing/i.test(title)) return true
   if (type === '4_SKILLS' || type === 'SPEAKING_WRITING') return true
   return false
 }
@@ -126,7 +130,7 @@ export function useProgressGrowthAnalytics({
       const courseMeta = coursesMap.get(enr.course_id)
       return {
         course_id: enr.course_id,
-        title: courseMeta?.title || 'Khóa học',
+        title: courseMeta?.title || t('progressScreen.defaultCourseTitle'),
         target_score: courseMeta?.target_score,
       }
     })
@@ -148,13 +152,13 @@ export function useProgressGrowthAnalytics({
     totalForChapter: number = 1
   ): GrowthChartDataPoint => {
     const courseMeta = coursesMap.get(item.course_id)
-    const courseTitle = courseMeta?.title || 'Khóa học'
+    const courseTitle = courseMeta?.title || t('progressScreen.defaultCourseTitle')
 
     const attemptSuffix = totalForChapter > 1 ? ` (L${currentAttempt})` : ''
-    let stageLabel = `Bài ${idx + 1}${attemptSuffix}`
-    let meta = item.test_type === 'challenge' ? 'Thử thách chương' : 'Mini-test'
+    let stageLabel = t('progressScreen.lessonStage', { num: idx + 1, suffix: attemptSuffix })
+    let meta = item.test_type === 'challenge' ? t('progressScreen.challengeMeta') : t('progressScreen.miniTestMeta')
     if (typeof item.order_index === 'number') {
-      stageLabel = `Chương ${item.order_index + 1}${attemptSuffix}`
+      stageLabel = t('progressScreen.chapterStage', { num: item.order_index + 1, suffix: attemptSuffix })
     }
     if (isFilterAll) {
       meta = `${courseTitle} • ${meta}`
@@ -166,7 +170,7 @@ export function useProgressGrowthAnalytics({
       dateLabel: formatDateLabel(item.submitted_at),
       fullDate: formatFullDate(item.submitted_at),
       metaLabel: meta,
-      tooltipExtra: `${item.correct_count}/${item.total_questions} câu đúng (${item.is_passed ? 'Đạt' : 'Chưa đạt'})`,
+      tooltipExtra: t('progressScreen.stageTooltip', { correct: item.correct_count, total: item.total_questions, status: item.is_passed ? t('progressScreen.passed') : t('progressScreen.failed') }),
     }
   }
 
@@ -275,14 +279,14 @@ export function useProgressGrowthAnalytics({
           timestamp: timeMs,
           is4Skills: is4K,
           point: {
-            stage: isPlacement ? (is4K ? 'Đầu vào 4KN' : 'Đầu vào 2KN') : (attempt.exam_title || (is4K ? 'Đề thi 4KN' : 'Đề thi TOEIC')),
+            stage: isPlacement ? (is4K ? t('progressScreen.baseline4SkillsStage') : t('progressScreen.baseline2SkillsStage')) : (attempt.exam_title || (is4K ? t('progressScreen.exam4SkillsStage') : t('progressScreen.exam2SkillsStage'))),
             score: Math.min(990, Math.max(10, totalScore)),
             dateLabel: formatDateLabel(timeStr),
             fullDate: formatFullDate(timeStr),
-            metaLabel: isPlacement ? 'Đánh giá đầu vào' : is4K ? 'Luyện đề 4 Kỹ Năng' : 'Luyện đề TOEIC',
+            metaLabel: isPlacement ? t('progressScreen.baselineMeta') : is4K ? t('progressScreen.practice4SkillsMeta') : t('progressScreen.practice2SkillsMeta'),
             tooltipExtra:
               attempt.listening_scaled_score || attempt.reading_scaled_score
-                ? `Nghe: ${attempt.listening_scaled_score || 0}đ • Đọc: ${attempt.reading_scaled_score || 0}đ`
+                ? t('progressScreen.scoreListeningReading', { listening: attempt.listening_scaled_score || 0, reading: attempt.reading_scaled_score || 0 })
                 : undefined,
           },
         })
@@ -293,7 +297,7 @@ export function useProgressGrowthAnalytics({
     finalTestAttempts.forEach((item) => {
       const timeMs = item.submitted_at ? new Date(item.submitted_at).getTime() : 2
       const courseMeta = coursesMap.get(item.course_id)
-      const courseTitle = courseMeta?.title || 'Khóa học'
+      const courseTitle = courseMeta?.title || t('progressScreen.defaultCourseTitle')
       const is4K = isCourse4Skills(courseMeta)
       const targetBand = courseMeta?.target_score || 990
       const convertedToeicScore =
@@ -306,12 +310,12 @@ export function useProgressGrowthAnalytics({
           timestamp: timeMs,
           is4Skills: is4K,
           point: {
-            stage: `Cuối khóa: ${courseTitle}`,
+            stage: t('progressScreen.finalCourseStage', { title: courseTitle }),
             score: Math.min(990, Math.max(10, convertedToeicScore)),
             dateLabel: formatDateLabel(item.submitted_at),
             fullDate: formatFullDate(item.submitted_at),
-            metaLabel: `Tốt nghiệp ${is4K ? '4KN' : '2KN'} (Quy đổi)`,
-            tooltipExtra: `Điểm bài thi: ${item.score}% (${item.correct_count}/${item.total_questions} câu)`,
+            metaLabel: t('progressScreen.graduationMetaLabel', { type: is4K ? '4KN' : '2KN' }),
+            tooltipExtra: t('progressScreen.graduationTooltipExtra', { score: item.score, correct: item.correct_count, total: item.total_questions }),
           },
         })
       }
@@ -341,15 +345,15 @@ export function useProgressGrowthAnalytics({
     const pts2K: GrowthChartDataPoint[] = []
     if (baselineScore2K > 0) {
       pts2K.push({
-        stage: 'Đầu vào 2KN',
+        stage: t('progressScreen.baseline2SkillsStage'),
         score: Math.min(990, Math.max(10, baselineScore2K)),
         dateLabel: 'Baseline',
-        fullDate: 'Bài đánh giá năng lực đầu vào 2 Kỹ Năng',
-        metaLabel: 'Khảo sát Listening & Reading',
+        fullDate: t('progressScreen.baseline2SkillsDate'),
+        metaLabel: t('progressScreen.baseline2SkillsMeta'),
         isBaseline: true,
         tooltipExtra:
           listeningScore || readingScore
-            ? `Nghe: ${listeningScore}đ • Đọc: ${readingScore}đ`
+            ? t('progressScreen.scoreListeningReading', { listening: listeningScore, reading: readingScore })
             : undefined,
       })
     }
@@ -358,15 +362,15 @@ export function useProgressGrowthAnalytics({
     const pts4K: GrowthChartDataPoint[] = []
     if (baselineScore4K > 0) {
       pts4K.push({
-        stage: 'Đầu vào 4KN',
+        stage: t('progressScreen.baseline4SkillsStage'),
         score: Math.min(990, Math.max(10, baselineScore4K)),
         dateLabel: 'Baseline',
-        fullDate: 'Bài đánh giá năng lực đầu vào 4 Kỹ Năng',
-        metaLabel: 'Khảo sát Full 4 Kỹ Năng',
+        fullDate: t('progressScreen.baseline4SkillsDate'),
+        metaLabel: t('progressScreen.baseline4SkillsMeta'),
         isBaseline: true,
         tooltipExtra:
           speakingScore || writingScore
-            ? `Nói: ${speakingScore}đ • Viết: ${writingScore}đ`
+            ? t('progressScreen.scoreSpeakingWriting', { speaking: speakingScore, writing: writingScore })
             : undefined,
       })
     }

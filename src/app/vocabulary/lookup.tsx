@@ -84,8 +84,8 @@ export default function DictionaryLookupScreen() {
   const handleToggleSave = async (item: LookupResultItem) => {
     if (!userId) {
       showAlert({
-        title: 'Đăng nhập',
-        message: 'Vui lòng đăng nhập để lưu từ vựng vào sổ tay cá nhân.',
+        title: t('auth.login'),
+        message: t('vocabExtra.loginToSave'),
         type: 'info',
       })
       return
@@ -104,22 +104,22 @@ export default function DictionaryLookupScreen() {
         })
         showToast({
           type: 'info',
-          title: 'Đã bỏ lưu',
-          message: `Đã xóa "${item.word}" khỏi sổ tay.`,
+          title: t('vocabExtra.unsavedTitle'),
+          message: t('vocabExtra.removedWordMsg', { word: item.word }),
         })
       } else {
         await vocabularyService.saveVocabulary(userId, item.id, 0)
         setSavedIds((prev) => new Set(prev).add(item.id))
         showToast({
           type: 'success',
-          title: 'Đã lưu',
-          message: `Đã thêm "${item.word}" vào sổ tay từ vựng.`,
+          title: t('vocabExtra.savedTitle'),
+          message: t('vocabExtra.savedWordMsg', { word: item.word }),
         })
       }
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể cập nhật trạng thái lưu từ',
+        title: t('common.error'),
+        message: t('vocabExtra.cannotUpdateSaveStatus'),
         type: 'error',
       })
     } finally {
@@ -172,7 +172,7 @@ export default function DictionaryLookupScreen() {
             <View className="flex-row justify-between items-center mb-3">
               <View className="flex-row items-center gap-1.5">
                 <Clock size={14} color={theme.colors.textTertiary} />
-                <Text className="text-xs font-bold text-textSecondary">Tìm kiếm gần đây</Text>
+                <Text className="text-xs font-bold text-textSecondary">{t('vocabExtra.recentSearchTitle')}</Text>
               </View>
               <TouchableOpacity onPress={handleClearHistory} activeOpacity={0.7} className="p-1">
                 <Trash2 size={14} color={theme.colors.textTertiary} />
@@ -197,22 +197,22 @@ export default function DictionaryLookupScreen() {
             <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
               <BookOpen size={30} color={theme.colors.textTertiary} />
             </View>
-            <Text className="text-base font-bold text-textPrimary">Tra cứu tức thì</Text>
+            <Text className="text-base font-bold text-textPrimary">{t('vocabExtra.instantLookupTitle')}</Text>
             <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
-              Nhập từ cần tra để xem phiên âm IPA, nghĩa tiếng Việt, phân loại từ và lưu ngay vào sổ tay.
+              {t('vocabExtra.instantLookupDesc')}
             </Text>
           </View>
         </View>
       ) : isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-2 text-xs text-textSecondary font-medium">Đang tra cứu từ điển...</Text>
+          <Text className="mt-2 text-xs text-textSecondary font-medium">{t('vocabExtra.lookingUpDict')}</Text>
         </View>
       ) : results.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
-          <Text className="text-base font-bold text-textPrimary">Không tìm thấy kết quả</Text>
+          <Text className="text-base font-bold text-textPrimary">{t('vocabExtra.noResultFound')}</Text>
           <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
-            Không tìm thấy từ "{query}". Thử kiểm tra chính tả hoặc tìm từ khóa khác.
+            {t('vocabExtra.noResultForQuery', { query })}
           </Text>
         </View>
       ) : (

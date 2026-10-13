@@ -1,5 +1,6 @@
 // Modal gợi ý học viên làm bài test hoặc nhập điểm đầu vào trước khi mua khóa học
 import React, { useState, useMemo, useRef, useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -51,6 +52,7 @@ export interface CoursePlacementPromptModalProps {
 }
 
 export function CoursePlacementPromptModal({
+  
   open,
   onClose,
   onProceedPurchase,
@@ -59,6 +61,7 @@ export function CoursePlacementPromptModal({
   courseSkills,
   courseTargetScore,
 }: CoursePlacementPromptModalProps) {
+  const { t } = useTranslation()
   const { height: screenHeight } = useWindowDimensions()
   const modalMaxHeight = Math.min(Math.round(screenHeight * 0.85), 640)
 
@@ -196,8 +199,8 @@ export function CoursePlacementPromptModal({
   }, [is4SkillsCourse, listeningScore, readingScore, speakingScore, writingScore])
 
   const skillBadgeText = is4SkillsCourse
-    ? 'Khóa học 4 Kỹ Năng'
-    : 'Khóa học 2 Kỹ Năng'
+    ? t('courses.skills4Course')
+    : t('courses.skills2Course')
 
   const handleGoToPlacementTest = async (type: '2skills' | '4skills') => {
     handleCloseInternal(async () => {
@@ -238,16 +241,16 @@ export function CoursePlacementPromptModal({
 
     if (isNaN(l) || l < 0 || l > 495) {
       showAlert({
-        title: 'Điểm không hợp lệ',
-        message: 'Điểm Nghe (Listening) phải từ 0 đến 495.',
+        title: t('courses.invalidScoreTitle'),
+        message: t('courses.invalidListeningScore'),
         type: 'warning',
       })
       return
     }
     if (isNaN(r) || r < 0 || r > 495) {
       showAlert({
-        title: 'Điểm không hợp lệ',
-        message: 'Điểm Đọc (Reading) phải từ 0 đến 495.',
+        title: t('courses.invalidScoreTitle'),
+        message: t('courses.invalidReadingScore'),
         type: 'warning',
       })
       return
@@ -260,16 +263,16 @@ export function CoursePlacementPromptModal({
       w = Number(writingScore)
       if (isNaN(s) || s < 0 || s > 200) {
         showAlert({
-          title: 'Điểm không hợp lệ',
-          message: 'Điểm Nói (Speaking) phải từ 0 đến 200.',
+          title: t('courses.invalidScoreTitle'),
+          message: t('courses.invalidSpeakingScore'),
           type: 'warning',
         })
         return
       }
       if (isNaN(w) || w < 0 || w > 200) {
         showAlert({
-          title: 'Điểm không hợp lệ',
-          message: 'Điểm Viết (Writing) phải từ 0 đến 200.',
+          title: t('courses.invalidScoreTitle'),
+          message: t('courses.invalidWritingScore'),
           type: 'warning',
         })
         return
@@ -279,8 +282,8 @@ export function CoursePlacementPromptModal({
     const { isAuthenticated, user, setUser } = useAuthStore.getState()
     if (!isAuthenticated) {
       showAlert({
-        title: 'Đăng nhập',
-        message: 'Vui lòng đăng nhập để lưu điểm đầu vào vào tài khoản.',
+        title: t('auth.login'),
+        message: t('courses.loginToSaveScore'),
         type: 'info',
       })
       return
@@ -313,14 +316,14 @@ export function CoursePlacementPromptModal({
 
       showToast({
         type: 'success',
-        title: 'Thành công',
-        message: 'Đã lưu điểm đầu vào thành công!',
+        title: t('common.success'),
+        message: t('courses.saveScoreSuccess'),
       })
       handleCloseInternal(onProceedPurchase)
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể lưu điểm đầu vào, vui lòng thử lại.',
+        title: t('common.error'),
+        message: t('courses.saveScoreError'),
         type: 'error',
       })
     } finally {
@@ -371,7 +374,7 @@ export function CoursePlacementPromptModal({
               <View className="flex-1">
                 <View className="flex-row items-center gap-1.5 flex-wrap">
                   <Text className="text-xs font-black text-textPrimary">
-                    Gợi Ý Đánh Giá Năng Lực
+                    {t('courses.placementModalTitle')}
                   </Text>
                   <View className="px-1.5 py-0.5 rounded-full bg-primarySoft border border-primary/20">
                     <Text className="text-[9px] font-extrabold text-primary">
@@ -380,7 +383,7 @@ export function CoursePlacementPromptModal({
                   </View>
                 </View>
                 <Text className="text-[9px] text-textTertiary font-medium" numberOfLines={1}>
-                  Đảm bảo nội dung sát với trình độ thực tế
+                  {t('courses.placementModalSubtitle')}
                 </Text>
               </View>
             </View>
@@ -409,13 +412,10 @@ export function CoursePlacementPromptModal({
               <AlertTriangle size={18} color={theme.colors.warning} style={{ marginTop: 2 }} />
               <View className="flex-1 gap-1">
                 <Text className="text-[11px] font-bold text-amber-900">
-                  Bạn chưa có điểm đánh giá năng lực đầu vào
+                  {t('courses.noPlacementYet')}
                 </Text>
                 <Text className="text-[10px] text-amber-800 leading-4">
-                  Để bài học trong khóa{' '}
-                  <Text className="font-bold">"{courseTitle || 'này'}"</Text> được cá
-                  nhân hóa chính xác, bạn nên thi bài test đầu vào hoặc nhập điểm hiện
-                  tại trước khi mua.
+                  {t('courses.placementRecommendationDesc', { title: courseTitle || t('courses.thisCourse') })}
                 </Text>
               </View>
             </View>
@@ -423,10 +423,10 @@ export function CoursePlacementPromptModal({
             <View className="gap-2">
               <View className="flex-row items-center justify-between px-0.5">
                 <Text className="text-[11px] font-bold text-textPrimary">
-                  Lựa chọn bài kiểm tra năng lực:
+                  {t('courses.choosePlacementTest')}
                 </Text>
                 <Text className="text-[10px] font-extrabold text-success">
-                  Miễn phí 100%
+                  {t('courses.free100')}
                 </Text>
               </View>
 
@@ -437,19 +437,18 @@ export function CoursePlacementPromptModal({
                       <View className="flex-row items-center gap-1.5">
                         <View className="px-1.5 py-0.5 rounded bg-primary">
                           <Text className="text-[8px] font-black text-white uppercase">
-                            Khuyên dùng
+                            {t('courses.recommended')}
                           </Text>
                         </View>
                         <Text className="text-[11px] font-black text-textPrimary">
-                          Test Toàn Diện 4 Kỹ Năng
+                          {t('courses.test4SkillsTitle')}
                         </Text>
                       </View>
-                      <Text className="text-[10px] font-bold text-primary">90 Phút</Text>
+                      <Text className="text-[10px] font-bold text-primary">{t('courses.test4SkillsDuration')}</Text>
                     </View>
 
                     <Text className="text-[10px] text-textSecondary leading-4">
-                      Khóa học có rèn luyện Speaking và Writing. Đánh giá toàn diện cả 4
-                      kỹ năng Nghe, Đọc, Nói, Viết.
+                      {t('courses.test4SkillsDesc')}
                     </Text>
 
                     <TouchableOpacity
@@ -459,7 +458,7 @@ export function CoursePlacementPromptModal({
                     >
                       <Mic size={13} color="#ffffff" />
                       <Text className="text-white text-[11px] font-bold">
-                        Bắt Đầu Thi Test 4 Kỹ Năng Ngay
+                        {t('courses.start4SkillsTestNow')}
                       </Text>
                       <ArrowRight size={13} color="#ffffff" />
                     </TouchableOpacity>
@@ -470,11 +469,11 @@ export function CoursePlacementPromptModal({
                       <View className="flex-row items-center gap-1">
                         <Headphones size={12} color={theme.colors.textSecondary} />
                         <Text className="text-[10px] font-bold text-textPrimary">
-                          Chỉ kiểm tra Nghe & Đọc (2 Kỹ năng)?
+                          {t('courses.only2SkillsQuestion')}
                         </Text>
                       </View>
                       <Text className="text-[9px] text-textTertiary">
-                        Bài test chuẩn format (60 phút)
+                        {t('courses.test2SkillsSub')}
                       </Text>
                     </View>
                     <TouchableOpacity
@@ -483,7 +482,7 @@ export function CoursePlacementPromptModal({
                       activeOpacity={0.7}
                     >
                       <Text className="text-[10px] font-bold text-textPrimary">
-                        Thi Test 2 Kỹ Năng
+                        {t('courses.take2SkillsTest')}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -495,19 +494,18 @@ export function CoursePlacementPromptModal({
                       <View className="flex-row items-center gap-1.5">
                         <View className="px-1.5 py-0.5 rounded bg-primary">
                           <Text className="text-[8px] font-black text-white uppercase">
-                            Khuyên dùng
+                            {t('courses.recommended')}
                           </Text>
                         </View>
                         <Text className="text-[11px] font-black text-textPrimary">
-                          Test Chuẩn 2 Kỹ Năng (Nghe - Đọc)
+                          {t('courses.test2SkillsTitle')}
                         </Text>
                       </View>
-                      <Text className="text-[10px] font-bold text-primary">60 Phút</Text>
+                      <Text className="text-[10px] font-bold text-primary">{t('courses.test2SkillsDuration')}</Text>
                     </View>
 
                     <Text className="text-[10px] text-textSecondary leading-4">
-                      Khóa học tập trung vào Listening & Reading. Phân loại chính xác trình
-                      độ và xác định điểm cần cải thiện.
+                      {t('courses.test2SkillsDesc')}
                     </Text>
 
                     <TouchableOpacity
@@ -517,7 +515,7 @@ export function CoursePlacementPromptModal({
                     >
                       <Headphones size={13} color="#ffffff" />
                       <Text className="text-white text-[11px] font-bold">
-                        Bắt Đầu Thi Test 2 Kỹ Năng Ngay
+                        {t('courses.start2SkillsTestNow')}
                       </Text>
                       <ArrowRight size={13} color="#ffffff" />
                     </TouchableOpacity>
@@ -528,11 +526,11 @@ export function CoursePlacementPromptModal({
                       <View className="flex-row items-center gap-1">
                         <Mic size={12} color={theme.colors.textSecondary} />
                         <Text className="text-[10px] font-bold text-textPrimary">
-                          Muốn kiểm tra cả Nói & Viết?
+                          {t('courses.want4SkillsQuestion')}
                         </Text>
                       </View>
                       <Text className="text-[9px] text-textTertiary">
-                        Bài test toàn diện 4 kỹ năng (90 phút)
+                        {t('courses.test4SkillsSub')}
                       </Text>
                     </View>
                     <TouchableOpacity
@@ -541,7 +539,7 @@ export function CoursePlacementPromptModal({
                       activeOpacity={0.7}
                     >
                       <Text className="text-[10px] font-bold text-textPrimary">
-                        Thi Test 4 Kỹ Năng
+                        {t('courses.take4SkillsTest')}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -561,10 +559,10 @@ export function CoursePlacementPromptModal({
                   </View>
                   <View className="flex-1">
                     <Text className="text-[10px] font-bold text-textPrimary">
-                      Đã có chứng chỉ hoặc điểm thi trước đó?
+                      {t('courses.alreadyHaveCertificate')}
                     </Text>
                     <Text className="text-[9px] text-textTertiary">
-                      Nhập điểm để lưu hồ sơ & tiếp tục mua
+                      {t('courses.enterScoreToSave')}
                     </Text>
                   </View>
                 </View>
@@ -578,7 +576,7 @@ export function CoursePlacementPromptModal({
                   <View className="flex-row gap-2">
                     <View className="flex-1 gap-1">
                       <Text className="text-[9px] font-bold text-textSecondary">
-                        Điểm Nghe (0 - 495)
+                        {t('courses.listeningScorePlaceholder')}
                       </Text>
                       <TextInput
                         className="px-2.5 py-1.5 rounded-lg border border-border bg-surfaceSubtle text-[11px] font-bold text-textPrimary font-mono"
@@ -589,7 +587,7 @@ export function CoursePlacementPromptModal({
                     </View>
                     <View className="flex-1 gap-1">
                       <Text className="text-[9px] font-bold text-textSecondary">
-                        Điểm Đọc (0 - 495)
+                        {t('courses.readingScorePlaceholder')}
                       </Text>
                       <TextInput
                         className="px-2.5 py-1.5 rounded-lg border border-border bg-surfaceSubtle text-[11px] font-bold text-textPrimary font-mono"
@@ -604,7 +602,7 @@ export function CoursePlacementPromptModal({
                     <View className="flex-row gap-2">
                       <View className="flex-1 gap-1">
                         <Text className="text-[9px] font-bold text-textSecondary">
-                          Điểm Nói (0 - 200)
+                          {t('courses.speakingScorePlaceholder')}
                         </Text>
                         <TextInput
                           className="px-2.5 py-1.5 rounded-lg border border-border bg-surfaceSubtle text-[11px] font-bold text-textPrimary font-mono"
@@ -615,7 +613,7 @@ export function CoursePlacementPromptModal({
                       </View>
                       <View className="flex-1 gap-1">
                         <Text className="text-[9px] font-bold text-textSecondary">
-                          Điểm Viết (0 - 200)
+                          {t('courses.writingScorePlaceholder')}
                         </Text>
                         <TextInput
                           className="px-2.5 py-1.5 rounded-lg border border-border bg-surfaceSubtle text-[11px] font-bold text-textPrimary font-mono"
@@ -631,7 +629,7 @@ export function CoursePlacementPromptModal({
                     <View className="flex-row items-center gap-1.5">
                       <Award size={13} color={theme.colors.warning} />
                       <Text className="text-[10px] font-bold text-textSecondary">
-                        Tổng điểm ước tính:
+                        {t('courses.estimatedTotalScore')}
                       </Text>
                     </View>
                     <Text className="text-xs font-black text-primary">
@@ -651,7 +649,7 @@ export function CoursePlacementPromptModal({
                       <>
                         <CheckCircle2 size={13} color="#ffffff" />
                         <Text className="text-white text-[10px] font-bold">
-                          Lưu Điểm Đầu Vào & Tiếp Tục Mua
+                          {t('courses.saveScoreAndBuy')}
                         </Text>
                       </>
                     )}
@@ -664,7 +662,7 @@ export function CoursePlacementPromptModal({
           <View className="px-4 py-2.5 border-t border-borderLight bg-surface flex-row items-center justify-between gap-2">
             <TouchableOpacity onPress={() => handleCloseInternal()} activeOpacity={0.7}>
               <Text className="text-[10px] font-medium text-textTertiary">
-                Đóng hộp thoại
+                {t('courses.closeDialog')}
               </Text>
             </TouchableOpacity>
 
@@ -674,7 +672,7 @@ export function CoursePlacementPromptModal({
               activeOpacity={0.7}
             >
               <Text className="text-[10px] font-bold text-textSecondary">
-                Bỏ qua & Tiếp tục mua
+                {t('courses.skipAndBuy')}
               </Text>
               <ArrowRight size={12} color={theme.colors.textSecondary} />
             </TouchableOpacity>

@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import { MessageCircle, Sparkles, X } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { AiChatBottomSheet } from '@/features/ai-learning/components/ai.chat.bottom.sheet'
@@ -43,6 +44,7 @@ function DraggableItem({
   accessibilityLabel,
   children,
 }: DraggableItemProps) {
+  const { t } = useTranslation()
   const pan = useRef(new Animated.ValueXY({ x: initialX, y: initialY })).current
   const currentPos = useRef({ x: initialX, y: initialY })
   const isDragging = useRef(false)
@@ -147,7 +149,7 @@ function DraggableItem({
         ]}
         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         activeOpacity={0.8}
-        accessibilityLabel="Đóng nút nổi"
+        accessibilityLabel={t('common.close')}
       >
         <X size={10} color="#ffffff" strokeWidth={2.5} />
       </TouchableOpacity>
@@ -157,6 +159,7 @@ function DraggableItem({
 
 export function FloatingActionsCluster() {
   const router = useRouter()
+  const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const { width: screenWidth, height: screenHeight } = useWindowDimensions()
   const [isAiSheetVisible, setIsAiSheetVisible] = useState(false)
@@ -186,7 +189,7 @@ export function FloatingActionsCluster() {
           maxY={maxY}
           screenWidth={screenWidth}
           backgroundColor="#059669"
-          accessibilityLabel="Hỏi Gia sư AI"
+          accessibilityLabel={t('aiScreen.tutorTitle')}
           onPress={() => setIsAiSheetVisible(true)}
           onClose={() => setIsAiVisible(false)}
         >
@@ -202,7 +205,7 @@ export function FloatingActionsCluster() {
           maxY={maxY}
           screenWidth={screenWidth}
           backgroundColor={theme.colors.primary}
-          accessibilityLabel="Mở chat cộng đồng"
+          accessibilityLabel={t('nav.community')}
           onPress={() => router.push('/community')}
           onClose={() => setIsCommunityVisible(false)}
         >

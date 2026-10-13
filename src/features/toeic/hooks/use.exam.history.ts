@@ -1,5 +1,6 @@
 // Hook quản lý và tổng hợp dữ liệu lịch sử thi TOEIC và kiểm tra khóa học cho ứng dụng di động
 import { useState, useMemo, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import { useToeicExamHistoryQuery } from '@/features/toeic/hooks/use.toeic.query'
 import { useTestAttemptsQuery } from '@/features/progress/hooks/use.progress.query'
@@ -33,6 +34,7 @@ export interface UnifiedTestAttempt {
 export type ExamHistoryTab = 'ALL' | 'PLACEMENT' | 'TOEIC' | 'CHAPTER_TEST' | 'FINAL_TEST'
 
 export function useExamHistory() {
+  const { t, i18n } = useTranslation()
   const queryClient = useQueryClient()
   const [activeTab, setActiveTab] = useState<ExamHistoryTab>('ALL')
   const [searchQuery, setSearchQuery] = useState<string>('')
@@ -70,53 +72,52 @@ export function useExamHistory() {
   const unifiedList = useMemo<UnifiedTestAttempt[]>(() => {
     const list: UnifiedTestAttempt[] = []
 
-    toeicAttempts.forEach((t) => {
+    toeicAttempts.forEach((attempt) => {
       const isPlacement = Boolean(
-        t.is_system_placement ||
-        t.attempt_type === 'PLACEMENT' ||
-        t.exam_type === 'PLACEMENT' ||
-        t.exam_type === 'DIAGNOSTIC_TEST' ||
-        (t.exam_code && t.exam_code.toLowerCase().includes('placement')) ||
-        (t.exam_title && t.exam_title.toLowerCase().includes('đầu vào')) ||
-        (t.exam_title && t.exam_title.toLowerCase().includes('placement'))
+        attempt.is_system_placement ||
+        attempt.attempt_type === 'PLACEMENT' ||
+        attempt.exam_type === 'PLACEMENT' ||
+        attempt.exam_type === 'DIAGNOSTIC_TEST' ||
+        (attempt.exam_code && attempt.exam_code.toLowerCase().includes('placement')) ||
+        (Boolean(attempt.exam_title && /(?:placement|\u0111\u1ea7u\s*v\u00e0o)/i.test(attempt.exam_title)))
       )
 
       list.push({
-        id: String(t._id || `toeic_${t.exam_id || Math.random()}`),
+        id: String(attempt._id || `toeic_${attempt.exam_id || Math.random()}`),
         sourceType: 'TOEIC',
-        testType: isPlacement ? 'PLACEMENT' : (t.exam_type || 'FULL_TEST'),
+        testType: isPlacement ? 'PLACEMENT' : (attempt.exam_type || 'FULL_TEST'),
         title: isPlacement
-          ? (t.exam_title || 'Bài thi đánh giá năng lực đầu vào (Placement Test)')
-          : (t.exam_title || 'Đề thi TOEIC'),
+          ? (attempt.exam_title || t('toeic.placementTestTitle'))
+          : (attempt.exam_title || t('toeic.toeicTestTitle')),
         subtitle: isPlacement
-          ? (t.exam_code ? `Mã bài test: ${t.exam_code}` : 'Đánh giá năng lực TOEIC')
-          : (t.exam_code ? `Mã đề: ${t.exam_code}` : undefined),
-        examId: t.exam_id,
-        totalQuestions: t.total_questions || 200,
-        correctCount: t.correct_questions || 0,
-        incorrectCount: Math.max(0, (t.total_questions || 200) - (t.correct_questions || 0)),
-        scoreDisplay: `${t.total_scaled_score || 0}/990`,
-        scoreValue: t.total_scaled_score || 0,
-        isPassed: (t.total_scaled_score || 0) >= 450,
-        submittedAt: t.submitted_at || t.created_at || new Date().toISOString(),
-        durationSeconds: t.total_time_seconds || 0,
-        listeningScore: t.listening_scaled_score,
-        readingScore: t.reading_scaled_score,
-        isBestAttempt: t.is_best_attempt,
+          ? (attempt.exam_code ? `${t('toeic.placementCode')}: ${attempt.exam_code}` : t('examHistory.evaluation'))
+          : (attempt.exam_code ? `${t('toeic.examCodeLabel')}: ${attempt.exam_code}` : undefined),
+        examId: attempt.exam_id,
+        totalQuestions: attempt.total_questions || 200,
+        correctCount: attempt.correct_questions || 0,
+        incorrectCount: Math.max(0, (attempt.total_questions || 200) - (attempt.correct_questions || 0)),
+        scoreDisplay: `${attempt.total_scaled_score || 0}/990`,
+        scoreValue: attempt.total_scaled_score || 0,
+        isPassed: (attempt.total_scaled_score || 0) >= 450,
+        submittedAt: attempt.submitted_at || attempt.created_at || new Date().toISOString(),
+        durationSeconds: attempt.total_time_seconds || 0,
+        listeningScore: attempt.listening_scaled_score,
+        readingScore: attempt.reading_scaled_score,
+        isBestAttempt: attempt.is_best_attempt,
       })
     })
 
     courseAttempts.forEach((c) => {
       let testType = c.test_type
-      let testName = 'Kiểm tra'
+      let testName = t('toeic.testGeneric')
 
       if (c.test_type === 'final-test') {
-        testName = 'Bài thi tốt nghiệp Exit Test'
+        testName = t('toeic.exitTestTitle')
       } else {
-        testName = `Kiểm tra chương ${c.order_index ?? ''}`.trim()
+        testName = `${t('toeic.chapterTestTitle')} ${c.order_index ?? ''}`.trim()
       }
 
-      const courseTitle = courseTitleMap[c.course_id] || 'Khóa học'
+      const courseTitle = courseTitleMap[c.course_id] || t('courseExam.defaultCourseTitle')
       const totalQ = c.total_questions || 10
       const correctQ = c.correct_count ?? Math.round(((c.score || 0) / 100) * totalQ)
 
@@ -195,17 +196,17 @@ export function useExamHistory() {
   }), [unifiedList])
 
   const formatDuration = useCallback((seconds?: number) => {
-    if (!seconds || seconds <= 0) return '30 phút'
+    if (!seconds || seconds <= 0) return t('toeic.defaultMinutes', { defaultValue: '30 mins' })
     const mins = Math.floor(seconds / 60)
     const secs = seconds % 60
     return `${mins}p ${secs > 0 ? `${secs}s` : ''}`.trim()
-  }, [])
+  }, [t])
 
   const formatDate = useCallback((dateStr?: string) => {
-    if (!dateStr) return 'Vừa xong'
+    if (!dateStr) return t('practice.recent')
     try {
       const d = new Date(dateStr)
-      return d.toLocaleDateString('vi-VN', {
+      return d.toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN', {
         day: '2-digit',
         month: '2-digit',
         year: 'numeric',
@@ -213,7 +214,7 @@ export function useExamHistory() {
     } catch {
       return dateStr
     }
-  }, [])
+  }, [t, i18n.language])
 
   const refetch = useCallback(async () => {
     await Promise.all([

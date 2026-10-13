@@ -111,6 +111,23 @@ export default function CourseDetailScreen() {
   const [selectedDays, setSelectedDays] = useState<string[]>(['T2', 'T4', 'T6'])
   const [isSavingSchedule, setIsSavingSchedule] = useState(false)
 
+  const dayLabelMap: Record<string, string> = useMemo(() => ({
+    mon: t('common.days.mon'),
+    tue: t('common.days.tue'),
+    wed: t('common.days.wed'),
+    thu: t('common.days.thu'),
+    fri: t('common.days.fri'),
+    sat: t('common.days.sat'),
+    sun: t('common.days.sun'),
+    T2: t('common.days.mon'),
+    T3: t('common.days.tue'),
+    T4: t('common.days.wed'),
+    T5: t('common.days.thu'),
+    T6: t('common.days.fri'),
+    T7: t('common.days.sat'),
+    CN: t('common.days.sun'),
+  }), [t])
+
   useEffect(() => {
     if (courseId) {
       courseService.getCourseReviews(courseId).then((res) => {
@@ -209,8 +226,8 @@ export default function CourseDetailScreen() {
       setPaymentOrder(order)
     } catch {
       showAlert({
-        title: 'Lỗi thanh toán',
-        message: 'Không thể khởi tạo đơn hàng thanh toán VietQR. Vui lòng thử lại.',
+        title: t('courseDetail.paymentErrorTitle'),
+        message: t('courseDetail.paymentErrorMsg'),
         type: 'error',
       })
     } finally {
@@ -264,16 +281,16 @@ export default function CourseDetailScreen() {
     try {
       await cartService.addToCart(courseId)
       showConfirm({
-        title: 'Thành công',
-        message: 'Đã thêm khóa học vào giỏ hàng!',
-        confirmText: 'Xem giỏ hàng',
-        cancelText: 'Ở lại',
+        title: t('common.success'),
+        message: t('courseDetail.addedToCart'),
+        confirmText: t('courseDetail.viewCart'),
+        cancelText: t('courseDetail.stay'),
         onConfirm: () => router.push('/cart'),
       })
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể thêm khóa học vào giỏ hàng.',
+        title: t('common.error'),
+        message: t('courseDetail.cannotAddToCart'),
         type: 'error',
       })
     }
@@ -291,13 +308,13 @@ export default function CourseDetailScreen() {
       setScheduleModalVisible(false)
       showToast({
         type: 'success',
-        title: 'Thành công',
-        message: 'Đã lưu cài đặt lịch học & nhắc nhở!',
+        title: t('common.success'),
+        message: t('courseDetail.savedSchedule'),
       })
     } catch {
       showAlert({
-        title: 'Lỗi',
-        message: 'Không thể lưu cài đặt lịch học lúc này.',
+        title: t('common.error'),
+        message: t('courseDetail.cannotSaveSchedule'),
         type: 'error',
       })
     } finally {
@@ -320,8 +337,8 @@ export default function CourseDetailScreen() {
       setReviewContent('')
       showToast({
         type: 'success',
-        title: 'Cảm ơn bạn',
-        message: 'Đánh giá của bạn đã được đăng thành công!',
+        title: t('courseDetail.thankYou'),
+        message: t('courseDetail.reviewSubmitted'),
       })
     } catch {
     } finally {
@@ -331,7 +348,7 @@ export default function CourseDetailScreen() {
 
   const modules: CourseModule[] = course?.curriculum || course?.modules || []
   const isFree = !course?.price || course.price === 0
-  const formattedPrice = course?.price ? (i18n.language === 'en' ? `${(course.price / 25000).toFixed(0)}` : course.price.toLocaleString('vi-VN') + ' đ') : t('courses.freeCourse')
+  const formattedPrice = course?.price ? (i18n.language === 'en' ? `${(course.price / 25000).toFixed(0)} USD` : course.price.toLocaleString('vi-VN') + ' ' + t('common.currency')) : t('courses.freeCourse')
   const hasAccess = isEnrolled || isFree
 
   const firstAvailableLesson = useMemo(() => {
@@ -366,7 +383,7 @@ export default function CourseDetailScreen() {
       <SafeAreaView className="flex-1 bg-background">
         <View className="flex-1 items-center justify-center p-6">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="text-xs font-medium text-textSecondary mt-3">Đang tải nội dung khóa học...</Text>
+          <Text className="text-xs font-medium text-textSecondary mt-3">{t('courseDetail.loadingCourse')}</Text>
         </View>
       </SafeAreaView>
     )
@@ -376,9 +393,9 @@ export default function CourseDetailScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background">
         <View className="flex-1 items-center justify-center p-6">
-          <Text className="text-base font-bold text-error mb-2">Không thể tải thông tin khóa học</Text>
+          <Text className="text-base font-bold text-error mb-2">{t('courseDetail.cannotLoadCourse')}</Text>
           <TouchableOpacity className="bg-primary px-5 py-2.5 rounded-xl shadow-xs" onPress={() => refetch()}>
-            <Text className="text-xs font-bold text-primaryForeground">Thử lại</Text>
+            <Text className="text-xs font-bold text-primaryForeground">{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -435,7 +452,7 @@ export default function CourseDetailScreen() {
             <View className="bg-primary px-2.5 py-1 rounded-full flex-row items-center gap-1 shadow-xs">
               <Sparkles size={11} color="#ffffff" />
               <Text className="text-[10px] font-black text-white">
-                {isEnrolled ? 'Đang học' : 'Học thử miễn phí'}
+                {isEnrolled ? t('courseDetail.studying') : t('courseDetail.tryFree')}
               </Text>
             </View>
           </View>
@@ -445,16 +462,16 @@ export default function CourseDetailScreen() {
               <Play size={24} color={theme.colors.primary} style={{ marginLeft: 3 }} />
             </View>
             <Text className="text-white text-xs font-black mt-2 tracking-wide shadow-sm">
-              {isEnrolled ? 'Xem tiếp bài giảng' : 'Bấm để xem video học thử'}
+              {isEnrolled ? t('courseDetail.continueWatching') : t('courseDetail.tapToWatchTrial')}
             </Text>
           </View>
 
           <View className="flex-row items-center justify-between z-10">
             <Text className="text-white/80 text-[11px] font-medium">
-              {course.total_lessons || modules.length} bài học chuẩn hóa
+              {t('courseDetail.standardLessons', { count: course.total_lessons || modules.length })}
             </Text>
             <View className="bg-black/60 px-2.5 py-0.5 rounded-full border border-white/10">
-              <Text className="text-white text-[10px] font-bold">Chuẩn ETS 2026</Text>
+              <Text className="text-white text-[10px] font-bold">{t('courseDetail.etsStandard')}</Text>
             </View>
           </View>
         </TouchableOpacity>
@@ -467,14 +484,14 @@ export default function CourseDetailScreen() {
             {course.target_score ? (
               <View className="flex-row items-center gap-1 bg-primarySoft border border-primary/20 px-2 py-0.5 rounded-full">
                 <Award size={12} color={theme.colors.primary} />
-                <Text className="text-primary text-[10px] font-bold">Mục tiêu {course.target_score}+</Text>
+                <Text className="text-primary text-[10px] font-bold">{t('courseDetail.targetGoal', { score: course.target_score })}</Text>
               </View>
             ) : null}
           </View>
 
           <Text className="text-lg font-extrabold text-textPrimary mb-1.5 leading-6">{course.title}</Text>
           <Text className="text-xs text-textSecondary leading-5 mb-4">
-            {course.description || 'Chương trình giảng dạy chuyên sâu, tối ưu hóa điểm số theo chuẩn ETS.'}
+            {course.description || t('courseDetail.courseDefaultDesc')}
           </Text>
 
           <View className="flex-row items-center gap-3 mb-3.5">
@@ -485,11 +502,11 @@ export default function CourseDetailScreen() {
             </View>
             <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-md">
               <BookOpen size={13} color={theme.colors.primary} />
-              <Text className="text-xs font-medium text-textSecondary">{course.total_lessons} bài học</Text>
+              <Text className="text-xs font-medium text-textSecondary">{course.total_lessons} {t('courseDetail.lessons')}</Text>
             </View>
             <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-md">
               <Users size={13} color={theme.colors.textSecondary} />
-              <Text className="text-xs font-medium text-textSecondary">{course.students_count || 0} học viên</Text>
+              <Text className="text-xs font-medium text-textSecondary">{course.students_count || 0} {t('courseDetail.students')}</Text>
             </View>
           </View>
 
@@ -497,7 +514,7 @@ export default function CourseDetailScreen() {
             <View className="flex-row items-center gap-1.5 pt-3 border-t border-surfaceSubtle">
               <User size={13} color={theme.colors.textTertiary} />
               <Text className="text-xs text-textTertiary">
-                Giảng viên: <Text className="text-textPrimary font-bold">{course.instructor_name || course.author_name}</Text>
+                {t('courseDetail.instructor')} <Text className="text-textPrimary font-bold">{course.instructor_name || course.author_name}</Text>
               </Text>
             </View>
           ) : null}
@@ -518,9 +535,8 @@ export default function CourseDetailScreen() {
               )
               if (!hasFinalQuestions) {
                 showAlert({
-                  title: 'Bài thi đang cập nhật',
-                  message:
-                    'Nội dung bài thi tốt nghiệp của khóa học này đang được ban học thuật hoàn thiện. Vui lòng quay lại sau!',
+                  title: t('courseDetail.examUpdatingTitle'),
+                  message: t('courseDetail.exitExamUpdatingMsg'),
                   type: 'info',
                 })
                 return
@@ -531,11 +547,10 @@ export default function CourseDetailScreen() {
               })
             } else {
               showConfirm({
-                title: 'Khóa học tính phí',
-                message:
-                  'Bài thi tốt nghiệp chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa bài thi và nhận chứng chỉ.',
-                confirmText: 'Mua ngay',
-                cancelText: 'Đóng',
+                title: t('courseDetail.paidCourseTitle'),
+                message: t('courseDetail.exitExamPaidMsg'),
+                confirmText: t('courseDetail.buyNow'),
+                cancelText: t('courseDetail.close'),
                 onConfirm: handleBuyNow,
               })
             }
@@ -556,20 +571,20 @@ export default function CourseDetailScreen() {
                 hasAccess ? 'text-primary' : 'text-textPrimary'
               }`}
             >
-              Bài thi tốt nghiệp kết khóa
+              {t('courseDetail.exitExamTitle')}
             </Text>
             <Text className="text-xs text-textSecondary mt-0.5 leading-4">
-              Đánh giá tổng quan năng lực và cấp chứng nhận hoàn thành
+              {t('courseDetail.exitExamDesc')}
             </Text>
           </View>
           {hasAccess ? (
             <View className="bg-primary px-3 py-1.5 rounded-xl shadow-xs">
-              <Text className="text-xs font-bold text-white">Vào thi</Text>
+              <Text className="text-xs font-bold text-white">{t('courseDetail.enterExam')}</Text>
             </View>
           ) : (
             <View className="bg-surfaceSubtle px-2.5 py-1.5 rounded-xl border border-borderLight flex-row items-center gap-1">
               <Lock size={12} color={theme.colors.textDisabled} />
-              <Text className="text-xs font-bold text-textDisabled">Khóa</Text>
+              <Text className="text-xs font-bold text-textDisabled">{t('courseDetail.locked')}</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -584,11 +599,11 @@ export default function CourseDetailScreen() {
               <Calendar size={20} color={theme.colors.success} />
             </View>
             <View className="flex-1">
-              <Text className="text-sm font-extrabold text-textPrimary">Lịch học & Nhắc nhở thông minh</Text>
+              <Text className="text-sm font-extrabold text-textPrimary">{t('courseDetail.smartSchedule')}</Text>
               <Text className="text-xs text-textTertiary mt-0.5" numberOfLines={1}>
                 {schedule?.is_reminder_enabled
-                  ? `Nhắc lúc ${schedule.reminder_time} (${schedule.reminder_days?.join(', ')})`
-                  : 'Cài đặt thời gian và ngày nhắc học'}
+                  ? t('courseDetail.remindAt', { time: schedule.reminder_time, days: schedule.reminder_days?.map(d => dayLabelMap[d] || d).join(', ') })
+                  : t('courseDetail.setupSchedulePrompt')}
               </Text>
             </View>
           </View>
@@ -596,7 +611,7 @@ export default function CourseDetailScreen() {
         </TouchableOpacity>
 
         <View className="mb-3">
-          <Text className="text-base font-extrabold text-textPrimary">Giáo trình bài học ({modules.length} chương)</Text>
+          <Text className="text-base font-extrabold text-textPrimary">{t('courseDetail.syllabusChapters', { count: modules.length })}</Text>
         </View>
 
         {modules.map((module, mIdx) => {
@@ -613,7 +628,7 @@ export default function CourseDetailScreen() {
               >
                 <View className="flex-1 mr-2">
                   <View className="bg-primarySoft self-start px-2 py-0.5 rounded-md mb-1">
-                    <Text className="text-[10px] font-bold text-primary">Chương {mIdx + 1}</Text>
+                    <Text className="text-[10px] font-bold text-primary">{t('courseDetail.chapterIndex', { index: mIdx + 1 })}</Text>
                   </View>
                   <Text className="text-sm font-extrabold text-textPrimary" numberOfLines={1}>
                     {module.title}
@@ -639,9 +654,8 @@ export default function CourseDetailScreen() {
                         )
                         if (!hasChallengeQuestions) {
                           showAlert({
-                            title: 'Thử thách đang cập nhật',
-                            message:
-                              'Nội dung bài kiểm tra thử thách vượt cấp cho chương này đang được hoàn thiện. Vui lòng quay lại sau!',
+                            title: t('courseDetail.challengeUpdatingTitle'),
+                            message: t('courseDetail.challengeUpdatingMsg'),
                             type: 'info',
                           })
                           return
@@ -652,18 +666,17 @@ export default function CourseDetailScreen() {
                         })
                       } else {
                         showConfirm({
-                          title: 'Khóa học tính phí',
-                          message:
-                            'Bài thử thách vượt cấp chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa.',
-                          confirmText: 'Mua ngay',
-                          cancelText: 'Đóng',
+                          title: t('courseDetail.paidCourseTitle'),
+                          message: t('courseDetail.challengePaidMsg'),
+                          confirmText: t('courseDetail.buyNow'),
+                          cancelText: t('courseDetail.close'),
                           onConfirm: handleBuyNow,
                         })
                       }
                     }}
                   >
                     <Zap size={15} color={theme.colors.warning} />
-                    <Text className="text-xs font-bold text-warning flex-1">Làm bài thử thách vượt cấp chương</Text>
+                    <Text className="text-xs font-bold text-warning flex-1">{t('courseDetail.takeChallenge')}</Text>
                     {hasAccess ? (
                       <ArrowRight size={13} color={theme.colors.warning} />
                     ) : (
@@ -682,9 +695,8 @@ export default function CourseDetailScreen() {
                         )
                         if (!hasPostMiniQuestions) {
                           showAlert({
-                            title: 'Bài kiểm tra đang cập nhật',
-                            message:
-                              'Nội dung bài Post-mini Test cho chương này đang được hoàn thiện. Vui lòng quay lại sau!',
+                            title: t('courseDetail.postMiniTestUpdatingTitle'),
+                            message: t('courseDetail.postMiniTestUpdatingMsg'),
                             type: 'info',
                           })
                           return
@@ -695,18 +707,17 @@ export default function CourseDetailScreen() {
                         })
                       } else {
                         showConfirm({
-                          title: 'Khóa học tính phí',
-                          message:
-                            'Bài Post-mini Test chỉ dành cho học viên đã mua khóa học. Vui lòng đăng ký hoặc mua khóa học để mở khóa.',
-                          confirmText: 'Mua ngay',
-                          cancelText: 'Đóng',
+                          title: t('courseDetail.paidCourseTitle'),
+                          message: t('courseDetail.postMiniTestPaidMsg'),
+                          confirmText: t('courseDetail.buyNow'),
+                          cancelText: t('courseDetail.close'),
                           onConfirm: handleBuyNow,
                         })
                       }
                     }}
                   >
                     <Award size={15} color={theme.colors.primary} />
-                    <Text className="text-xs font-bold text-primary flex-1">Làm bài Post-mini Test cuối chương</Text>
+                    <Text className="text-xs font-bold text-primary flex-1">{t('courseDetail.takePostMiniTest')}</Text>
                     {hasAccess ? (
                       <ArrowRight size={13} color={theme.colors.primary} />
                     ) : (
@@ -728,10 +739,10 @@ export default function CourseDetailScreen() {
                             handleOpenLesson(lesson, modKey)
                           } else {
                             showConfirm({
-                              title: 'Khóa học tính phí',
-                              message: 'Vui lòng đăng ký hoặc mua khóa học để mở khóa toàn bộ bài giảng.',
-                              confirmText: 'Mua ngay',
-                              cancelText: 'Đóng',
+                              title: t('courseDetail.paidCourseTitle'),
+                              message: t('courseDetail.unlockAllLessonsPrompt'),
+                              confirmText: t('courseDetail.buyNow'),
+                              cancelText: t('courseDetail.close'),
                               onConfirm: handleBuyNow,
                             })
                           }
@@ -754,17 +765,17 @@ export default function CourseDetailScreen() {
                             <View className="flex-row items-center gap-1">
                               <Clock size={11} color={theme.colors.textTertiary} />
                               <Text className="text-[10px] text-textTertiary">
-                                {Math.round((lesson.duration_seconds || 600) / 60)} phút
+                                {t('courseDetail.minutesUnit', { count: Math.round((lesson.duration_seconds || 600) / 60) })}
                               </Text>
                             </View>
                             {lesson.is_free_preview && (
                               <View className="bg-primarySoft px-1.5 py-0.5 rounded">
-                                <Text className="text-[9px] font-bold text-primary">Học thử</Text>
+                                <Text className="text-[9px] font-bold text-primary">{t('courses.trialLesson')}</Text>
                               </View>
                             )}
                             {isDone && (
                               <View className="bg-successSoft px-1.5 py-0.5 rounded">
-                                <Text className="text-[9px] font-bold text-success">Đã hoàn thành</Text>
+                                <Text className="text-[9px] font-bold text-success">{t('courseDetail.completedBadge')}</Text>
                               </View>
                             )}
                           </View>
@@ -779,9 +790,9 @@ export default function CourseDetailScreen() {
         })}
 
         <View className="flex-row justify-between items-center mb-2.5 mt-3">
-          <Text className="text-base font-extrabold text-textPrimary">Đánh giá từ học viên ({reviews.length})</Text>
+          <Text className="text-base font-extrabold text-textPrimary">{t('courseDetail.studentReviews', { count: reviews.length })}</Text>
           <TouchableOpacity onPress={() => setReviewModalVisible(true)}>
-            <Text className="text-xs font-bold text-primary">+ Viết đánh giá</Text>
+            <Text className="text-xs font-bold text-primary">+ {t('courseDetail.writeReview')}</Text>
           </TouchableOpacity>
         </View>
 
@@ -799,7 +810,7 @@ export default function CourseDetailScreen() {
             </View>
           ))
         ) : (
-          <Text className="text-xs text-textTertiary italic my-2 text-center">Chưa có đánh giá nào. Hãy là người đầu tiên nhận xét!</Text>
+          <Text className="text-xs text-textTertiary italic my-2 text-center">{t('courseDetail.firstToReview')}</Text>
         )}
       </ScrollView>
 
@@ -809,10 +820,10 @@ export default function CourseDetailScreen() {
       >
         <View className="flex-1 mr-2">
           <Text className="text-[10px] font-medium text-textTertiary">
-            {isEnrolled ? 'Trạng thái học tập:' : 'Học phí khóa học:'}
+            {isEnrolled ? t('courseDetail.learningStatus') : t('courseDetail.tuitionFee')}
           </Text>
           <Text className={`text-base font-black ${isEnrolled ? 'text-success' : isFree ? 'text-success' : 'text-primary'}`}>
-            {isEnrolled ? 'Đã sở hữu khóa học' : formattedPrice}
+            {isEnrolled ? t('courseDetail.alreadyOwned') : formattedPrice}
           </Text>
         </View>
         <View className="flex-row items-center gap-2">
@@ -823,7 +834,7 @@ export default function CourseDetailScreen() {
               activeOpacity={0.8}
             >
               <Play size={13} color={theme.colors.primary} />
-              <Text className="text-primary text-xs font-bold">Học thử video</Text>
+              <Text className="text-primary text-xs font-bold">{t('courseDetail.trialVideo')}</Text>
             </TouchableOpacity>
           )}
           {!isFree && !isEnrolled && (
@@ -853,7 +864,7 @@ export default function CourseDetailScreen() {
               <ActivityIndicator color="#ffffff" size="small" />
             ) : (
               <Text className="text-primaryForeground text-xs font-bold">
-                {isEnrolled ? 'Tiếp tục học' : isFree ? 'Đăng ký học ngay' : 'Mua ngay'}
+                {isEnrolled ? t('courseDetail.continueLearning') : isFree ? t('courseDetail.enrollFree') : t('courseDetail.buyNow')}
               </Text>
             )}
           </TouchableOpacity>
@@ -863,7 +874,7 @@ export default function CourseDetailScreen() {
       <AppModal
         visible={reviewModalVisible}
         onClose={() => setReviewModalVisible(false)}
-        title="Đánh giá khóa học"
+        title={t("courseDetail.reviewModalTitle")}
         icon={<Star size={18} color="#f59e0b" fill="#f59e0b" />}
       >
         <View className="flex-row justify-center gap-3 my-4">
@@ -880,7 +891,7 @@ export default function CourseDetailScreen() {
 
         <TextInput
           className="bg-surfaceSubtle border border-border rounded-2xl p-4 h-[90px] text-xs text-textPrimary mb-4"
-          placeholder="Chia sẻ cảm nhận của bạn về khóa học..."
+          placeholder={t("courseDetail.reviewPlaceholder")}
           placeholderTextColor={theme.colors.textDisabled}
           multiline
           numberOfLines={4}
@@ -897,7 +908,7 @@ export default function CourseDetailScreen() {
           {submittingReview ? (
             <ActivityIndicator size="small" color="#ffffff" />
           ) : (
-            <Text className="text-primaryForeground text-xs font-bold">Gửi đánh giá</Text>
+            <Text className="text-primaryForeground text-xs font-bold">{t('courseDetail.submitReview')}</Text>
           )}
         </TouchableOpacity>
       </AppModal>
@@ -905,14 +916,14 @@ export default function CourseDetailScreen() {
       <AppModal
         visible={scheduleModalVisible}
         onClose={() => setScheduleModalVisible(false)}
-        title="Cài đặt lịch nhắc học"
+        title={t("courseDetail.scheduleModalTitle")}
         icon={<Calendar size={18} color={theme.colors.primary} />}
       >
         <TouchableOpacity
           onPress={() => setIsReminderEnabled(!isReminderEnabled)}
           className="flex-row justify-between items-center bg-surfaceSubtle p-3.5 rounded-2xl mb-4 border border-border mt-2"
         >
-          <Text className="text-xs font-bold text-textPrimary">Bật thông báo nhắc nhở</Text>
+          <Text className="text-xs font-bold text-textPrimary">{t('courseDetail.enableNotification')}</Text>
           <View
             className={`w-5 h-5 rounded-md items-center justify-center ${
               isReminderEnabled ? 'bg-primary' : 'bg-surface border border-border'
@@ -922,16 +933,16 @@ export default function CourseDetailScreen() {
           </View>
         </TouchableOpacity>
 
-        <Text className="text-xs font-bold text-textSecondary mb-1.5">Giờ nhắc học (HH:mm):</Text>
+        <Text className="text-xs font-bold text-textSecondary mb-1.5">{t('courseDetail.reminderTimeLabel')}</Text>
         <TextInput
           className="bg-surfaceSubtle border border-border rounded-2xl px-3.5 py-2.5 text-xs text-textPrimary mb-4 font-mono font-bold"
-          placeholder="VD: 20:00"
+          placeholder={t('courseDetail.timePlaceholder')}
           placeholderTextColor={theme.colors.textDisabled}
           value={reminderTime}
           onChangeText={setReminderTime}
         />
 
-        <Text className="text-xs font-bold text-textSecondary mb-2">Các ngày trong tuần:</Text>
+        <Text className="text-xs font-bold text-textSecondary mb-2">{t('courseDetail.weekdaysLabel')}</Text>
         <View className="flex-row justify-between mb-5">
           {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => {
             const isSelected = selectedDays.includes(d)
@@ -952,7 +963,7 @@ export default function CourseDetailScreen() {
                     isSelected ? 'text-white' : 'text-textSecondary'
                   }`}
                 >
-                  {d}
+                  {(dayLabelMap[d] || d)}
                 </Text>
               </TouchableOpacity>
             )
@@ -968,7 +979,7 @@ export default function CourseDetailScreen() {
           {isSavingSchedule ? (
             <ActivityIndicator size="small" color="#ffffff" />
           ) : (
-            <Text className="text-primaryForeground text-xs font-bold">Lưu lịch học</Text>
+            <Text className="text-primaryForeground text-xs font-bold">{t('courseDetail.saveSchedule')}</Text>
           )}
         </TouchableOpacity>
       </AppModal>
@@ -977,8 +988,8 @@ export default function CourseDetailScreen() {
         <AppModal
           visible={Boolean(paymentOrder)}
           onClose={closePaymentModal}
-          title="Thanh toán VietQR 24/7"
-          subtitle="Quét mã kích hoạt tự động"
+          title={t("courseDetail.vietQrTitle")}
+          subtitle={t("courseDetail.vietQrSubtitle")}
           icon={<QrCode size={18} color={theme.colors.primary} />}
           maxWidth={380}
         >
@@ -987,9 +998,9 @@ export default function CourseDetailScreen() {
               <View className="w-14 h-14 rounded-full bg-successSoft items-center justify-center mb-0.5 border border-success/30">
                 <CheckCircle2 size={36} color={theme.colors.success} />
               </View>
-              <Text className="text-base font-black text-success">Thanh toán thành công!</Text>
+              <Text className="text-base font-black text-success">{t('courseDetail.paymentSuccess')}</Text>
               <Text className="text-[11px] text-textSecondary text-center leading-4 max-w-[260px]">
-                Khóa học đã được kích hoạt thành công vào tài khoản của bạn.
+                {t('courseDetail.courseActivatedSuccess')}
               </Text>
               <TouchableOpacity
                 className="mt-3 bg-primary px-6 py-2.5 rounded-xl shadow-sm flex-row items-center gap-1.5"
@@ -999,7 +1010,7 @@ export default function CourseDetailScreen() {
                 }}
                 activeOpacity={0.85}
               >
-                <Text className="text-primaryForeground text-xs font-bold">Vào học ngay</Text>
+                <Text className="text-primaryForeground text-xs font-bold">{t('courseDetail.studyNow')}</Text>
                 <ArrowRight size={13} color="#ffffff" />
               </TouchableOpacity>
             </View>
@@ -1007,7 +1018,7 @@ export default function CourseDetailScreen() {
             <View className="items-center gap-2">
               <View className="w-full items-center bg-surfaceSubtle/60 rounded-xl p-2 border border-borderLight">
                 <Text className="text-[10px] text-textSecondary font-medium text-center mb-1.5">
-                  Quét mã QR bằng App Ngân hàng để thanh toán:
+                  {t('courseDetail.scanQrInstruction')}
                 </Text>
                 <View className="bg-white p-1.5 rounded-xl shadow-sm border border-border/80 items-center justify-center">
                   {paymentOrder.qr_url ? (
@@ -1026,21 +1037,21 @@ export default function CourseDetailScreen() {
 
               <View className="w-full bg-surfaceSubtle rounded-xl p-2.5 border border-border/70 gap-1.5">
                 <View className="pb-1.5 border-b border-borderLight/80">
-                  <Text className="text-[9px] text-textTertiary font-semibold mb-0.5">Khóa học đăng ký:</Text>
+                  <Text className="text-[9px] text-textTertiary font-semibold mb-0.5">{t('courseDetail.registeredCourse')}</Text>
                   <Text className="text-[11px] font-bold text-textPrimary leading-4" numberOfLines={2}>
                     {course?.title}
                   </Text>
                 </View>
 
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[10px] text-textTertiary">Ngân hàng:</Text>
+                  <Text className="text-[10px] text-textTertiary">{t('courseDetail.bankLabel')}</Text>
                   <Text className="text-[10px] font-bold text-textPrimary text-right flex-1 ml-2" numberOfLines={1}>
                     {paymentOrder.bank_info?.bank_name}
                   </Text>
                 </View>
 
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[10px] text-textTertiary">Số tài khoản:</Text>
+                  <Text className="text-[10px] text-textTertiary">{t('courseDetail.accountNumber')}</Text>
                   <TouchableOpacity
                     className="flex-row items-center gap-1 bg-surface px-2 py-0.5 rounded-md border border-borderLight"
                     onPress={() => handleCopyText(paymentOrder.bank_info?.account_number || '', 'account')}
@@ -1058,21 +1069,21 @@ export default function CourseDetailScreen() {
                 </View>
 
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[10px] text-textTertiary">Chủ tài khoản:</Text>
+                  <Text className="text-[10px] text-textTertiary">{t('courseDetail.accountHolder')}</Text>
                   <Text className="text-[10px] font-bold text-textPrimary uppercase text-right flex-1 ml-2" numberOfLines={1}>
                     {paymentOrder.bank_info?.account_name}
                   </Text>
                 </View>
 
                 <View className="flex-row justify-between items-center">
-                  <Text className="text-[10px] text-textTertiary">Số tiền:</Text>
+                  <Text className="text-[10px] text-textTertiary">{t('courseDetail.amountLabel')}</Text>
                   <TouchableOpacity
                     className="flex-row items-center gap-1 bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20"
                     onPress={() => handleCopyText(String(paymentOrder.amount || 0), 'amount')}
                     activeOpacity={0.7}
                   >
                     <Text className="text-xs font-black text-primary">
-                      {paymentOrder.amount?.toLocaleString('vi-VN')} đ
+                      {paymentOrder.amount?.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
                     </Text>
                     {copiedField === 'amount' ? (
                       <Check size={11} color={theme.colors.primary} />
@@ -1084,8 +1095,8 @@ export default function CourseDetailScreen() {
 
                 <View className="flex-row justify-between items-center pt-1 border-t border-borderLight/80">
                   <View>
-                    <Text className="text-[10px] text-textTertiary font-semibold">Nội dung CK:</Text>
-                    <Text className="text-[8px] text-error font-medium">Bắt buộc chính xác</Text>
+                    <Text className="text-[10px] text-textTertiary font-semibold">{t('courseDetail.transferNote')}</Text>
+                    <Text className="text-[8px] text-error font-medium">{t('courseDetail.exactRequired')}</Text>
                   </View>
                   <TouchableOpacity
                     className="flex-row items-center gap-1 bg-warningSoft px-2 py-1 rounded-md border border-amber-200"
@@ -1107,7 +1118,7 @@ export default function CourseDetailScreen() {
               <View className="w-full flex-row items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-surfaceSubtle/40 border border-borderLight/60">
                 <ActivityIndicator size="small" color={theme.colors.primary} />
                 <Text className="text-[10px] text-textSecondary font-medium text-center">
-                  Tự động kích hoạt ngay sau khi chuyển khoản
+                  {t('courseDetail.autoActivated')}
                 </Text>
               </View>
             </View>

@@ -35,7 +35,7 @@ import {
 } from '@/features/practice/types/mistake'
 
 export default function MistakesScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [selectedFilter, setSelectedFilter] = useState<'ALL' | 'DUE' | 'NEED_PRACTICE' | 'MASTERED'>('ALL')
   const { data: mistakesData, isLoading, isError, refetch } = useMyMistakesQuery()
   const reviewMutation = useReviewMistakeMutation()
@@ -67,17 +67,17 @@ export default function MistakesScreen() {
   const handleDeleteMistake = (id: string) => {
     showConfirm({
       title: t('practiceSub.deleteMistakeTitle'),
-      message: 'Bạn có chắc muốn xóa câu hỏi này khỏi sổ tay?',
-      confirmText: 'Xóa',
-      cancelText: 'Hủy',
+      message: t('practice.deleteConfirmMsg'),
+      confirmText: t('common.delete'),
+      cancelText: t('common.cancel'),
       variant: 'destructive',
       onConfirm: () => {
         deleteMutation.mutate(id, {
           onSuccess: () => {
             showToast({
               type: 'info',
-              title: 'Đã xóa',
-              message: 'Đã xóa câu hỏi khỏi sổ tay câu sai.',
+              title: t('common.deleted', { defaultValue: 'Deleted' }),
+              message: t('practice.deleteSuccessMsg'),
             })
           },
         })
@@ -102,7 +102,7 @@ export default function MistakesScreen() {
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
           <ActivityIndicator size="large" color={theme.colors.warning} />
         </View>
-        <Text className="text-xs text-textSecondary font-semibold">Đang tải sổ tay câu sai...</Text>
+        <Text className="text-xs text-textSecondary font-semibold">{t('practice.loadingMistakes')}</Text>
       </SafeAreaView>
     )
   }
@@ -113,9 +113,9 @@ export default function MistakesScreen() {
         <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
           <AlertCircle size={30} color={theme.colors.error} />
         </View>
-        <Text className="text-base font-bold text-textPrimary">Không thể tải sổ tay câu sai</Text>
+        <Text className="text-base font-bold text-textPrimary">{t('practice.cannotLoadMistakes')}</Text>
         <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
-          Vui lòng kiểm tra lại kết nối mạng hoặc thử lại sau.
+          {t('practice.checkNetworkRetry')}
         </Text>
         <TouchableOpacity
           className="flex-row items-center bg-primary px-6 py-3 rounded-2xl shadow-sm gap-2"
@@ -123,7 +123,7 @@ export default function MistakesScreen() {
           activeOpacity={0.85}
         >
           <RefreshCw size={16} color="#ffffff" />
-          <Text className="text-xs font-bold text-primaryForeground">Thử tải lại</Text>
+          <Text className="text-xs font-bold text-primaryForeground">{t('common.retry')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
@@ -140,8 +140,8 @@ export default function MistakesScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 items-center mx-2">
-          <Text className="text-base font-black text-textPrimary">Sổ Tay Câu Sai (Vault)</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">{summary.total_all} câu cần ghi nhớ</Text>
+          <Text className="text-base font-black text-textPrimary">{t('practice.vaultTitle')}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{t('practice.questionsToReview', { count: summary.total_all })}</Text>
         </View>
         <View className="w-9" />
       </View>
@@ -156,28 +156,28 @@ export default function MistakesScreen() {
             <View className="flex-row gap-2 mb-3.5">
               <View className="flex-1 bg-surface p-3.5 rounded-2xl items-center border border-border/80 shadow-sm">
                 <Text className="text-base font-black text-textPrimary">{summary.total_all}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">Tổng số</Text>
+                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('practice.totalVault')}</Text>
               </View>
               <View className="flex-1 bg-surface p-3.5 rounded-2xl items-center border border-amber-500/30 shadow-sm">
                 <Text className="text-base font-black text-amber-700">
                   {summary.total_due_today}
                 </Text>
-                <Text className="text-[10px] text-amber-800 font-medium mt-0.5">Cần ôn hôm nay</Text>
+                <Text className="text-[10px] text-amber-800 font-medium mt-0.5">{t('practice.dueToday')}</Text>
               </View>
               <View className="flex-1 bg-surface p-3.5 rounded-2xl items-center border border-emerald-500/30 shadow-sm">
                 <Text className="text-base font-black text-success">
                   {summary.total_mastered}
                 </Text>
-                <Text className="text-[10px] text-emerald-800 font-medium mt-0.5">Đã nắm vững</Text>
+                <Text className="text-[10px] text-emerald-800 font-medium mt-0.5">{t('practice.mastered')}</Text>
               </View>
             </View>
 
             <View className="flex-row flex-wrap gap-1.5 mb-3.5">
               {[
-                { key: 'ALL', label: 'Tất cả' },
-                { key: 'DUE', label: `Ôn hôm nay (${summary.total_due_today})` },
-                { key: 'NEED_PRACTICE', label: 'Cần rèn luyện' },
-                { key: 'MASTERED', label: 'Đã thuộc' },
+                { key: 'ALL', label: t('practice.tabAll') },
+                { key: 'DUE', label: `${t('practice.tabDueToday')} (${summary.total_due_today})` },
+                { key: 'NEED_PRACTICE', label: t('practice.tabNeedPractice') },
+                { key: 'MASTERED', label: t('practice.tabMastered') },
               ].map((tab) => (
                 <TouchableOpacity
                   key={tab.key}
@@ -218,11 +218,11 @@ export default function MistakesScreen() {
             <View className="bg-surfaceSubtle p-3 rounded-xl gap-1.5 mb-2.5 border border-border/60">
               <View className="flex-row items-center gap-1.5">
                 <XCircle size={15} color={theme.colors.error} />
-                <Text className="text-xs text-error font-bold">Bạn đã chọn: {item.user_answer}</Text>
+                <Text className="text-xs text-error font-bold">{t('practice.youSelected')} {item.user_answer}</Text>
               </View>
               <View className="flex-row items-center gap-1.5">
                 <CheckCircle2 size={15} color={theme.colors.success} />
-                <Text className="text-xs text-success font-bold">Đáp án đúng: {item.correct_answer}</Text>
+                <Text className="text-xs text-success font-bold">{t('practice.correctIs')} {item.correct_answer}</Text>
               </View>
             </View>
 
@@ -235,7 +235,7 @@ export default function MistakesScreen() {
 
             {item.options && item.options.length > 0 && (
               <View className="mb-2.5">
-                <Text className="text-[11px] font-bold text-textTertiary uppercase mb-1.5">Ôn tập lại nhanh:</Text>
+                <Text className="text-[11px] font-bold text-textTertiary uppercase mb-1.5">{t('practice.quickReview')}</Text>
                 <View className="flex-row flex-wrap gap-2">
                   {item.options.map((opt) => (
                     <TouchableOpacity
@@ -254,7 +254,7 @@ export default function MistakesScreen() {
             <View className="flex-row items-center gap-1 mt-1 pt-2 border-t border-border/60">
               <Clock size={11} color={theme.colors.textTertiary} />
               <Text className="text-[10px] text-textTertiary font-medium">
-                Lần ôn tiếp: {new Date(item.next_due_at).toLocaleDateString('vi-VN')} • Đúng liên tiếp:{' '}
+                {t('practice.nextDue')}: {new Date(item.next_due_at).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} • {t('practice.consecutiveCorrect')}
                 {item.consecutive_correct}
               </Text>
             </View>
@@ -263,9 +263,9 @@ export default function MistakesScreen() {
         ListEmptyComponent={
           <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-sm mt-4">
             <HelpCircle size={40} color={theme.colors.textTertiary} />
-            <Text className="text-sm font-bold text-textPrimary mt-3">Không có câu sai nào</Text>
+            <Text className="text-sm font-bold text-textPrimary mt-3">{t('practice.noMistakesHere')}</Text>
             <Text className="text-xs text-textSecondary text-center mt-1 leading-5 max-w-[260px]">
-              Tuyệt vời! Bạn không có câu sai nào trong danh mục này. Hãy tiếp tục làm bài thi và luyện tập!
+              {t('practice.greatNoMistakes')}
             </Text>
           </View>
         }

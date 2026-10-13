@@ -57,7 +57,7 @@ export default function UpgradeVipScreen() {
         billing_cycle: 'MONTHLY' as const,
         title: t('upgrade.monthlyPlan'),
         price: 199000,
-        priceLabel: `199.000 ${i18n.language === 'en' ? 'VND' : 'đ'}`,
+        priceLabel: `199.000 ${t('common.currency')}`,
         period: t('upgrade.perMonth'),
         badge: null,
         isPopular: false,
@@ -67,7 +67,7 @@ export default function UpgradeVipScreen() {
         billing_cycle: 'YEARLY' as const,
         title: t('upgrade.yearlyPlan'),
         price: 1490000,
-        priceLabel: `1.490.000 ${i18n.language === 'en' ? 'VND' : 'đ'}`,
+        priceLabel: `1.490.000 ${t('common.currency')}`,
         period: t('upgrade.perYear'),
         badge: t('upgrade.save38'),
         isPopular: true,
@@ -77,7 +77,7 @@ export default function UpgradeVipScreen() {
         billing_cycle: 'LIFETIME' as const,
         title: t('upgrade.lifetimePlan'),
         price: 2990000,
-        priceLabel: `2.990.000 ${i18n.language === 'en' ? 'VND' : 'đ'}`,
+        priceLabel: `2.990.000 ${t('common.currency')}`,
         period: t('upgrade.lifetime'),
         badge: t('upgrade.hugeDiscount'),
         isPopular: false,
@@ -132,7 +132,7 @@ export default function UpgradeVipScreen() {
                 ? t('upgrade.lifetimePlan')
                 : t('upgrade.monthlyPlan')),
           price: effectivePrice,
-          priceLabel: `${effectivePrice.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} ${i18n.language === 'en' ? 'VND' : 'đ'}`,
+          priceLabel: `${effectivePrice.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} ${t('common.currency')}`,
           period:
             p.billing_cycle === 'YEARLY'
               ? t('upgrade.perYear')
@@ -447,7 +447,7 @@ export default function UpgradeVipScreen() {
                 <View className="flex-row justify-between items-center">
                   <Text className="text-xs text-textSecondary">{t('upgrade.amountLabel')}</Text>
                   <Text className="text-sm font-black text-primary">
-                    {order.amount?.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {i18n.language === 'en' ? 'VND' : 'đ'}
+                    {order.amount?.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
                   </Text>
                 </View>
                 <View className="flex-row justify-between items-center">

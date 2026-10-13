@@ -6,6 +6,7 @@ import * as Google from 'expo-auth-session/providers/google'
 import { useRouter } from 'expo-router'
 import { API_CONFIG } from '@/config/api.config'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import i18n from '@/i18n/i18n.config'
 
 if (Platform.OS === 'web') {
   WebBrowser.maybeCompleteAuthSession()
@@ -56,7 +57,7 @@ export function useGoogleAuth() {
         })
         router.replace('/(tabs)')
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Đăng nhập bằng tài khoản Google không thành công'
+        const msg = err instanceof Error ? err.message : i18n.t('auth.googleLoginFailed')
         setGoogleError(msg)
       } finally {
         setIsSubmitting(false)
@@ -73,7 +74,7 @@ export function useGoogleAuth() {
         handleToken(idToken)
       }
     } else if (response?.type === 'error') {
-      setGoogleError(response.error?.message || 'Xác thực Google bị từ chối')
+      setGoogleError(response.error?.message || i18n.t('auth.googleAuthRejected'))
       setIsSubmitting(false)
     } else if (response?.type === 'cancel' || response?.type === 'dismiss') {
       setIsSubmitting(false)
@@ -82,7 +83,7 @@ export function useGoogleAuth() {
 
   const signInWithGoogle = async () => {
     if (!activeClientId) {
-      setGoogleError('Chưa tải được Google Client ID cho ứng dụng. Vui lòng kiểm tra file .env.')
+      setGoogleError(i18n.t('auth.googleClientIdMissing'))
       return
     }
     if (!request) return
@@ -100,11 +101,11 @@ export function useGoogleAuth() {
       } else if (res.type === 'cancel' || res.type === 'dismiss') {
         setIsSubmitting(false)
       } else if (res.type === 'error') {
-        setGoogleError(res.error?.message || 'Không thể mở cửa sổ đăng nhập Google')
+        setGoogleError(res.error?.message || i18n.t('auth.googleWindowFailed'))
         setIsSubmitting(false)
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Khởi động đăng nhập Google không thành công'
+      const msg = err instanceof Error ? err.message : i18n.t('auth.googleLoginFailed')
       setGoogleError(msg)
       setIsSubmitting(false)
     }

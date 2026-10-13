@@ -84,7 +84,7 @@ export function getCardDisplayInfo(card: z.infer<typeof DeckCardSchema>) {
     card.front_text ||
     populated?.w ||
     card.word ||
-    'Từ vựng'
+    'Vocabulary'
 
   const rawMeaning = populated?.m?.[0]
   const meaning =

@@ -142,7 +142,7 @@ export default function WishlistScreen() {
                   </Text>
                 ) : null}
                 <Text className="text-sm font-black text-primary">
-                  {item.price.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {i18n.language === 'en' ? 'VND' : 'đ'}
+                  {item.price.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
                 </Text>
               </View>
 

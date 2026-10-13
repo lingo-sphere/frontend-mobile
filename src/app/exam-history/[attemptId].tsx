@@ -132,7 +132,7 @@ export default function ExamAttemptDetailScreen() {
 
         return {
           questionNumber: typeof qRecord.question_number === 'number' ? qRecord.question_number : idx + 1,
-          questionText: String(qRecord.prompt || qRecord.question_text || `Câu hỏi số ${idx + 1}`),
+          questionText: String(qRecord.prompt || qRecord.question_text || t('courseExam.questionFallback', { index: idx + 1 })),
           options: formattedOptions,
           selectedKey: userAns,
           correctKey: correctAns,
@@ -163,7 +163,7 @@ export default function ExamAttemptDetailScreen() {
       const rawAud = qObj.audio_url || qObj.media_url || ans.audio_url || ans.media_url
       return {
         questionNumber: (ans.question_number as number) || idx + 1,
-        questionText: String(ans.question_text || qObj.question_text_en || qObj.question_text || `Câu hỏi TOEIC số ${idx + 1}`),
+        questionText: String(ans.question_text || qObj.question_text_en || qObj.question_text || t('courseExam.questionFallback', { index: idx + 1 })),
         options,
         selectedKey: userAns,
         correctKey: correctAns,
@@ -191,12 +191,12 @@ export default function ExamAttemptDetailScreen() {
   const toeicAttempt = (toeicQuery.data as Record<string, unknown> | undefined)?.attempt as Record<string, unknown> | undefined
 
   const title = isCourseTest
-    ? params.title || (courseData?.test_type === 'final-test' ? 'Bài thi tốt nghiệp' : 'Bài kiểm tra chương')
-    : params.title || (toeicAttempt?.exam_title as string) || 'Bài thi TOEIC'
+    ? params.title || (courseData?.test_type === 'final-test' ? t('examHistory.finalTest') : t('examHistory.chapterTest'))
+    : params.title || (toeicAttempt?.exam_title as string) || t('examHistory.toeic')
 
   const scoreDisplay = isCourseTest
-    ? params.score || (typeof courseData?.score === 'number' ? `${courseData.score}%` : (counts.all > 0 ? `${counts.correct}/${counts.all}` : 'Đã nộp'))
-    : params.score || (typeof toeicAttempt?.total_scaled_score === 'number' ? `${toeicAttempt.total_scaled_score}/990` : 'Đã nộp')
+    ? params.score || (typeof courseData?.score === 'number' ? `${courseData.score}%` : (counts.all > 0 ? `${counts.correct}/${counts.all}` : t('common.submitted', { defaultValue: 'Submitted' })))
+    : params.score || (typeof toeicAttempt?.total_scaled_score === 'number' ? `${toeicAttempt.total_scaled_score}/990` : t('common.submitted', { defaultValue: 'Submitted' }))
 
   const isPassed = isCourseTest
     ? (typeof courseData?.is_passed === 'boolean' ? courseData.is_passed : (params.isPassed === 'true' || (counts.all > 0 && counts.correct / counts.all >= 0.7)))
@@ -246,7 +246,7 @@ export default function ExamAttemptDetailScreen() {
           </TouchableOpacity>
           <View className="flex-1">
             <Text className="text-[10px] font-black text-primary uppercase tracking-wider">
-              {t('examHistory.details') || 'Kết quả chi tiết'}
+              {t('examHistory.details')}
             </Text>
             <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
               {title}
@@ -260,7 +260,7 @@ export default function ExamAttemptDetailScreen() {
           activeOpacity={0.8}
         >
           <RotateCcw size={13} color={theme.colors.primary} />
-          <Text className="text-xs font-black text-primary">{t('examHistory.retake') || 'Làm lại'}</Text>
+          <Text className="text-xs font-black text-primary">{t('examHistory.retake')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -276,7 +276,7 @@ export default function ExamAttemptDetailScreen() {
                 <Award size={24} color={theme.colors.primary} />
               </View>
               <View>
-                <Text className="text-xs font-bold text-textTertiary">{t('examHistory.scoreAchieved') || 'Điểm đạt được'}</Text>
+                <Text className="text-xs font-bold text-textTertiary">{t('examHistory.scoreAchieved')}</Text>
                 <Text className="text-2xl font-black text-textPrimary tracking-tight">
                   {scoreDisplay}
                 </Text>
@@ -285,7 +285,7 @@ export default function ExamAttemptDetailScreen() {
 
             <View className={`px-3 py-1 rounded-full border ${isPassed ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`}>
               <Text className={`text-xs font-black ${isPassed ? 'text-emerald-700' : 'text-rose-700'}`}>
-                {isPassed ? 'ĐẠT YÊU CẦU' : 'CHƯA ĐẠT'}
+                {isPassed ? t('examHistory.passedUpper') : t('examHistory.failedUpper')}
               </Text>
             </View>
           </View>
@@ -294,21 +294,21 @@ export default function ExamAttemptDetailScreen() {
             <View className="flex-row items-center gap-1.5">
               <CheckCircle2 size={15} color={theme.colors.primary} />
               <Text className="text-xs font-bold text-textPrimary">
-                {counts.correct} câu đúng
+                {t('examHistory.correctLabel', { count: counts.correct })}
               </Text>
             </View>
 
             <View className="flex-row items-center gap-1.5">
               <XCircle size={15} color={theme.colors.error} />
               <Text className="text-xs font-bold text-textPrimary">
-                {counts.incorrect} câu sai
+                {t('examHistory.incorrectLabel', { count: counts.incorrect })}
               </Text>
             </View>
 
             <View className="flex-row items-center gap-1.5">
               <FileQuestion size={15} color={theme.colors.textTertiary} />
               <Text className="text-xs font-bold text-textTertiary">
-                {counts.all} tổng câu
+                {t('examHistory.totalQuestionsCount', { count: counts.all })}
               </Text>
             </View>
           </View>
@@ -323,7 +323,7 @@ export default function ExamAttemptDetailScreen() {
             activeOpacity={0.8}
           >
             <Text className={`text-xs font-black ${filterStatus === 'ALL' ? 'text-white' : 'text-textSecondary'}`}>
-              Tất cả ({counts.all})
+              {t('common.all')} ({counts.all})
             </Text>
           </TouchableOpacity>
 
@@ -335,7 +335,7 @@ export default function ExamAttemptDetailScreen() {
             activeOpacity={0.8}
           >
             <Text className={`text-xs font-black ${filterStatus === 'CORRECT' ? 'text-white' : 'text-emerald-700'}`}>
-              Đúng ({counts.correct})
+              {t('toeicExam.correct')} ({counts.correct})
             </Text>
           </TouchableOpacity>
 
@@ -355,13 +355,13 @@ export default function ExamAttemptDetailScreen() {
         {isLoading ? (
           <View className="py-12 items-center justify-center">
             <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text className="text-xs text-textTertiary font-medium mt-3">Đang tải đáp án chi tiết...</Text>
+            <Text className="text-xs text-textTertiary font-medium mt-3">{t('examHistory.loadingDetails')}</Text>
           </View>
         ) : filteredQuestions.length === 0 ? (
           <View className="bg-surface rounded-3xl p-8 items-center justify-center border border-border/80">
             <HelpCircle size={28} color={theme.colors.textTertiary} />
             <Text className="text-xs text-textTertiary font-medium mt-2 text-center">
-              Không có câu hỏi nào theo bộ lọc này.
+              {t('examHistory.noQuestionsFilter')}
             </Text>
           </View>
         ) : (
@@ -374,7 +374,7 @@ export default function ExamAttemptDetailScreen() {
                 <View className="flex-row items-center justify-between mb-2.5">
                   <View className="px-2.5 py-0.5 rounded-lg bg-surfaceSubtle border border-border/60">
                     <Text className="text-xs font-black text-textPrimary">
-                      Câu {q.questionNumber}
+                      {t('toeicExam.question')} {q.questionNumber}
                     </Text>
                   </View>
 
@@ -384,12 +384,12 @@ export default function ExamAttemptDetailScreen() {
                     {q.isCorrect ? (
                       <>
                         <Check size={12} color={theme.colors.primary} strokeWidth={3} />
-                        <Text className="text-[11px] font-bold text-emerald-700">Chính xác</Text>
+                        <Text className="text-[11px] font-bold text-emerald-700">{t('toeicExam.correct')}</Text>
                       </>
                     ) : (
                       <>
                         <X size={12} color={theme.colors.error} strokeWidth={3} />
-                        <Text className="text-[11px] font-bold text-rose-700">Chưa chính xác</Text>
+                        <Text className="text-[11px] font-bold text-rose-700">{t('toeicExam.incorrect')}</Text>
                       </>
                     )}
                   </View>
@@ -418,7 +418,7 @@ export default function ExamAttemptDetailScreen() {
                     activeOpacity={0.7}
                   >
                     <Volume2 size={15} color={theme.colors.primary} />
-                    <Text className="text-xs font-bold text-primary">Nghe audio câu hỏi</Text>
+                    <Text className="text-xs font-bold text-primary">{t('toeicExam.listenQuestionAudio')}</Text>
                   </TouchableOpacity>
                 ) : null}
 
@@ -467,7 +467,7 @@ export default function ExamAttemptDetailScreen() {
                     <Lightbulb size={16} color={theme.colors.warning} style={{ marginTop: 1 }} />
                     <View className="flex-1">
                       <Text className="text-[11px] font-bold text-amber-800 mb-0.5">
-                        Giải thích chi tiết:
+                        {t('toeicExam.detailedExplanation')}:
                       </Text>
                       <Text className="text-[11px] text-amber-950 leading-relaxed">
                         {q.explanation}

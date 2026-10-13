@@ -154,32 +154,32 @@ export default function ToeicHistoryScreen() {
           isLoading ? (
             <View className="items-center py-10">
               <ActivityIndicator size="large" color={theme.colors.primary} />
-              <Text className="mt-2 text-xs text-textSecondary font-medium">Đang tải lịch sử bài thi...</Text>
+              <Text className="mt-2 text-xs text-textSecondary font-medium">{t('toeic.loadingHistory')}</Text>
             </View>
           ) : isError ? (
             <View className="items-center py-10 bg-surface rounded-3xl p-6 border border-border/80">
-              <Text className="text-xs text-error font-bold">Không thể tải lịch sử thi</Text>
+              <Text className="text-xs text-error font-bold">{t('toeic.cannotLoadHistory')}</Text>
               <TouchableOpacity
                 className="mt-3 px-5 py-2.5 rounded-xl bg-primary shadow-sm"
                 onPress={() => refetch()}
                 activeOpacity={0.8}
               >
-                <Text className="text-primaryForeground text-xs font-bold">Thử lại</Text>
+                <Text className="text-primaryForeground text-xs font-bold">{t('common.retry')}</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <View className="items-center px-6 py-12 bg-surface rounded-3xl border border-border/80 shadow-sm">
               <FileQuestion size={40} color={theme.colors.textTertiary} />
-              <Text className="text-sm font-bold text-textPrimary mt-3">Chưa có bài thi nào</Text>
+              <Text className="text-sm font-bold text-textPrimary mt-3">{t('toeic.noExamsYet')}</Text>
               <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[260px]">
-                Bạn chưa hoàn thành bài thi TOEIC nào. Hãy bắt đầu làm bài để theo dõi tiến độ điểm số.
+                {t('toeic.noExamsDesc')}
               </Text>
               <TouchableOpacity
                 className="mt-5 bg-primary px-6 py-3 rounded-2xl shadow-sm"
                 onPress={() => router.push('/toeic')}
                 activeOpacity={0.85}
               >
-                <Text className="text-primaryForeground text-xs font-bold">Làm đề thi ngay</Text>
+                <Text className="text-primaryForeground text-xs font-bold">{t('toeic.takeExamNow')}</Text>
               </TouchableOpacity>
             </View>
           )
@@ -194,7 +194,7 @@ export default function ToeicHistoryScreen() {
                 hour: '2-digit',
                 minute: '2-digit',
               })
-            : 'Mới đây'
+            : t('practice.recent')
 
           const durationMins = Math.round((item.total_time_seconds || 0) / 60)
 
@@ -243,7 +243,7 @@ export default function ToeicHistoryScreen() {
               </View>
 
               <View className="flex-row justify-between items-center mt-3 pt-2.5 border-t border-border/60">
-                <Text className="text-xs font-bold text-primary">Xem chi tiết bài làm & giải thích</Text>
+                <Text className="text-xs font-bold text-primary">{t('toeic.viewDetailedResults')}</Text>
                 <ChevronRight size={14} color={theme.colors.primary} />
               </View>
             </TouchableOpacity>

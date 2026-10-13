@@ -86,7 +86,7 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401 && originalRequest) {
       const rawMsg = error.response.data?.message
       const errorMsg = Array.isArray(rawMsg) ? rawMsg.join(', ') : (rawMsg || '')
-      const isKickout = errorMsg.includes('thiết bị khác') || errorMsg.includes('đăng nhập trên một thiết bị')
+      const isKickout = /(?:thi\u1ebft b\u1ecb kh\u00e1c|\u0111\u0103ng nh\u1eadp tr\u00ean m\u1ed9t thi\u1ebft b\u1ecb|another device)/i.test(errorMsg)
 
       const isAuthEndpoint =
         originalRequest.url?.includes(API_CONFIG.ENDPOINTS.AUTH.LOGIN) ||
@@ -101,12 +101,12 @@ apiClient.interceptors.response.use(
         await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
         await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
         await storage.remove(STORAGE_KEYS.USER)
-        emitSessionTerminated(errorMsg || 'Phiên đăng nhập đã bị đăng xuất từ thiết bị khác')
-        return Promise.reject(new Error(errorMsg || 'Phiên đăng nhập đã bị đăng xuất từ thiết bị khác'))
+        emitSessionTerminated(errorMsg || i18n.t('common.sessionTerminatedDesc'))
+        return Promise.reject(new Error(errorMsg || i18n.t('common.sessionTerminatedDesc')))
       }
 
       if (isAuthEndpoint) {
-        return Promise.reject(new Error(errorMsg || 'Thông tin xác thực không chính xác'))
+        return Promise.reject(new Error(errorMsg || i18n.t('errors.invalidCredentials', { defaultValue: 'Invalid credentials' })))
       }
 
       if (!originalRequest._retry) {
@@ -129,8 +129,8 @@ apiClient.interceptors.response.use(
         try {
           const storedRefreshToken = await storage.secure.get(STORAGE_KEYS.REFRESH_TOKEN)
           if (!storedRefreshToken) {
-            processQueue(new Error('Chưa đăng nhập'), null)
-            return Promise.reject(new Error(errorMsg || 'Yêu cầu đăng nhập'))
+            processQueue(new Error(i18n.t('auth.notLoggedIn', { defaultValue: 'Not authenticated' })), null)
+            return Promise.reject(new Error(errorMsg || i18n.t('auth.loginRequired', { defaultValue: 'Login required' })))
           }
 
           const refreshHeaders: Record<string, string> = {
@@ -175,7 +175,7 @@ apiClient.interceptors.response.use(
           await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
           await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
           await storage.remove(STORAGE_KEYS.USER)
-          emitUnauthorized('Phiên đăng nhập đã hết hạn')
+          emitUnauthorized(i18n.t('common.sessionExpired', { defaultValue: 'Session expired' }))
           return Promise.reject(refreshErr)
         } finally {
           isRefreshing = false
@@ -243,7 +243,7 @@ export function parseWithSchema<T>(data: unknown, schema?: ZodType<T>, endpoint 
     .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
     .join('; ')
   console.error(`[ZodValidationError] Endpoint ${endpoint}: ${errorDetails}`, parsed.error.issues)
-  throw new Error(`Dữ liệu từ máy chủ không đúng định dạng (${endpoint}): ${errorDetails}`)
+  throw new Error(`Server response validation failed (${endpoint}): ${errorDetails}`)
 }
 
 export const api = {

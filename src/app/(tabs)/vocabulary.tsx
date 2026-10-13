@@ -49,7 +49,7 @@ export default function VocabularyScreen() {
   const getTopicTheme = (topic: BackendTopic, index: number) => {
     const name = (topic.name_vi + ' ' + topic.name_en).toLowerCase()
 
-    if (name.includes('giao tiếp') || name.includes('communication')) {
+    if (/(?:communication|giao ti\u1ebfp)/i.test(name)) {
       return {
         icon: MessageSquare,
         color: '#059669',
@@ -60,7 +60,7 @@ export default function VocabularyScreen() {
       }
     }
 
-    if (name.includes('thời gian') || name.includes('time') || name.includes('thói quen')) {
+    if (/(?:time|th\u1eddi gian|th\u00f3i quen)/i.test(name)) {
       return {
         icon: Clock,
         color: '#0284c7',
@@ -71,7 +71,7 @@ export default function VocabularyScreen() {
       }
     }
 
-    if (name.includes('gia đình') || name.includes('family') || name.includes('quan hệ')) {
+    if (/(?:family|gia \u0111\u00ecnh|quan h\u1ec7)/i.test(name)) {
       return {
         icon: Heart,
         color: '#e11d48',
@@ -82,7 +82,7 @@ export default function VocabularyScreen() {
       }
     }
 
-    if (name.includes('cơ thể') || name.includes('ngoại hình') || name.includes('body')) {
+    if (/(?:body|c\u01a1 th\u1ec3|ngo\u1ea1i h\u00ecnh)/i.test(name)) {
       return {
         icon: User,
         color: '#d97706',
@@ -93,7 +93,7 @@ export default function VocabularyScreen() {
       }
     }
 
-    if (name.includes('cảm xúc') || name.includes('tính cách') || name.includes('emotion')) {
+    if (/(?:emotion|c\u1ea3m x\u00fac|t\u00ednh c\u00e1ch)/i.test(name)) {
       return {
         icon: Sparkles,
         color: '#9333ea',
@@ -104,7 +104,7 @@ export default function VocabularyScreen() {
       }
     }
 
-    if (name.includes('trang phục') || name.includes('thời trang') || name.includes('clothing')) {
+    if (/(?:clothing|trang ph\u1ee5c|th\u1eddi trang)/i.test(name)) {
       return {
         icon: Shirt,
         color: '#4f46e5',
