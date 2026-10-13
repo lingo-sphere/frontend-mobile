@@ -1188,7 +1188,8 @@
     "totalEstimated": "Total Value:",
     "addAllToCart": "Add all to cart",
     "addAllSuccess": "Added all courses to cart!",
-    "details": "View details"
+    "details": "View details",
+    "allEnrolled": "All courses already enrolled"
   },
   "upgrade": {
     "title": "Upgrade VIP PRO",

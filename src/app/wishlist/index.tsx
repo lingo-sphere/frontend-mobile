@@ -19,12 +19,15 @@ import {
   Trash2,
   BookOpen,
   Sparkles,
-  ArrowRight,
   ShieldCheck,
   User,
+  Play,
+  CheckCircle2,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
+import { useUserEnrollments } from '@/features/courses/hooks/use.courses.query'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import { cartService } from '@/features/cart/services/cart.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { showToast } from '@/components/ui/feedback/feedback.service'
@@ -33,6 +36,8 @@ import { AnimatedCartButton } from '@/components/ui/animated.cart.button'
 export default function WishlistScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
+  const user = useAuthStore((s) => s.user)
+  const { isEnrolled } = useUserEnrollments(Boolean(user))
   const { items, isLoading, isError, refetch, removeFromWishlist, isRemoving } = useWishlist()
   const [isAddingAll, setIsAddingAll] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -45,6 +50,18 @@ export default function WishlistScreen() {
       setRefreshing(false)
     }
   }
+
+  const unownedItems = items.filter((item) => !isEnrolled(item.course_id))
+
+  const totalEstimatedAmount = unownedItems.reduce((sum, item) => {
+    const effective =
+      typeof item.discount_price === 'number' &&
+      typeof item.price === 'number' &&
+      item.discount_price < item.price
+        ? item.discount_price
+        : item.price || 0
+    return sum + effective
+  }, 0)
 
   const handleAddToCart = async (courseId: string) => {
     try {
@@ -63,11 +80,11 @@ export default function WishlistScreen() {
   }
 
   const handleAddAllToCart = async () => {
-    if (items.length === 0 || isAddingAll) return
+    if (unownedItems.length === 0 || isAddingAll) return
 
     try {
       setIsAddingAll(true)
-      for (const item of items) {
+      for (const item of unownedItems) {
         try {
           await cartService.addToCart(item.course_id)
         } catch {}
@@ -102,8 +119,6 @@ export default function WishlistScreen() {
       })
     }
   }
-
-  const totalEstimatedAmount = items.reduce((sum, item) => sum + (item.price || 0), 0)
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -190,76 +205,156 @@ export default function WishlistScreen() {
                 colors={[theme.colors.primary]}
               />
             }
-            renderItem={({ item }) => (
-              <View className="bg-surface rounded-3xl p-4 border border-slate-200/80 shadow-xs gap-3">
-                <TouchableOpacity
-                  className="flex-row items-start gap-3.5"
-                  onPress={() => router.push(`/course/${item.course_id}`)}
-                  activeOpacity={0.85}
-                >
-                  <View className="w-28 h-20 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/60 relative">
-                    {item.thumbnail_url ? (
-                      <Image
-                        source={{ uri: resolveMediaUrl(item.thumbnail_url) }}
-                        className="w-full h-full"
-                        resizeMode="cover"
-                      />
-                    ) : (
-                      <View className="w-full h-full bg-emerald-50 items-center justify-center">
-                        <BookOpen size={28} color={theme.colors.primary} />
-                      </View>
-                    )}
-                  </View>
+            renderItem={({ item }) => {
+              const isOwned = isEnrolled(item.course_id)
+              const hasDiscount = Boolean(
+                typeof item.discount_price === 'number' &&
+                  typeof item.price === 'number' &&
+                  item.discount_price < item.price,
+              )
+              const discountPercent =
+                hasDiscount && item.price > 0 && typeof item.discount_price === 'number'
+                  ? Math.round(((item.price - item.discount_price) / item.price) * 100)
+                  : 0
+              const currentPrice =
+                hasDiscount && typeof item.discount_price === 'number' ? item.discount_price : item.price
 
-                  <View className="flex-1 justify-between py-0.5">
-                    <Text className="text-sm font-black text-slate-900 leading-snug" numberOfLines={2}>
-                      {item.title}
-                    </Text>
+              const formattedCurrentPrice = `${currentPrice.toLocaleString(
+                i18n.language === 'en' ? 'en-US' : 'vi-VN',
+              )} ${t('common.currency')}`
+              const formattedOriginalPrice = `${item.price.toLocaleString(
+                i18n.language === 'en' ? 'en-US' : 'vi-VN',
+              )} ${t('common.currency')}`
 
-                    {item.instructor_name ? (
-                      <View className="flex-row items-center gap-1 mt-1">
-                        <User size={11} color="#64748b" />
-                        <Text className="text-xs text-slate-500 font-medium" numberOfLines={1}>
-                          {item.instructor_name}
-                        </Text>
-                      </View>
-                    ) : null}
+              return (
+                <View className="bg-surface rounded-3xl p-4 border border-slate-200/80 shadow-xs gap-3">
+                  <TouchableOpacity
+                    className="flex-row items-start gap-3.5"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/course/[courseId]',
+                        params: { courseId: item.course_id },
+                      })
+                    }
+                    activeOpacity={0.85}
+                  >
+                    <View className="w-28 h-20 rounded-2xl overflow-hidden bg-slate-100 border border-slate-200/60 relative">
+                      {item.thumbnail_url ? (
+                        <Image
+                          source={{ uri: resolveMediaUrl(item.thumbnail_url) }}
+                          className="w-full h-full"
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <View className="w-full h-full bg-emerald-50 items-center justify-center">
+                          <BookOpen size={28} color={theme.colors.primary} />
+                        </View>
+                      )}
 
-                    <View className="flex-row items-baseline gap-1 mt-2">
-                      <Text className="text-base font-black text-emerald-600">
-                        {item.price.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
+                      {hasDiscount && discountPercent > 0 ? (
+                        <View className="absolute top-1.5 left-1.5 bg-rose-500 px-1.5 py-0.5 rounded-md shadow-xs">
+                          <Text className="text-[9.5px] font-black text-white">
+                            -{discountPercent}%
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+
+                    <View className="flex-1 justify-between py-0.5">
+                      <Text className="text-sm font-black text-slate-900 leading-snug" numberOfLines={2}>
+                        {item.title}
                       </Text>
+
+                      {item.instructor_name ? (
+                        <View className="flex-row items-center gap-1 mt-1">
+                          <User size={11} color="#64748b" />
+                          <Text className="text-xs text-slate-500 font-medium" numberOfLines={1}>
+                            {item.instructor_name}
+                          </Text>
+                        </View>
+                      ) : null}
+
+                      <View className="mt-1.5">
+                        {hasDiscount ? (
+                          <View className="flex-row items-center gap-1.5 mb-0.5">
+                            <Text className="text-[11px] text-slate-400 line-through font-semibold">
+                              {formattedOriginalPrice}
+                            </Text>
+                            {discountPercent > 0 ? (
+                              <View className="bg-rose-50 border border-rose-200/80 px-1.5 py-0.5 rounded">
+                                <Text className="text-[9.5px] font-black text-rose-600">
+                                  -{discountPercent}%
+                                </Text>
+                              </View>
+                            ) : null}
+                          </View>
+                        ) : null}
+                        <View className="flex-row items-baseline gap-1">
+                          <Text className="text-base font-black text-emerald-600">
+                            {formattedCurrentPrice}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  <View className="flex-row items-center justify-between pt-3 border-t border-slate-100">
+                    <View className="flex-row items-center gap-1">
+                      {isOwned ? (
+                        <View className="flex-row items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
+                          <CheckCircle2 size={12} color="#059669" />
+                          <Text className="text-[10.5px] font-black text-emerald-700 uppercase tracking-wider">
+                            {t('courses.enrolled', { defaultValue: 'Đã sở hữu' })}
+                          </Text>
+                        </View>
+                      ) : (
+                        <>
+                          <ShieldCheck size={13} color="#059669" />
+                          <Text className="text-[11px] font-bold text-slate-500">
+                            {t('cart.lifetimeAccess')}
+                          </Text>
+                        </>
+                      )}
+                    </View>
+
+                    <View className="flex-row items-center gap-2">
+                      {isOwned ? (
+                        <TouchableOpacity
+                          className="flex-row items-center gap-1.5 bg-emerald-600 px-3 py-2 rounded-xl shadow-xs active:bg-emerald-700"
+                          onPress={() =>
+                            router.push({
+                              pathname: '/course/[courseId]/learn',
+                              params: { courseId: item.course_id },
+                            })
+                          }
+                          activeOpacity={0.85}
+                        >
+                          <Play size={11} color="#ffffff" fill="#ffffff" />
+                          <Text className="text-xs font-black text-white">
+                            {t('courses.studyNow', { defaultValue: 'Học ngay' })}
+                          </Text>
+                        </TouchableOpacity>
+                      ) : (
+                        <AnimatedCartButton
+                          onPress={() => handleAddToCart(item.course_id)}
+                          size={15}
+                        />
+                      )}
+
+                      <TouchableOpacity
+                        className="w-9 h-9 rounded-2xl bg-rose-50 border border-rose-200/70 items-center justify-center shadow-xs"
+                        onPress={() => handleRemove(item.course_id)}
+                        disabled={isRemoving}
+                        activeOpacity={0.7}
+                        accessibilityLabel={t('wishlist.removeSuccess')}
+                      >
+                        <Trash2 size={15} color={theme.colors.error} />
+                      </TouchableOpacity>
                     </View>
                   </View>
-                </TouchableOpacity>
-
-                <View className="flex-row items-center justify-between pt-3 border-t border-slate-100">
-                  <View className="flex-row items-center gap-1">
-                    <ShieldCheck size={13} color="#059669" />
-                    <Text className="text-[11px] font-bold text-slate-500">
-                      {t('cart.lifetimeAccess')}
-                    </Text>
-                  </View>
-
-                  <View className="flex-row items-center gap-2">
-                    <AnimatedCartButton
-                      onPress={() => handleAddToCart(item.course_id)}
-                      size={15}
-                    />
-
-                    <TouchableOpacity
-                      className="w-9 h-9 rounded-2xl bg-rose-50 border border-rose-200/70 items-center justify-center shadow-xs"
-                      onPress={() => handleRemove(item.course_id)}
-                      disabled={isRemoving}
-                      activeOpacity={0.7}
-                      accessibilityLabel={t('wishlist.removeSuccess')}
-                    >
-                      <Trash2 size={15} color={theme.colors.error} />
-                    </TouchableOpacity>
-                  </View>
                 </View>
-              </View>
-            )}
+              )
+            }}
           />
 
           <View className="absolute bottom-0 left-0 right-0 bg-surface/95 border-t border-slate-200/80 px-5 py-3.5 pb-6 shadow-lg backdrop-blur-md">
@@ -270,23 +365,32 @@ export default function WishlistScreen() {
               </Text>
             </View>
 
-            <TouchableOpacity
-              onPress={handleAddAllToCart}
-              disabled={isAddingAll}
-              activeOpacity={0.85}
-              className={`flex-row items-center justify-center bg-primary py-3.5 rounded-2xl shadow-sm gap-2 ${
-                isAddingAll ? 'opacity-60' : ''
-              }`}
-            >
-              {isAddingAll ? (
-                <ActivityIndicator size="small" color="#ffffff" />
-              ) : (
-                <>
-                  <ShoppingCart size={17} color="#ffffff" />
-                  <Text className="text-white text-xs font-black">{t('wishlist.addAllToCart')}</Text>
-                </>
-              )}
-            </TouchableOpacity>
+            {unownedItems.length === 0 ? (
+              <View className="flex-row items-center justify-center bg-slate-100 py-3.5 rounded-2xl border border-slate-200 gap-2">
+                <CheckCircle2 size={16} color="#059669" />
+                <Text className="text-slate-600 text-xs font-black">
+                  {t('wishlist.allEnrolled', { defaultValue: 'Tất cả khóa học đã được sở hữu' })}
+                </Text>
+              </View>
+            ) : (
+              <TouchableOpacity
+                onPress={handleAddAllToCart}
+                disabled={isAddingAll}
+                activeOpacity={0.85}
+                className={`flex-row items-center justify-center bg-primary py-3.5 rounded-2xl shadow-sm gap-2 ${
+                  isAddingAll ? 'opacity-60' : ''
+                }`}
+              >
+                {isAddingAll ? (
+                  <ActivityIndicator size="small" color="#ffffff" />
+                ) : (
+                  <>
+                    <ShoppingCart size={17} color="#ffffff" />
+                    <Text className="text-white text-xs font-black">{t('wishlist.addAllToCart')}</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       )}

@@ -1188,7 +1188,8 @@
     "totalEstimated": "Tổng giá trị:",
     "addAllToCart": "Thêm tất cả vào giỏ hàng",
     "addAllSuccess": "Đã thêm toàn bộ khóa học vào giỏ hàng!",
-    "details": "Xem chi tiết"
+    "details": "Xem chi tiết",
+    "allEnrolled": "Tất cả khóa học đã được sở hữu"
   },
   "upgrade": {
     "title": "Nâng cấp VIP PRO",
