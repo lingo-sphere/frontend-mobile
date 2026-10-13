@@ -1,9 +1,30 @@
-// Màn hình chi tiết chủ đề từ vựng hiển thị thông tin cấp độ CEFR và danh sách bộ thẻ ôn tập SRS cho người học
-import React from 'react'
-import { View, Text, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native'
+// Màn hình chi tiết chủ đề từ vựng cao cấp với giao diện thẻ học hiện đại và danh sách bộ thẻ ôn tập SRS cho người học
+import React, { useState, useMemo } from 'react'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  FlatList,
+  TextInput,
+  ActivityIndicator,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { ArrowLeft, BookOpen, Layers, Sparkles, ChevronRight, Play, BookA, AlertCircle, RefreshCw } from 'lucide-react-native'
+import {
+  ArrowLeft,
+  BookOpen,
+  Layers,
+  Sparkles,
+  ChevronRight,
+  Play,
+  BookA,
+  AlertCircle,
+  RefreshCw,
+  Search,
+  X,
+  Brain,
+  GraduationCap,
+} from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useTopicDetailQuery, usePublicDecksQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
@@ -21,6 +42,7 @@ export default function TopicDetailScreen() {
   }>()
 
   const topicId = params.topicId || ''
+  const [searchQuery, setSearchQuery] = useState('')
 
   const {
     data: topicDetail,
@@ -42,19 +64,29 @@ export default function TopicDetailScreen() {
   const descriptionVi = topicDetail?.description_vi || params.description_vi || ''
   const lexicalCount = topicDetail?.lexical_count ?? Number(params.lexical_count || 0)
 
+  const filteredDecks = useMemo(() => {
+    if (!searchQuery.trim()) return decks
+    const q = searchQuery.toLowerCase().trim()
+    return decks.filter((deck) => {
+      const name = (deck.name_vi || deck.name || '').toLowerCase()
+      const desc = (deck.description_vi || deck.description || '').toLowerCase()
+      return name.includes(q) || desc.includes(q)
+    })
+  }, [decks, searchQuery])
+
   const getCefrBadgeStyle = (level: string) => {
     switch (level.toUpperCase()) {
       case 'A1':
       case 'A2':
-        return 'bg-emerald-500/10 border-emerald-500/30 text-success'
+        return 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
       case 'B1':
       case 'B2':
-        return 'bg-sky-500/10 border-sky-500/30 text-sky-600'
+        return 'bg-sky-500/20 border-sky-400/40 text-sky-300'
       case 'C1':
       case 'C2':
-        return 'bg-purple-500/10 border-purple-500/30 text-purple-600'
+        return 'bg-purple-500/20 border-purple-400/40 text-purple-300'
       default:
-        return 'bg-surfaceSubtle border-border/80 text-textSecondary'
+        return 'bg-white/10 border-white/20 text-white'
     }
   }
 
@@ -78,55 +110,80 @@ export default function TopicDetailScreen() {
 
   const renderDeckItem = ({ item }: { item: Deck }) => {
     const cardCount = item.card_count || item.total_cards || 0
-    const deckName = item.name_vi || item.name || 'Bộ thẻ từ vựng'
+    const rawName = item.name_vi || item.name || 'Bộ thẻ từ vựng'
+    const unitMatch = rawName.match(/^(Unit\s*\d+)[\s*:\-–]+\s*(.*)$/i)
+    const unitLabel = unitMatch ? unitMatch[1] : null
+    const remainder = unitMatch ? unitMatch[2] : rawName
+
+    const partMatch = remainder.match(/^(Part\s*[\d\-]+)\s*[\-–]\s*(.*)$/i)
+    const partLabel = partMatch ? partMatch[1] : null
+    const displayTitle = partMatch ? partMatch[2] : remainder
+    const cardLevel = item.cefr_level || cefrLevel
 
     return (
-      <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-xs mb-3">
+      <View className="bg-surface rounded-3xl p-4 border border-border/70 shadow-xs mb-3.5">
         <TouchableOpacity
-          className="flex-row items-center justify-between mb-2.5"
+          className="flex-row items-start justify-between mb-2.5"
           onPress={() => handleOpenDeck(item)}
-          activeOpacity={0.85}
+          activeOpacity={0.8}
         >
-          <View className="flex-row items-center gap-3 flex-1 mr-2">
-            <View className="w-11 h-11 rounded-2xl bg-streakSoft items-center justify-center border border-streak/20">
-              <Layers size={20} color={theme.colors.streak} />
+          <View className="flex-row items-start gap-3 flex-1 mr-2">
+            <View className="w-12 h-12 rounded-2xl bg-amber-500/10 items-center justify-center border border-amber-500/20 mt-0.5">
+              <Layers size={22} color="#f59e0b" />
             </View>
+
             <View className="flex-1">
-              <Text className="text-sm font-bold text-textPrimary leading-5" numberOfLines={2}>
-                {deckName}
-              </Text>
-              <View className="flex-row items-center gap-2 mt-1">
-                <Text className="text-xs text-textTertiary font-semibold">{cardCount} thẻ</Text>
-                <View className="w-1 h-1 rounded-full bg-border" />
-                <View className="bg-primarySoft px-2 py-0.5 rounded-md">
-                  <Text className="text-[10px] font-bold text-primary">{item.cefr_level || cefrLevel}</Text>
+              <View className="flex-row items-center flex-wrap gap-1.5 mb-1.5">
+                {unitLabel ? (
+                  <View className="bg-amber-100/90 px-2 py-0.5 rounded-lg border border-amber-300/70">
+                    <Text className="text-[10px] font-black text-amber-900">{unitLabel}</Text>
+                  </View>
+                ) : null}
+
+                {partLabel ? (
+                  <View className="bg-sky-100/90 px-2 py-0.5 rounded-lg border border-sky-300/70">
+                    <Text className="text-[10px] font-black text-sky-900">{partLabel}</Text>
+                  </View>
+                ) : null}
+
+                <View className="bg-primarySoft px-2 py-0.5 rounded-lg border border-primary/20">
+                  <Text className="text-[10px] font-black text-primary">{cardLevel}</Text>
                 </View>
+
+                <Text className="text-[11px] text-textTertiary font-semibold">
+                  • {cardCount} thẻ
+                </Text>
               </View>
+
+              <Text className="text-sm font-black text-textPrimary leading-snug" numberOfLines={2}>
+                {displayTitle}
+              </Text>
             </View>
           </View>
-          <View className="p-2 bg-surfaceSubtle rounded-xl border border-border/60">
+
+          <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 mt-1">
             <ChevronRight size={16} color={theme.colors.textTertiary} />
           </View>
         </TouchableOpacity>
 
         {item.description_vi || item.description ? (
-          <Text className="text-xs text-textSecondary leading-5 mb-3" numberOfLines={2}>
+          <Text className="text-xs text-textSecondary leading-5 mb-3 px-0.5" numberOfLines={2}>
             {item.description_vi || item.description}
           </Text>
         ) : null}
 
-        <View className="flex-row items-center gap-2 pt-2.5 border-t border-border/60">
+        <View className="flex-row items-center gap-2.5 pt-3 border-t border-border/60">
           <TouchableOpacity
-            className="flex-1 flex-row items-center justify-center bg-surfaceSubtle py-2.5 rounded-xl border border-border/80 gap-1.5"
+            className="flex-1 flex-row items-center justify-center bg-surfaceSubtle py-2.5 px-3 rounded-2xl border border-border/80 gap-1.5"
             onPress={() => handleOpenDeck(item)}
-            activeOpacity={0.8}
+            activeOpacity={0.75}
           >
             <BookOpen size={14} color={theme.colors.textPrimary} />
             <Text className="text-xs font-bold text-textPrimary">Xem từ vựng</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 flex-row items-center justify-center bg-primary py-2.5 rounded-xl gap-1.5 shadow-xs"
+            className="flex-1 flex-row items-center justify-center bg-primary py-2.5 px-3 rounded-2xl gap-1.5 shadow-xs"
             onPress={() => handleStartReview(item)}
             activeOpacity={0.85}
           >
@@ -140,41 +197,84 @@ export default function TopicDetailScreen() {
 
   const renderHeader = () => (
     <View className="mb-4">
-      <View className="bg-surface rounded-3xl p-4.5 border border-border/80 shadow-xs mb-4">
-        <View className="flex-row items-center justify-between mb-2">
-          <View className="flex-row items-center gap-2.5 flex-1 mr-2">
-            <View className="w-11 h-11 rounded-2xl bg-primarySoft items-center justify-center border border-primary/20">
-              <BookOpen size={20} color={theme.colors.primary} />
-            </View>
-            <View className="flex-1">
-              <Text className="text-base font-black text-textPrimary leading-5">{topicNameVi}</Text>
-              {topicNameEn ? (
-                <Text className="text-xs text-textTertiary font-medium mt-0.5">{topicNameEn}</Text>
-              ) : null}
-            </View>
+      <View className="relative overflow-hidden rounded-3xl bg-emerald-900 p-5 shadow-sm border border-emerald-700/50 mb-4">
+        <View className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-emerald-500/15 pointer-events-none" />
+        <View className="absolute -left-12 -bottom-12 w-36 h-36 rounded-full bg-teal-400/10 pointer-events-none" />
+
+        <View className="flex-row items-center justify-between mb-3">
+          <View className="bg-emerald-800/80 px-2.5 py-1 rounded-xl border border-emerald-600/40 flex-row items-center gap-1.5">
+            <GraduationCap size={13} color="#a7f3d0" />
+            <Text className="text-[11px] font-extrabold text-emerald-200 tracking-wider uppercase">
+              {topicNameEn || 'Vocabulary Topic'}
+            </Text>
           </View>
           <View className={`px-2.5 py-1 rounded-xl border ${getCefrBadgeStyle(cefrLevel)}`}>
-            <Text className="text-[11px] font-black">{cefrLevel}</Text>
+            <Text className="text-xs font-black">CEFR {cefrLevel}</Text>
           </View>
         </View>
 
-        {descriptionVi ? (
-          <Text className="text-xs text-textSecondary leading-5 mb-3">{descriptionVi}</Text>
-        ) : null}
+        <Text className="text-2xl font-black text-white tracking-tight leading-7 mb-1.5">
+          {topicNameVi}
+        </Text>
 
-        <View className="flex-row items-center justify-between pt-3 border-t border-border/60">
-          <View className="flex-row items-center gap-1.5">
-            <Sparkles size={14} color={theme.colors.warning} />
-            <Text className="text-xs font-bold text-textPrimary">{lexicalCount} từ vựng cốt lõi</Text>
+        <Text className="text-xs text-emerald-100/80 leading-5 mb-4">
+          {descriptionVi || 'Lộ trình từ vựng theo ngữ cảnh thực chiến, tối ưu hóa ghi nhớ dài hạn với Spaced Repetition System.'}
+        </Text>
+
+        <View className="flex-row items-center gap-2 pt-3 border-t border-emerald-800/80">
+          <View className="flex-1 bg-emerald-950/60 rounded-2xl p-2.5 items-center border border-emerald-700/40">
+            <View className="flex-row items-center gap-1 mb-0.5">
+              <Sparkles size={12} color="#fde047" />
+              <Text className="text-sm font-black text-white">{lexicalCount}</Text>
+            </View>
+            <Text className="text-[10px] font-bold text-emerald-300">Từ vựng cốt lõi</Text>
           </View>
-          <Text className="text-xs text-textTertiary font-semibold">{decks.length} bộ thẻ khả dụng</Text>
+
+          <View className="flex-1 bg-emerald-950/60 rounded-2xl p-2.5 items-center border border-emerald-700/40">
+            <View className="flex-row items-center gap-1 mb-0.5">
+              <Layers size={12} color="#67e8f9" />
+              <Text className="text-sm font-black text-white">{decks.length}</Text>
+            </View>
+            <Text className="text-[10px] font-bold text-emerald-300">Bộ thẻ bài học</Text>
+          </View>
+
+          <View className="flex-1 bg-emerald-950/60 rounded-2xl p-2.5 items-center border border-emerald-700/40">
+            <View className="flex-row items-center gap-1 mb-0.5">
+              <Brain size={12} color="#f472b6" />
+              <Text className="text-sm font-black text-white">SRS</Text>
+            </View>
+            <Text className="text-[10px] font-bold text-emerald-300">Ghi nhớ dài hạn</Text>
+          </View>
         </View>
       </View>
 
-      <View className="flex-row items-center justify-between px-1 mb-2">
-        <Text className="text-sm font-black text-textPrimary uppercase tracking-wider">
-          Bộ Thẻ Flashcard ({decks.length})
-        </Text>
+      <View className="flex-row items-center bg-surface rounded-2xl px-3.5 py-2.5 border border-border/80 shadow-xs mb-3.5">
+        <Search size={16} color={theme.colors.textTertiary} style={{ marginRight: 8 }} />
+        <TextInput
+          className="flex-1 text-xs text-textPrimary py-0"
+          placeholder="Tìm bộ thẻ theo tên bài, số Unit, Part..."
+          placeholderTextColor={theme.colors.textDisabled}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+        />
+        {searchQuery ? (
+          <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <X size={15} color={theme.colors.textTertiary} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      <View className="flex-row items-center justify-between px-1">
+        <View className="flex-row items-center gap-2">
+          <View className="w-1.5 h-4 bg-primary rounded-full" />
+          <Text className="text-sm font-black text-textPrimary tracking-wide">
+            DANH SÁCH BỘ THẺ
+          </Text>
+          <View className="bg-primarySoft px-2 py-0.5 rounded-full border border-primary/20">
+            <Text className="text-[11px] font-black text-primary">{filteredDecks.length}</Text>
+          </View>
+        </View>
+        <Text className="text-[11px] text-textTertiary font-semibold">Chạm thẻ để bắt đầu</Text>
       </View>
     </View>
   )
@@ -200,6 +300,26 @@ export default function TopicDetailScreen() {
           >
             <RefreshCw size={13} color="#ffffff" />
             <Text className="text-xs font-bold text-white">Thử lại</Text>
+          </TouchableOpacity>
+        </View>
+      )
+    }
+
+    if (searchQuery.trim()) {
+      return (
+        <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-xs mt-2">
+          <View className="w-12 h-12 rounded-2xl bg-surfaceSubtle items-center justify-center mb-3 border border-border/60">
+            <Search size={22} color={theme.colors.textTertiary} />
+          </View>
+          <Text className="text-sm font-bold text-textPrimary text-center">Không tìm thấy bộ thẻ</Text>
+          <Text className="text-xs text-textSecondary text-center mt-1 leading-5">
+            Không có kết quả nào khớp với "{searchQuery}"
+          </Text>
+          <TouchableOpacity
+            className="mt-3.5 px-4 py-2 bg-surfaceSubtle rounded-xl border border-border/80"
+            onPress={() => setSearchQuery('')}
+          >
+            <Text className="text-xs font-bold text-textPrimary">Xóa tìm kiếm</Text>
           </TouchableOpacity>
         </View>
       )
@@ -242,19 +362,30 @@ export default function TopicDetailScreen() {
         >
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
+
         <View className="flex-1 items-center mx-2">
           <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
             {topicNameVi}
           </Text>
-          <Text className="text-[11px] text-textTertiary font-medium">Khung chuẩn năng lực {cefrLevel}</Text>
+          <View className="flex-row items-center gap-1.5 mt-0.5">
+            <View className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <Text className="text-[11px] text-textTertiary font-semibold">Khung chuẩn năng lực {cefrLevel}</Text>
+          </View>
         </View>
-        <View className="w-9" />
+
+        <TouchableOpacity
+          onPress={() => router.push('/vocabulary/lookup')}
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+          activeOpacity={0.7}
+        >
+          <BookA size={18} color={theme.colors.textPrimary} />
+        </TouchableOpacity>
       </View>
 
       <FlatList
-        data={decks}
+        data={filteredDecks}
         keyExtractor={(item, index) => item._id || item.id || String(index)}
-        contentContainerClassName="p-4 pb-12"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 48 }}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={renderHeader}
         renderItem={renderDeckItem}

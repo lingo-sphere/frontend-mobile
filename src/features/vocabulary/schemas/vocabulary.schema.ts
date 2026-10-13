@@ -115,6 +115,30 @@ export function getCardDisplayInfo(card: z.infer<typeof DeckCardSchema>) {
     card.cefr_level ||
     'A1'
 
+  const wordType =
+    formatted?.word_type ||
+    rawMeaning?.p ||
+    card.lexical_type ||
+    ''
+
+  const exampleSentence =
+    formatted?.example_sentence ||
+    rawMeaning?.ex?.[0]?.e ||
+    card.primary_meaning?.ex?.[0]?.e ||
+    ''
+
+  const exampleMeaning =
+    formatted?.example_meaning_vi ||
+    rawMeaning?.ex?.[0]?.v ||
+    card.primary_meaning?.ex?.[0]?.v ||
+    ''
+
+  const definitionEn =
+    formatted?.meaning_en ||
+    (rawMeaning?.d !== meaning ? rawMeaning?.d : '') ||
+    card.primary_meaning?.d ||
+    ''
+
   const audioUrl =
     formatted?.audio_url_us ||
     populated?.us ||
@@ -126,6 +150,10 @@ export function getCardDisplayInfo(card: z.infer<typeof DeckCardSchema>) {
     meaning,
     pronunciation,
     cefrLevel,
+    wordType,
+    exampleSentence,
+    exampleMeaning,
+    definitionEn,
     audioUrl,
   }
 }

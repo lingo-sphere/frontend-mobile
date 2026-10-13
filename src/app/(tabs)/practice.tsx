@@ -16,6 +16,12 @@ import {
   ChevronRight,
   BookOpenCheck,
   Award,
+  Sparkles,
+  ArrowRight,
+  Play,
+  Clock,
+  FileText,
+  Target,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 
@@ -25,66 +31,52 @@ const CORE_MODULES = [
     title: 'Nghe chép chính tả (Dictation)',
     desc: 'Luyện tai nghe chi tiết từng câu, tua ngắt đoạn âm thanh chuẩn ETS',
     icon: Headphones,
-    color: theme.colors.primary,
-    bgColor: theme.colors.primarySoft,
-    tag: 'Listening',
+    color: '#059669',
+    bgColor: 'bg-emerald-500/10',
+    borderColor: 'border-emerald-500/25',
+    tag: 'LISTENING • ETS',
+    tagBg: 'bg-emerald-100/90',
+    tagText: 'text-emerald-900',
+    highlight: 'Phản xạ nghe câu',
   },
   {
     id: 'speaking',
     title: 'Luyện Nói & Chấm phát âm AI',
     desc: 'Ghi âm câu nói, Gemini AI phân tích ngữ điệu và phát hiện từ phát âm sai',
     icon: Mic,
-    color: theme.colors.ai,
-    bgColor: theme.colors.aiSoft,
-    tag: 'Speaking AI',
+    color: '#9333ea',
+    bgColor: 'bg-purple-500/10',
+    borderColor: 'border-purple-500/25',
+    tag: 'SPEAKING • GEMINI AI',
+    tagBg: 'bg-purple-100/90',
+    tagText: 'text-purple-900',
+    highlight: 'Chấm điểm chuẩn IPA',
   },
   {
     id: 'writing',
     title: 'Luyện Viết câu & Đoạn văn',
     desc: 'Thực hành viết theo chủ đề gợi ý, nhận gợi ý sửa lỗi ngữ pháp tức thì',
     icon: PenTool,
-    color: theme.colors.streak,
-    bgColor: theme.colors.streakSoft,
-    tag: 'Writing AI',
+    color: '#ea580c',
+    bgColor: 'bg-orange-500/10',
+    borderColor: 'border-orange-500/25',
+    tag: 'WRITING • AI REVIEW',
+    tagBg: 'bg-orange-100/90',
+    tagText: 'text-orange-900',
+    highlight: 'Gợi ý sửa ngữ pháp',
   },
   {
     id: 'grammar',
     title: 'Ngữ pháp TOEIC trọng điểm',
     desc: 'Tổng hợp các chủ điểm ngữ pháp hay xuất hiện nhất trong Part 5 & Part 6',
     icon: BookOpenCheck,
-    color: theme.colors.info,
-    bgColor: theme.colors.infoSoft,
-    tag: 'Grammar',
-  },
-]
-
-const MASTERY_MODULES = [
-  {
-    id: 'toeic',
-    title: 'Phòng thi TOEIC Online',
-    desc: 'Luyện đề thi thử 120 phút chuẩn ETS 200 câu, bảng câu hỏi và tính điểm 990',
-    icon: Award,
-    color: theme.colors.primary,
-    bgColor: theme.colors.primarySoft,
-    tag: 'ETS 990',
-  },
-  {
-    id: 'journal',
-    title: 'Nhật ký tiếng Anh hàng ngày',
-    desc: 'Viết ngắn 3-5 câu mỗi ngày để duy trì thói quen tư duy bằng tiếng Anh',
-    icon: BookMarked,
-    color: theme.colors.success,
-    bgColor: theme.colors.successSoft,
-    tag: 'Daily Habit',
-  },
-  {
-    id: 'mistakes',
-    title: 'Sổ tay lỗi sai (Mistake Vault)',
-    desc: 'Lưu trữ tự động các câu hỏi bạn từng làm sai để luyện tập lại đến khi thuộc',
-    icon: CheckCircle2,
-    color: theme.colors.warning,
-    bgColor: theme.colors.warningSoft,
-    tag: 'Review',
+    color: '#0284c7',
+    bgColor: 'bg-sky-500/10',
+    borderColor: 'border-sky-500/25',
+    tag: 'GRAMMAR • PART 5 & 6',
+    tagBg: 'bg-sky-100/90',
+    tagText: 'text-sky-900',
+    highlight: 'Công thức & mẹo làm bài',
   },
 ]
 
@@ -109,84 +101,223 @@ export default function PracticeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerClassName="px-5 pt-3 pb-28" showsVerticalScrollIndicator={false}>
-        <View className="mb-5">
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 120 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="mb-4">
           <Text className="text-2xl font-black text-textPrimary tracking-tight">Trung Tâm Luyện Tập</Text>
           <Text className="text-xs text-textTertiary mt-1 leading-5">
-            Hệ thống bài tập thực hành đa chiều giúp bạn phản xạ tiếng Anh tự nhiên
+            Hệ sinh thái bài tập đa chiều giúp bứt phá phản xạ và tối ưu điểm số TOEIC
           </Text>
         </View>
 
-        <View className="mb-3">
-          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Luyện 4 Kỹ Năng Cốt Lõi</Text>
+        <View className="relative overflow-hidden rounded-3xl bg-[#0f172a] p-5 shadow-sm border border-slate-800 mb-6">
+          <View className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-emerald-500/15 pointer-events-none" />
+          <View className="absolute -left-10 -bottom-10 w-36 h-36 rounded-full bg-indigo-500/15 pointer-events-none" />
+
+          <View className="flex-row items-center justify-between mb-3">
+            <View className="bg-emerald-500/20 px-2.5 py-1 rounded-xl border border-emerald-500/30 flex-row items-center gap-1.5">
+              <Sparkles size={12} color="#6ee7b7" />
+              <Text className="text-[10px] font-black text-emerald-300 tracking-wider uppercase">
+                AI Practice Hub
+              </Text>
+            </View>
+            <View className="bg-slate-800/90 px-2.5 py-1 rounded-xl border border-slate-700">
+              <Text className="text-[10px] font-bold text-slate-300">ETS Format</Text>
+            </View>
+          </View>
+
+          <Text className="text-xl font-black text-white leading-7 mb-1.5">
+            Luyện Phản Xạ 4 Kỹ Năng Cốt Lõi
+          </Text>
+
+          <Text className="text-xs text-slate-300 leading-5 mb-4">
+            Chấm phát âm thời gian thực với AI, nghe chép chính tả ngắt câu và phòng thi thử 120 phút.
+          </Text>
+
+          <View className="flex-row items-center gap-2 pt-3 border-t border-slate-800">
+            <View className="flex-1 bg-slate-900/80 rounded-2xl p-2.5 items-center border border-slate-800">
+              <Text className="text-xs font-black text-white">4 Kỹ năng</Text>
+              <Text className="text-[10px] font-bold text-emerald-400 mt-0.5">Nghe Nói Đọc Viết</Text>
+            </View>
+            <View className="flex-1 bg-slate-900/80 rounded-2xl p-2.5 items-center border border-slate-800">
+              <Text className="text-xs font-black text-white">AI Gemini</Text>
+              <Text className="text-[10px] font-bold text-purple-400 mt-0.5">Chấm phát âm</Text>
+            </View>
+            <View className="flex-1 bg-slate-900/80 rounded-2xl p-2.5 items-center border border-slate-800">
+              <Text className="text-xs font-black text-white">200 Câu</Text>
+              <Text className="text-[10px] font-bold text-sky-400 mt-0.5">Thi thử ETS</Text>
+            </View>
+          </View>
         </View>
 
-        <View className="gap-3 mb-6">
+        <View className="flex-row items-center justify-between mb-3 px-0.5">
+          <View className="flex-row items-center gap-2">
+            <View className="w-1.5 h-4 bg-primary rounded-full" />
+            <Text className="text-sm font-black text-textPrimary tracking-wide">
+              LUYỆN 4 KỸ NĂNG CỐT LÕI
+            </Text>
+          </View>
+        </View>
+
+        <View className="gap-3.5 mb-6">
           {CORE_MODULES.map((item) => {
             const IconComponent = item.icon
             return (
               <TouchableOpacity
                 key={item.id}
-                className="flex-row items-center bg-surface p-4 rounded-3xl border border-border/80 shadow-xs"
+                className="bg-surface p-4 rounded-3xl border border-border/75 shadow-xs"
                 onPress={() => handlePressModule(item.id)}
-                activeOpacity={0.88}
+                activeOpacity={0.85}
               >
-                <View
-                  className="w-12 h-12 rounded-2xl items-center justify-center mr-3.5"
-                  style={{ backgroundColor: item.bgColor }}
-                >
-                  <IconComponent size={22} color={item.color} />
-                </View>
-                <View className="flex-1 mr-2">
-                  <View className="flex-row items-center gap-2 mb-1">
-                    <Text className="text-sm font-extrabold text-textPrimary leading-5">
-                      {item.title}
-                    </Text>
+                <View className="flex-row items-start justify-between mb-2">
+                  <View className="flex-row items-start gap-3.5 flex-1 mr-2">
+                    <View
+                      className={`w-12 h-12 rounded-2xl ${item.bgColor} border ${item.borderColor} items-center justify-center mt-0.5`}
+                    >
+                      <IconComponent size={22} color={item.color} />
+                    </View>
+
+                    <View className="flex-1">
+                      <View className="flex-row items-center flex-wrap gap-1.5 mb-1">
+                        <View className={`px-2 py-0.5 rounded-md ${item.tagBg}`}>
+                          <Text className={`text-[10px] font-black ${item.tagText}`}>{item.tag}</Text>
+                        </View>
+                        <Text className="text-[11px] text-textTertiary font-semibold">
+                          • {item.highlight}
+                        </Text>
+                      </View>
+
+                      <Text className="text-sm font-black text-textPrimary leading-snug">
+                        {item.title}
+                      </Text>
+                    </View>
                   </View>
-                  <Text className="text-xs text-textSecondary leading-4" numberOfLines={2}>
-                    {item.desc}
-                  </Text>
+
+                  <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 mt-1">
+                    <ChevronRight size={16} color={theme.colors.textTertiary} />
+                  </View>
                 </View>
-                <ChevronRight size={18} color={theme.colors.textTertiary} />
+
+                <Text className="text-xs text-textSecondary leading-5 pl-1" numberOfLines={2}>
+                  {item.desc}
+                </Text>
               </TouchableOpacity>
             )
           })}
         </View>
 
-        <View className="mb-3">
-          <Text className="text-base font-extrabold text-textPrimary tracking-tight">Thực Hành & Ôn Tập Chuyên Sâu</Text>
+        <View className="flex-row items-center justify-between mb-3 px-0.5">
+          <View className="flex-row items-center gap-2">
+            <View className="w-1.5 h-4 bg-streak rounded-full" />
+            <Text className="text-sm font-black text-textPrimary tracking-wide">
+              THỰC HÀNH & ÔN TẬP CHUYÊN SÂU
+            </Text>
+          </View>
         </View>
 
-        <View className="gap-3 mb-5">
-          {MASTERY_MODULES.map((item) => {
-            const IconComponent = item.icon
-            return (
-              <TouchableOpacity
-                key={item.id}
-                className="flex-row items-center bg-surface p-4 rounded-3xl border border-border/80 shadow-xs"
-                onPress={() => handlePressModule(item.id)}
-                activeOpacity={0.88}
-              >
-                <View
-                  className="w-12 h-12 rounded-2xl items-center justify-center mr-3.5"
-                  style={{ backgroundColor: item.bgColor }}
-                >
-                  <IconComponent size={22} color={item.color} />
-                </View>
-                <View className="flex-1 mr-2">
-                  <View className="flex-row items-center gap-2 mb-1">
-                    <Text className="text-sm font-extrabold text-textPrimary leading-5">
-                      {item.title}
-                    </Text>
+        <TouchableOpacity
+          className="bg-surface rounded-3xl p-5 border border-primary/30 shadow-xs mb-3.5"
+          onPress={() => handlePressModule('toeic')}
+          activeOpacity={0.88}
+        >
+          <View className="flex-row items-start justify-between mb-3">
+            <View className="flex-row items-center gap-3.5 flex-1 mr-2">
+              <View className="w-13 h-13 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 items-center justify-center">
+                <Award size={26} color="#059669" />
+              </View>
+              <View className="flex-1">
+                <View className="flex-row items-center gap-1.5 mb-1">
+                  <View className="bg-emerald-100/90 px-2.5 py-0.5 rounded-md border border-emerald-300/70">
+                    <Text className="text-[10px] font-black text-emerald-900">ETS 990 TEST</Text>
                   </View>
-                  <Text className="text-xs text-textSecondary leading-4" numberOfLines={2}>
-                    {item.desc}
-                  </Text>
+                  <View className="bg-amber-100/90 px-2 py-0.5 rounded-md border border-amber-300/70">
+                    <Text className="text-[10px] font-black text-amber-900">HOT</Text>
+                  </View>
                 </View>
-                <ChevronRight size={18} color={theme.colors.textTertiary} />
-              </TouchableOpacity>
-            )
-          })}
+                <Text className="text-base font-black text-textPrimary leading-snug">
+                  Phòng Thi TOEIC Online
+                </Text>
+              </View>
+            </View>
+            <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60">
+              <ChevronRight size={16} color={theme.colors.textTertiary} />
+            </View>
+          </View>
+
+          <Text className="text-xs text-textSecondary leading-5 mb-3.5">
+            Luyện đề thi thử 120 phút chuẩn format ETS 200 câu, bảng câu hỏi tương tác và tính điểm quy đổi 990.
+          </Text>
+
+          <View className="flex-row items-center gap-2 pt-3 border-t border-border/60">
+            <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-border/70 flex-row items-center justify-center gap-1.5">
+              <Clock size={13} color={theme.colors.textSecondary} />
+              <Text className="text-[11px] font-bold text-textPrimary">120 phút</Text>
+            </View>
+
+            <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-border/70 flex-row items-center justify-center gap-1.5">
+              <FileText size={13} color={theme.colors.textSecondary} />
+              <Text className="text-[11px] font-bold text-textPrimary">200 câu</Text>
+            </View>
+
+            <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-border/70 flex-row items-center justify-center gap-1.5">
+              <Target size={13} color={theme.colors.textSecondary} />
+              <Text className="text-[11px] font-bold text-textPrimary">Thang 990</Text>
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        <View className="flex-row flex-wrap justify-between mb-4">
+          <TouchableOpacity
+            className="w-[48.2%] bg-surface p-4 rounded-3xl border border-border/75 shadow-xs"
+            onPress={() => handlePressModule('journal')}
+            activeOpacity={0.8}
+          >
+            <View className="flex-row items-center justify-between mb-3">
+              <View className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center">
+                <BookMarked size={20} color="#059669" />
+              </View>
+              <View className="bg-emerald-100/90 px-2 py-0.5 rounded-md">
+                <Text className="text-[9px] font-black text-emerald-900">DAILY</Text>
+              </View>
+            </View>
+            <Text className="text-xs font-black text-textPrimary leading-snug mb-1.5">
+              Nhật Ký Hàng Ngày
+            </Text>
+            <Text className="text-[11px] text-textSecondary leading-4 mb-3" numberOfLines={2}>
+              Viết ngắn 3-5 câu mỗi ngày duy trì tư duy tiếng Anh
+            </Text>
+            <View className="flex-row items-center justify-between pt-2 border-t border-border/50">
+              <Text className="text-[10px] font-bold text-primary">Viết ngay</Text>
+              <ArrowRight size={12} color={theme.colors.primary} />
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="w-[48.2%] bg-surface p-4 rounded-3xl border border-border/75 shadow-xs"
+            onPress={() => handlePressModule('mistakes')}
+            activeOpacity={0.8}
+          >
+            <View className="flex-row items-center justify-between mb-3">
+              <View className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 items-center justify-center">
+                <CheckCircle2 size={20} color="#d97706" />
+              </View>
+              <View className="bg-amber-100/90 px-2 py-0.5 rounded-md">
+                <Text className="text-[9px] font-black text-amber-900">REVIEW</Text>
+              </View>
+            </View>
+            <Text className="text-xs font-black text-textPrimary leading-snug mb-1.5">
+              Sổ Tay Lỗi Sai
+            </Text>
+            <Text className="text-[11px] text-textSecondary leading-4 mb-3" numberOfLines={2}>
+              Tự động lưu câu sai để ôn luyện lại đến khi thuộc
+            </Text>
+            <View className="flex-row items-center justify-between pt-2 border-t border-border/50">
+              <Text className="text-[10px] font-bold text-amber-600">Ôn tập</Text>
+              <ArrowRight size={12} color="#d97706" />
+            </View>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>
