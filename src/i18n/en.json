@@ -958,7 +958,15 @@
     "swapLanguages": "Swap languages",
     "copyText": "Copy",
     "copied": "Copied to clipboard",
-    "listen": "Listen to pronunciation"
+    "listen": "Listen to pronunciation",
+    "quotaLabel": "Daily Quota",
+    "thinking": "Gemini AI is generating response...",
+    "tryAgain": "Try again",
+    "quickSuggestions": "Quick suggestions:",
+    "expand": "Expand",
+    "minimize": "Minimize",
+    "online": "Online 24/7",
+    "resetConversation": "Reset chat"
   },
   "toeicExam": {
     "historyTitle": "TOEIC Exam History",

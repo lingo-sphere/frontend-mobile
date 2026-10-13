@@ -958,7 +958,15 @@
     "swapLanguages": "Đổi ngôn ngữ",
     "copyText": "Sao chép",
     "copied": "Đã sao chép vào bộ nhớ tạm",
-    "listen": "Nghe phát âm"
+    "listen": "Nghe phát âm",
+    "quotaLabel": "Hạn mức phản hồi",
+    "thinking": "Gemini AI đang soạn câu trả lời...",
+    "tryAgain": "Thử lại",
+    "quickSuggestions": "Gợi ý câu hỏi nhanh:",
+    "expand": "Phóng to",
+    "minimize": "Thu nhỏ",
+    "online": "Trực tuyến 24/7",
+    "resetConversation": "Làm mới hội thoại"
   },
   "toeicExam": {
     "historyTitle": "Lịch sử thi TOEIC",

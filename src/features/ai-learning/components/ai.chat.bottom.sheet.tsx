@@ -1,5 +1,5 @@
-// Component BottomSheet tương tác trò chuyện với Gia sư AI Gemini trên ứng dụng di động.
-import React, { useState, useRef, useEffect } from 'react'
+// Component BottomSheet tương tác trò chuyện với Gia sư AI Gemini hỗ trợ hiệu ứng chuyển động mượt mà và giao diện cao cấp
+import React, { useState, useRef, useEffect, useMemo } from 'react'
 import {
   View,
   Text,
@@ -7,7 +7,17 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  Animated,
+  Easing,
+  PanResponder,
+  Modal,
+  StyleSheet,
+  Platform,
+  Keyboard,
+  useWindowDimensions,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTranslation } from 'react-i18next'
 import {
   Sparkles,
   Send,
@@ -18,19 +28,13 @@ import {
   Zap,
   Maximize2,
   Minimize2,
+  X,
+  RotateCcw,
 } from 'lucide-react-native'
-import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { theme } from '@/styles/theme'
 import { MarkdownText } from '@/components/ui/markdown/markdown.text'
 import { useAiQuotaQuery, useAiChatMutation } from '@/features/ai-learning/hooks/use.ai.query'
 import type { AiChatMessage } from '@/features/ai-learning/services/ai.service'
-
-const SUGGESTED_PROMPTS = [
-  'Giải thích câu hỏi ngữ pháp TOEIC',
-  'Sửa lỗi bài viết tiếng Anh',
-  'Mẹo thi TOEIC Listening Part 3 & 4',
-  'Cách phân biệt Among và Between',
-]
 
 interface AiChatBottomSheetProps {
   visible: boolean
@@ -38,28 +42,179 @@ interface AiChatBottomSheetProps {
 }
 
 export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) {
-  const [messages, setMessages] = useState<AiChatMessage[]>([
-    {
-      role: 'assistant',
-      content:
-        'Xin chào! Mình là Gia sư AI Gemini của LingoSphere. Bạn đang gặp thắc mắc về ngữ pháp, từ vựng hay muốn mình giải thích chi tiết câu hỏi bài thi nào?',
-    },
-  ])
+  const { t } = useTranslation()
+  const insets = useSafeAreaInsets()
+  const { height: screenHeight } = useWindowDimensions()
+
+  const [sheetVisible, setSheetVisible] = useState(visible)
+  const [isExpanded, setIsExpanded] = useState(false)
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
   const [inputText, setInputText] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [isExpanded, setIsExpanded] = useState(false)
+
+  const initialGreeting = useMemo<AiChatMessage>(
+    () => ({
+      role: 'assistant',
+      content: t('aiScreen.tutorGreeting'),
+    }),
+    [t]
+  )
+
+  const [messages, setMessages] = useState<AiChatMessage[]>([initialGreeting])
+
   const scrollViewRef = useRef<ScrollView>(null)
+  const fadeAnim = useRef(new Animated.Value(0)).current
+  const slideAnim = useRef(new Animated.Value(screenHeight)).current
+  const expandAnim = useRef(new Animated.Value(0)).current
+  const prevVisibleRef = useRef(visible)
+  const isClosingRef = useRef(false)
 
   const { data: quotaData } = useAiQuotaQuery()
   const chatMutation = useAiChatMutation()
+
+  const standardHeight = Math.min(Math.round(screenHeight * 0.74), screenHeight - insets.top - 16)
+  const expandedHeight = Math.min(Math.round(screenHeight * 0.94), screenHeight - insets.top - 8)
+
+  const currentHeight = expandAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [standardHeight, expandedHeight],
+  })
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height)
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true })
+      }, 100)
+    })
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0)
+    })
+
+    return () => {
+      showSub.remove()
+      hideSub.remove()
+    }
+  }, [])
+
+  const handleDismiss = () => {
+    if (isClosingRef.current) return
+    isClosingRef.current = true
+    Keyboard.dismiss()
+
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 180,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: screenHeight,
+        duration: 220,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setSheetVisible(false)
+      isClosingRef.current = false
+      onClose()
+    })
+  }
+
+  useEffect(() => {
+    if (visible && !prevVisibleRef.current) {
+      isClosingRef.current = false
+      setSheetVisible(true)
+      fadeAnim.setValue(0)
+      slideAnim.setValue(screenHeight)
+
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 220,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(slideAnim, {
+          toValue: 0,
+          damping: 24,
+          mass: 0.85,
+          stiffness: 220,
+          useNativeDriver: true,
+        }),
+      ]).start()
+    } else if (!visible && prevVisibleRef.current) {
+      handleDismiss()
+    }
+    prevVisibleRef.current = visible
+  }, [visible])
+
+  const toggleExpand = () => {
+    const nextState = !isExpanded
+    setIsExpanded(nextState)
+
+    Animated.spring(expandAnim, {
+      toValue: nextState ? 1 : 0,
+      damping: 22,
+      mass: 0.9,
+      stiffness: 180,
+      useNativeDriver: false,
+    }).start()
+  }
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) => {
+        return Math.abs(gestureState.dy) > 8 && Math.abs(gestureState.dy) > Math.abs(gestureState.dx)
+      },
+      onPanResponderMove: (_, gestureState) => {
+        if (gestureState.dy > 0) {
+          slideAnim.setValue(gestureState.dy)
+        }
+      },
+      onPanResponderRelease: (_, gestureState) => {
+        if (gestureState.dy > 110 || gestureState.vy > 0.65) {
+          handleDismiss()
+        } else if (gestureState.dy < -50 && !isExpanded) {
+          toggleExpand()
+          Animated.spring(slideAnim, {
+            toValue: 0,
+            damping: 20,
+            mass: 0.8,
+            stiffness: 220,
+            useNativeDriver: true,
+          }).start()
+        } else {
+          Animated.spring(slideAnim, {
+            toValue: 0,
+            damping: 22,
+            mass: 0.85,
+            stiffness: 240,
+            useNativeDriver: true,
+          }).start()
+        }
+      },
+    })
+  ).current
 
   useEffect(() => {
     if (visible) {
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true })
-      }, 200)
+      }, 150)
     }
   }, [visible, messages, chatMutation.isPending])
+
+  const handleResetChat = () => {
+    setMessages([initialGreeting])
+    setInputText('')
+    setErrorMessage(null)
+  }
 
   const handleSendMessage = (textToSend?: string) => {
     const text = (textToSend || inputText).trim()
@@ -81,173 +236,331 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
             ...prev,
             {
               role: 'assistant',
-              content: data.response || 'Mình đã nhận được câu hỏi nhưng chưa có phản hồi.',
+              content: data.response || t('aiScreen.tutorGreeting'),
             },
           ])
         },
         onError: (err) => {
-          setErrorMessage(err.message || 'Không thể kết nối đến Gia sư AI. Vui lòng thử lại.')
+          setErrorMessage(err.message || t('errors.networkError'))
         },
       }
     )
   }
 
   const remainingQuota = quotaData?.chat.remaining ?? 5
+  const isUnlimited = quotaData?.chat.is_unlimited || quotaData?.is_premium
+
+  const suggestedPrompts = [
+    { icon: '🎯', text: t('aiScreen.suggestedPrompt1') },
+    { icon: '✍️', text: t('aiScreen.suggestedPrompt2') },
+    { icon: '🎧', text: t('aiScreen.suggestedPrompt3') },
+    { icon: '💡', text: t('aiScreen.suggestedPrompt4') },
+  ]
+
+  if (!sheetVisible && !visible) return null
 
   return (
-    <AppBottomSheet
-      visible={visible}
-      onClose={onClose}
-      title="Gia sư AI Gemini"
-      subtitle="Trợ lý ngôn ngữ thông minh 24/7"
-      heightRatio={isExpanded ? 0.94 : 0.78}
-      maxHeightRatio={isExpanded ? 0.96 : 0.85}
-      scrollable={false}
-      headerRight={
-        <TouchableOpacity
-          onPress={() => setIsExpanded(!isExpanded)}
-          className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
-          activeOpacity={0.7}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityLabel={isExpanded ? 'Thu nhỏ' : 'Phóng to'}
-        >
-          {isExpanded ? (
-            <Minimize2 size={15} color={theme.colors.textSecondary} />
-          ) : (
-            <Maximize2 size={15} color={theme.colors.textSecondary} />
-          )}
-        </TouchableOpacity>
-      }
-      footer={
-        <View className="flex-row items-center gap-2">
-          <TextInput
-            className="flex-1 min-h-[42px] max-h-[90px] bg-surfaceSubtle rounded-2xl px-3.5 py-2 text-sm text-textPrimary border border-border"
-            multiline
-            placeholder="Hỏi Gia sư AI bất cứ điều gì..."
-            placeholderTextColor={theme.colors.textDisabled}
-            value={inputText}
-            onChangeText={setInputText}
-            onFocus={() => {
-              setTimeout(() => {
-                scrollViewRef.current?.scrollToEnd({ animated: true })
-              }, 150)
-            }}
-          />
-          <TouchableOpacity
-            className={`w-10 h-10 rounded-2xl bg-ai items-center justify-center shadow-xs ${
-              (!inputText.trim() || chatMutation.isPending) ? 'opacity-40' : ''
-            }`}
-            onPress={() => handleSendMessage()}
-            disabled={!inputText.trim() || chatMutation.isPending}
-            activeOpacity={0.85}
-          >
-            <Send size={16} color="#ffffff" />
-          </TouchableOpacity>
-        </View>
-      }
+    <Modal
+      visible={sheetVisible}
+      transparent
+      animationType="none"
+      onRequestClose={handleDismiss}
     >
-      <View className="flex-1">
-        <View className="flex-row items-center justify-between px-4 py-2 bg-surfaceSubtle border-b border-border">
-          <View className="flex-row items-center gap-1.5">
-            <Sparkles size={14} color={theme.colors.ai} />
-            <Text className="text-xs font-bold text-textPrimary">Hạn mức phản hồi</Text>
-          </View>
-          <View className="flex-row items-center gap-1 bg-primarySoft px-2.5 py-1 rounded-full border border-primary/20">
-            <Zap size={11} color={theme.colors.primary} />
-            <Text className="text-[11px] font-bold text-primary">Còn {remainingQuota}/5 câu hôm nay</Text>
-          </View>
-        </View>
-
-        <ScrollView
-          ref={scrollViewRef}
-          contentContainerClassName="p-4 pb-6 gap-3"
-          keyboardShouldPersistTaps="handled"
+      <View style={StyleSheet.absoluteFill}>
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              backgroundColor: 'rgba(15, 23, 42, 0.6)',
+              opacity: fadeAnim,
+            },
+          ]}
         >
-          {messages.map((msg, index) => {
-            const isAssistant = msg.role === 'assistant'
-            return (
-              <View
-                key={index}
-                className={`flex-row items-end gap-2 ${
-                  isAssistant ? 'justify-start' : 'justify-end'
-                }`}
-              >
-                {isAssistant && (
-                  <View className="w-7 h-7 rounded-full bg-ai/15 items-center justify-center border border-ai/20">
-                    <Bot size={14} color={theme.colors.ai} />
-                  </View>
-                )}
+          <TouchableOpacity
+            activeOpacity={1}
+            onPress={handleDismiss}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
 
-                <View
-                  className={`max-w-[82%] px-3.5 py-2.5 rounded-2xl shadow-xs ${
-                    isAssistant
-                      ? 'bg-surface border border-border rounded-bl-xs'
-                      : 'bg-primary rounded-br-xs'
-                  }`}
-                >
-                  {isAssistant ? (
-                    <MarkdownText content={msg.content} fontSize={13} baseTextColor="#0f172a" />
-                  ) : (
-                    <Text className="text-[13px] leading-relaxed text-white font-medium">
-                      {msg.content}
-                    </Text>
-                  )}
+        <View style={styles.sheetWrapper} pointerEvents="box-none">
+          <Animated.View
+            style={[
+              styles.sheetContainer,
+              {
+                height: currentHeight,
+                paddingBottom: Platform.OS === 'ios' ? (keyboardHeight > 0 ? keyboardHeight : insets.bottom + 6) : insets.bottom + 6,
+                transform: [{ translateY: slideAnim }],
+              },
+            ]}
+          >
+            <View {...panResponder.panHandlers} className="w-full bg-surface">
+              <View className="items-center pt-2.5 pb-1">
+                <View className="w-12 h-1.5 rounded-full bg-slate-300" />
+              </View>
+
+              <View className="flex-row items-center justify-between px-4 py-2.5 border-b border-border/70">
+                <View className="flex-row items-center gap-2.5 flex-1 pr-2">
+                  <View className="w-10 h-10 rounded-2xl bg-violet-600 items-center justify-center border border-violet-400/50 shadow-sm shadow-violet-500/20">
+                    <Sparkles size={20} color="#ffffff" strokeWidth={2.2} />
+                  </View>
+                  <View className="flex-1">
+                    <View className="flex-row items-center gap-1.5">
+                      <Text className="text-base font-black text-textPrimary tracking-tight" numberOfLines={1}>
+                        {t('aiScreen.tutorTitle')}
+                      </Text>
+                      <View className="bg-violet-100 px-1.5 py-0.5 rounded-md">
+                        <Text className="text-[9px] font-black text-violet-800">PRO</Text>
+                      </View>
+                    </View>
+                    <View className="flex-row items-center gap-1.5 mt-0.5">
+                      <View className="w-2 h-2 rounded-full bg-emerald-500" />
+                      <Text className="text-[11px] font-bold text-textTertiary" numberOfLines={1}>
+                        {t('aiScreen.online')}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
 
-                {!isAssistant && (
-                  <View className="w-7 h-7 rounded-full bg-primary items-center justify-center">
-                    <User size={14} color="#ffffff" />
+                <View className="flex-row items-center gap-1.5">
+                  {messages.length > 1 && (
+                    <TouchableOpacity
+                      onPress={handleResetChat}
+                      className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
+                      activeOpacity={0.7}
+                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      accessibilityLabel={t('aiScreen.resetConversation')}
+                    >
+                      <RotateCcw size={14} color={theme.colors.textSecondary} />
+                    </TouchableOpacity>
+                  )}
+
+                  <TouchableOpacity
+                    onPress={toggleExpand}
+                    className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityLabel={isExpanded ? t('aiScreen.minimize') : t('aiScreen.expand')}
+                  >
+                    {isExpanded ? (
+                      <Minimize2 size={15} color={theme.colors.textSecondary} />
+                    ) : (
+                      <Maximize2 size={15} color={theme.colors.textSecondary} />
+                    )}
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={handleDismiss}
+                    className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
+                    activeOpacity={0.7}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityLabel="Close"
+                  >
+                    <X size={15} color={theme.colors.textSecondary} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View className="flex-row items-center justify-between px-4 py-2 bg-violet-50/70 border-b border-violet-100">
+                <View className="flex-row items-center gap-1.5">
+                  <Sparkles size={13} color="#7c3aed" />
+                  <Text className="text-xs font-bold text-violet-900">{t('aiScreen.quotaLabel')}</Text>
+                </View>
+
+                {isUnlimited ? (
+                  <View className="flex-row items-center gap-1 bg-violet-600 px-2.5 py-0.5 rounded-full shadow-xs">
+                    <Zap size={11} color="#ffffff" />
+                    <Text className="text-[11px] font-black text-white">{t('aiScreen.unlimitedQuota')}</Text>
+                  </View>
+                ) : (
+                  <View className="flex-row items-center gap-2">
+                    <View className="flex-row items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((index) => {
+                        const isActive = index <= remainingQuota
+                        return (
+                          <View
+                            key={index}
+                            className={`w-2 h-2 rounded-full ${isActive ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                          />
+                        )
+                      })}
+                    </View>
+                    <View className="bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300">
+                      <Text className="text-[10px] font-black text-emerald-800">
+                        {t('aiScreen.quotaRemaining', { count: remainingQuota })}
+                      </Text>
+                    </View>
                   </View>
                 )}
               </View>
-            )
-          })}
-
-          {chatMutation.isPending && (
-            <View className="flex-row items-end gap-2 justify-start">
-              <View className="w-7 h-7 rounded-full bg-ai/15 items-center justify-center border border-ai/20">
-                <Bot size={14} color={theme.colors.ai} />
-              </View>
-              <View className="max-w-[82%] px-3.5 py-2.5 rounded-2xl bg-surface border border-border rounded-bl-xs flex-row items-center gap-2 shadow-xs">
-                <ActivityIndicator size="small" color={theme.colors.ai} />
-                <Text className="text-xs text-textSecondary italic">Gemini AI đang soạn câu trả lời...</Text>
-              </View>
             </View>
-          )}
 
-          {errorMessage && (
-            <View className="flex-row items-center gap-2 bg-error/10 p-2.5 rounded-xl border border-error/20">
-              <AlertCircle size={14} color={theme.colors.error} />
-              <Text className="flex-1 text-[11px] text-error font-medium">{errorMessage}</Text>
-              <TouchableOpacity
-                onPress={() => handleSendMessage(messages[messages.length - 1]?.content)}
-                className="flex-row items-center gap-1 px-2 py-0.5 rounded-lg bg-error/20"
-              >
-                <RefreshCw size={10} color={theme.colors.error} />
-                <Text className="text-[10px] font-bold text-error">Thử lại</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {messages.length <= 1 && (
-            <View className="mt-2 p-3 bg-surface rounded-2xl border border-border shadow-xs">
-              <Text className="text-[11px] font-bold text-textPrimary mb-2">Gợi ý câu hỏi nhanh:</Text>
-              <View className="flex-row flex-wrap gap-1.5">
-                {SUGGESTED_PROMPTS.map((prompt, idx) => (
-                  <TouchableOpacity
-                    key={idx}
-                    className="bg-primarySoft px-3 py-1.5 rounded-full border border-primary/20"
-                    onPress={() => handleSendMessage(prompt)}
-                    activeOpacity={0.8}
+            <ScrollView
+              ref={scrollViewRef}
+              className="flex-1 bg-slate-50/60"
+              contentContainerClassName="p-4 pb-6 gap-3.5"
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {messages.map((msg, index) => {
+                const isAssistant = msg.role === 'assistant'
+                return (
+                  <View
+                    key={index}
+                    className={`flex-row items-end gap-2.5 ${isAssistant ? 'justify-start' : 'justify-end'}`}
                   >
-                    <Text className="text-[11px] text-primary font-bold">{prompt}</Text>
+                    {isAssistant && (
+                      <View className="w-8 h-8 rounded-2xl bg-violet-100 items-center justify-center border border-violet-200 shadow-xs mb-0.5">
+                        <Bot size={16} color="#7c3aed" />
+                      </View>
+                    )}
+
+                    <View
+                      className={`max-w-[83%] px-4 py-3 rounded-3xl shadow-xs ${
+                        isAssistant
+                          ? 'bg-surface border border-border/80 rounded-bl-sm'
+                          : 'bg-emerald-600 rounded-br-sm'
+                      }`}
+                    >
+                      {isAssistant ? (
+                        <MarkdownText content={msg.content} fontSize={13} baseTextColor="#0f172a" />
+                      ) : (
+                        <Text className="text-[13px] leading-relaxed text-white font-semibold">
+                          {msg.content}
+                        </Text>
+                      )}
+                    </View>
+
+                    {!isAssistant && (
+                      <View className="w-8 h-8 rounded-2xl bg-emerald-600 items-center justify-center shadow-xs mb-0.5">
+                        <User size={15} color="#ffffff" />
+                      </View>
+                    )}
+                  </View>
+                )
+              })}
+
+              {chatMutation.isPending && (
+                <View className="flex-row items-end gap-2.5 justify-start">
+                  <View className="w-8 h-8 rounded-2xl bg-violet-100 items-center justify-center border border-violet-200 shadow-xs mb-0.5">
+                    <Bot size={16} color="#7c3aed" />
+                  </View>
+                  <View className="max-w-[83%] px-4 py-3 rounded-3xl bg-surface border border-violet-200/80 rounded-bl-sm flex-row items-center gap-2.5 shadow-xs">
+                    <ActivityIndicator size="small" color="#7c3aed" />
+                    <Text className="text-xs text-textSecondary font-medium italic">
+                      {t('aiScreen.thinking')}
+                    </Text>
+                  </View>
+                </View>
+              )}
+
+              {errorMessage && (
+                <View className="flex-row items-center gap-2 bg-rose-50 p-3 rounded-2xl border border-rose-200">
+                  <AlertCircle size={15} color="#e11d48" />
+                  <Text className="flex-1 text-xs text-rose-800 font-semibold">{errorMessage}</Text>
+                  <TouchableOpacity
+                    onPress={() => handleSendMessage(messages[messages.length - 1]?.content)}
+                    className="flex-row items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-100 border border-rose-300"
+                    activeOpacity={0.7}
+                  >
+                    <RefreshCw size={11} color="#be123c" />
+                    <Text className="text-[11px] font-black text-rose-900">{t('aiScreen.tryAgain')}</Text>
                   </TouchableOpacity>
-                ))}
+                </View>
+              )}
+
+              {messages.length <= 1 && (
+                <View className="mt-2 p-3.5 bg-surface rounded-3xl border border-border/80 shadow-xs">
+                  <View className="flex-row items-center gap-1.5 mb-2.5">
+                    <Sparkles size={13} color="#7c3aed" />
+                    <Text className="text-xs font-black text-textPrimary tracking-tight">
+                      {t('aiScreen.quickSuggestions')}
+                    </Text>
+                  </View>
+                  <View className="gap-2">
+                    {suggestedPrompts.map((item, idx) => (
+                      <TouchableOpacity
+                        key={idx}
+                        className="flex-row items-center gap-2 bg-slate-50 hover:bg-violet-50/50 p-2.5 rounded-2xl border border-border/80 active:bg-violet-100/60 transition-colors"
+                        onPress={() => handleSendMessage(item.text)}
+                        activeOpacity={0.75}
+                      >
+                        <Text className="text-sm">{item.icon}</Text>
+                        <Text className="text-xs text-textPrimary font-bold flex-1" numberOfLines={1}>
+                          {item.text}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              )}
+            </ScrollView>
+
+            <View className="p-3.5 bg-surface border-t border-border/70">
+              <View className="flex-row items-center bg-surfaceSubtle rounded-3xl px-3.5 py-1.5 border border-border focus:border-violet-500">
+                <TextInput
+                  className="flex-1 min-h-[38px] max-h-[96px] text-xs text-textPrimary font-medium py-1.5"
+                  multiline
+                  placeholder={t('aiScreen.inputPlaceholder')}
+                  placeholderTextColor={theme.colors.textDisabled}
+                  value={inputText}
+                  onChangeText={setInputText}
+                  onFocus={() => {
+                    setTimeout(() => {
+                      scrollViewRef.current?.scrollToEnd({ animated: true })
+                    }, 150)
+                  }}
+                />
+
+                {inputText.trim().length > 0 && (
+                  <TouchableOpacity
+                    onPress={() => setInputText('')}
+                    className="w-6 h-6 rounded-full bg-slate-200 items-center justify-center mr-1.5"
+                    activeOpacity={0.7}
+                  >
+                    <X size={12} color="#475569" />
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity
+                  className={`w-9 h-9 rounded-2xl items-center justify-center shadow-xs ${
+                    !inputText.trim() || chatMutation.isPending
+                      ? 'bg-slate-200 opacity-60'
+                      : 'bg-violet-600 shadow-violet-500/30'
+                  }`}
+                  onPress={() => handleSendMessage()}
+                  disabled={!inputText.trim() || chatMutation.isPending}
+                  activeOpacity={0.85}
+                  accessibilityLabel={t('aiScreen.send')}
+                >
+                  <Send size={15} color="#ffffff" />
+                </TouchableOpacity>
               </View>
             </View>
-          )}
-        </ScrollView>
+          </Animated.View>
+        </View>
       </View>
-    </AppBottomSheet>
+    </Modal>
   )
 }
+
+const styles = StyleSheet.create({
+  sheetWrapper: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  sheetContainer: {
+    width: '100%',
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    borderTopWidth: 1,
+    borderColor: '#e2e8f0',
+    overflow: 'hidden',
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 20,
+  },
+})
