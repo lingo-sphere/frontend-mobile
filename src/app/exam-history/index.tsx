@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useRouter } from 'expo-router'
+import { router } from 'expo-router'
 import {
   ArrowLeft,
   Award,
@@ -46,7 +46,6 @@ const TAB_CONFIG: Array<{ key: ExamHistoryTab; label: string }> = [
 ]
 
 export default function ExamHistoryScreen() {
-  const router = useRouter()
   const {
     isLoading,
     activeTab,
@@ -245,7 +244,7 @@ export default function ExamHistoryScreen() {
 
         <View className="flex-row items-center gap-2 mt-2">
           <TouchableOpacity
-            className="flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl bg-primary active:scale-95 shadow-xs"
+            className="flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl bg-primary shadow-xs"
             onPress={() => handleNavigateDetail(item)}
             activeOpacity={0.85}
           >
@@ -254,7 +253,7 @@ export default function ExamHistoryScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-row items-center justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-surfaceSubtle border border-border/80 active:scale-95"
+            className="flex-row items-center justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-surfaceSubtle border border-border/80"
             onPress={() => handleRetake(item)}
             activeOpacity={0.75}
           >
@@ -360,7 +359,7 @@ export default function ExamHistoryScreen() {
 
             <View className="flex-row items-center justify-between mb-3">
               <TouchableOpacity
-                className="flex-row items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-primarySoft border border-primary/25 active:scale-95"
+                className="flex-row items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-primarySoft border border-primary/25"
                 onPress={() => router.push('/toeic')}
                 activeOpacity={0.8}
               >
@@ -402,7 +401,7 @@ export default function ExamHistoryScreen() {
                 return (
                   <TouchableOpacity
                     onPress={() => setActiveTab(tab.key)}
-                    className={`px-3 py-1.5 rounded-full flex-row items-center gap-1.5 border active:scale-95 ${
+                    className={`px-3 py-1.5 rounded-full flex-row items-center gap-1.5 border ${
                       isActive
                         ? 'bg-primary border-primary shadow-xs'
                         : 'bg-surface border-border/80'
@@ -459,15 +458,15 @@ export default function ExamHistoryScreen() {
         }
         ListFooterComponent={
           totalPages > 1 ? (
-            <View className="mt-4 pt-4 border-t border-border/60 items-center gap-2.5">
+            <View className="mt-4 pt-4 border-t border-border items-center gap-2.5">
               <View className="flex-row items-center gap-1.5">
                 <TouchableOpacity
                   onPress={() => handlePageChange(currentPage - 1)}
                   disabled={currentPage <= 1}
                   className={`w-9 h-9 rounded-xl items-center justify-center border ${
                     currentPage <= 1
-                      ? 'bg-surfaceSubtle border-border/40 opacity-40'
-                      : 'bg-surface border-border/80 active:scale-95'
+                      ? 'bg-surfaceSubtle border-border opacity-40'
+                      : 'bg-surface border-border'
                   }`}
                   activeOpacity={0.7}
                 >
@@ -482,8 +481,8 @@ export default function ExamHistoryScreen() {
                       onPress={() => handlePageChange(pageNumber)}
                       className={`min-w-[36px] h-9 px-2 rounded-xl items-center justify-center border ${
                         isCurrent
-                          ? 'bg-primary border-primary shadow-xs'
-                          : 'bg-surface border-border/80 active:scale-95'
+                          ? 'bg-primary border-primary'
+                          : 'bg-surface border-border'
                       }`}
                       activeOpacity={0.7}
                     >
@@ -503,8 +502,8 @@ export default function ExamHistoryScreen() {
                   disabled={currentPage >= totalPages}
                   className={`w-9 h-9 rounded-xl items-center justify-center border ${
                     currentPage >= totalPages
-                      ? 'bg-surfaceSubtle border-border/40 opacity-40'
-                      : 'bg-surface border-border/80 active:scale-95'
+                      ? 'bg-surfaceSubtle border-border opacity-40'
+                      : 'bg-surface border-border'
                   }`}
                   activeOpacity={0.7}
                 >

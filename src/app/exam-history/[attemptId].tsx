@@ -62,12 +62,6 @@ export default function ExamAttemptDetailScreen() {
 
   const attemptId = params.attemptId || ''
   const isCourseTest = params.sourceType === 'COURSE' || attemptId.startsWith('att')
-
-  useEffect(() => {
-    if (attemptId === 'index' || !attemptId) {
-      router.replace('/exam-history')
-    }
-  }, [attemptId])
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'CORRECT' | 'INCORRECT'>('ALL')
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
   const player = useAudioPlayer(audioUrl)
