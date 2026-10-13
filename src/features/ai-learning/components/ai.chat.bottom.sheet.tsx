@@ -473,7 +473,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
                     {suggestedPrompts.map((item, idx) => (
                       <TouchableOpacity
                         key={idx}
-                        className="flex-row items-center gap-2 bg-slate-50 hover:bg-violet-50/50 p-2.5 rounded-2xl border border-border/80 active:bg-violet-100/60 transition-colors"
+                        className="flex-row items-center gap-2 bg-slate-50 p-2.5 rounded-2xl border border-border/80"
                         onPress={() => handleSendMessage(item.text)}
                         activeOpacity={0.75}
                       >
@@ -488,22 +488,15 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
               )}
             </ScrollView>
 
-            <View className="p-3.5 bg-surface border-t border-border/70">
+            <View style={styles.inputFooter}>
               <View
-                className={`flex-row items-center rounded-3xl px-3.5 py-1.5 border ${
-                  isInputFocused
-                    ? 'border-violet-500 bg-white'
-                    : 'border-border bg-surfaceSubtle'
-                }`}
+                style={[
+                  styles.inputContainer,
+                  isInputFocused ? styles.inputContainerFocused : null,
+                ]}
               >
                 <TextInput
-                  className="flex-1 text-xs text-textPrimary font-medium"
-                  style={{
-                    maxHeight: 96,
-                    paddingTop: Platform.OS === 'ios' ? 8 : 6,
-                    paddingBottom: Platform.OS === 'ios' ? 8 : 6,
-                    textAlignVertical: 'center',
-                  }}
+                  style={styles.textInput}
                   multiline
                   placeholder={t('aiScreen.inputPlaceholder')}
                   placeholderTextColor={theme.colors.textDisabled}
@@ -518,10 +511,10 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
                   onBlur={() => setIsInputFocused(false)}
                 />
 
-                {inputText.trim().length > 0 && (
+                {Boolean(inputText.trim()) && (
                   <TouchableOpacity
                     onPress={() => setInputText('')}
-                    className="w-6 h-6 rounded-full bg-slate-200 items-center justify-center mr-1.5"
+                    style={styles.clearButton}
                     activeOpacity={0.7}
                   >
                     <X size={12} color="#475569" />
@@ -529,11 +522,12 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
                 )}
 
                 <TouchableOpacity
-                  className={`w-9 h-9 rounded-2xl items-center justify-center shadow-xs ${
-                    !inputText.trim() || chatMutation.isPending
-                      ? 'bg-slate-200 opacity-60'
-                      : 'bg-violet-600 shadow-violet-500/30'
-                  }`}
+                  style={[
+                    styles.sendButton,
+                    Boolean(inputText.trim()) && !chatMutation.isPending
+                      ? styles.sendButtonActive
+                      : null,
+                  ]}
                   onPress={() => handleSendMessage()}
                   disabled={!inputText.trim() || chatMutation.isPending}
                   activeOpacity={0.85}
@@ -568,5 +562,62 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.12,
     shadowRadius: 16,
     elevation: 20,
+  },
+  inputFooter: {
+    padding: 14,
+    backgroundColor: '#ffffff',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(226, 232, 240, 0.7)',
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 24,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    backgroundColor: '#f8fafc',
+  },
+  inputContainerFocused: {
+    borderColor: '#7c3aed',
+    backgroundColor: '#ffffff',
+  },
+  textInput: {
+    flex: 1,
+    fontSize: 13,
+    color: '#0f172a',
+    fontWeight: '500',
+    maxHeight: 96,
+    paddingTop: Platform.OS === 'ios' ? 8 : 6,
+    paddingBottom: Platform.OS === 'ios' ? 8 : 6,
+    textAlignVertical: 'center',
+  },
+  clearButton: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#e2e8f0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 6,
+  },
+  sendButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#e2e8f0',
+    opacity: 0.6,
+  },
+  sendButtonActive: {
+    backgroundColor: '#7c3aed',
+    opacity: 1,
+    shadowColor: '#7c3aed',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 2,
   },
 })

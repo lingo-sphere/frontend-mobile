@@ -10,7 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useRouter } from 'expo-router'
+import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { MessageCircle, Sparkles, X } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
@@ -158,7 +158,6 @@ function DraggableItem({
 }
 
 export function FloatingActionsCluster() {
-  const router = useRouter()
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
   const { width: screenWidth, height: screenHeight } = useWindowDimensions()
