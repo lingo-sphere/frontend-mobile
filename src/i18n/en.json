@@ -550,10 +550,6 @@
     "reviewEnrollRequired": "You need to enroll in this course to leave a review!",
     "reviewThanks": "Thank you for your course review!",
     "catAll": "All",
-    "catToeic": "TOEIC Preparation",
-    "catComm": "Communication",
-    "catGrammar": "Grammar",
-    "catVocab": "Vocabulary",
     "screenTitle": "LingoSphere Courses",
     "screenSubtitle": "Standardized lecture curriculum from beginner to 900+ TOEIC",
     "searchPlaceholder": "Search course name, skills, target score...",
@@ -676,7 +672,9 @@
     "courseTestTitle": "Course Exam",
     "courseLockedTitle": "Course Not Unlocked",
     "courseLockedDesc": "This exam is only available for enrolled students. Please unlock the course to take the test.",
-    "thisCourse": "this course"
+    "thisCourse": "this course",
+    "cat2Skills": "TOEIC 2 Skills",
+    "cat4Skills": "TOEIC 4 Skills"
   },
   "dashboard": {
     "continueLearning": "Continue Learning",

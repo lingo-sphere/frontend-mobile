@@ -33,10 +33,8 @@ export default function CoursesScreen() {
 
   const categories = useMemo(() => [
     { id: 'all', label: t('courses.catAll') },
-    { id: 'TOEIC', label: t('courses.catToeic') },
-    { id: 'COMMUNICATION', label: t('courses.catComm') },
-    { id: 'GRAMMAR', label: t('courses.catGrammar') },
-    { id: 'VOCABULARY', label: t('courses.catVocab') },
+    { id: 'TOEIC_2_SKILLS', label: t('courses.cat2Skills') },
+    { id: 'TOEIC_4_SKILLS', label: t('courses.cat4Skills') },
   ], [t])
 
   const queryParams = useMemo(() => {
@@ -114,7 +112,7 @@ export default function CoursesScreen() {
           <View className="flex-row flex-wrap items-center gap-1.5 mb-1.5">
             <View className="bg-primarySoft px-2 py-0.5 rounded">
               <Text className="text-[10px] font-black text-primary tracking-wider uppercase">
-                {item.category || 'TOEIC'}
+                {item.category === 'TOEIC_4_SKILLS' ? t('courses.cat4Skills') : t('courses.cat2Skills')}
               </Text>
             </View>
             {item.target_score ? (

@@ -550,10 +550,6 @@
     "reviewEnrollRequired": "Bạn cần mua hoặc đăng ký khóa học để gửi đánh giá!",
     "reviewThanks": "Cảm ơn bạn đã gửi đánh giá khóa học!",
     "catAll": "Tất cả",
-    "catToeic": "Luyện thi TOEIC",
-    "catComm": "Giao tiếp",
-    "catGrammar": "Ngữ pháp",
-    "catVocab": "Từ vựng",
     "screenTitle": "Khóa học LingoSphere",
     "screenSubtitle": "Lộ trình bài giảng chuẩn hóa từ cơ bản đến 900+ TOEIC",
     "searchPlaceholder": "Tìm tên khóa học, kỹ năng, mục tiêu điểm...",
@@ -676,7 +672,9 @@
     "courseTestTitle": "Bài kiểm tra khóa học",
     "courseLockedTitle": "Khóa học chưa được mở khóa",
     "courseLockedDesc": "Bài thi này chỉ dành cho học viên đã mua hoặc đăng ký khóa học. Vui lòng mở khóa khóa học để tham gia làm bài thi.",
-    "thisCourse": "này"
+    "thisCourse": "này",
+    "cat2Skills": "TOEIC 2 Kỹ Năng",
+    "cat4Skills": "TOEIC 4 Kỹ Năng"
   },
   "dashboard": {
     "continueLearning": "Tiếp tục học",

@@ -234,6 +234,8 @@ export interface CourseModule {
 
 export type Chapter = CourseModule
 
+export type CourseCategory = 'TOEIC_2_SKILLS' | 'TOEIC_4_SKILLS'
+
 export interface Course {
   _id: string
   id?: string
