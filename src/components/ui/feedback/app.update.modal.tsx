@@ -75,25 +75,35 @@ export function AppUpdateModal() {
   useEffect(() => {
     const handleManual = async () => {
       try {
-        const info = await systemService.getMobileAppVersion(Platform.OS)
-        if (!info || !info.latest_version) return
-        const needsUpdate = isUpdateAvailable(currentVersion, info.latest_version)
-        if (needsUpdate) {
+        let needsNativeUpdate = false
+        let info: AppVersionInfo | null = null
+
+        try {
+          info = await systemService.getMobileAppVersion(Platform.OS)
+          if (info && info.latest_version) {
+            needsNativeUpdate = isUpdateAvailable(currentVersion, info.latest_version)
+          }
+        } catch {
+          // Backend API Gateway chua co endpoint app-version, tiep tuc kiem tra OTA
+        }
+
+        if (needsNativeUpdate && info) {
           const mandatory = isMandatoryUpdate(currentVersion, info.min_version, info.force_update)
           setIsMandatory(mandatory)
           setVersionInfo(info)
           setIsOpen(true)
-        } else {
-          const hasOta = await checkOtaUpdateManual()
-          if (!hasOta) {
-            showAlert({
-              title: i18n.language?.startsWith('en') ? 'Latest Version' : 'Phiên bản mới nhất',
-              message: i18n.language?.startsWith('en')
-                ? `You are using the latest version of LingoSphere on ${isIos ? 'iOS' : 'Android'} (v${currentVersion}).`
-                : `Bạn đang sử dụng phiên bản mới nhất của LingoSphere trên ${isIos ? 'iOS' : 'Android'} (v${currentVersion}).`,
-              type: 'success',
-            })
-          }
+          return
+        }
+
+        const hasOta = await checkOtaUpdateManual()
+        if (!hasOta) {
+          showAlert({
+            title: i18n.language?.startsWith('en') ? 'Latest Version' : 'Phiên bản mới nhất',
+            message: i18n.language?.startsWith('en')
+              ? `You are using the latest version of LingoSphere on ${isIos ? 'iOS' : 'Android'} (v${currentVersion}).`
+              : `Bạn đang sử dụng phiên bản mới nhất của LingoSphere trên ${isIos ? 'iOS' : 'Android'} (v${currentVersion}).`,
+            type: 'success',
+          })
         }
       } catch {
         showAlert({
