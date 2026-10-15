@@ -50,5 +50,5 @@ jobs:
 
       - name: 📡 Publish OTA Update (Android Fast Track)
         env:
-          NODE_OPTIONS: "--max-old-space-size=4096"
+          NODE_OPTIONS: "--max-old-space-size=5120"
         run: eas update --auto --platform android --non-interactive
