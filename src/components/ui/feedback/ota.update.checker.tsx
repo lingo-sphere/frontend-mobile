@@ -1,9 +1,10 @@
 // Quản lý kiểm tra và kích hoạt nạp cập nhật Over-The-Air thông qua Expo Updates
 import { useEffect } from 'react'
+import { AppState } from 'react-native'
 import * as Updates from 'expo-updates'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
 
-let hasCheckedOta = false
+let isChecking = false
 
 export async function checkOtaUpdateManual(): Promise<boolean> {
   if (__DEV__ || !Updates.isEnabled) return false
@@ -33,10 +34,11 @@ export async function checkOtaUpdateManual(): Promise<boolean> {
 export function OtaUpdateChecker() {
   useEffect(() => {
     if (__DEV__ || !Updates.isEnabled) return
-    if (hasCheckedOta) return
-    hasCheckedOta = true
 
     async function checkOta() {
+      if (isChecking) return
+      isChecking = true
+
       try {
         const update = await Updates.checkForUpdateAsync()
         if (update.isAvailable) {
@@ -53,10 +55,22 @@ export function OtaUpdateChecker() {
         }
       } catch {
         return
+      } finally {
+        isChecking = false
       }
     }
 
     checkOta()
+
+    const subscription = AppState.addEventListener('change', (nextAppState) => {
+      if (nextAppState === 'active') {
+        checkOta()
+      }
+    })
+
+    return () => {
+      subscription.remove()
+    }
   }, [])
 
   return null
