@@ -22,12 +22,14 @@ import {
   ChevronRight,
   Info,
   LogOut,
+  Sparkles,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
 import { showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
+import { triggerManualUpdateCheck } from '@/components/ui/feedback/app.update.modal'
 
 export default function SettingsScreen() {
   const { t } = useTranslation()
@@ -192,6 +194,18 @@ export default function SettingsScreen() {
               <View className="flex-row items-center gap-2.5">
                 <Lock size={16} color={theme.colors.textSecondary} />
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.changePassword')}</Text>
+              </View>
+              <ChevronRight size={16} color={theme.colors.textTertiary} />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="flex-row justify-between items-center px-4 py-3.5 border-b border-border/40"
+              onPress={() => triggerManualUpdateCheck()}
+              activeOpacity={0.7}
+            >
+              <View className="flex-row items-center gap-2.5">
+                <Sparkles size={16} color={theme.colors.primary} />
+                <Text className="text-xs font-bold text-textPrimary">{t('settings.checkForUpdates')}</Text>
               </View>
               <ChevronRight size={16} color={theme.colors.textTertiary} />
             </TouchableOpacity>

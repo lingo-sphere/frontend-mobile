@@ -189,5 +189,10 @@ export const API_CONFIG = {
       MESSAGES: '/community/messages',
       PINNED_MESSAGES: '/community/messages/pinned',
     },
+
+    SYSTEM: {
+      HEALTH: '/system/health',
+      APP_VERSION: '/system/app-version',
+    },
   },
 }

@@ -460,3 +460,20 @@ export interface SpeechAssessmentResult {
   feedback_vi?: string
   better_version?: string
 }
+
+export interface AppVersionInfo {
+  platform: string
+  latest_version: string
+  min_version: string
+  force_update: boolean
+  download_url: string
+  store_urls?: {
+    android?: string
+    ios?: string
+  }
+  release_date: string
+  release_notes: {
+    vi: string[]
+    en: string[]
+  }
+}

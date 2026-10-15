@@ -938,6 +938,8 @@
     "changePassword": "Change Password",
     "helpCenter": "Help Center",
     "helpCenterDesc": "Contact LingoSphere support team via email: support@lingosphere.vn",
+    "checkForUpdates": "Check for Updates",
+    "checkForUpdatesDesc": "Check latest version from server",
     "versionSubtitle": "LingoSphere Mobile • v1.0.0 • International Standard English Platform"
   },
   "modals": {

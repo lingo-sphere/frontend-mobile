@@ -938,6 +938,8 @@
     "changePassword": "Đổi mật khẩu",
     "helpCenter": "Trung tâm trợ giúp",
     "helpCenterDesc": "Liên hệ đội ngũ hỗ trợ LingoSphere qua email: support@lingosphere.vn",
+    "checkForUpdates": "Kiểm tra bản cập nhật",
+    "checkForUpdatesDesc": "Kiểm tra phiên bản mới nhất từ máy chủ",
     "versionSubtitle": "LingoSphere Mobile • v1.0.0 • Nền tảng học tiếng Anh chuẩn quốc tế"
   },
   "modals": {
