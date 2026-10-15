@@ -11,27 +11,46 @@ on:
       - '.github/workflows/notion-sync.yml'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   publish-ota-update:
     name: 🚀 Publish EAS OTA Update
     runs-on: ubuntu-latest
     steps:
-      - name: ⬇️ Checkout Repository
+      - name: ⬇️ Checkout Repository (Shallow Clone)
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
 
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: 'npm'
 
-      - name: 📦 Install Dependencies
+      - name: ⚡ Cache node_modules & npm
+        id: node-modules-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            node_modules
+            ~/.npm
+          key: ${{ runner.os }}-modules-${{ hashFiles('package.json') }}
+          restore-keys: |
+            ${{ runner.os }}-modules-
+            ${{ runner.os }}-npm-
+
+      - name: 📦 Install Dependencies (Skip if Cache Hit)
+        if: steps.node-modules-cache.outputs.cache-hit != 'true'
         run: npm install --legacy-peer-deps --prefer-offline --no-audit
 
-      - name: 🚀 Setup EAS CLI
+      - name: 🚀 Setup EAS CLI (Cached)
         uses: expo/expo-github-action@v8
         with:
           eas-version: latest
+          eas-cache: true
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: 📡 Publish OTA Update
