@@ -1,9 +1,11 @@
+# Quy trình CI/CD tự động xuất bản OTA update qua Expo EAS khi push code lên main hoặc develop
 name: Mobile Over-The-Air Update (EAS Update)
 
 on:
   push:
     branches:
       - main
+      - develop
     paths-ignore:
       - 'README.md'
       - '.gitignore'
@@ -51,4 +53,4 @@ jobs:
       - name: 📡 Publish OTA Update (Android Fast Track)
         env:
           NODE_OPTIONS: "--max-old-space-size=5120"
-        run: eas update --auto --platform android --non-interactive
+        run: eas update --channel preview --platform android --non-interactive
