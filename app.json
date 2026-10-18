@@ -13,7 +13,7 @@
     "updates": {
       "url": "https://u.expo.dev/19e9e647-3a52-46ad-ace4-27d955faef6a",
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
+      "fallbackToCacheTimeout": 4000
     },
     "ios": {
       "icon": "./assets/images/icon.png",

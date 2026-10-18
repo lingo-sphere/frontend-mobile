@@ -1,10 +1,21 @@
 // Quản lý kiểm tra và kích hoạt nạp cập nhật Over-The-Air thông qua Expo Updates
 import { useEffect, useRef } from 'react'
 import * as Updates from 'expo-updates'
-import { showToast } from '@/components/ui/feedback/feedback.service'
+import { showAlert } from '@/components/ui/feedback/feedback.service'
+
+let isPendingUpdateDownloaded = false
 
 export async function checkOtaUpdateManual(): Promise<boolean> {
   if (__DEV__ || !Updates.isEnabled) return false
+
+  if (isPendingUpdateDownloaded) {
+    try {
+      await Updates.reloadAsync()
+      return true
+    } catch {
+      return false
+    }
+  }
 
   try {
     const update = await Updates.checkForUpdateAsync()
@@ -38,6 +49,8 @@ export function OtaUpdateChecker() {
     const pendingUpdateId = downloadedUpdate?.updateId
     if (!isUpdatePending || !pendingUpdateId) return
 
+    isPendingUpdateDownloaded = true
+
     if (
       notifiedUpdateIdRef.current === pendingUpdateId ||
       currentlyRunning.updateId === pendingUpdateId
@@ -47,11 +60,19 @@ export function OtaUpdateChecker() {
 
     notifiedUpdateIdRef.current = pendingUpdateId
 
-    showToast({
+    showAlert({
       type: 'info',
       title: 'Bản cập nhật mới sẵn sàng',
-      message: 'Bản cập nhật đã được tải xong và sẽ tự động áp dụng khi bạn mở lại ứng dụng.',
-      durationMs: 4000,
+      message: 'Đã tải xong bản cập nhật mới nhất. Bạn có muốn khởi động lại ứng dụng ngay để áp dụng thay đổi?',
+      confirmText: 'Khởi động lại ngay',
+      cancelText: 'Để sau',
+      onConfirm: async () => {
+        try {
+          await Updates.reloadAsync()
+        } catch {
+          return
+        }
+      },
     })
   }, [isUpdatePending, downloadedUpdate, currentlyRunning.updateId])
 
