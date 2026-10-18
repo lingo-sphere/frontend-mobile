@@ -138,7 +138,7 @@ Fill in the environment variables:
 
 ```env
 # Public API Gateway Endpoint (ensure physical device can reach this address, or use your local LAN IP)
-EXPO_PUBLIC_API_BASE_URL=https://api.lingosphere.online/api/v1
+EXPO_PUBLIC_API_BASE_URL=https://api.lingosphere.online
 
 # Google OAuth Client IDs for native mobile platforms
 EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=your-google-ios-client-id.apps.googleusercontent.com
