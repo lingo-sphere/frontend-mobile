@@ -10,7 +10,7 @@
 
 **Cross-platform iOS and Android mobile application providing a fluid, on-the-go English mastery experience with offline vocabulary drills and native TOEIC audio simulation.**
 
-[Web App](https://lingosphere.io.vn) • [Admin Console](https://admin.lingosphere.io.vn) • [API Service](https://api.lingosphere.io.vn)
+[Web App](https://lingosphere.online) • [Admin Console](https://admin.lingosphere.online) • [API Service](https://api.lingosphere.online)
 
 </div>
 
@@ -138,7 +138,7 @@ Fill in the environment variables:
 
 ```env
 # Public API Gateway Endpoint (ensure physical device can reach this address, or use your local LAN IP)
-EXPO_PUBLIC_API_BASE_URL=https://api.lingosphere.io.vn/api/v1
+EXPO_PUBLIC_API_BASE_URL=https://api.lingosphere.online/api/v1
 
 # Google OAuth Client IDs for native mobile platforms
 EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID=your-google-ios-client-id.apps.googleusercontent.com
