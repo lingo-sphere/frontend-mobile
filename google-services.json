@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "462303780438",
+    "project_id": "lingosphere-mobile",
+    "storage_bucket": "lingosphere-mobile.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:462303780438:android:2c10f2091edf2d38cde5f7",
+        "android_client_info": {
+          "package_name": "vn.lingosphere.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgTNKl7Rs92DD8uB7YGWLVf2pEjg84G-U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

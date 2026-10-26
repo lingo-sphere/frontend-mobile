@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
-import { useLocalSearchParams, useRouter, useNavigation } from 'expo-router'
+import { useLocalSearchParams, useRouter, usePreventRemove } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAudioPlayer } from 'expo-audio'
 import {
@@ -101,7 +101,6 @@ function parseQuestionText(raw: unknown, defaultIndex: number): string {
 export default function CourseExamScreen() {
   const { t } = useTranslation()
   const router = useRouter()
-  const navigation = useNavigation()
   const params = useLocalSearchParams<{ courseId: string; moduleId?: string; type?: string }>()
   const courseId = params.courseId || ''
   const moduleId = params.moduleId || ''
@@ -437,24 +436,19 @@ export default function CourseExamScreen() {
     return () => clearInterval(timer)
   }, [examResult, questions.length])
 
-  useEffect(() => {
-    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
-      if (examResult) {
-        return
-      }
-      e.preventDefault()
-      showConfirm({
-        title: t('toeicExam.leaveExamTitle'),
-        message: t('toeicExam.leaveExamMsg'),
-        confirmText: t('toeicExam.leaveExamConfirm'),
-        cancelText: t('toeicExam.continueExam'),
-        variant: 'destructive',
-        onConfirm: () => navigation.dispatch(e.data.action),
-      })
+  const shouldPreventRemove = !examResult
+  usePreventRemove(shouldPreventRemove, ({ repeat }) => {
+    showConfirm({
+      title: t('toeicExam.leaveExamTitle'),
+      message: t('toeicExam.leaveExamMsg'),
+      confirmText: t('toeicExam.leaveExamConfirm'),
+      cancelText: t('toeicExam.continueExam'),
+      variant: 'destructive',
+      onConfirm: () => {
+        repeat()
+      },
     })
-
-    return unsubscribe
-  }, [navigation, examResult])
+  })
 
   const handleExplainMistakes = async () => {
     const wrongList = questions

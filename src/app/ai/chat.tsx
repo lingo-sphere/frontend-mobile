@@ -7,6 +7,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  type ScrollViewInstance,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -44,7 +45,7 @@ export default function AiTutorChatScreen() {
   ])
   const [inputText, setInputText] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const scrollViewRef = useRef<ScrollView>(null)
+  const scrollViewRef = useRef<ScrollViewInstance>(null)
 
   const { data: quotaData } = useAiQuotaQuery()
   const chatMutation = useAiChatMutation()

@@ -674,7 +674,7 @@ export default function CommunityScreen() {
                 <View className="py-2 items-center">
                   <ActivityIndicator size="small" color={theme.colors.primary} />
                 </View>
-              ) : null
+              ) : undefined
             }
             ListEmptyComponent={
               <View className="items-center justify-center py-20">

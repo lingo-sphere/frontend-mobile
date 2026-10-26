@@ -74,7 +74,7 @@ export function useGoogleAuth() {
         handleToken(idToken)
       }
     } else if (response?.type === 'error') {
-      setGoogleError(response.error?.message || i18n.t('auth.googleAuthRejected'))
+      setGoogleError(response.error?.description || i18n.t('auth.googleAuthRejected'))
       setIsSubmitting(false)
     } else if (response?.type === 'cancel' || response?.type === 'dismiss') {
       setIsSubmitting(false)
@@ -101,7 +101,7 @@ export function useGoogleAuth() {
       } else if (res.type === 'cancel' || res.type === 'dismiss') {
         setIsSubmitting(false)
       } else if (res.type === 'error') {
-        setGoogleError(res.error?.message || i18n.t('auth.googleWindowFailed'))
+        setGoogleError(res.error?.description || i18n.t('auth.googleWindowFailed'))
         setIsSubmitting(false)
       }
     } catch (err: unknown) {

@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import {
   View,
+  type ViewInstance,
   Text,
   TouchableOpacity,
   Pressable,
@@ -80,7 +81,7 @@ export function LessonVideoPlayer({
   const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastTapRef = useRef<{ time: number; x: number }>({ time: 0, x: 0 })
   const barPageXRef = useRef(0)
-  const barMeasureRef = useRef<View>(null)
+  const barMeasureRef = useRef<ViewInstance>(null)
   const playingEvent = useEvent(player, 'playingChange', { isPlaying: player.playing })
   const isPlaying = playingEvent?.isPlaying ?? player.playing
 
@@ -540,7 +541,7 @@ export function LessonVideoPlayer({
                   setBarWidth(w)
                   barWidthRef.current = w
                 }
-                barMeasureRef.current?.measureInWindow((x, _y, width) => {
+                barMeasureRef.current?.measureInWindow((x: number, _y: number, width: number) => {
                   if (x !== undefined && !isNaN(x)) barPageXRef.current = x
                   if (width > 0) {
                     setBarWidth(width)

@@ -337,7 +337,7 @@ export function WritingSrsView() {
             <ActivityIndicator
               accessibilityLabel={tr('Đang tải lịch ôn', 'Loading reviews')}
             />
-          ) : query.isError ? null : (
+          ) : query.isError ? undefined : (
             <WritingSection>
               <Text className="font-semibold text-textPrimary">
                 {query.data?.summary.total

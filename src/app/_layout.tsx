@@ -14,6 +14,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { startSessionStream, stopSessionStream } from '@/services/session.stream'
 import { theme } from '@/styles/theme'
 import { AppFeedbackProvider } from '@/components/ui/feedback/app.feedback.provider'
+import { usePushNotifications } from '@/features/notifications/hooks/use-push-notifications'
 
 configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
@@ -52,6 +53,11 @@ function NavigationWatcher() {
     }
   }, [isAuthenticated, isHydrated, kickoutMessage, segments, router])
 
+  return null
+}
+
+function PushNotificationWatcher() {
+  usePushNotifications()
   return null
 }
 
@@ -95,6 +101,7 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           <AppFeedbackProvider>
             <NavigationWatcher />
+            <PushNotificationWatcher />
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />

@@ -472,7 +472,7 @@ export function ZaloImagePickerModal({
                     <View className="py-3 items-center justify-center">
                       <ActivityIndicator size="small" color="#0084ff" />
                     </View>
-                  ) : null
+                  ) : undefined
                 }
                 renderItem={({ item }) => {
                   if (item === 'CAMERA_TRIGGER') {

@@ -164,7 +164,7 @@ export default function LeaderboardScreen() {
           refreshControl={
             <RefreshControl
               refreshing={isLoading}
-              onRefresh={refetch}
+              onRefresh={() => { void refetch() }}
               colors={[theme.colors.primary]}
             />
           }
@@ -178,7 +178,7 @@ export default function LeaderboardScreen() {
                   <PodiumItem entry={top3} rank={3} defaultName={t('leaderboard.student')} />
                 </View>
               </View>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
             leaderboard.length === 0 ? (
@@ -191,7 +191,7 @@ export default function LeaderboardScreen() {
                   {t('leaderboard.emptyDesc')}
                 </Text>
               </View>
-            ) : null
+            ) : undefined
           }
           renderItem={({ item, index }) => {
             const actualRank = index + 4

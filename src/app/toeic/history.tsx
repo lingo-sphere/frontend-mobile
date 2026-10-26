@@ -73,7 +73,7 @@ export default function ToeicHistoryScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isLoading}
-            onRefresh={refetch}
+            onRefresh={() => { void refetch() }}
             colors={[theme.colors.primary]}
           />
         }

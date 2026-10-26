@@ -45,3 +45,16 @@ export function getCategoryLabel(category: NotificationCategory): string {
   const catKey = 'cat' + category.charAt(0) + category.slice(1).toLowerCase()
   return i18n.t(`notifications.${catKey}`, { defaultValue: category })
 }
+
+export type DevicePlatform = 'IOS' | 'ANDROID' | 'WEB' | 'DESKTOP'
+
+export interface RegisterDevicePayload {
+  device_id: string
+  platform: DevicePlatform
+  platform_version?: string
+  push_token: string
+  push_provider?: string
+  device_name?: string
+  device_model?: string
+  app_version?: string
+}

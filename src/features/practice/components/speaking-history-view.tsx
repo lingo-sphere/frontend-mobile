@@ -161,7 +161,7 @@ export function SpeakingHistoryView({
                 {totalCount} Lượt luyện nói đã lưu
               </Text>
             </View>
-          ) : null
+          ) : undefined
         }
         renderItem={({ item, index }) => {
           const matchedEx = findExercise(item.exercise_id)

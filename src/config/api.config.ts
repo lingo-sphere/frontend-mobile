@@ -234,6 +234,8 @@ export const API_CONFIG = {
       MARK_READ: (id: string) => `/notifications/${id}/read`,
       MARK_ALL_READ: '/notifications/my/read-all',
       PREFERENCES: '/notifications/preferences/my',
+      REGISTER_DEVICE: '/notifications/devices/register',
+      UNREGISTER_DEVICE: (deviceId: string) => `/notifications/devices/${deviceId}`,
     },
 
     COMMUNITY: {

@@ -6,6 +6,7 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  type ScrollViewInstance,
   ActivityIndicator,
   Animated,
   Easing,
@@ -65,7 +66,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
 
   const [messages, setMessages] = useState<AiChatMessage[]>([initialGreeting])
 
-  const scrollViewRef = useRef<ScrollView>(null)
+  const scrollViewRef = useRef<ScrollViewInstance>(null)
   const fadeAnim = useRef(new Animated.Value(0)).current
   const slideAnim = useRef(new Animated.Value(screenHeight)).current
   const prevVisibleRef = useRef(visible)
