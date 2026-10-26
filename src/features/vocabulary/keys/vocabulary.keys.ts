@@ -11,6 +11,8 @@ export const vocabularyKeys = {
   ipaSymbols: (symbolType?: string) => [...vocabularyKeys.all, 'ipa-symbols', symbolType ?? 'all'] as const,
   grammarPoints: (params?: { grammarType?: string; cefrLevel?: string }) =>
     [...vocabularyKeys.all, 'grammar-points', params ?? {}] as const,
+  toeicTips: (params?: { skill?: string; part?: string }) =>
+    [...vocabularyKeys.all, 'toeic-tips', params ?? {}] as const,
   savedVocabulary: (params?: { page?: number; limit?: number }) =>
     [...vocabularyKeys.all, 'saved-vocabulary', params ?? {}] as const,
   lookup: (query: string) => [...vocabularyKeys.all, 'lookup', query] as const,

@@ -5,10 +5,16 @@ import { examService } from '@/features/toeic/services/exam.service'
 import { userService } from '@/features/user/services/user.service'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import { progressKeys } from '@/features/progress/keys/progress.keys'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import type {
   UserCourseProgressItem,
   TestAttemptItem,
   GrowthChartData,
+  SkillsSummary,
+  PracticeDashboardData,
+  VocabularyDashboardData,
+  WeaknessAnalysis,
+  TimePeriod,
 } from '@/features/progress/types/progress.types'
 
 export function useCoursesProgressQuery(enabled = true) {
@@ -70,6 +76,70 @@ export function useVocabProgressQuery(enabled = true) {
     queryKey: progressKeys.vocabProgress(),
     queryFn: () => vocabularyService.getMyVocabProgress(),
     enabled,
+    staleTime: 60 * 1000,
+  })
+}
+
+// ============================================================================
+// SKILLS ANALYTICS HOOKS
+// ============================================================================
+
+/**
+ * Hook lấy tóm tắt phân tích kỹ năng theo khoảng thời gian
+ * @param period - Khoảng thời gian: 7d, 30d, 90d, all
+ */
+export function useSkillsSummaryQuery(period: TimePeriod = '7d', enabled = true) {
+  const user = useAuthStore((state) => state.user)
+  const userId = user?.user_id || (user as any)?.id || ''
+
+  return useQuery<SkillsSummary | null>({
+    queryKey: progressKeys.skillsSummary(period),
+    queryFn: () => progressService.getSkillsSummary(userId, period),
+    enabled: Boolean(userId) && enabled,
+    staleTime: 60 * 1000,
+  })
+}
+
+/**
+ * Hook lấy dashboard practice chi tiết
+ * @param period - Khoảng thời gian: 7d, 30d, 90d
+ */
+export function usePracticeDashboardQuery(period: string = '7d', enabled = true) {
+  const user = useAuthStore((state) => state.user)
+  const userId = user?.user_id || (user as any)?.id || ''
+
+  return useQuery<PracticeDashboardData | null>({
+    queryKey: progressKeys.practiceDashboard(period),
+    queryFn: () => progressService.getPracticeDashboard(userId, period),
+    enabled: Boolean(userId) && enabled,
+    staleTime: 60 * 1000,
+  })
+}
+
+/**
+ * Hook lấy danh sách điểm yếu
+ * @param limit - Số lượng giới hạn
+ */
+export function useSkillsWeaknessesQuery(limit: number = 10, enabled = true) {
+  const user = useAuthStore((state) => state.user)
+  const userId = user?.user_id || (user as any)?.id || ''
+
+  return useQuery<WeaknessAnalysis[]>({
+    queryKey: progressKeys.skillsWeaknesses(limit),
+    queryFn: () => progressService.getAllWeaknesses(userId, limit),
+    enabled: Boolean(userId) && enabled,
+    staleTime: 60 * 1000,
+  })
+}
+
+/**
+ * Hook lấy vocabulary intelligence dashboard
+ */
+export function useVocabularyDashboardQuery(userId: string, enabled = true) {
+  return useQuery<VocabularyDashboardData | null>({
+    queryKey: progressKeys.vocabDashboard(),
+    queryFn: () => progressService.getVocabularyDashboard(userId),
+    enabled: Boolean(userId) && enabled,
     staleTime: 60 * 1000,
   })
 }

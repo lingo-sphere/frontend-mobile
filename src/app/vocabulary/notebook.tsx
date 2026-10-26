@@ -1,5 +1,5 @@
-// Màn hình Sổ tay từ vựng cá nhân hiển thị danh sách các từ đã lưu, phát âm và xóa từ
-import React, { useState, useEffect, useCallback } from 'react'
+// Màn hình Sổ tay từ vựng cá nhân: quản lý từ đã lưu, phát âm và đóng gói vào Bộ thẻ Flashcard (Min 5, Max 30)
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -9,17 +9,20 @@ import {
   FlatList,
   ActivityIndicator,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useAudioPlayer } from 'expo-audio'
 import {
   ArrowLeft,
-  Bookmark,
   Search,
   Volume2,
   Trash2,
   BookOpen,
   Sparkles,
+  Layers,
+  Check,
+  X,
+  AlertCircle,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -27,19 +30,33 @@ import {
   vocabularyService,
   type SavedMeaningItem,
 } from '@/features/vocabulary/services/vocabulary.service'
+import { useMyEnrollmentsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
+import {
+  AddSavedWordsToDeckModal,
+  MIN_DECK_WORDS,
+  MAX_DECK_WORDS,
+} from '@/features/vocabulary/components/add-saved-words-to-deck-modal'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
-const ITEMS_PER_PAGE = 20
+const ITEMS_PER_PAGE = 50
+
+interface SavedItemCardProps {
+  item: SavedMeaningItem
+  isSelected: boolean
+  isMaxReached: boolean
+  onToggleSelect: () => void
+  onUnsave: (item: SavedMeaningItem) => void
+  isUnsaving: boolean
+}
 
 function SavedItemCard({
   item,
+  isSelected,
+  isMaxReached,
+  onToggleSelect,
   onUnsave,
   isUnsaving,
-}: {
-  item: SavedMeaningItem
-  onUnsave: (item: SavedMeaningItem) => void
-  isUnsaving: boolean
-}) {
+}: SavedItemCardProps) {
   const [activeAudio, setActiveAudio] = useState<string | null>(null)
   const player = useAudioPlayer(activeAudio)
 
@@ -51,11 +68,40 @@ function SavedItemCard({
   }
 
   return (
-    <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
+    <View
+      className={`rounded-2xl p-4 border shadow-xs transition ${
+        isSelected
+          ? 'bg-primarySoft/40 border-primary shadow-sm'
+          : 'bg-surface border-border/80'
+      }`}
+    >
       <View className="flex-row justify-between items-start">
-        <View className="flex-1 mr-2">
-          <Text className="text-lg font-black text-primary tracking-tight">{item.word}</Text>
-          {item.ipa ? <Text className="text-xs text-textTertiary font-mono mt-0.5">/{item.ipa}/</Text> : null}
+        {/* Checkbox chọn từ */}
+        <TouchableOpacity
+          onPress={onToggleSelect}
+          disabled={isMaxReached && !isSelected}
+          className={`w-6 h-6 rounded-lg mr-3 items-center justify-center border mt-0.5 ${
+            isSelected
+              ? 'bg-primary border-primary'
+              : isMaxReached
+              ? 'bg-surfaceSubtle border-border/50 opacity-40'
+              : 'bg-surfaceSubtle border-border/80'
+          }`}
+          activeOpacity={0.7}
+        >
+          {isSelected ? <Check size={14} color="#ffffff" /> : null}
+        </TouchableOpacity>
+
+        {/* Nội dung từ vựng */}
+        <TouchableOpacity
+          className="flex-1 mr-2"
+          onPress={onToggleSelect}
+          activeOpacity={0.8}
+        >
+          <View className="flex-row items-baseline gap-2">
+            <Text className="text-base font-black text-primary tracking-tight">{item.word}</Text>
+            {item.ipa ? <Text className="text-xs text-textTertiary font-mono">/{item.ipa}/</Text> : null}
+          </View>
           <View className="flex-row gap-1.5 mt-1.5">
             {item.part_of_speech ? (
               <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
@@ -68,7 +114,7 @@ function SavedItemCard({
               </View>
             ) : null}
           </View>
-        </View>
+        </TouchableOpacity>
 
         <TouchableOpacity
           onPress={() => onUnsave(item)}
@@ -84,10 +130,10 @@ function SavedItemCard({
         </TouchableOpacity>
       </View>
 
-      <Text className="text-xs font-bold text-textPrimary mt-2.5 leading-5">{item.meaning}</Text>
+      <Text className="text-xs font-bold text-textPrimary mt-2.5 leading-5 pl-9">{item.meaning}</Text>
 
       {item.examples && item.examples.length > 0 ? (
-        <View className="mt-2.5 bg-surfaceSubtle rounded-xl p-3 gap-1 border border-border/60">
+        <View className="mt-2.5 ml-9 bg-surfaceSubtle rounded-xl p-3 gap-1 border border-border/60">
           {item.examples.slice(0, 2).map((ex, idx) => (
             <View key={idx} className="gap-0.5">
               <Text className="text-xs italic text-textSecondary leading-5">"{ex.en}"</Text>
@@ -97,7 +143,7 @@ function SavedItemCard({
         </View>
       ) : null}
 
-      <View className="flex-row justify-between items-center mt-3 pt-2.5 border-t border-border/60">
+      <View className="flex-row justify-between items-center mt-3 pt-2.5 border-t border-border/60 pl-9">
         <View className="flex-row gap-1.5">
           {item.audio_us ? (
             <TouchableOpacity
@@ -129,7 +175,9 @@ function SavedItemCard({
 }
 
 export default function VocabularyNotebookScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isEn = i18n.language === 'en'
+  const insets = useSafeAreaInsets()
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id
 
@@ -139,6 +187,13 @@ export default function VocabularyNotebookScreen() {
   const [page, setPage] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
   const [unsavingId, setUnsavingId] = useState<string | null>(null)
+
+  // Multi-select state
+  const [selectedWordIds, setSelectedWordIds] = useState<Set<string>>(new Set())
+  const [isAddToDeckModalOpen, setIsAddToDeckModalOpen] = useState(false)
+
+  // Danh sách bộ thẻ của user
+  const { data: myDecks = [], refetch: refetchDecks } = useMyEnrollmentsQuery(Boolean(userId))
 
   const fetchSavedWords = useCallback(async (pageNum: number) => {
     try {
@@ -158,11 +213,65 @@ export default function VocabularyNotebookScreen() {
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [t])
 
   useEffect(() => {
     fetchSavedWords(page)
   }, [fetchSavedWords, page])
+
+  const filteredItems = useMemo(() => {
+    if (!searchQuery.trim()) return savedItems
+    const q = searchQuery.toLowerCase().trim()
+    return savedItems.filter(
+      (it) =>
+        it.word.toLowerCase().includes(q) ||
+        it.meaning.toLowerCase().includes(q) ||
+        it.part_of_speech.toLowerCase().includes(q),
+    )
+  }, [savedItems, searchQuery])
+
+  const selectedWords = useMemo(() => {
+    return savedItems.filter((item) => selectedWordIds.has(item.saved_id))
+  }, [savedItems, selectedWordIds])
+
+  const selectedCount = selectedWordIds.size
+
+  const handleToggleSelect = (item: SavedMeaningItem) => {
+    setSelectedWordIds((prev) => {
+      const next = new Set(prev)
+      if (next.has(item.saved_id)) {
+        next.delete(item.saved_id)
+      } else {
+        if (next.size >= MAX_DECK_WORDS) {
+          showToast({
+            type: 'warning',
+            title: isEn ? 'Limit Reached' : 'Đã đạt giới hạn',
+            message: isEn
+              ? `A deck can have at most ${MAX_DECK_WORDS} words!`
+              : `Một bộ thẻ tối đa ${MAX_DECK_WORDS} từ để đảm bảo hiệu quả ghi nhớ!`,
+          })
+          return prev
+        }
+        next.add(item.saved_id)
+      }
+      return next
+    })
+  }
+
+  const handleSelectAllCurrentPage = () => {
+    setSelectedWordIds((prev) => {
+      const next = new Set(prev)
+      for (const item of filteredItems) {
+        if (next.size >= MAX_DECK_WORDS) break
+        next.add(item.saved_id)
+      }
+      return next
+    })
+  }
+
+  const handleClearSelection = () => {
+    setSelectedWordIds(new Set())
+  }
 
   const handleUnsave = (item: SavedMeaningItem) => {
     if (!userId) {
@@ -189,6 +298,11 @@ export default function VocabularyNotebookScreen() {
             item.meaning_index,
           )
           setSavedItems((prev) => prev.filter((i) => i.saved_id !== item.saved_id))
+          setSelectedWordIds((prev) => {
+            const next = new Set(prev)
+            next.delete(item.saved_id)
+            return next
+          })
           setTotalItems((prev) => Math.max(0, prev - 1))
           showToast({
             type: 'info',
@@ -208,16 +322,18 @@ export default function VocabularyNotebookScreen() {
     })
   }
 
-  const filteredItems = searchQuery.trim()
-    ? savedItems.filter(
-        (it) =>
-          it.word.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          it.meaning.toLowerCase().includes(searchQuery.toLowerCase()),
-      )
-    : savedItems
+  const handleAddToDeckSuccess = (removedWordIds: string[]) => {
+    if (removedWordIds.length > 0) {
+      setSavedItems((prev) => prev.filter((i) => !removedWordIds.includes(i.saved_id)))
+      setTotalItems((prev) => Math.max(0, prev - removedWordIds.length))
+    }
+    setSelectedWordIds(new Set())
+    refetchDecks()
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+      {/* Header */}
       <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -228,7 +344,9 @@ export default function VocabularyNotebookScreen() {
         </TouchableOpacity>
         <View className="flex-1 ml-2.5">
           <Text className="text-base font-black text-textPrimary">{t('vocabExtra.notebookTitle')}</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">{t('vocabExtra.savedWordsCount', { count: totalItems })}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">
+            {t('vocabExtra.savedWordsCount', { count: totalItems })}
+          </Text>
         </View>
         <TouchableOpacity
           onPress={() => router.push('/vocabulary/lookup')}
@@ -239,20 +357,55 @@ export default function VocabularyNotebookScreen() {
         </TouchableOpacity>
       </View>
 
+      {/* Thanh tìm kiếm */}
       <View className="px-4 py-3 bg-surface border-b border-border/60">
         <View className="flex-row items-center bg-surfaceSubtle border border-border/80 rounded-2xl px-3.5 h-11">
           <Search size={16} color={theme.colors.textTertiary} />
           <TextInput
             className="flex-1 ml-2 text-xs text-textPrimary"
-            placeholder={t("vocabExtra.searchNotebookPlaceholder")}
+            placeholder={t('vocabExtra.searchNotebookPlaceholder')}
             placeholderTextColor={theme.colors.textTertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}
             clearButtonMode="while-editing"
           />
         </View>
+
+        {/* Toolbar chọn nhiều từ */}
+        {filteredItems.length > 0 && (
+          <View className="flex-row items-center justify-between mt-2.5 pt-2 border-t border-border/60">
+            <View className="flex-row items-center gap-2">
+              <TouchableOpacity
+                onPress={handleSelectAllCurrentPage}
+                activeOpacity={0.7}
+              >
+                <Text className="text-xs font-bold text-primary">
+                  {isEn ? 'Select all' : 'Chọn tất cả'}
+                </Text>
+              </TouchableOpacity>
+              {selectedCount > 0 && (
+                <>
+                  <Text className="text-xs text-border">•</Text>
+                  <TouchableOpacity
+                    onPress={handleClearSelection}
+                    activeOpacity={0.7}
+                  >
+                    <Text className="text-xs font-bold text-rose-500">
+                      {isEn ? 'Deselect' : 'Bỏ chọn'}
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+
+            <Text className="text-[11px] text-textTertiary font-medium">
+              {isEn ? `Max ${MAX_DECK_WORDS} words/deck` : `Tối đa ${MAX_DECK_WORDS} từ/bộ`}
+            </Text>
+          </View>
+        )}
       </View>
 
+      {/* Nội dung danh sách */}
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -265,34 +418,106 @@ export default function VocabularyNotebookScreen() {
           </View>
           <Text className="text-base font-bold text-textPrimary">{t('vocabExtra.noWordsInNotebook')}</Text>
           <Text className="text-xs text-textSecondary text-center mt-2 leading-5 max-w-[280px]">
-            {searchQuery
-              ? t('vocabExtra.noWordMatchQuery')
-              : t('vocabExtra.saveWordsPrompt')}
+            {searchQuery ? t('vocabExtra.noWordMatchQuery') : t('vocabExtra.saveWordsPrompt')}
           </Text>
           <TouchableOpacity
             className="flex-row items-center bg-primary px-6 py-3 rounded-2xl mt-5 shadow-sm gap-2"
             onPress={() => router.push('/vocabulary/lookup')}
             activeOpacity={0.85}
           >
-            <Sparkles size={16} color={theme.colors.white} />
-            <Text className="text-primaryForeground text-xs font-bold">{t('vocabExtra.lookupDictNow')}</Text>
+            <Sparkles size={16} color="#ffffff" />
+            <Text className="text-white text-xs font-bold">{t('vocabExtra.lookupDictNow')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
         <FlatList
           data={filteredItems}
           keyExtractor={(item) => item.saved_id}
-          contentContainerClassName="p-4 gap-3 pb-8"
+          contentContainerStyle={{
+            padding: 16,
+            gap: 12,
+            paddingBottom: selectedCount > 0 ? 110 : 32,
+          }}
           showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <SavedItemCard
-              item={item}
-              onUnsave={handleUnsave}
-              isUnsaving={unsavingId === item.saved_id}
-            />
-          )}
+          renderItem={({ item }) => {
+            const isSelected = selectedWordIds.has(item.saved_id)
+            const isMaxReached = selectedCount >= MAX_DECK_WORDS && !isSelected
+
+            return (
+              <SavedItemCard
+                item={item}
+                isSelected={isSelected}
+                isMaxReached={isMaxReached}
+                onToggleSelect={() => handleToggleSelect(item)}
+                onUnsave={handleUnsave}
+                isUnsaving={unsavingId === item.saved_id}
+              />
+            )
+          }}
         />
       )}
+
+      {/* Floating Action Bar khi có từ được chọn */}
+      {selectedCount > 0 && (
+        <View
+          className="absolute left-4 right-4 bg-surface rounded-3xl border border-primary/30 p-3.5 shadow-xl flex-row items-center justify-between"
+          style={{ bottom: Math.max(insets.bottom, 16) }}
+        >
+          <View className="flex-row items-center gap-2.5 flex-1 pr-2">
+            <View className="w-8 h-8 rounded-full bg-primary items-center justify-center shadow-xs">
+              <Text className="text-xs font-black text-white">{selectedCount}</Text>
+            </View>
+            <View className="flex-1">
+              <Text className="text-xs font-bold text-textPrimary">
+                {isEn
+                  ? `Selected ${selectedCount}/${MAX_DECK_WORDS}`
+                  : `Đã chọn ${selectedCount}/${MAX_DECK_WORDS} từ`}
+              </Text>
+              {selectedCount < MIN_DECK_WORDS ? (
+                <Text className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mt-0.5">
+                  {isEn
+                    ? `(Need ${MIN_DECK_WORDS - selectedCount} more words)`
+                    : `(Cần thêm ${MIN_DECK_WORDS - selectedCount} từ nữa)`}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+
+          <View className="flex-row items-center gap-2">
+            <TouchableOpacity
+              className={`px-3.5 py-2.5 rounded-2xl flex-row items-center gap-1.5 shadow-xs ${
+                selectedCount >= MIN_DECK_WORDS ? 'bg-primary' : 'bg-primary/40'
+              }`}
+              disabled={selectedCount < MIN_DECK_WORDS}
+              onPress={() => setIsAddToDeckModalOpen(true)}
+              activeOpacity={0.85}
+            >
+              <Layers size={14} color="#ffffff" />
+              <Text className="text-xs font-black text-white">
+                {isEn ? 'Package Deck' : 'Đóng gói'}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="w-9 h-9 rounded-2xl bg-surfaceSubtle border border-border/80 items-center justify-center"
+              onPress={handleClearSelection}
+              activeOpacity={0.7}
+            >
+              <X size={15} color={theme.colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      {/* Modal đóng gói từ vào bộ thẻ */}
+      <AddSavedWordsToDeckModal
+        visible={isAddToDeckModalOpen}
+        onClose={() => setIsAddToDeckModalOpen(false)}
+        selectedWords={selectedWords}
+        existingDecks={myDecks}
+        userId={userId}
+        onSuccess={handleAddToDeckSuccess}
+      />
     </SafeAreaView>
   )
 }

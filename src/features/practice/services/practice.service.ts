@@ -10,13 +10,11 @@ import {
   BackendWritingExerciseListSchema,
   SpeechAssessmentResultSchema,
   WritingEvaluationResponseSchema,
-  DailyJournalPromptSchema,
   type BackendListeningExercise,
   type BackendSpeakingExercise,
   type BackendWritingExercise,
   type SpeechAssessmentResult,
   type WritingEvaluationResponse,
-  type DailyJournalPrompt,
 } from '@/features/practice/schemas/practice.schema'
 
 export type {
@@ -25,7 +23,6 @@ export type {
   BackendWritingExercise,
   SpeechAssessmentResult,
   WritingEvaluationResponse,
-  DailyJournalPrompt,
 }
 
 export const practiceService = {
@@ -49,7 +46,7 @@ export const practiceService = {
     return api.post(API_CONFIG.ENDPOINTS.PRACTICE.LISTENING_DICTATION_SUBMIT, payload)
   },
 
-  async getSpeakingExercises(params?: { part?: number }): Promise<BackendSpeakingExercise[]> {
+  async getSpeakingExercises(params?: { part?: number; type?: string; level?: string }): Promise<BackendSpeakingExercise[]> {
     return api.get<BackendSpeakingExercise[]>(
       API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING,
       params as Record<string, unknown>,
@@ -63,6 +60,14 @@ export const practiceService = {
       undefined,
       BackendSpeakingExerciseSchema
     )
+  },
+
+  async getMySpeakingAttempts(limit = 20): Promise<any[]> {
+    return api.get<any[]>(`${API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING_MY_ATTEMPTS}?limit=${limit}`)
+  },
+
+  async getMySpeakingProfile(): Promise<any> {
+    return api.get(API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING_PROFILE_MY)
   },
 
   async evaluateSpeakingAudio(formData: FormData): Promise<SpeechAssessmentResult> {
@@ -106,18 +111,6 @@ export const practiceService = {
 
   async submitWritingSubmission(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
     return api.post(API_CONFIG.ENDPOINTS.PRACTICE.WRITING_SUBMIT, payload)
-  },
-
-  async getDailyJournalPrompt(): Promise<DailyJournalPrompt> {
-    return api.get<DailyJournalPrompt>(API_CONFIG.ENDPOINTS.PRACTICE.DAILY_PROMPT, undefined, DailyJournalPromptSchema)
-  },
-
-  async submitDailyJournal(payload: { entry_text: string; prompt_id?: string; mood?: string }): Promise<Record<string, unknown>> {
-    return api.post(API_CONFIG.ENDPOINTS.PRACTICE.DAILY_JOURNAL_SUBMIT, payload)
-  },
-
-  async getDailyJournalHistory(params?: { limit?: number }): Promise<Array<Record<string, unknown>>> {
-    return api.get<Array<Record<string, unknown>>>(API_CONFIG.ENDPOINTS.PRACTICE.DAILY_JOURNAL_HISTORY, params)
   },
 
   async getUserPracticeProfile(): Promise<Record<string, unknown>> {

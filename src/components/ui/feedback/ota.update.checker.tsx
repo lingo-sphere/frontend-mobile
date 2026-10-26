@@ -1,5 +1,6 @@
 // Quản lý kiểm tra và kích hoạt nạp cập nhật Over-The-Air thông qua Expo Updates
 import { useEffect, useRef } from 'react'
+// @ts-ignore
 import * as Updates from 'expo-updates'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
 

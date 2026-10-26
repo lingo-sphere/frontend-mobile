@@ -1,5 +1,5 @@
-// Màn hình quản lý Sổ tay câu sai Mistake Vault và ôn tập ngắt quãng SRS
-import { useState } from 'react'
+// Màn hình quản lý Sổ tay câu sai Mistake Vault và ôn tập ngắt quãng SRS trên Mobile
+import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -7,9 +7,10 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
+  ScrollView,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -21,23 +22,50 @@ import {
   AlertCircle,
   HelpCircle,
   RefreshCw,
+  Mic,
+  PenTool,
+  CheckSquare,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import {
   useMyMistakesQuery,
   useReviewMistakeMutation,
   useDeleteMistakeMutation,
+  useSpeakingMistakesQuery,
 } from '@/features/practice/hooks/use.mistake.query'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 import {
   MistakeStatus,
   type UserMistakeItem,
 } from '@/features/practice/types/mistake'
+import { MobileSpeakingMistakesView } from '@/features/practice/components/mobile-speaking-mistakes-view'
+import { WritingSrsView } from '@/features/practice/components/WritingSrsView'
+
+type MainSection = 'OBJECTIVE' | 'SPEAKING' | 'WRITING'
 
 export default function MistakesScreen() {
   const { t, i18n } = useTranslation()
+  const params = useLocalSearchParams<{ section?: string | string[] }>()
+  const section = typeof params.section === 'string' ? params.section : undefined
+
+  const [activeSection, setActiveSection] = useState<MainSection>(
+    section?.toUpperCase() === 'SPEAKING' || section?.toUpperCase() === 'WRITING'
+      ? (section.toUpperCase() as MainSection)
+      : 'OBJECTIVE'
+  )
+
+  useEffect(() => {
+    if (section) {
+      const upper = section.toUpperCase()
+      if (upper === 'SPEAKING' || upper === 'WRITING' || upper === 'OBJECTIVE') {
+        setActiveSection(upper as MainSection)
+      }
+    }
+  }, [section])
+
   const [selectedFilter, setSelectedFilter] = useState<'ALL' | 'DUE' | 'NEED_PRACTICE' | 'MASTERED'>('ALL')
-  const { data: mistakesData, isLoading, isError, refetch } = useMyMistakesQuery()
+  const { data: mistakesData, isLoading, isError, refetch } = useMyMistakesQuery(undefined, activeSection === 'OBJECTIVE')
+  const { data: speakingData } = useSpeakingMistakesQuery()
   const reviewMutation = useReviewMistakeMutation()
   const deleteMutation = useDeleteMistakeMutation()
 
@@ -96,7 +124,7 @@ export default function MistakesScreen() {
     })
   }
 
-  if (isLoading) {
+  if (isLoading && activeSection === 'OBJECTIVE') {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
@@ -107,7 +135,7 @@ export default function MistakesScreen() {
     )
   }
 
-  if (isError) {
+  if (isError && activeSection === 'OBJECTIVE') {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
         <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
@@ -131,6 +159,7 @@ export default function MistakesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
+      {/* Top Header */}
       <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -141,135 +170,216 @@ export default function MistakesScreen() {
         </TouchableOpacity>
         <View className="flex-1 items-center mx-2">
           <Text className="text-base font-black text-textPrimary">{t('practice.vaultTitle')}</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">{t('practice.questionsToReview', { count: summary.total_all })}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">
+            {activeSection === 'OBJECTIVE'
+              ? t('practice.questionsToReview', { count: summary.total_all })
+              : activeSection === 'SPEAKING'
+              ? `Luyện nói & Sửa âm (${speakingData?.summary?.total_due_today || 0} bài đến hạn)`
+              : i18n.language.startsWith('vi') ? 'Sổ tay cải thiện kỹ năng viết' : 'Writing improvement notebook'}
+          </Text>
         </View>
         <View className="w-9" />
       </View>
 
-      <FlatList
-        data={filteredItems}
-        keyExtractor={(item) => item._id}
-        contentContainerClassName="p-4 pb-12"
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <View>
-            <View className="flex-row gap-2 mb-3.5">
-              <View className="flex-1 bg-surface p-3.5 rounded-2xl items-center border border-border/80 shadow-sm">
-                <Text className="text-base font-black text-textPrimary">{summary.total_all}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('practice.totalVault')}</Text>
-              </View>
-              <View className="flex-1 bg-surface p-3.5 rounded-2xl items-center border border-amber-500/30 shadow-sm">
-                <Text className="text-base font-black text-amber-700">
-                  {summary.total_due_today}
-                </Text>
-                <Text className="text-[10px] text-amber-800 font-medium mt-0.5">{t('practice.dueToday')}</Text>
-              </View>
-              <View className="flex-1 bg-surface p-3.5 rounded-2xl items-center border border-emerald-500/30 shadow-sm">
-                <Text className="text-base font-black text-success">
-                  {summary.total_mastered}
-                </Text>
-                <Text className="text-[10px] text-emerald-800 font-medium mt-0.5">{t('practice.mastered')}</Text>
-              </View>
+      {/* 3 PHÂN KHU SỔ TAY (OBJECTIVE - SPEAKING - WRITING) */}
+      <View className="flex-row items-center px-4 py-2 bg-surface border-b border-border/60 gap-1.5">
+        <TouchableOpacity
+          onPress={() => { setActiveSection('OBJECTIVE'); router.setParams({section:'OBJECTIVE'}) }}
+          className={`flex-1 flex-row items-center justify-center gap-1.5 py-2 px-2 rounded-xl border ${
+            activeSection === 'OBJECTIVE'
+              ? 'bg-purple-600 border-purple-600 shadow-sm'
+              : 'bg-surfaceSubtle border-border/60'
+          }`}
+          activeOpacity={0.8}
+        >
+          <CheckSquare size={13} color={activeSection === 'OBJECTIVE' ? '#ffffff' : theme.colors.textSecondary} />
+          <Text className={`text-xs font-bold ${activeSection === 'OBJECTIVE' ? 'text-white' : 'text-textSecondary'}`}>
+            {i18n.language.startsWith('vi') ? 'Trắc nghiệm' : 'Questions'}
+          </Text>
+          {summary.total_due_today > 0 && (
+            <View className="bg-rose-500 rounded-full px-1.5 py-0.2">
+              <Text className="text-[9px] font-black text-white">{summary.total_due_today}</Text>
             </View>
+          )}
+        </TouchableOpacity>
 
-            <View className="flex-row flex-wrap gap-1.5 mb-3.5">
-              {[
-                { key: 'ALL', label: t('practice.tabAll') },
-                { key: 'DUE', label: `${t('practice.tabDueToday')} (${summary.total_due_today})` },
-                { key: 'NEED_PRACTICE', label: t('practice.tabNeedPractice') },
-                { key: 'MASTERED', label: t('practice.tabMastered') },
-              ].map((tab) => (
-                <TouchableOpacity
-                  key={tab.key}
-                  className={`px-3.5 py-1.5 rounded-xl border ${
-                    selectedFilter === tab.key
-                      ? 'bg-primary border-primary shadow-sm'
-                      : 'bg-surface border-border/80'
-                  }`}
-                  onPress={() => setSelectedFilter(tab.key as typeof selectedFilter)}
-                  activeOpacity={0.8}
-                >
-                  <Text className={`text-xs font-bold ${selectedFilter === tab.key ? 'text-primaryForeground' : 'text-textSecondary'}`}>
-                    {tab.label}
+        <TouchableOpacity
+          onPress={() => { setActiveSection('SPEAKING'); router.setParams({section:'SPEAKING'}) }}
+          className={`flex-1 flex-row items-center justify-center gap-1.5 py-2 px-2 rounded-xl border ${
+            activeSection === 'SPEAKING'
+              ? 'bg-emerald-600 border-emerald-600 shadow-sm'
+              : 'bg-surfaceSubtle border-border/60'
+          }`}
+          activeOpacity={0.8}
+        >
+          <Mic size={13} color={activeSection === 'SPEAKING' ? '#ffffff' : theme.colors.textSecondary} />
+          <Text className={`text-xs font-bold ${activeSection === 'SPEAKING' ? 'text-white' : 'text-textSecondary'}`}>
+            {i18n.language.startsWith('vi') ? 'Luyện nói' : 'Speaking'}
+          </Text>
+          {(speakingData?.summary?.total_due_today ?? 0) > 0 && (
+            <View className="bg-rose-500 rounded-full px-1.5 py-0.2">
+              <Text className="text-[9px] font-black text-white">{speakingData?.summary?.total_due_today}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => { setActiveSection('WRITING'); router.setParams({section:'WRITING'}) }}
+          className={`flex-1 flex-row items-center justify-center gap-1.5 py-2 px-2 rounded-xl border ${
+            activeSection === 'WRITING'
+              ? 'bg-amber-600 border-amber-600 shadow-sm'
+              : 'bg-surfaceSubtle border-border/60'
+          }`}
+          activeOpacity={0.8}
+        >
+          <PenTool size={13} color={activeSection === 'WRITING' ? '#ffffff' : theme.colors.textSecondary} />
+          <Text className={`text-xs font-bold ${activeSection === 'WRITING' ? 'text-white' : 'text-textSecondary'}`}>
+            {i18n.language.startsWith('vi') ? 'Luyện viết' : 'Writing'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* BODY CONTENT BY SECTION */}
+      {activeSection === 'OBJECTIVE' && (
+        <FlatList
+          data={filteredItems}
+          keyExtractor={(item) => item._id}
+          contentContainerClassName="p-4 pb-12"
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View>
+              <View className="flex-row gap-2 mb-3.5">
+                <View className="flex-1 bg-surface p-3.5 rounded-2xl items-center border border-border/80 shadow-sm">
+                  <Text className="text-base font-black text-textPrimary">{summary.total_all}</Text>
+                  <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('practice.totalVault')}</Text>
+                </View>
+                <View className="flex-1 bg-surface p-3.5 rounded-2xl items-center border border-amber-500/30 shadow-sm">
+                  <Text className="text-base font-black text-amber-700">
+                    {summary.total_due_today}
                   </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          </View>
-        }
-        renderItem={({ item }) => (
-          <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm mb-3">
-            <View className="flex-row items-center justify-between mb-2">
-              <View className="flex-row items-center gap-1 bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
-                <BookOpen size={11} color={theme.colors.primary} />
-                <Text className="text-[10px] font-extrabold text-primary">{item.topic_name_vi || item.topic_tags?.[0] || 'TOEIC'}</Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => handleDeleteMistake(item._id)}
-                className="w-7 h-7 rounded-lg bg-surfaceSubtle items-center justify-center border border-border/60"
-                activeOpacity={0.7}
-              >
-                <Trash2 size={13} color={theme.colors.textTertiary} />
-              </TouchableOpacity>
-            </View>
-
-            <Text className="text-sm font-bold text-textPrimary leading-5 mb-2.5">{item.question_text}</Text>
-
-            <View className="bg-surfaceSubtle p-3 rounded-xl gap-1.5 mb-2.5 border border-border/60">
-              <View className="flex-row items-center gap-1.5">
-                <XCircle size={15} color={theme.colors.error} />
-                <Text className="text-xs text-error font-bold">{t('practice.youSelected')} {item.user_answer}</Text>
-              </View>
-              <View className="flex-row items-center gap-1.5">
-                <CheckCircle2 size={15} color={theme.colors.success} />
-                <Text className="text-xs text-success font-bold">{t('practice.correctIs')} {item.correct_answer}</Text>
-              </View>
-            </View>
-
-            {item.explanation ? (
-              <View className="flex-row gap-1.5 bg-primarySoft/60 p-3 rounded-xl mb-2.5 border border-primary/20">
-                <Sparkles size={13} color={theme.colors.primary} className="mt-0.5" />
-                <Text className="flex-1 text-xs text-primary leading-5">{item.explanation}</Text>
-              </View>
-            ) : null}
-
-            {item.options && item.options.length > 0 && (
-              <View className="mb-2.5">
-                <Text className="text-[11px] font-bold text-textTertiary uppercase mb-1.5">{t('practice.quickReview')}</Text>
-                <View className="flex-row flex-wrap gap-2">
-                  {item.options.map((opt) => (
-                    <TouchableOpacity
-                      key={opt}
-                      className="flex-1 min-w-[45%] bg-surface border border-border/80 py-2.5 px-3 rounded-xl items-center shadow-sm"
-                      onPress={() => handleReviewAnswer(item, opt)}
-                      activeOpacity={0.75}
-                    >
-                      <Text className="text-xs font-bold text-textPrimary">{opt}</Text>
-                    </TouchableOpacity>
-                  ))}
+                  <Text className="text-[10px] text-amber-800 font-medium mt-0.5">{t('practice.dueToday')}</Text>
+                </View>
+                <View className="flex-1 bg-surface p-3.5 rounded-2xl items-center border border-emerald-500/30 shadow-sm">
+                  <Text className="text-base font-black text-success">
+                    {summary.total_mastered}
+                  </Text>
+                  <Text className="text-[10px] text-emerald-800 font-medium mt-0.5">{t('practice.mastered')}</Text>
                 </View>
               </View>
-            )}
 
-            <View className="flex-row items-center gap-1 mt-1 pt-2 border-t border-border/60">
-              <Clock size={11} color={theme.colors.textTertiary} />
-              <Text className="text-[10px] text-textTertiary font-medium">
-                {t('practice.nextDue')}: {new Date(item.next_due_at).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} • {t('practice.consecutiveCorrect')}
-                {item.consecutive_correct}
+              <View className="flex-row flex-wrap gap-1.5 mb-3.5">
+                {[
+                  { key: 'ALL', label: t('practice.tabAll') },
+                  { key: 'DUE', label: `${t('practice.tabDueToday')} (${summary.total_due_today})` },
+                  { key: 'NEED_PRACTICE', label: t('practice.tabNeedPractice') },
+                  { key: 'MASTERED', label: t('practice.tabMastered') },
+                ].map((tab) => (
+                  <TouchableOpacity
+                    key={tab.key}
+                    className={`px-3.5 py-1.5 rounded-xl border ${
+                      selectedFilter === tab.key
+                        ? 'bg-purple-600 border-purple-600 shadow-sm'
+                        : 'bg-surface border-border/80'
+                    }`}
+                    onPress={() => setSelectedFilter(tab.key as typeof selectedFilter)}
+                    activeOpacity={0.8}
+                  >
+                    <Text className={`text-xs font-bold ${selectedFilter === tab.key ? 'text-white' : 'text-textSecondary'}`}>
+                      {tab.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm mb-3">
+              <View className="flex-row items-center justify-between mb-2">
+                <View className="flex-row items-center gap-1 bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
+                  <BookOpen size={11} color={theme.colors.primary} />
+                  <Text className="text-[10px] font-extrabold text-primary">{item.topic_name_vi || item.topic_tags?.[0] || 'TOEIC'}</Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => handleDeleteMistake(item._id)}
+                  className="w-7 h-7 rounded-lg bg-surfaceSubtle items-center justify-center border border-border/60"
+                  activeOpacity={0.7}
+                >
+                  <Trash2 size={13} color={theme.colors.textTertiary} />
+                </TouchableOpacity>
+              </View>
+
+              <Text className="text-sm font-bold text-textPrimary leading-5 mb-2.5">{item.question_text}</Text>
+
+              <View className="bg-surfaceSubtle p-3 rounded-xl gap-1.5 mb-2.5 border border-border/60">
+                <View className="flex-row items-center gap-1.5">
+                  <XCircle size={15} color={theme.colors.error} />
+                  <Text className="text-xs text-error font-bold">{t('practice.youSelected')} {item.user_answer}</Text>
+                </View>
+                <View className="flex-row items-center gap-1.5">
+                  <CheckCircle2 size={15} color={theme.colors.success} />
+                  <Text className="text-xs text-success font-bold">{t('practice.correctIs')} {item.correct_answer}</Text>
+                </View>
+              </View>
+
+              {item.explanation ? (
+                <View className="flex-row gap-1.5 bg-primarySoft/60 p-3 rounded-xl mb-2.5 border border-primary/20">
+                  <Sparkles size={13} color={theme.colors.primary} className="mt-0.5" />
+                  <Text className="flex-1 text-xs text-primary leading-5">{item.explanation}</Text>
+                </View>
+              ) : null}
+
+              {item.options && item.options.length > 0 && (
+                <View className="mb-2.5">
+                  <Text className="text-[11px] font-bold text-textTertiary uppercase mb-1.5">{t('practice.quickReview')}</Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    {item.options.map((opt) => (
+                      <TouchableOpacity
+                        key={opt}
+                        className="flex-1 min-w-[45%] bg-surface border border-border/80 py-2.5 px-3 rounded-xl items-center shadow-sm"
+                        onPress={() => handleReviewAnswer(item, opt)}
+                        activeOpacity={0.75}
+                      >
+                        <Text className="text-xs font-bold text-textPrimary">{opt}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              )}
+
+              <View className="flex-row items-center gap-1 mt-1 pt-2 border-t border-border/60">
+                <Clock size={11} color={theme.colors.textTertiary} />
+                <Text className="text-[10px] text-textTertiary font-medium">
+                  {t('practice.nextDue')}: {new Date(item.next_due_at).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} • {t('practice.consecutiveCorrect')}
+                  {item.consecutive_correct}
+                </Text>
+              </View>
+            </View>
+          )}
+          ListEmptyComponent={
+            <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-sm mt-4">
+              <HelpCircle size={40} color={theme.colors.textTertiary} />
+              <Text className="text-sm font-bold text-textPrimary mt-3">{t('practice.noMistakesHere')}</Text>
+              <Text className="text-xs text-textSecondary text-center mt-1 leading-5 max-w-[260px]">
+                {t('practice.greatNoMistakes')}
               </Text>
             </View>
-          </View>
-        )}
-        ListEmptyComponent={
-          <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-sm mt-4">
-            <HelpCircle size={40} color={theme.colors.textTertiary} />
-            <Text className="text-sm font-bold text-textPrimary mt-3">{t('practice.noMistakesHere')}</Text>
-            <Text className="text-xs text-textSecondary text-center mt-1 leading-5 max-w-[260px]">
-              {t('practice.greatNoMistakes')}
-            </Text>
-          </View>
-        }
-      />
+          }
+        />
+      )}
+
+      {/* KHU VỰC 2: SPEAKING MISTAKES & SRS VIEW */}
+      {activeSection === 'SPEAKING' && (
+        <ScrollView
+          className="flex-1 p-4"
+          contentContainerStyle={{ paddingBottom: 48 }}
+          showsVerticalScrollIndicator={false}
+        >
+          <MobileSpeakingMistakesView />
+        </ScrollView>
+      )}
+
+      {/* Writing reviews share server-owned evidence and schedules with web. */}
+      {activeSection === 'WRITING' && <WritingSrsView />}
     </SafeAreaView>
   )
 }

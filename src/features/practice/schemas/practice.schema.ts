@@ -89,18 +89,8 @@ export const WritingEvaluationResponseSchema = z.object({
   improved_essay: z.string().default(''),
 }).passthrough()
 
-export const DailyJournalPromptSchema = z.object({
-  id: z.string().optional(),
-  _id: z.string().optional(),
-  prompt: z.string().optional(),
-  topic_vi: z.string().nullable().optional(),
-  topic_en: z.string().nullable().optional(),
-  date: z.string().nullable().optional(),
-}).passthrough()
-
 export type BackendListeningExercise = z.infer<typeof BackendListeningExerciseSchema>
 export type BackendSpeakingExercise = z.infer<typeof BackendSpeakingExerciseSchema>
 export type BackendWritingExercise = z.infer<typeof BackendWritingExerciseSchema>
 export type SpeechAssessmentResult = z.infer<typeof SpeechAssessmentResultSchema>
 export type WritingEvaluationResponse = z.infer<typeof WritingEvaluationResponseSchema>
-export type DailyJournalPrompt = z.infer<typeof DailyJournalPromptSchema>

@@ -13,21 +13,23 @@ import {
   Headphones,
   Mic,
   PenTool,
-  BookMarked,
   CheckCircle2,
   ChevronRight,
   BookOpenCheck,
+  BookOpen,
   Award,
   Sparkles,
   ArrowRight,
   Clock,
   FileText,
   Target,
+  TrendingUp,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 
 export default function PracticeScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isVietnamese = i18n.language === 'vi'
 
   const coreModules = useMemo(() => [
     {
@@ -55,6 +57,19 @@ export default function PracticeScreen() {
       tagBg: 'bg-purple-100/90',
       tagText: 'text-purple-900',
       highlight: t('practice.aiSpeakingHighlight'),
+    },
+    {
+      id: 'reading',
+      title: t('practice.readingTitle', { defaultValue: 'Luyện Đọc Đa Dạng' }),
+      desc: t('practice.readingDesc', { defaultValue: 'TOEIC Part 6, Part 7, nhiệm vụ thực tế và ghép thông tin' }),
+      icon: BookOpen,
+      color: '#2563eb',
+      bgColor: 'bg-blue-500/10',
+      borderColor: 'border-blue-500/25',
+      tag: 'READING • TOEIC & TASKS',
+      tagBg: 'bg-blue-100/90',
+      tagText: 'text-blue-900',
+      highlight: t('practice.readingHighlight', { defaultValue: 'Luyện đọc 4 định dạng với phân tích 8 kỹ năng' }),
     },
     {
       id: 'writing',
@@ -91,10 +106,10 @@ export default function PracticeScreen() {
       router.push('/practice/listening')
     } else if (id === 'speaking') {
       router.push('/practice/speaking')
+    } else if (id === 'reading') {
+      router.push('/practice/reading' as any)
     } else if (id === 'writing') {
       router.push('/practice/writing')
-    } else if (id === 'journal') {
-      router.push('/practice/journal')
     } else if (id === 'grammar') {
       router.push('/practice/grammar')
     } else if (id === 'mistakes') {
@@ -154,6 +169,40 @@ export default function PracticeScreen() {
             </View>
           </View>
         </View>
+
+        {/* Practice Analytics Shortcut Banner */}
+        <TouchableOpacity
+          onPress={() => router.push('/progress')}
+          className="bg-primary/10 border border-primary/20 rounded-3xl p-4 mb-6 flex-row items-center justify-between shadow-xs"
+          activeOpacity={0.85}
+        >
+          <View className="flex-row items-center gap-3.5 flex-1 mr-2">
+            <View className="w-12 h-12 rounded-2xl bg-primary items-center justify-center shadow-xs">
+              <TrendingUp size={22} color="#ffffff" />
+            </View>
+            <View className="flex-1">
+              <View className="flex-row items-center gap-1.5 mb-0.5">
+                <View className="bg-primary px-2 py-0.5 rounded-md">
+                  <Text className="text-[9px] font-black text-white uppercase">ANALYTICS</Text>
+                </View>
+                <Text className="text-[11px] font-bold text-primary">
+                  {isVietnamese ? 'Radar & Tiến độ' : 'Radar & Progress'}
+                </Text>
+              </View>
+              <Text className="text-sm font-black text-textPrimary leading-snug">
+                {isVietnamese ? 'Báo cáo năng lực & Biểu đồ kỹ năng' : 'Skill Competency & Analytics'}
+              </Text>
+              <Text className="text-[10px] text-textTertiary mt-0.5">
+                {isVietnamese
+                  ? 'Theo dõi 6 kỹ năng, nhịp độ học tập & điểm mù'
+                  : 'Track 6 skills, learning rhythm & blind spots'}
+              </Text>
+            </View>
+          </View>
+          <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60">
+            <ChevronRight size={16} color={theme.colors.primary} />
+          </View>
+        </TouchableOpacity>
 
         <View className="flex-row items-center justify-between mb-3 px-0.5">
           <View className="flex-row items-center gap-2">
@@ -271,57 +320,35 @@ export default function PracticeScreen() {
           </View>
         </TouchableOpacity>
 
-        <View className="flex-row flex-wrap justify-between mb-4">
-          <TouchableOpacity
-            className="w-[48.2%] bg-surface p-4 rounded-3xl border border-border/75 shadow-xs"
-            onPress={() => handlePressModule('journal')}
-            activeOpacity={0.8}
-          >
-            <View className="flex-row items-center justify-between mb-3">
-              <View className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center">
-                <BookMarked size={20} color="#059669" />
+        <TouchableOpacity
+          className="bg-surface p-4 rounded-3xl border border-border/75 shadow-xs mb-4"
+          onPress={() => handlePressModule('mistakes')}
+          activeOpacity={0.85}
+        >
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-3.5 flex-1 mr-2">
+              <View className="w-11 h-11 rounded-2xl bg-amber-500/10 border border-amber-500/20 items-center justify-center">
+                <CheckCircle2 size={22} color="#d97706" />
               </View>
-              <View className="bg-emerald-100/90 px-2 py-0.5 rounded-md">
-                <Text className="text-[9px] font-black text-emerald-900">DAILY</Text>
-              </View>
-            </View>
-            <Text className="text-xs font-black text-textPrimary leading-snug mb-1.5">
-              {t('practice.dailyJournal')}
-            </Text>
-            <Text className="text-[11px] text-textSecondary leading-4 mb-3" numberOfLines={2}>
-              {t('practice.dailyJournalDesc')}
-            </Text>
-            <View className="flex-row items-center justify-between pt-2 border-t border-border/50">
-              <Text className="text-[10px] font-bold text-primary">{t('practice.writeNow')}</Text>
-              <ArrowRight size={12} color={theme.colors.primary} />
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="w-[48.2%] bg-surface p-4 rounded-3xl border border-border/75 shadow-xs"
-            onPress={() => handlePressModule('mistakes')}
-            activeOpacity={0.8}
-          >
-            <View className="flex-row items-center justify-between mb-3">
-              <View className="w-10 h-10 rounded-2xl bg-amber-500/10 border border-amber-500/20 items-center justify-center">
-                <CheckCircle2 size={20} color="#d97706" />
-              </View>
-              <View className="bg-amber-100/90 px-2 py-0.5 rounded-md">
-                <Text className="text-[9px] font-black text-amber-900">REVIEW</Text>
+              <View className="flex-1">
+                <View className="flex-row items-center gap-1.5 mb-1">
+                  <View className="bg-amber-100/90 px-2 py-0.5 rounded-md">
+                    <Text className="text-[9px] font-black text-amber-900">REVIEW</Text>
+                  </View>
+                  <Text className="text-[11px] text-textTertiary font-semibold">
+                    • {t('practice.mistakesNotebookDesc')}
+                  </Text>
+                </View>
+                <Text className="text-sm font-black text-textPrimary leading-snug">
+                  {t('practice.mistakesNotebook')}
+                </Text>
               </View>
             </View>
-            <Text className="text-xs font-black text-textPrimary leading-snug mb-1.5">
-              {t('practice.mistakesNotebook')}
-            </Text>
-            <Text className="text-[11px] text-textSecondary leading-4 mb-3" numberOfLines={2}>
-              {t('practice.mistakesNotebookDesc')}
-            </Text>
-            <View className="flex-row items-center justify-between pt-2 border-t border-border/50">
-              <Text className="text-[10px] font-bold text-amber-600">{t('practice.reviewNow')}</Text>
-              <ArrowRight size={12} color="#d97706" />
+            <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60">
+              <ArrowRight size={14} color="#d97706" />
             </View>
-          </TouchableOpacity>
-        </View>
+          </View>
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   )

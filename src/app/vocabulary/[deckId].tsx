@@ -1,29 +1,84 @@
-// Màn hình chi tiết bộ thẻ flashcard hiển thị danh sách từ vựng và nút bắt đầu ôn tập SRS cho người học
-import { useState, useMemo } from 'react'
+// Màn hình chi tiết bộ thẻ flashcard hiển thị danh sách từ vựng, lưu từ vào sổ tay và ôn tập SRS cho người học
+import React, { useState, useMemo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, TextInput } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAudioPlayer } from 'expo-audio'
-import { ArrowLeft, Play, Layers, Volume2, AlertCircle, Search, X, Sparkles, BookOpen } from 'lucide-react-native'
-import { useDeckDetailQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
+import {
+  ArrowLeft,
+  Play,
+  Layers,
+  Volume2,
+  AlertCircle,
+  Search,
+  X,
+  Sparkles,
+  BookOpen,
+  Bookmark,
+} from 'lucide-react-native'
+import {
+  useDeckDetailQuery,
+  useMyEnrollmentsQuery,
+} from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { getCardDisplayInfo, type LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
+import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
 import { theme } from '@/styles/theme'
 
 export default function DeckDetailScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isEn = i18n.language === 'en'
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ deckId: string }>()
   const deckId = params.deckId || ''
 
+  const user = useAuthStore((state) => state.user)
+  const userId = user?.user_id
+
   const { data: deck, isLoading, isError, refetch } = useDeckDetailQuery(deckId)
+  const { data: myDecks = [], refetch: refetchEnrollments } = useMyEnrollmentsQuery(Boolean(userId))
+
   const [activeAudio, setActiveAudio] = useState<string | null>(null)
   const [activeWord, setActiveWord] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const [savedWordIds, setSavedWordIds] = useState<Set<string>>(new Set())
+  const [savingWordId, setSavingWordId] = useState<string | null>(null)
+  const [isEnrolling, setIsEnrolling] = useState(false)
   const player = useAudioPlayer(activeAudio)
 
+  const isEnrolled = useMemo(() => {
+    return myDecks.some((d) => (d._id || d.id) === deckId)
+  }, [myDecks, deckId])
+
   const cards: LexicalItem[] = deck?.cards || []
+
+  // Check saved words for this deck
+  useEffect(() => {
+    if (userId && cards.length > 0) {
+      Promise.all(
+        cards.map((card) => {
+          const lexId =
+            (typeof card.lexical_item_id === 'string'
+              ? card.lexical_item_id
+              : (card.lexical_item_id as { _id?: string })?._id) ||
+            card._id ||
+            card.id
+          if (!lexId) return Promise.resolve({ lexId: '', isSaved: false })
+          return vocabularyService
+            .getSavedMeaningIndices(userId, lexId)
+            .then((indices) => ({ lexId, isSaved: indices.length > 0 }))
+            .catch(() => ({ lexId, isSaved: false }))
+        }),
+      )
+        .then((results) => {
+          setSavedWordIds(new Set(results.filter((r) => r.isSaved).map((r) => r.lexId)))
+        })
+        .catch(() => {})
+    }
+  }, [userId, cards])
 
   const filteredCards = useMemo(() => {
     if (!searchQuery.trim()) return cards
@@ -47,9 +102,112 @@ export default function DeckDetailScreen() {
     player.play()
   }
 
+  const handleToggleSaveWord = async (item: LexicalItem) => {
+    if (!userId) {
+      showAlert({
+        title: t('auth.login'),
+        message: isEn ? 'Please login to save words' : 'Vui lòng đăng nhập để lưu từ vựng',
+        type: 'info',
+      })
+      return
+    }
+
+    const lexId =
+      (typeof item.lexical_item_id === 'string'
+        ? item.lexical_item_id
+        : (item.lexical_item_id as { _id?: string })?._id) ||
+      item._id ||
+      item.id
+
+    if (!lexId) return
+
+    const cardInfo = getCardDisplayInfo(item)
+    const isSaved = savedWordIds.has(lexId)
+    setSavingWordId(lexId)
+
+    try {
+      if (isSaved) {
+        await vocabularyService.unsaveVocabulary(userId, lexId, 0)
+        setSavedWordIds((prev) => {
+          const next = new Set(prev)
+          next.delete(lexId)
+          return next
+        })
+        showToast({
+          type: 'info',
+          title: isEn ? 'Unsaved' : 'Đã bỏ lưu',
+          message: isEn ? `Removed "${cardInfo.word}" from notebook` : `Đã bỏ lưu "${cardInfo.word}" khỏi sổ tay`,
+        })
+      } else {
+        await vocabularyService.saveVocabulary(userId, lexId, 0)
+        setSavedWordIds((prev) => new Set(prev).add(lexId))
+        showToast({
+          type: 'success',
+          title: isEn ? 'Saved' : 'Đã lưu',
+          message: isEn ? `Saved "${cardInfo.word}" to notebook` : `Đã lưu "${cardInfo.word}" vào sổ tay`,
+        })
+      }
+    } catch {
+      showAlert({
+        title: isEn ? 'Error' : 'Lỗi',
+        message: isEn ? 'Failed to update saved status' : 'Không thể cập nhật trạng thái lưu từ',
+        type: 'error',
+      })
+    } finally {
+      setSavingWordId(null)
+    }
+  }
+
+  const handleToggleEnrollDeck = async () => {
+    if (!userId) {
+      showAlert({
+        title: t('auth.login'),
+        message: isEn ? 'Please login to save deck' : 'Vui lòng đăng nhập để lưu bộ thẻ',
+        type: 'info',
+      })
+      return
+    }
+
+    try {
+      setIsEnrolling(true)
+      if (isEnrolled) {
+        await vocabularyService.unenrollDeck(deckId)
+        showToast({
+          type: 'info',
+          title: isEn ? 'Removed' : 'Đã bỏ lưu',
+          message: isEn ? 'Removed deck from your list' : 'Đã xóa bộ thẻ khỏi danh sách của bạn',
+        })
+      } else {
+        await vocabularyService.enrollDeck(deckId)
+        showToast({
+          type: 'success',
+          title: isEn ? 'Enrolled' : 'Đã lưu bộ thẻ',
+          message: isEn ? 'Saved deck to your personal study list' : 'Đã lưu bộ thẻ vào danh sách học của bạn',
+        })
+      }
+      refetchEnrollments()
+    } catch {
+      showAlert({
+        title: isEn ? 'Error' : 'Lỗi',
+        message: isEn ? 'Failed to update deck enrollment' : 'Không thể cập nhật trạng thái lưu bộ thẻ',
+        type: 'error',
+      })
+    } finally {
+      setIsEnrolling(false)
+    }
+  }
+
   const renderCardItem = ({ item, index }: { item: LexicalItem; index: number }) => {
     const cardInfo = getCardDisplayInfo(item)
     const isPlaying = activeWord === cardInfo.word
+    const lexId =
+      (typeof item.lexical_item_id === 'string'
+        ? item.lexical_item_id
+        : (item.lexical_item_id as { _id?: string })?._id) ||
+      item._id ||
+      item.id
+    const isWordSaved = lexId ? savedWordIds.has(lexId) : false
+    const isThisWordSaving = lexId ? savingWordId === lexId : false
 
     return (
       <View className="flex-row items-center bg-surface p-4 rounded-3xl border border-border/70 mb-3 shadow-xs">
@@ -74,15 +232,41 @@ export default function DeckDetailScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          className={`w-10 h-10 rounded-2xl items-center justify-center border ${
-            isPlaying ? 'bg-primary border-primary' : 'bg-primarySoft/80 border-primary/20'
-          }`}
-          onPress={() => handlePlayWord(cardInfo.word)}
-          activeOpacity={0.7}
-        >
-          <Volume2 size={18} color={isPlaying ? '#ffffff' : theme.colors.primary} />
-        </TouchableOpacity>
+        <View className="flex-row items-center gap-1.5">
+          {/* Bookmark word button */}
+          <TouchableOpacity
+            className={`w-9 h-9 rounded-2xl items-center justify-center border ${
+              isWordSaved ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/80'
+            }`}
+            onPress={() => handleToggleSaveWord(item)}
+            disabled={isThisWordSaving}
+            activeOpacity={0.7}
+          >
+            {isThisWordSaving ? (
+              <ActivityIndicator
+                size="small"
+                color={isWordSaved ? '#ffffff' : theme.colors.primary}
+              />
+            ) : (
+              <Bookmark
+                size={15}
+                color={isWordSaved ? '#ffffff' : theme.colors.textSecondary}
+                fill={isWordSaved ? '#ffffff' : 'transparent'}
+              />
+            )}
+          </TouchableOpacity>
+
+          {/* Audio play button */}
+          <TouchableOpacity
+            className={`w-9 h-9 rounded-2xl items-center justify-center border ${
+              isPlaying ? 'bg-primary border-primary' : 'bg-primarySoft/80 border-primary/20'
+            }`}
+            onPress={() => handlePlayWord(cardInfo.word)}
+            activeOpacity={0.7}
+          >
+            <Volume2 size={16} color={isPlaying ? '#ffffff' : theme.colors.primary} />
+          </TouchableOpacity>
+        </View>
       </View>
     )
   }
@@ -122,7 +306,7 @@ export default function DeckDetailScreen() {
         <Search size={16} color={theme.colors.textTertiary} style={{ marginRight: 8 }} />
         <TextInput
           className="flex-1 text-xs text-textPrimary py-0"
-          placeholder={t("vocabExtra.searchInList")}
+          placeholder={t('vocabExtra.searchInList')}
           placeholderTextColor={theme.colors.textDisabled}
           value={searchQuery}
           onChangeText={setSearchQuery}
@@ -145,6 +329,7 @@ export default function DeckDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
+      {/* Header Bar */}
       <View className="flex-row items-center px-4 py-3 bg-surface border-b border-border/70">
         <TouchableOpacity
           className="w-10 h-10 rounded-2xl items-center justify-center bg-surfaceSubtle border border-border/70 shadow-2xs"
@@ -159,6 +344,35 @@ export default function DeckDetailScreen() {
           </Text>
           <Text className="text-[11px] text-textTertiary font-semibold">{t('vocabExtra.cardsCount', { count: cards.length })}</Text>
         </View>
+
+        {/* Enroll/Save entire deck button */}
+        <TouchableOpacity
+          className={`px-3 py-2 rounded-2xl flex-row items-center gap-1.5 border shadow-2xs ${
+            isEnrolled ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/80'
+          }`}
+          onPress={handleToggleEnrollDeck}
+          disabled={isEnrolling}
+          activeOpacity={0.7}
+        >
+          {isEnrolling ? (
+            <ActivityIndicator size="small" color={isEnrolled ? '#ffffff' : theme.colors.primary} />
+          ) : (
+            <>
+              <Bookmark
+                size={14}
+                color={isEnrolled ? '#ffffff' : theme.colors.textPrimary}
+                fill={isEnrolled ? '#ffffff' : 'transparent'}
+              />
+              <Text
+                className={`text-xs font-bold ${
+                  isEnrolled ? 'text-white' : 'text-textPrimary'
+                }`}
+              >
+                {isEnrolled ? (isEn ? 'Saved' : 'Đã lưu') : (isEn ? 'Save' : 'Lưu')}
+              </Text>
+            </>
+          )}
+        </TouchableOpacity>
       </View>
 
       {isLoading ? (

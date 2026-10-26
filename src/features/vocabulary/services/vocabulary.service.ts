@@ -9,12 +9,16 @@ import {
   BackendIpaSymbolListSchema,
   BackendGrammarPointSchema,
   BackendGrammarPointListSchema,
+  ToeicTipSchema,
+  ToeicTipListSchema,
   LookupResponseSchema,
   SearchHistoryResponseSchema,
   type Deck,
   type BackendTopic,
   type BackendIpaSymbol,
   type BackendGrammarPoint,
+  type BackendGrammarFormulaDetail,
+  type ToeicTip,
   type LookupResponse,
   type SearchHistoryResponse,
   type LookupResultItem,
@@ -47,7 +51,7 @@ export interface SavedVocabularyResponse {
   }
 }
 
-export type { Deck, BackendTopic, BackendIpaSymbol, BackendGrammarPoint, LookupResponse, SearchHistoryResponse }
+export type { Deck, BackendTopic, BackendIpaSymbol, BackendGrammarPoint, BackendGrammarFormulaDetail, ToeicTip, LookupResponse, SearchHistoryResponse }
 
 export const vocabularyService = {
   async getPublicDecks(params?: { topic_id?: string; cefr_level?: string; search?: string }): Promise<Deck[]> {
@@ -106,6 +110,22 @@ export const vocabularyService = {
     )
   },
 
+  async getToeicTips(params?: { skill?: string; part?: string }): Promise<ToeicTip[]> {
+    return api.get<ToeicTip[]>(
+      API_CONFIG.ENDPOINTS.VOCABULARY.TOEIC_TIPS,
+      params as Record<string, unknown>,
+      ToeicTipListSchema,
+    )
+  },
+
+  async getToeicTipById(id: string): Promise<ToeicTip> {
+    return api.get<ToeicTip>(
+      API_CONFIG.ENDPOINTS.VOCABULARY.TOEIC_TIP_BY_ID(id),
+      undefined,
+      ToeicTipSchema,
+    )
+  },
+
   async lookup(query: string, limit: number = 8): Promise<LookupResponse> {
     return api.get<LookupResponse>(
       API_CONFIG.ENDPOINTS.VOCABULARY.LOOKUP,
@@ -145,8 +165,41 @@ export const vocabularyService = {
     return api.get<Deck[]>(API_CONFIG.ENDPOINTS.VOCABULARY.MY_ENROLLMENTS, undefined, DeckListSchema)
   },
 
+  async createDeck(data: {
+    name: string
+    name_vi?: string
+    description?: string
+    topic_id?: string
+    visibility?: 'PUBLIC' | 'PRIVATE'
+    tags?: string[]
+    settings?: {
+      target_band?: string
+      daily_new_cards?: number
+      review_limit?: number
+    }
+  }): Promise<Deck> {
+    return api.post<Deck>(API_CONFIG.ENDPOINTS.VOCABULARY.DECKS, data, DeckSchema)
+  },
+
+  async addCardToDeck(
+    deckId: string,
+    data: {
+      lexical_item_id: string
+      meaning_index?: number
+      front_text?: string
+      back_text?: string
+      user_notes?: string
+    },
+  ): Promise<Record<string, unknown>> {
+    return api.post(API_CONFIG.ENDPOINTS.VOCABULARY.ADD_CARD_TO_DECK(deckId), data)
+  },
+
   async enrollDeck(deckId: string): Promise<{ success: boolean; message?: string }> {
     return api.post<{ success: boolean; message?: string }>(API_CONFIG.ENDPOINTS.VOCABULARY.ENROLL_DECK(deckId))
+  },
+
+  async unenrollDeck(deckId: string): Promise<{ message?: string }> {
+    return api.delete(API_CONFIG.ENDPOINTS.VOCABULARY.ENROLL_DECK(deckId))
   },
 
   async forkDeck(deckId: string): Promise<{ success: boolean; deck_id?: string }> {
@@ -208,6 +261,91 @@ export const vocabularyService = {
     return api.get<number[]>(`${API_CONFIG.ENDPOINTS.VOCABULARY.SAVED}/indices?user_id=${userId}`, {
       lexical_item_id: lexicalItemId,
     })
+  },
+
+  // ==================== ADAPTIVE LEARNING ENGINE ====================
+
+  async startLearningSession(data: {
+    source_type: 'DECK' | 'TOPIC' | 'WRONG_WORDS' | 'DUE_SRS'
+    source_id?: string
+    session_mode?: string
+    session_type?: 'LEARN_NEW' | 'REVIEW'
+    session_size?: number
+  }): Promise<{ session_id: string; total_items: number; session_type: string; session_mode: string }> {
+    return api.post(API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_START, data)
+  },
+
+  async getNextLearningQuestion(
+    sessionId: string,
+    mode?: string,
+    vocabId?: string,
+  ): Promise<{
+    is_completed: boolean
+    session_id?: string
+    lexical_item_id?: string
+    mode?: string
+    progress?: {
+      resolved: number
+      total: number
+      current_index?: number
+      is_relearning?: boolean
+      unresolved_count?: number
+    }
+    prompt?: {
+      word?: string
+      part_of_speech?: string
+      ipa?: string
+      meaning_vi?: string
+      audio_url?: string
+      audio_url_us?: string
+      audio_url_uk?: string
+      examples?: Array<{ e: string; v: string }>
+      first_letter_hint?: string
+      word_length?: number
+      context_sentence_en?: string
+      context_sentence_vi?: string
+    }
+    options?: Array<{ id: string; text: string; word?: string; meaning_vi?: string }>
+  }> {
+    const params = new URLSearchParams({ t: Date.now().toString() })
+    if (mode) params.append('mode', mode)
+    if (vocabId) params.append('vocabId', vocabId)
+    return api.get(`${API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_NEXT(sessionId)}?${params.toString()}`)
+  },
+
+  async submitLearningAnswer(
+    sessionId: string,
+    data: {
+      lexical_item_id: string
+      mode: string
+      answer_raw: string
+      time_spent_seconds?: number
+    },
+  ): Promise<{
+    result: 'CORRECT' | 'NEAR_CORRECT' | 'INCORRECT'
+    is_correct: boolean
+    is_near_correct: boolean
+    correct_answer: string
+    meaning_vi?: string
+    message?: string
+    progress: { resolved: number; total: number }
+  }> {
+    return api.post(API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_ANSWER(sessionId), data)
+  },
+
+  async completeLearningSession(sessionId: string): Promise<{
+    session_id: string
+    session_type: string
+    duration_seconds: number
+    learning_time_seconds: number
+    review_time_seconds: number
+    total_words: number
+    correct_count: number
+    near_correct_count: number
+    accuracy_percent: number
+    xp_earned: number
+  }> {
+    return api.post(API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_COMPLETE(sessionId), {})
   },
 }
 

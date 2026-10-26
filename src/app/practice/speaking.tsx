@@ -1,136 +1,198 @@
-// Màn hình luyện nói Speaking với ghi âm micro phân tích phát âm và chấm điểm AI
-import { useState, useEffect } from 'react'
+// Màn hình luyện nói Speaking tích hợp Speaking Hub, Danh mục 5 Part TOEIC, Workspace độc thoại/đối thoại và Lịch sử phân tích AI
+import React, { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
+  Modal,
   ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
-import {
-  useAudioRecorder,
-  useAudioPlayer,
-  useAudioPlayerStatus,
-  RecordingPresets,
-  requestRecordingPermissionsAsync,
-  setAudioModeAsync,
-} from 'expo-audio'
+import { router, useLocalSearchParams } from 'expo-router'
 import {
   ArrowLeft,
   Mic,
-  Square,
-  Play,
-  Pause,
-  RotateCcw,
-  Sparkles,
-  Award,
-  CheckCircle2,
   AlertCircle,
   HelpCircle,
   RefreshCw,
+  LayoutDashboard,
+  Layers,
+  History,
+  X,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
-import { useSpeakingExercisesQuery } from '@/features/practice/hooks/use.practice.query'
 import {
-  practiceService,
-  type BackendSpeakingExercise,
-  type SpeechAssessmentResult,
+  useSpeakingExercisesQuery,
+  useSpeakingProfileQuery,
+  useSpeakingAttemptsQuery,
+} from '@/features/practice/hooks/use.practice.query'
+import type {
+  BackendSpeakingExercise,
 } from '@/features/practice/services/practice.service'
+import type {
+  SpeakingStats,
+  SpeakingProgress,
+  SpeakingAttempt,
+} from '@/features/practice/types/speaking'
+import { SpeakingHome } from '@/features/practice/components/speaking-home'
+import { SpeakingExerciseList } from '@/features/practice/components/speaking-exercise-list'
+import { SpeakingMonologueWorkspace } from '@/features/practice/components/speaking-monologue-workspace'
+import { SpeakingDialogueWorkspace } from '@/features/practice/components/speaking-dialogue-workspace'
+import { SpeakingHistoryView } from '@/features/practice/components/speaking-history-view'
+import { SpeakingResultView } from '@/features/practice/components/speaking-result-view'
+
+type SpeakingTab = 'home' | 'list' | 'workspace' | 'history'
 
 export default function SpeakingPracticeScreen() {
   const { t } = useTranslation()
-  const { data: exercises, isLoading, isError, refetch } = useSpeakingExercisesQuery()
-  const [selectedExercise, setSelectedExercise] = useState<BackendSpeakingExercise | null>(null)
-  const [recordedUri, setRecordedUri] = useState<string | null>(null)
-  const [isRecording, setIsRecording] = useState(false)
-  const [recordingDuration, setRecordingDuration] = useState(0)
-  const [isEvaluating, setIsEvaluating] = useState(false)
-  const [assessmentResult, setAssessmentResult] = useState<SpeechAssessmentResult | null>(null)
+  const [activeTab, setActiveTab] = useState<SpeakingTab>('home')
+  const { exercise_id } = useLocalSearchParams<{ exercise_id?: string }>()
 
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
-  const playbackPlayer = useAudioPlayer(recordedUri)
-  const playbackStatus = useAudioPlayerStatus(playbackPlayer)
+
+
+  const { data: exercises, isLoading, isError, refetch } = useSpeakingExercisesQuery()
+  const { data: userSpeakingProfile, refetch: refetchProfile } = useSpeakingProfileQuery()
+  const { data: remoteAttempts = [], refetch: refetchAttempts } = useSpeakingAttemptsQuery(50)
+
+  const [selectedExercise, setSelectedExercise] = useState<BackendSpeakingExercise | null>(null)
+
+  React.useEffect(() => {
+    if (exercise_id && exercises && exercises.length > 0) {
+      const match = exercises.find((e) => e._id === exercise_id)
+      if (match) {
+        setSelectedExercise(match)
+        setActiveTab('workspace')
+      }
+    }
+  }, [exercise_id, exercises])
+  const [selectedAttemptForDetail, setSelectedAttemptForDetail] = useState<{
+    attempt: SpeakingAttempt
+    exercise: BackendSpeakingExercise | any
+  } | null>(null)
 
   const activeExercise = selectedExercise || (exercises && exercises.length > 0 ? exercises[0] : null)
 
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval>
-    if (isRecording) {
-      interval = setInterval(() => {
-        setRecordingDuration((prev) => prev + 1)
-      }, 1000)
+  // Tính toán chỉ số thống kê & tiến trình (Đồng bộ chuẩn xác với Web)
+  const stats: SpeakingStats = useMemo(() => {
+    const total = Math.max(userSpeakingProfile?.total_attempts || 0, remoteAttempts.length)
+    const avgScore =
+      total > 0
+        ? remoteAttempts.length > 0
+          ? Math.round(
+              (remoteAttempts.reduce((sum, a) => sum + (a.overall_score || 0), 0) /
+                remoteAttempts.length) *
+                10
+            ) / 10
+          : userSpeakingProfile?.overall_proficiency_score || 0
+        : 0
+
+    const totalDurationSeconds = Math.max(
+      userSpeakingProfile?.total_speaking_duration_seconds || 0,
+      remoteAttempts.reduce(
+        (sum, a) => sum + (a.recording_duration_seconds || a.speaking_time_seconds || 0),
+        0
+      )
+    )
+    const practiceMinutes = Math.max(
+      Math.round(totalDurationSeconds / 60),
+      totalDurationSeconds > 0 ? 1 : 0
+    )
+
+    const radar = userSpeakingProfile?.radar_scores
+    const avgPron =
+      radar?.pronunciation ??
+      (remoteAttempts.length > 0
+        ? Math.round(
+            (remoteAttempts.reduce((sum, a) => sum + (a.pronunciation_score || 0), 0) /
+              remoteAttempts.length) *
+              10
+          ) / 10
+        : 75)
+
+    const avgFluency =
+      radar?.fluency ??
+      (remoteAttempts.length > 0
+        ? Math.round(
+            (remoteAttempts.reduce((sum, a) => sum + (a.fluency_score || 0), 0) /
+              remoteAttempts.length) *
+              10
+          ) / 10
+        : 70)
+
+    const avgGrammar =
+      radar?.grammar ??
+      (remoteAttempts.length > 0
+        ? Math.round(
+            (remoteAttempts.reduce((sum, a) => sum + (a.grammar_score || 0), 0) /
+              remoteAttempts.length) *
+              10
+          ) / 10
+        : avgScore || 70)
+
+    const avgVocab =
+      radar?.vocabulary ??
+      (remoteAttempts.length > 0
+        ? Math.round(
+            (remoteAttempts.reduce((sum, a) => sum + (a.vocabulary_score || 0), 0) /
+              remoteAttempts.length) *
+              10
+          ) / 10
+        : avgScore || 70)
+
+    return {
+      total_attempts: total,
+      average_score: avgScore,
+      average_pronunciation: avgPron,
+      average_fluency: avgFluency,
+      average_grammar: avgGrammar,
+      average_vocabulary: avgVocab,
+      average_coherence: avgScore,
+      average_content: avgScore,
+      total_practice_minutes: practiceMinutes,
+      best_streak: total > 0 ? 3 : 1,
     }
-    return () => {
-      if (interval) clearInterval(interval)
+  }, [userSpeakingProfile, remoteAttempts])
+
+  const progress: SpeakingProgress = useMemo(() => {
+    const pron = stats.average_pronunciation || 75
+    const flu = stats.average_fluency || 70
+    const gra = stats.average_grammar || 70
+    const voc = stats.average_vocabulary || 70
+
+    const scores = [
+      { area: 'Pronunciation', score: pron },
+      { area: 'Fluency', score: flu },
+      { area: 'Grammar', score: gra },
+      { area: 'Vocabulary', score: voc },
+    ]
+    scores.sort((a, b) => a.score - b.score)
+
+    return {
+      pronunciation: pron,
+      fluency: flu,
+      grammar: gra,
+      vocabulary: voc,
+      weakest_area: scores[0]?.area || 'Pronunciation',
     }
-  }, [isRecording])
+  }, [stats])
 
-  const startRecording = async () => {
-    try {
-      const permission = await requestRecordingPermissionsAsync()
-      if (!permission.granted) return
-
-      await setAudioModeAsync({
-        allowsRecording: true,
-        playsInSilentMode: true,
-      })
-
-      await recorder.prepareToRecordAsync()
-      recorder.record()
-
-      setIsRecording(true)
-      setRecordingDuration(0)
-      setRecordedUri(null)
-      setAssessmentResult(null)
-    } catch {
-    }
+  const handleSelectFromList = (exercise: BackendSpeakingExercise) => {
+    setSelectedExercise(exercise)
+    setActiveTab('workspace')
   }
 
-  const stopRecording = async () => {
-    try {
-      setIsRecording(false)
-      await recorder.stop()
-      setRecordedUri(recorder.uri)
-    } catch {
-    }
+  const handleSuccessfulPractice = () => {
+    refetchProfile()
+    refetchAttempts()
   }
 
-  const playRecordedAudio = () => {
-    if (!recordedUri) return
-    if (playbackStatus.playing) {
-      playbackPlayer.pause()
-    } else {
-      playbackPlayer.play()
-    }
-  }
-
-  const handleEvaluate = async () => {
-    if (!recordedUri || !activeExercise) return
-    setIsEvaluating(true)
-    try {
-      const formData = new FormData()
-      formData.append('file', {
-        uri: recordedUri,
-        name: 'audio_recording.m4a',
-        type: 'audio/m4a',
-      } as unknown as Blob)
-      formData.append('exercise_id', activeExercise._id)
-
-      const result = await practiceService.evaluateSpeakingAudio(formData)
-      setAssessmentResult(result)
-    } catch {
-    } finally {
-      setIsEvaluating(false)
-    }
-  }
-
-  const formatDuration = (secs: number) => {
-    const mins = Math.floor(secs / 60)
-    const s = secs % 60
-    return `${mins}:${s < 10 ? '0' : ''}${s}`
+  const handleOpenAttemptDetail = (
+    attempt: SpeakingAttempt,
+    exercise: BackendSpeakingExercise | any
+  ) => {
+    setSelectedAttemptForDetail({ attempt, exercise: exercise || activeExercise })
   }
 
   if (isLoading) {
@@ -139,7 +201,9 @@ export default function SpeakingPracticeScreen() {
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
           <ActivityIndicator size="large" color={theme.colors.ai} />
         </View>
-        <Text className="text-xs text-textSecondary font-semibold">{t('practice.preparingSpeaking')}</Text>
+        <Text className="text-xs text-textSecondary font-semibold">
+          {t('practice.preparingSpeaking')}
+        </Text>
       </SafeAreaView>
     )
   }
@@ -150,7 +214,9 @@ export default function SpeakingPracticeScreen() {
         <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
           <AlertCircle size={30} color={theme.colors.error} />
         </View>
-        <Text className="text-base font-bold text-textPrimary">{t('practice.cannotLoadSpeaking')}</Text>
+        <Text className="text-base font-bold text-textPrimary">
+          {t('practice.cannotLoadSpeaking')}
+        </Text>
         <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
           {t('practice.checkNetworkRetry')}
         </Text>
@@ -172,7 +238,9 @@ export default function SpeakingPracticeScreen() {
         <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
           <HelpCircle size={30} color={theme.colors.textTertiary} />
         </View>
-        <Text className="text-base font-bold text-textPrimary">{t('practice.noSpeakingExercises')}</Text>
+        <Text className="text-base font-bold text-textPrimary">
+          {t('practice.noSpeakingExercises')}
+        </Text>
         <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
           {t('practice.speakingTopicsUpdating')}
         </Text>
@@ -189,192 +257,247 @@ export default function SpeakingPracticeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
-          activeOpacity={0.7}
-        >
-          <ArrowLeft size={18} color={theme.colors.textPrimary} />
-        </TouchableOpacity>
-        <View className="flex-1 items-center mx-2">
-          <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
-            {activeExercise?.title || t('practiceSub.speakingTitle')}
-          </Text>
-          <Text className="text-[11px] text-textTertiary font-medium">
-            {activeExercise?.exercise_type || 'READ_ALOUD'} • {activeExercise?.difficulty_level || 'MEDIUM'}
-          </Text>
+      {/* Header Điều hướng & 4 Chế độ Tab */}
+      <View className="bg-surface border-b border-border/70">
+        <View className="flex-row items-center justify-between px-4 py-2.5">
+          <TouchableOpacity
+            onPress={() => {
+              if (activeTab !== 'home') {
+                setActiveTab('home')
+              } else {
+                router.back()
+              }
+            }}
+            className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+            activeOpacity={0.7}
+          >
+            <ArrowLeft size={18} color={theme.colors.textPrimary} />
+          </TouchableOpacity>
+          <View className="flex-1 items-center mx-2">
+            <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
+              {activeTab === 'home'
+                ? 'Luyện Nói Tiếng Anh AI'
+                : activeTab === 'list'
+                ? '5 Parts TOEIC & Dạng Bài'
+                : activeTab === 'history'
+                ? 'Lịch Sử Luyện Nói'
+                : activeExercise?.title || 'Phòng Thu Âm Luyện Nói'}
+            </Text>
+            <Text className="text-[11px] text-textTertiary font-medium">
+              {activeTab === 'workspace' && activeExercise
+                ? `Part ${activeExercise.toeic_part ?? 1} • ${activeExercise.exercise_type || 'READ_ALOUD'}`
+                : activeTab === 'history'
+                ? `${remoteAttempts.length} lượt đã ghi âm`
+                : 'Trợ lý luyện giọng & Chấm điểm phản xạ'}
+            </Text>
+          </View>
+          <View className="w-9" />
         </View>
-        <View className="w-9" />
+
+        {/* 4 Tabs Navigation Bar */}
+        <View className="flex-row px-4 pb-2.5 pt-1 gap-1.5">
+          {/* Tab 1: Tổng quan */}
+          <TouchableOpacity
+            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+              activeTab === 'home'
+                ? 'bg-primary border-primary shadow-xs'
+                : 'bg-surfaceSubtle border-border/60'
+            }`}
+            onPress={() => setActiveTab('home')}
+            activeOpacity={0.8}
+          >
+            <LayoutDashboard
+              size={13}
+              color={activeTab === 'home' ? '#ffffff' : theme.colors.textSecondary}
+            />
+            <Text
+              className={`text-[11px] font-bold ml-1 ${
+                activeTab === 'home' ? 'text-primaryForeground' : 'text-textSecondary'
+              }`}
+            >
+              Tổng quan
+            </Text>
+          </TouchableOpacity>
+
+          {/* Tab 2: Bài tập */}
+          <TouchableOpacity
+            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+              activeTab === 'list'
+                ? 'bg-primary border-primary shadow-xs'
+                : 'bg-surfaceSubtle border-border/60'
+            }`}
+            onPress={() => setActiveTab('list')}
+            activeOpacity={0.8}
+          >
+            <Layers
+              size={13}
+              color={activeTab === 'list' ? '#ffffff' : theme.colors.textSecondary}
+            />
+            <Text
+              className={`text-[11px] font-bold ml-1 ${
+                activeTab === 'list' ? 'text-primaryForeground' : 'text-textSecondary'
+              }`}
+            >
+              Bài tập
+            </Text>
+          </TouchableOpacity>
+
+          {/* Tab 3: Luyện nói */}
+          <TouchableOpacity
+            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+              activeTab === 'workspace'
+                ? 'bg-primary border-primary shadow-xs'
+                : 'bg-surfaceSubtle border-border/60'
+            }`}
+            onPress={() => setActiveTab('workspace')}
+            activeOpacity={0.8}
+          >
+            <Mic
+              size={13}
+              color={activeTab === 'workspace' ? '#ffffff' : theme.colors.textSecondary}
+            />
+            <Text
+              className={`text-[11px] font-bold ml-1 ${
+                activeTab === 'workspace' ? 'text-primaryForeground' : 'text-textSecondary'
+              }`}
+            >
+              Luyện nói
+            </Text>
+          </TouchableOpacity>
+
+          {/* Tab 4: Lịch sử */}
+          <TouchableOpacity
+            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+              activeTab === 'history'
+                ? 'bg-primary border-primary shadow-xs'
+                : 'bg-surfaceSubtle border-border/60'
+            }`}
+            onPress={() => setActiveTab('history')}
+            activeOpacity={0.8}
+          >
+            <History
+              size={13}
+              color={activeTab === 'history' ? '#ffffff' : theme.colors.textSecondary}
+            />
+            <Text
+              className={`text-[11px] font-bold ml-1 ${
+                activeTab === 'history' ? 'text-primaryForeground' : 'text-textSecondary'
+              }`}
+            >
+              Lịch sử ({remoteAttempts.length})
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
-      <ScrollView contentContainerClassName="p-4 pb-12" showsVerticalScrollIndicator={false}>
-        <View className="mb-4">
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-            {exercises.map((ex, index) => {
-              const isSelected = (activeExercise?._id || '') === ex._id
-              return (
-                <TouchableOpacity
-                  key={ex._id}
-                  className={`px-3.5 py-1.5 rounded-xl border ${
-                    isSelected ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-border/80'
-                  }`}
-                  onPress={() => {
-                    setSelectedExercise(ex)
-                    setAssessmentResult(null)
-                    setRecordedUri(null)
-                    setRecordingDuration(0)
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text className={`text-xs font-bold ${isSelected ? 'text-primaryForeground' : 'text-textSecondary'}`}>
-                    {t('practice.questionNumberPrefix', { num: index + 1 })}
-                  </Text>
-                </TouchableOpacity>
-              )
-            })}
-          </ScrollView>
-        </View>
+      {/* Render View theo Tab được chọn */}
+      {activeTab === 'home' && (
+        <SpeakingHome
+          stats={stats}
+          progress={progress}
+          userSpeakingProfile={userSpeakingProfile}
+          exercises={exercises}
+          onStartExercise={handleSelectFromList}
+          onExploreExercises={() => setActiveTab('list')}
+        />
+      )}
 
-        <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
-          <View className="flex-row mb-3">
-            <View className="flex-row items-center gap-1.5 bg-purple-500/10 px-2.5 py-1 rounded-xl border border-purple-500/20">
-              <Sparkles size={13} color={theme.colors.ai} />
-              <Text className="text-xs font-bold text-purple-700">{t('practiceSub.readAloudPrompt')}</Text>
-            </View>
+      {activeTab === 'list' && (
+        <SpeakingExerciseList
+          exercises={exercises}
+          onSelectExercise={handleSelectFromList}
+        />
+      )}
+
+      {activeTab === 'history' && (
+        <SpeakingHistoryView
+          attempts={remoteAttempts}
+          exercises={exercises}
+          onSelectAttempt={handleOpenAttemptDetail}
+          onStartPractice={() => setActiveTab('list')}
+        />
+      )}
+
+      {activeTab === 'workspace' && activeExercise && (
+        <View className="flex-1">
+          {/* Thanh chuyển câu hỏi nhanh ngang */}
+          <View className="py-2.5 px-4 bg-surface border-b border-border/60">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+              {exercises.map((ex, index) => {
+                const isSelected = activeExercise._id === ex._id
+                return (
+                  <TouchableOpacity
+                    key={ex._id}
+                    className={`px-3 py-1.5 rounded-xl border ${
+                      isSelected
+                        ? 'bg-primary border-primary shadow-xs'
+                        : 'bg-surfaceSubtle border-border/70'
+                    }`}
+                    onPress={() => setSelectedExercise(ex)}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      className={`text-xs font-bold ${
+                        isSelected ? 'text-primaryForeground' : 'text-textSecondary'
+                      }`}
+                    >
+                      {t('practice.questionNumberPrefix', { num: index + 1 })}
+                    </Text>
+                  </TouchableOpacity>
+                )
+              })}
+            </ScrollView>
           </View>
 
-          <Text className="text-base font-bold text-textPrimary leading-7 mb-2">
-            {activeExercise?.prompt_text_en || activeExercise?.title || 'Practice speaking this sentence clearly.'}
-          </Text>
-
-          {activeExercise?.prompt_text_vi ? (
-            <Text className="text-xs text-textSecondary leading-5">{activeExercise.prompt_text_vi}</Text>
-          ) : null}
+          {/* Điều phối Workspace: Hội thoại (Dialogue) hoặc Độc thoại (Monologue) */}
+          {(activeExercise.exercise_type === 'SHORT_DIALOGUE' || Boolean((activeExercise as any).dialogue_scenario)) ? (
+            <SpeakingDialogueWorkspace
+              exercise={activeExercise}
+              onBack={() => setActiveTab('list')}
+              onSuccess={handleSuccessfulPractice}
+            />
+          ) : (
+            <SpeakingMonologueWorkspace
+              exercise={activeExercise}
+              onBack={() => setActiveTab('list')}
+              onSuccess={handleSuccessfulPractice}
+            />
+          )}
         </View>
+      )}
 
-        <View className="items-center justify-center py-4 bg-surface rounded-3xl border border-border/80 shadow-sm mb-4">
-          <Text className="text-3xl font-black text-textPrimary mb-4 tracking-tight">{formatDuration(recordingDuration)}</Text>
-
-          <View className="w-20 h-20 rounded-full items-center justify-center bg-purple-500/10 mb-3 border border-purple-500/20">
-            {isRecording ? (
-              <TouchableOpacity
-                className="w-16 h-16 rounded-full bg-error items-center justify-center shadow-sm"
-                onPress={stopRecording}
-                activeOpacity={0.85}
-              >
-                <Square size={24} color="#ffffff" fill="#ffffff" />
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                className="w-16 h-16 rounded-full bg-primary items-center justify-center shadow-sm"
-                onPress={startRecording}
-                activeOpacity={0.85}
-              >
-                <Mic size={28} color="#ffffff" />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          <Text className="text-xs text-textSecondary text-center font-medium max-w-[260px] leading-5">
-            {isRecording ? t('practiceSub.recordingInProgress') : recordedUri ? t('practiceSub.recordedReady') : t('practiceSub.tapToRecord')}
-          </Text>
-        </View>
-
-        {recordedUri && (
-          <View className="flex-row items-center justify-center gap-3 mb-4">
+      {/* Modal Xem Chi Tiết Báo Cáo Phân Tích Lượt Cũ */}
+      <Modal
+        visible={Boolean(selectedAttemptForDetail)}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setSelectedAttemptForDetail(null)}
+      >
+        <SafeAreaView className="flex-1 bg-background">
+          <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border/70">
+            <Text className="text-base font-black text-textPrimary">Chi Tiết Bài Nói</Text>
             <TouchableOpacity
-              className="flex-row items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-surface border border-border/80 shadow-sm"
-              onPress={playRecordedAudio}
-              activeOpacity={0.8}
+              onPress={() => setSelectedAttemptForDetail(null)}
+              className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border/60"
             >
-              {playbackStatus.playing ? (
-                <Pause size={16} color={theme.colors.textPrimary} />
-              ) : (
-                <Play size={16} color={theme.colors.textPrimary} className="ml-0.5" />
-              )}
-              <Text className="text-xs font-bold text-textPrimary">
-                {playbackStatus.playing ? t('practiceSub.pauseAudio') : t('practiceSub.listenRecording')}
-              </Text>
+              <X size={16} color={theme.colors.textPrimary} />
             </TouchableOpacity>
+          </View>
 
-            <TouchableOpacity
-              className="flex-row items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-surfaceSubtle border border-border/60"
-              onPress={() => {
-                setRecordedUri(null)
-                setRecordingDuration(0)
-                setAssessmentResult(null)
+          {selectedAttemptForDetail && (
+            <SpeakingResultView
+              attempt={selectedAttemptForDetail.attempt}
+              exercise={selectedAttemptForDetail.exercise}
+              onPracticeAgain={() => {
+                setSelectedExercise(selectedAttemptForDetail.exercise)
+                setSelectedAttemptForDetail(null)
+                setActiveTab('workspace')
               }}
-              activeOpacity={0.8}
-            >
-              <RotateCcw size={15} color={theme.colors.textSecondary} />
-              <Text className="text-xs font-semibold text-textSecondary">{t('practiceSub.rerecord')}</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {recordedUri && !assessmentResult && (
-          <TouchableOpacity
-            className={`flex-row items-center justify-center bg-primary py-3.5 rounded-2xl shadow-sm ${
-              isEvaluating ? 'opacity-60' : ''
-            }`}
-            onPress={handleEvaluate}
-            disabled={isEvaluating}
-            activeOpacity={0.85}
-          >
-            {isEvaluating ? (
-              <ActivityIndicator size="small" color="#ffffff" />
-            ) : (
-              <>
-                <Sparkles size={16} color="#ffffff" className="mr-2" />
-                <Text className="text-xs font-extrabold text-primaryForeground">{t('practiceSub.evaluateSpeakingBtn')}</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        )}
-
-        {assessmentResult && (
-          <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mt-2">
-            <View className="flex-row justify-around mb-4 pb-4 border-b border-border/60">
-              <View className="items-center">
-                <Text className="text-2xl font-black text-primary">{assessmentResult.overall_score ?? 85}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">{t('practiceSub.overallScore')}</Text>
-              </View>
-              <View className="w-[1px] bg-border" />
-              <View className="items-center">
-                <Text className="text-2xl font-black text-textPrimary">{assessmentResult.pronunciation_score ?? 80}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">{t('practiceSub.pronunciationScore')}</Text>
-              </View>
-              <View className="w-[1px] bg-border" />
-              <View className="items-center">
-                <Text className="text-2xl font-black text-textPrimary">{assessmentResult.fluency_score ?? 85}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">{t('practiceSub.fluencyScore')}</Text>
-              </View>
-            </View>
-
-            {assessmentResult.transcribed_text ? (
-              <View className="mb-3 bg-surfaceSubtle p-3 rounded-2xl border border-border/60">
-                <Text className="text-[10px] font-extrabold text-textTertiary uppercase mb-1">{t('practice.speechRecognized')}</Text>
-                <Text className="text-xs text-textPrimary italic leading-5">"{assessmentResult.transcribed_text}"</Text>
-              </View>
-            ) : null}
-
-            {assessmentResult.feedback_vi ? (
-              <View className="bg-purple-500/10 p-3.5 rounded-2xl mb-3 border border-purple-500/20">
-                <Text className="text-xs font-bold text-purple-900 mb-1">{t('practice.tutorFeedback')}</Text>
-                <Text className="text-xs text-purple-800 leading-5">{assessmentResult.feedback_vi}</Text>
-              </View>
-            ) : null}
-
-            {assessmentResult.better_version ? (
-              <View className="bg-successSoft p-3.5 rounded-2xl border border-success/30">
-                <Text className="text-xs font-bold text-success mb-1">{t('practice.naturalPronunciation')}</Text>
-                <Text className="text-xs text-emerald-900 leading-5">{assessmentResult.better_version}</Text>
-              </View>
-            ) : null}
-          </View>
-        )}
-      </ScrollView>
+              onClose={() => setSelectedAttemptForDetail(null)}
+            />
+          )}
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   )
 }

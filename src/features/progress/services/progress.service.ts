@@ -5,6 +5,11 @@ import type {
   UserCourseProgressItem,
   TestAttemptItem,
   GrowthChartData,
+  SkillsSummary,
+  PracticeDashboardData,
+  VocabularyDashboardData,
+  WeaknessAnalysis,
+  TimePeriod,
 } from '@/features/progress/types/progress.types'
 
 export const progressService = {
@@ -43,6 +48,85 @@ export const progressService = {
       return Array.isArray(res) ? res : []
     } catch {
       return []
+    }
+  },
+
+  // ============================================================================
+  // SKILLS ANALYTICS METHODS
+  // ============================================================================
+
+  /**
+   * Lấy tóm tắt phân tích kỹ năng theo khoảng thời gian
+   * @param userId - ID người dùng
+   * @param period - Khoảng thời gian: 7d, 30d, 90d, all
+   */
+  async getSkillsSummary(userId: string, period: TimePeriod = '7d'): Promise<SkillsSummary | null> {
+    try {
+      return await api.get(API_CONFIG.ENDPOINTS.PRACTICE.SKILLS_SUMMARY(userId), { period })
+    } catch {
+      return null
+    }
+  },
+
+  /**
+   * Lấy dashboard practice chi tiết bao gồm rolling performance, growth velocity, activity
+   * @param userId - ID người dùng
+   * @param period - Khoảng thời gian: 7d, 30d, 90d, all
+   */
+  async getPracticeDashboard(userId: string, period?: string): Promise<PracticeDashboardData | null> {
+    try {
+      return await api.get(API_CONFIG.ENDPOINTS.PRACTICE.PRACTICE_DASHBOARD(userId, period))
+    } catch {
+      return null
+    }
+  },
+
+  /**
+   * Lấy danh sách tất cả điểm yếu của người dùng
+   * @param userId - ID người dùng
+   * @param limit - Số lượng giới hạn
+   */
+  async getAllWeaknesses(userId: string, limit: number = 10): Promise<WeaknessAnalysis[]> {
+    try {
+      return await api.get(API_CONFIG.ENDPOINTS.PRACTICE.SKILLS_WEAKNESSES(userId), { limit })
+    } catch {
+      return []
+    }
+  },
+
+  /**
+   * Lấy thống kê practice theo ngày
+   * @param userId - ID người dùng
+   * @param period - Khoảng thời gian: 7d, 30d, 90d
+   */
+  async getPracticeDailyStats(userId: string, period: TimePeriod = '7d'): Promise<{
+    daily_breakdown: Array<{
+      date: string
+      questions_count: number
+      correct_count: number
+      accuracy: number
+    }>
+  } | null> {
+    try {
+      return await api.get(API_CONFIG.ENDPOINTS.PRACTICE.PRACTICE_DAILY(userId), { period })
+    } catch {
+      return null
+    }
+  },
+
+  // ============================================================================
+  // VOCABULARY INTELLIGENCE METHODS
+  // ============================================================================
+
+  /**
+   * Lấy vocabulary intelligence dashboard
+   * @param userId - ID người dùng
+   */
+  async getVocabularyDashboard(userId: string): Promise<VocabularyDashboardData | null> {
+    try {
+      return await api.get(API_CONFIG.ENDPOINTS.VOCABULARY.VOCAB_DASHBOARD(userId))
+    } catch {
+      return null
     }
   },
 }

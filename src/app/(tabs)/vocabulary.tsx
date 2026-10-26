@@ -25,6 +25,7 @@ import {
   User,
   Shirt,
   Play,
+  Brain,
 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
@@ -288,6 +289,40 @@ export default function VocabularyScreen() {
             <ArrowRight size={14} color="#ffffff" />
           </TouchableOpacity>
         </View>
+
+        {/* Vocabulary Intelligence Analytics Banner */}
+        <TouchableOpacity
+          className="flex-row items-center justify-between bg-primarySoft/60 p-4 rounded-3xl border border-primary/25 mb-6 shadow-2xs"
+          onPress={() =>
+            router.push({
+              pathname: '/progress',
+              params: { tab: 'SKILLS', subTab: 'vocabulary' },
+            })
+          }
+          activeOpacity={0.85}
+        >
+          <View className="flex-row items-center gap-3.5 flex-1 pr-2">
+            <View className="w-12 h-12 rounded-2xl bg-primary items-center justify-center shadow-xs">
+              <Brain size={24} color="#ffffff" />
+            </View>
+            <View className="flex-1">
+              <View className="flex-row items-center gap-1.5 mb-0.5">
+                <Text className="text-sm font-black text-textPrimary">
+                  {i18n.language === 'vi' ? 'Báo cáo Trí nhớ & SRS' : 'Memory Intelligence'}
+                </Text>
+                <View className="bg-primary px-1.5 py-0.5 rounded-md">
+                  <Text className="text-[9px] font-black text-white">AI</Text>
+                </View>
+              </View>
+              <Text className="text-[11px] text-textSecondary leading-4">
+                {i18n.language === 'vi'
+                  ? 'Theo dõi vốn từ thực giữ, độ bền trí nhớ 30 ngày và cứu từ yếu'
+                  : 'Track retained vocabulary, 30-day stability and weak words'}
+              </Text>
+            </View>
+          </View>
+          <ChevronRight size={18} color={theme.colors.primary} />
+        </TouchableOpacity>
 
         <View className="flex-row justify-between items-center mb-3 px-0.5">
           <View className="flex-row items-center gap-2">

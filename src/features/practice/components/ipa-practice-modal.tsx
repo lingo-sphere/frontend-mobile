@@ -1,0 +1,573 @@
+// Modal luyện tập phát âm IPA tương tác đa dạng (Minimal Pair, Word to Sound, Sound Perception)
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  Modal,
+  ActivityIndicator,
+  Alert,
+} from 'react-native'
+import { useTranslation } from 'react-i18next'
+import { useAudioPlayer } from 'expo-audio'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  X,
+  Volume2,
+  Sparkles,
+  Award,
+  RotateCcw,
+  CheckCircle2,
+  XCircle,
+  ArrowRight,
+  Target,
+} from 'lucide-react-native'
+import { theme } from '@/styles/theme'
+import {
+  pronunciationService,
+  type PronunciationExerciseItem,
+} from '@/features/practice/services/pronunciation.service'
+import { resolveAudioUrl } from '@/lib/media.utils'
+import { practiceKeys } from '@/features/practice/keys/practice.keys'
+
+interface IpaPracticeModalProps {
+  visible: boolean
+  onClose: () => void
+  userId: string
+  targetPhoneme?: string
+  mode?: 'TARGETED' | 'FREE_PRACTICE'
+  onPracticeComplete?: () => void
+}
+
+export function IpaPracticeModal({
+  visible,
+  onClose,
+  userId,
+  targetPhoneme,
+  mode = 'FREE_PRACTICE',
+  onPracticeComplete,
+}: IpaPracticeModalProps) {
+  const { t, i18n } = useTranslation()
+  const isVietnamese = i18n.language === 'vi'
+  const queryClient = useQueryClient()
+
+  const [loading, setLoading] = useState(true)
+  const [exercises, setExercises] = useState<PronunciationExerciseItem[]>([])
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [selectedOption, setSelectedOption] = useState<string | null>(null)
+  const [isAnswered, setIsAnswered] = useState(false)
+  const [isCorrect, setIsCorrect] = useState(false)
+  const [correctCount, setCorrectCount] = useState(0)
+  const [isCompleted, setIsCompleted] = useState(false)
+  const [audioReplaysCount, setAudioReplaysCount] = useState(1)
+  const [currentPlayUrl, setCurrentPlayUrl] = useState<string | null>(null)
+
+  const questionStartTimeRef = useRef<number>(Date.now())
+  const player = useAudioPlayer(currentPlayUrl)
+
+  // Phát âm thanh
+  const playAudio = useCallback(
+    (rawUrl?: string, isUserClick: boolean = false) => {
+      if (!rawUrl) return
+      if (isUserClick) {
+        setAudioReplaysCount((prev) => prev + 1)
+      }
+      const resolved = resolveAudioUrl(rawUrl)
+      if (resolved) {
+        setCurrentPlayUrl(resolved)
+        try {
+          player.replace(resolved)
+          player.play()
+        } catch (e) {
+          console.warn('Audio play error:', e)
+        }
+      }
+    },
+    [player]
+  )
+
+  // Tải phiên bài tập mới
+  const loadExercises = useCallback(() => {
+    if (!userId) return
+
+    setLoading(true)
+    setIsCompleted(false)
+    setCurrentIndex(0)
+    setCorrectCount(0)
+    setSelectedOption(null)
+    setIsAnswered(false)
+    setAudioReplaysCount(1)
+    questionStartTimeRef.current = Date.now()
+
+    pronunciationService
+      .getPracticeSession(userId, {
+        phoneme: targetPhoneme,
+        mode: mode === 'FREE_PRACTICE' ? 'FREE_PRACTICE' : undefined,
+        size: 10,
+      })
+      .then((data) => {
+        setExercises(data || [])
+        setAudioReplaysCount(1)
+        questionStartTimeRef.current = Date.now()
+      })
+      .catch((err) => {
+        console.error('Failed to load pronunciation session:', err)
+      })
+      .finally(() => {
+        setLoading(false)
+      })
+  }, [userId, targetPhoneme, mode])
+
+  useEffect(() => {
+    if (visible) {
+      loadExercises()
+    }
+  }, [visible, loadExercises])
+
+  const currentEx = exercises[currentIndex]
+
+  // Xáo trộn ngẫu nhiên vị trí các lựa chọn
+  const randomizedOptions = useMemo(() => {
+    if (!currentEx) return { minimalPair: [], multipleChoice: [] }
+
+    if (currentEx.minimal_pair) {
+      const list = [
+        {
+          word: currentEx.minimal_pair.word_a,
+          ipa: currentEx.minimal_pair.ipa_a,
+          audio: currentEx.minimal_pair.audio_a,
+        },
+        {
+          word: currentEx.minimal_pair.word_b,
+          ipa: currentEx.minimal_pair.ipa_b,
+          audio: currentEx.minimal_pair.audio_b,
+        },
+      ]
+      const seed = (currentEx._id || currentEx.id || `${currentIndex}`)
+        .split('')
+        .reduce((acc, c) => acc + c.charCodeAt(0), 0)
+      return {
+        minimalPair: seed % 2 === 0 ? list : [list[1], list[0]],
+        multipleChoice: [],
+      }
+    }
+
+    if (currentEx.options && currentEx.options.length > 0) {
+      const opts = [...currentEx.options]
+      const seed = (currentEx._id || currentEx.id || `${currentIndex}`)
+        .split('')
+        .reduce((acc, c) => acc + c.charCodeAt(0), 0)
+      for (let i = opts.length - 1; i > 0; i--) {
+        const j = (seed * (i + 1) + i) % (i + 1)
+        const temp = opts[i]
+        opts[i] = opts[j]
+        opts[j] = temp
+      }
+      return {
+        minimalPair: [],
+        multipleChoice: opts,
+      }
+    }
+
+    return { minimalPair: [], multipleChoice: [] }
+  }, [currentEx, currentIndex])
+
+  // Lấy URL âm thanh câu hỏi
+  const getPromptAudioUrl = useCallback(() => {
+    if (!currentEx) return undefined
+    const isCorrectB =
+      (currentEx.correct_answer || '').trim().toLowerCase() ===
+      (currentEx.minimal_pair?.word_b || '').trim().toLowerCase()
+    return isCorrectB
+      ? currentEx.minimal_pair?.audio_b
+      : currentEx.minimal_pair?.audio_a
+  }, [currentEx])
+
+  // Tự động phát âm thanh khi chuyển sang câu mới
+  useEffect(() => {
+    if (!visible || !currentEx || isCompleted) return
+    const timer = setTimeout(() => {
+      const audioUrl = getPromptAudioUrl()
+      if (audioUrl) {
+        playAudio(audioUrl, false)
+      }
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [visible, currentIndex, currentEx, isCompleted, getPromptAudioUrl, playAudio])
+
+  // Chọn đáp án
+  const handleSelectOption = (option: string) => {
+    if (isAnswered) return
+    setSelectedOption(option)
+    setIsAnswered(true)
+
+    const cleanOpt = option.trim().toLowerCase()
+    const cleanCorrect = (currentEx?.correct_answer || '').trim().toLowerCase()
+    const cleanIpa = (currentEx?.target_ipa || '').trim().toLowerCase()
+    const correct = cleanOpt === cleanCorrect || cleanOpt === cleanIpa
+    setIsCorrect(correct)
+
+    if (correct) {
+      setCorrectCount((prev) => prev + 1)
+    }
+
+    const timeSpent = Math.max(
+      1,
+      Math.round((Date.now() - questionStartTimeRef.current) / 1000)
+    )
+
+    pronunciationService
+      .submitAttempt(userId, {
+        exercise_id: currentEx?._id || currentEx?.id || '',
+        user_selected_option: option,
+        user_guess: option,
+        audio_replays_count: audioReplaysCount,
+        time_spent_seconds: timeSpent,
+        actual_phoneme: option,
+        preparation_time_seconds: timeSpent,
+        recording_time_seconds: 0,
+      })
+      .catch((err) => {
+        console.warn('Failed to record attempt:', err)
+      })
+  }
+
+  // Chuyển câu tiếp theo
+  const handleNextQuestion = () => {
+    if (currentIndex + 1 < exercises.length) {
+      setCurrentIndex((prev) => prev + 1)
+      setSelectedOption(null)
+      setIsAnswered(false)
+      setIsCorrect(false)
+      setAudioReplaysCount(1)
+      questionStartTimeRef.current = Date.now()
+    } else {
+      setIsCompleted(true)
+      queryClient.invalidateQueries({ queryKey: practiceKeys.phonemeMastery(userId) })
+      queryClient.invalidateQueries({ queryKey: ['progress'] })
+      queryClient.invalidateQueries({ queryKey: ['users', 'gamification'] })
+      onPracticeComplete?.()
+    }
+  }
+
+  // Xác nhận thoát khi đang làm
+  const handleRequestClose = () => {
+    if (isCompleted || !isAnswered && currentIndex === 0) {
+      onClose()
+      return
+    }
+    Alert.alert(
+      isVietnamese ? 'Tạm dừng luyện tập?' : 'Pause Practice?',
+      isVietnamese
+        ? 'Các câu bạn đã hoàn thành sẽ được lưu vào hồ sơ ngữ âm. Bạn có chắc muốn dừng bài tập?'
+        : 'Your answered questions have been recorded. Do you want to exit?',
+      [
+        { text: isVietnamese ? 'Làm tiếp' : 'Continue', style: 'cancel' },
+        { text: isVietnamese ? 'Thoát' : 'Exit', style: 'destructive', onPress: onClose },
+      ]
+    )
+  }
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      onRequestClose={handleRequestClose}
+    >
+      <View className="flex-1 bg-black/70 justify-center p-4">
+        <View className="bg-surface rounded-3xl max-h-[90%] border border-border/80 shadow-2xl overflow-hidden flex-col">
+          {/* Header */}
+          <View className="flex-row items-center justify-between p-4 border-b border-border/70 bg-surface">
+            <View className="flex-row items-center gap-2.5 flex-1 mr-2">
+              <View className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center">
+                <Sparkles size={18} color={theme.colors.primary} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-black text-textPrimary" numberOfLines={1}>
+                  {targetPhoneme
+                    ? isVietnamese
+                      ? `Luyện tập âm ${targetPhoneme}`
+                      : `Practice ${targetPhoneme}`
+                    : isVietnamese
+                    ? 'Luyện phát âm thích ứng'
+                    : 'Adaptive Phoneme Practice'}
+                </Text>
+                <Text className="text-[10px] text-textTertiary font-medium">
+                  {isVietnamese ? 'Củng cố khả năng nhận biết âm' : 'Discriminate English sounds'}
+                </Text>
+              </View>
+            </View>
+            <TouchableOpacity
+              onPress={handleRequestClose}
+              className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border/60"
+              activeOpacity={0.7}
+            >
+              <X size={16} color={theme.colors.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          {/* Body Content */}
+          <ScrollView contentContainerStyle={{ padding: 18 }} showsVerticalScrollIndicator={false}>
+            {loading ? (
+              <View className="py-16 items-center justify-center">
+                <ActivityIndicator size="large" color={theme.colors.primary} />
+                <Text className="text-xs text-textSecondary font-medium mt-3 text-center">
+                  {isVietnamese ? 'Đang chuẩn bị bộ câu hỏi phù hợp...' : 'Preparing questions...'}
+                </Text>
+              </View>
+            ) : isCompleted ? (
+              /* Màn hình hoàn thành */
+              <View className="py-6 items-center">
+                <View className="w-16 h-16 rounded-2xl bg-amber-500/15 items-center justify-center mb-3 border border-amber-500/25">
+                  <Award size={36} color="#d97706" />
+                </View>
+                <Text className="text-lg font-black text-textPrimary text-center">
+                  {isVietnamese ? 'Hoàn thành phiên luyện tập! 🎉' : 'Session Completed! 🎉'}
+                </Text>
+                <Text className="text-xs text-textSecondary text-center mt-1">
+                  {isVietnamese
+                    ? `Bạn đã trả lời đúng ${correctCount}/${exercises.length} câu hỏi.`
+                    : `You answered ${correctCount}/${exercises.length} questions correctly.`}
+                </Text>
+
+                <View className="flex-row gap-3 w-full my-5">
+                  <View className="flex-1 bg-surfaceSubtle rounded-2xl p-3 border border-border/70 items-center">
+                    <Text className="text-[10px] font-bold text-textTertiary">
+                      {isVietnamese ? 'ĐỘ CHÍNH XÁC' : 'ACCURACY'}
+                    </Text>
+                    <Text className="text-xl font-black text-primary mt-0.5">
+                      {Math.round((correctCount / (exercises.length || 1)) * 100)}%
+                    </Text>
+                  </View>
+
+                  <View className="flex-1 bg-surfaceSubtle rounded-2xl p-3 border border-border/70 items-center">
+                    <Text className="text-[10px] font-bold text-textTertiary">
+                      {isVietnamese ? 'KINH NGHIỆM' : 'XP EARNED'}
+                    </Text>
+                    <Text className="text-xl font-black text-amber-500 mt-0.5">
+                      +{correctCount * 10} XP
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="flex-row gap-2.5 w-full">
+                  <TouchableOpacity
+                    onPress={loadExercises}
+                    className="flex-1 bg-surfaceSubtle py-3.5 rounded-2xl border border-border/80 flex-row items-center justify-center gap-1.5"
+                    activeOpacity={0.8}
+                  >
+                    <RotateCcw size={15} color={theme.colors.textPrimary} />
+                    <Text className="text-xs font-bold text-textPrimary">
+                      {isVietnamese ? 'Luyện lại' : 'Practice Again'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={onClose}
+                    className="flex-1 bg-primary py-3.5 rounded-2xl flex-row items-center justify-center gap-1.5 shadow-sm"
+                    activeOpacity={0.85}
+                  >
+                    <Text className="text-xs font-black text-white">
+                      {isVietnamese ? 'Hoàn tất' : 'Done'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : exercises.length === 0 ? (
+              <View className="py-12 items-center justify-center">
+                <Text className="text-xs text-textSecondary text-center">
+                  {isVietnamese ? 'Hiện chưa có câu hỏi cho âm vị này.' : 'No exercises found.'}
+                </Text>
+                <TouchableOpacity
+                  onPress={onClose}
+                  className="mt-4 px-6 py-2.5 rounded-xl bg-surfaceSubtle border border-border/80"
+                >
+                  <Text className="text-xs font-bold text-textPrimary">
+                    {isVietnamese ? 'Đóng' : 'Close'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              /* Giao diện câu hỏi */
+              <View>
+                {/* Progress bar & Loại câu */}
+                <View className="flex-row items-center justify-between mb-4">
+                  <View className="bg-primary/10 px-2.5 py-0.5 rounded-md border border-primary/20">
+                    <Text className="text-[11px] font-black text-primary">
+                      {isVietnamese
+                        ? `Câu ${currentIndex + 1} / ${exercises.length}`
+                        : `Question ${currentIndex + 1} / ${exercises.length}`}
+                    </Text>
+                  </View>
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                    {currentEx?.exercise_type === 'MINIMAL_PAIR_LISTEN'
+                      ? isVietnamese ? 'Cặp âm tối thiểu' : 'Minimal Pair'
+                      : isVietnamese ? 'Nhận diện âm IPA' : 'Sound Perception'}
+                  </Text>
+                </View>
+
+                {/* Khối Audio Player */}
+                <View className="bg-surfaceSubtle rounded-2xl p-5 border border-border/70 items-center justify-center mb-5">
+                  <Text className="text-xs font-medium text-textSecondary text-center mb-3">
+                    {currentEx?.prompt_text ||
+                      (isVietnamese
+                        ? 'Nghe âm thanh và chọn câu trả lời đúng:'
+                        : 'Listen and choose the correct answer:')}
+                  </Text>
+
+                  <TouchableOpacity
+                    onPress={() => {
+                      const audioUrl = getPromptAudioUrl()
+                      if (audioUrl) playAudio(audioUrl, true)
+                    }}
+                    className="w-16 h-16 rounded-2xl bg-primary items-center justify-center shadow-md active:scale-95"
+                    activeOpacity={0.85}
+                  >
+                    <Volume2 size={28} color="#ffffff" />
+                  </TouchableOpacity>
+                  <Text className="text-[10px] font-medium text-textTertiary mt-2">
+                    {isVietnamese ? 'Bấm để nghe lại phát âm' : 'Tap to replay audio'}
+                  </Text>
+                </View>
+
+                {/* Các lựa chọn trả lời */}
+                {currentEx?.minimal_pair ? (
+                  /* Dạng Minimal Pair */
+                  <View className="flex-row gap-3">
+                    {(randomizedOptions.minimalPair || []).map((pairItem) => {
+                      const isSelected = selectedOption === pairItem.word
+                      const isTheCorrect =
+                        pairItem.word.toLowerCase() ===
+                        (currentEx.correct_answer || '').toLowerCase()
+
+                      let cardBorder = 'border-border/80 bg-surface'
+                      if (isAnswered) {
+                        if (isTheCorrect) {
+                          cardBorder = 'border-success bg-successSoft'
+                        } else if (isSelected && !isTheCorrect) {
+                          cardBorder = 'border-error bg-errorSoft'
+                        } else {
+                          cardBorder = 'border-border/40 opacity-50'
+                        }
+                      }
+
+                      return (
+                        <TouchableOpacity
+                          key={pairItem.word}
+                          disabled={isAnswered}
+                          onPress={() => handleSelectOption(pairItem.word)}
+                          className={`flex-1 rounded-2xl border p-4 items-center justify-center ${cardBorder}`}
+                          activeOpacity={0.8}
+                        >
+                          <Text className="text-lg font-black text-textPrimary">
+                            {pairItem.word}
+                          </Text>
+                          <Text className="text-xs font-mono font-bold text-primary mt-1">
+                            {pairItem.ipa}
+                          </Text>
+
+                          {isAnswered && (
+                            <TouchableOpacity
+                              onPress={() => playAudio(pairItem.audio, true)}
+                              className="mt-2.5 flex-row items-center gap-1 bg-surface py-1 px-2.5 rounded-lg border border-border/70"
+                              activeOpacity={0.7}
+                            >
+                              <Volume2 size={11} color={theme.colors.primary} />
+                              <Text className="text-[10px] font-bold text-primary">
+                                {isVietnamese ? 'Nghe' : 'Listen'}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+                        </TouchableOpacity>
+                      )
+                    })}
+                  </View>
+                ) : (
+                  /* Dạng trắc nghiệm 4 lựa chọn */
+                  <View className="flex-row flex-wrap gap-2.5">
+                    {(randomizedOptions.multipleChoice || []).map((opt) => {
+                      const isSelected = selectedOption === opt
+                      const cleanOpt = opt.trim().toLowerCase()
+                      const cleanCorrect = (currentEx?.correct_answer || '').trim().toLowerCase()
+                      const cleanIpa = (currentEx?.target_ipa || '').trim().toLowerCase()
+                      const isTheCorrect = cleanOpt === cleanCorrect || cleanOpt === cleanIpa
+
+                      let btnBorder = 'border-border/80 bg-surface'
+                      if (isAnswered) {
+                        if (isTheCorrect) {
+                          btnBorder = 'border-success bg-successSoft font-black'
+                        } else if (isSelected && !isTheCorrect) {
+                          btnBorder = 'border-error bg-errorSoft'
+                        } else {
+                          btnBorder = 'border-border/40 opacity-50'
+                        }
+                      }
+
+                      return (
+                        <TouchableOpacity
+                          key={opt}
+                          disabled={isAnswered}
+                          onPress={() => handleSelectOption(opt)}
+                          className={`w-[48%] py-3.5 rounded-2xl border items-center justify-center ${btnBorder}`}
+                          activeOpacity={0.8}
+                        >
+                          <Text className="text-base font-mono font-bold text-textPrimary">
+                            {opt}
+                          </Text>
+                        </TouchableOpacity>
+                      )
+                    })}
+                  </View>
+                )}
+
+                {/* Feedback Bar */}
+                {isAnswered && (
+                  <View
+                    className={`mt-4 rounded-2xl border p-3.5 flex-row items-center justify-between ${
+                      isCorrect
+                        ? 'border-success/30 bg-successSoft'
+                        : 'border-error/30 bg-errorSoft'
+                    }`}
+                  >
+                    <View className="flex-row items-center gap-2 flex-1 mr-2">
+                      {isCorrect ? (
+                        <>
+                          <CheckCircle2 size={18} color={theme.colors.success} />
+                          <Text className="text-xs font-bold text-success flex-1">
+                            {isVietnamese ? 'Chính xác! Làm tốt lắm 🎉' : 'Correct! Well done 🎉'}
+                          </Text>
+                        </>
+                      ) : (
+                        <>
+                          <XCircle size={18} color={theme.colors.error} />
+                          <Text className="text-xs font-bold text-error flex-1">
+                            {isVietnamese
+                              ? `Chưa đúng! Đáp án: ${currentEx?.correct_answer}`
+                              : `Incorrect! Answer: ${currentEx?.correct_answer}`}
+                          </Text>
+                        </>
+                      )}
+                    </View>
+
+                    <TouchableOpacity
+                      onPress={handleNextQuestion}
+                      className="bg-primary px-3.5 py-2 rounded-xl flex-row items-center gap-1 shadow-sm"
+                      activeOpacity={0.85}
+                    >
+                      <Text className="text-xs font-black text-white">
+                        {isVietnamese ? 'Tiếp tục' : 'Next'}
+                      </Text>
+                      <ArrowRight size={13} color="#ffffff" />
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
+            )}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  )
+}

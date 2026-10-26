@@ -53,6 +53,13 @@ export const vocabularyQueries = {
       enabled,
       staleTime: 5 * 60 * 1000,
     }),
+  toeicTips: (params?: { skill?: string; part?: string }, enabled = true) =>
+    queryOptions({
+      queryKey: vocabularyKeys.toeicTips(params),
+      queryFn: () => vocabularyService.getToeicTips(params),
+      enabled,
+      staleTime: 10 * 60 * 1000,
+    }),
   savedVocabulary: (params?: { page?: number; limit?: number }, enabled = true) =>
     queryOptions({
       queryKey: vocabularyKeys.savedVocabulary(params),
@@ -112,6 +119,10 @@ export function useIpaSymbolsQuery(symbolType?: string, enabled = true) {
 
 export function useGrammarPointsQuery(params?: { grammarType?: string; cefrLevel?: string }, enabled = true) {
   return useQuery(vocabularyQueries.grammarPoints(params, enabled))
+}
+
+export function useToeicTipsQuery(params?: { skill?: string; part?: string }, enabled = true) {
+  return useQuery(vocabularyQueries.toeicTips(params, enabled))
 }
 
 export function useSavedVocabularyQuery(params?: { page?: number; limit?: number }, enabled = true) {

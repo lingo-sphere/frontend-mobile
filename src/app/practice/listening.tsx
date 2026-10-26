@@ -1,130 +1,159 @@
-// Màn hình luyện nghe chép chính tả Dictation với trình phát âm thanh và kiểm tra từng câu
-import { useState } from 'react'
+// Màn hình luyện nghe Listening tích hợp Hub Portal 6 Phân Hệ TOEIC, Danh mục bài nghe, Workspace Part 1, 2, 3, 4, Dictation và Phiên Bấm Giờ Timed Session
+import React, { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import {
   ArrowLeft,
-  Play,
-  Pause,
-  RotateCcw,
-  Volume2,
-  CheckCircle2,
-  XCircle,
-  HelpCircle,
-  Lightbulb,
-  Sparkles,
   AlertCircle,
   RefreshCw,
+  LayoutDashboard,
+  Layers,
+  Headphones,
+  Timer,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useListeningExercisesQuery } from '@/features/practice/hooks/use.practice.query'
-import { practiceService, type BackendListeningExercise } from '@/features/practice/services/practice.service'
+import {
+  practiceService,
+  type BackendListeningExercise,
+} from '@/features/practice/services/practice.service'
+import type {
+  ListeningTabType,
+  Part1Item,
+  Part2Item,
+  Part3Item,
+  Part4Item,
+  DictationItem,
+  ListeningAttempt,
+} from '@/features/practice/types/listening-practice'
+import { ListeningHubHome } from '@/features/practice/components/listening-hub-home'
+import { ListeningExerciseList } from '@/features/practice/components/listening-exercise-list'
+import { ListeningPart1Workspace } from '@/features/practice/components/listening-part1-workspace'
+import { ListeningPart2Workspace } from '@/features/practice/components/listening-part2-workspace'
+import { ListeningConversationWorkspace } from '@/features/practice/components/listening-conversation-workspace'
+import { ListeningSegmentedDictationWorkspace } from '@/features/practice/components/listening-segmented-dictation-workspace'
+import { ListeningResultModal } from '@/features/practice/components/listening-result-modal'
+
+type ListeningMainTab = 'home' | 'list' | 'workspace'
 
 export default function ListeningPracticeScreen() {
   const { t } = useTranslation()
+  const [activeMainTab, setActiveMainTab] = useState<ListeningMainTab>('home')
+  const [selectedSubTab, setSelectedSubTab] = useState<ListeningTabType>('PART_1')
+
   const { data: exercises, isLoading, isError, refetch } = useListeningExercisesQuery()
   const [selectedExercise, setSelectedExercise] = useState<BackendListeningExercise | null>(null)
-  const [userInput, setUserInput] = useState('')
-  const [checkResult, setCheckResult] = useState<{
-    isChecked: boolean
-    isCorrect: boolean
-    accuracy: number
-    correctText: string
-  } | null>(null)
-  const [revealedHints, setRevealedHints] = useState<number>(0)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submittedSuccess, setSubmittedSuccess] = useState(false)
+  const [selectedPart1Item, setSelectedPart1Item] = useState<Part1Item | null>(null)
+  const [selectedPart2Item, setSelectedPart2Item] = useState<Part2Item | null>(null)
+  const [selectedPart3Item, setSelectedPart3Item] = useState<Part3Item | null>(null)
+  const [selectedPart4Item, setSelectedPart4Item] = useState<Part4Item | null>(null)
+  const [selectedDictationItem, setSelectedDictationItem] = useState<DictationItem | null>(null)
+  const [completedAttempt, setCompletedAttempt] = useState<ListeningAttempt | null>(null)
+  const [showResultModal, setShowResultModal] = useState(false)
+
+  // Quản lý Phiên Luyện Nghe Bấm Giờ (Timed Session)
+  const [sessionSecondsRemaining, setSessionSecondsRemaining] = useState<number | null>(null)
 
   const activeExercise = selectedExercise || (exercises && exercises.length > 0 ? exercises[0] : null)
-  const audioSource = activeExercise?.media_id && activeExercise.media_id.startsWith('http')
-    ? activeExercise.media_id
-    : null
-  const player = useAudioPlayer(audioSource)
-  const playerStatus = useAudioPlayerStatus(player)
+
+  // Bộ đếm thời gian cho Session
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval>
+    if (sessionSecondsRemaining !== null && sessionSecondsRemaining > 0) {
+      interval = setInterval(() => {
+        setSessionSecondsRemaining((prev) => {
+          if (prev && prev > 1) return prev - 1
+          return 0
+        })
+      }, 1000)
+    }
+    return () => {
+      if (interval) clearInterval(interval)
+    }
+  }, [sessionSecondsRemaining])
+
+  const clearSelectedItems = () => {
+    setSelectedPart1Item(null)
+    setSelectedPart2Item(null)
+    setSelectedPart3Item(null)
+    setSelectedPart4Item(null)
+    setSelectedDictationItem(null)
+    setSelectedExercise(null)
+  }
 
   const handleSelectExercise = (exercise: BackendListeningExercise) => {
+    clearSelectedItems()
     setSelectedExercise(exercise)
-    setUserInput('')
-    setCheckResult(null)
-    setRevealedHints(0)
-    setSubmittedSuccess(false)
-    if (exercise.media_id && exercise.media_id.startsWith('http')) {
-      player.replace(exercise.media_id)
+    setActiveMainTab('workspace')
+  }
+
+  const handleSelectFromList = (tabType: ListeningTabType, item: any) => {
+    setSelectedSubTab(tabType)
+    clearSelectedItems()
+
+    if (tabType === 'PART_1') {
+      setSelectedPart1Item(item)
+      setActiveMainTab('workspace')
+      return
     }
-  }
 
-  const togglePlayback = () => {
-    if (playerStatus.playing) {
-      player.pause()
-    } else {
-      player.play()
+    if (tabType === 'PART_2') {
+      setSelectedPart2Item(item)
+      setActiveMainTab('workspace')
+      return
     }
-  }
 
-  const replayFiveSeconds = () => {
-    const newPos = Math.max(0, playerStatus.currentTime - 5)
-    player.seekTo(newPos)
-    player.play()
-  }
-
-  const handleCheck = () => {
-    const rawTarget = activeExercise?.transcript || activeExercise?.title || ''
-    const cleanTarget = rawTarget.trim().toLowerCase().replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, '')
-    const cleanUser = userInput.trim().toLowerCase().replace(/[.,/#!$%^&*;:{}=\-_`~()]/g, '')
-
-    const targetWords = cleanTarget.split(/\s+/).filter(Boolean)
-    const userWords = cleanUser.split(/\s+/).filter(Boolean)
-
-    let matchCount = 0
-    targetWords.forEach((word, idx) => {
-      if (userWords[idx] === word) {
-        matchCount += 1
-      }
-    })
-
-    const accuracy = targetWords.length > 0 ? Math.round((matchCount / targetWords.length) * 100) : 0
-    const isCorrect = accuracy >= 80
-
-    setCheckResult({
-      isChecked: true,
-      isCorrect,
-      accuracy,
-      correctText: rawTarget,
-    })
-  }
-
-  const handleHint = () => {
-    const rawTarget = activeExercise?.transcript || activeExercise?.title || ''
-    if (revealedHints < rawTarget.length) {
-      setRevealedHints((prev) => Math.min(rawTarget.length, prev + 3))
+    if (tabType === 'PART_3') {
+      setSelectedPart3Item(item)
+      setActiveMainTab('workspace')
+      return
     }
+
+    if (tabType === 'PART_4') {
+      setSelectedPart4Item(item)
+      setActiveMainTab('workspace')
+      return
+    }
+
+    if (tabType === 'DICTATION') {
+      setSelectedDictationItem(item)
+      setActiveMainTab('workspace')
+      return
+    }
+
+    // Topic hoặc bài nghe tổng hợp
+    const mapped: BackendListeningExercise = {
+      _id: item._id,
+      title: item.title,
+      title_vi: item.title_vi || item.title,
+      description: item.description || item.transcript || '',
+      description_vi: item.description_vi || item.transcript_vi || '',
+      domain: 'TOEIC',
+      toeic_part: 1,
+      media_id: item.audio_url || item.media_id || '',
+      media_type: 'AUDIO',
+      duration_seconds: item.duration_seconds || item.audio_duration_seconds || 30,
+      transcript: item.transcript || item.title || '',
+      transcript_vi: item.transcript_vi,
+      difficulty_level: item.difficulty_level || 'MEDIUM',
+      cefr_level: item.cefr_level || 'B1',
+      status: 'ACTIVE',
+    }
+    setSelectedExercise(mapped)
+    setActiveMainTab('workspace')
   }
 
-  const handleSubmitAttempt = async () => {
-    if (!activeExercise || !checkResult) return
-    setIsSubmitting(true)
-    try {
-      await practiceService.submitListeningDictation({
-        exercise_id: activeExercise._id,
-        user_transcript: userInput,
-        accuracy: checkResult.accuracy,
-        duration_seconds: Math.round(playerStatus.currentTime),
-      })
-      setSubmittedSuccess(true)
-    } catch {
-    } finally {
-      setIsSubmitting(false)
-    }
+  const handleStartTimedSession = (minutes: number) => {
+    setSessionSecondsRemaining(minutes * 60)
+    setActiveMainTab('list')
   }
 
   const formatSeconds = (totalSecs: number) => {
@@ -166,215 +195,240 @@ export default function ListeningPracticeScreen() {
     )
   }
 
-  if (!exercises || exercises.length === 0) {
-    return (
-      <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
-        <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
-          <HelpCircle size={30} color={theme.colors.textTertiary} />
-        </View>
-        <Text className="text-base font-bold text-textPrimary">{t('practice.noListeningExercises')}</Text>
-        <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
-          {t('practice.academicTeamUpdating')}
-        </Text>
-        <TouchableOpacity
-          className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
-          onPress={() => router.back()}
-          activeOpacity={0.85}
-        >
-          <Text className="text-xs font-bold text-primaryForeground">{t('common.back')}</Text>
-        </TouchableOpacity>
-      </SafeAreaView>
-    )
-  }
-
-  const rawTarget = activeExercise?.transcript || activeExercise?.title || ''
-  const hintString = rawTarget.slice(0, revealedHints)
-
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
-          activeOpacity={0.7}
-        >
-          <ArrowLeft size={18} color={theme.colors.textPrimary} />
-        </TouchableOpacity>
-        <View className="flex-1 items-center mx-2">
-          <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
-            {activeExercise?.title || t('practiceSub.dictationTitle')}
-          </Text>
-          <Text className="text-[11px] text-textTertiary font-medium">
-            CEFR {activeExercise?.cefr_level || 'A2'} • {activeExercise?.difficulty_level || 'EASY'}
-          </Text>
-        </View>
-        <View className="w-9" />
-      </View>
-
-      <ScrollView contentContainerClassName="p-4 pb-12" showsVerticalScrollIndicator={false}>
-        <View className="mb-4">
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-            {exercises.map((ex, index) => {
-              const isSelected = (activeExercise?._id || '') === ex._id
-              return (
-                <TouchableOpacity
-                  key={ex._id}
-                  className={`px-3.5 py-1.5 rounded-xl border ${
-                    isSelected ? 'bg-primary border-primary shadow-sm' : 'bg-surface border-border/80'
-                  }`}
-                  onPress={() => handleSelectExercise(ex)}
-                  activeOpacity={0.8}
-                >
-                  <Text className={`text-xs font-bold ${isSelected ? 'text-primaryForeground' : 'text-textSecondary'}`}>
-                    {t('practice.exerciseNum', { num: index + 1 })}
-                  </Text>
-                </TouchableOpacity>
-              )
-            })}
-          </ScrollView>
-        </View>
-
-        <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
-          <View className="flex-row items-center justify-between mb-2.5">
-            <View className="flex-row items-center gap-1.5">
-              <Volume2 size={18} color={theme.colors.primary} />
-              <Text className="text-xs font-extrabold text-textPrimary">{t('practice.dictationAudio')}</Text>
-            </View>
-            <Text className="text-xs font-semibold text-textTertiary">
-              {formatSeconds(playerStatus.currentTime)} / {formatSeconds(playerStatus.duration || (activeExercise?.duration_seconds || 0))}
-            </Text>
-          </View>
-
-          <View className="h-1.5 bg-surfaceSubtle rounded-full overflow-hidden mb-4 border border-border/40">
-            <View
-              className="h-full bg-primary rounded-full"
-              style={{
-                width: `${playerStatus.duration > 0 ? Math.min(100, (playerStatus.currentTime / playerStatus.duration) * 100) : 0}%`,
-              }}
-            />
-          </View>
-
-          <View className="flex-row items-center justify-center gap-4">
-            <TouchableOpacity
-              className="flex-row items-center gap-1 px-3.5 py-2 rounded-xl bg-surfaceSubtle border border-border/60"
-              onPress={replayFiveSeconds}
-              activeOpacity={0.8}
-            >
-              <RotateCcw size={16} color={theme.colors.textPrimary} />
-              <Text className="text-xs font-bold text-textPrimary">-5s</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="w-14 h-14 rounded-2xl bg-primary items-center justify-center shadow-sm"
-              onPress={togglePlayback}
-              activeOpacity={0.85}
-            >
-              {playerStatus.playing ? (
-                <Pause size={22} color="#ffffff" />
-              ) : (
-                <Play size={22} color="#ffffff" className="ml-0.5" />
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="flex-row items-center gap-1 px-3.5 py-2 rounded-xl bg-amber-500/10 border border-amber-500/25"
-              onPress={handleHint}
-              activeOpacity={0.8}
-            >
-              <Lightbulb size={16} color={theme.colors.warning} />
-              <Text className="text-xs font-bold text-amber-800">{t('common.hint', { defaultValue: 'Hint' })}</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {revealedHints > 0 && (
-          <View className="flex-row items-center gap-2 bg-amber-500/10 p-3 rounded-2xl mb-4 border border-amber-500/20">
-            <Sparkles size={16} color={theme.colors.warning} />
-            <Text className="text-xs text-amber-900 leading-4">
-              {t('practice.charHint')}<Text className="font-black text-amber-950">{hintString}</Text>...
-            </Text>
-          </View>
-        )}
-
-        <View className="mb-4">
-          <Text className="text-xs font-extrabold text-textPrimary mb-2 uppercase tracking-wide">
-            {t('practiceSub.typeWhatYouHear')}
-          </Text>
-          <TextInput
-            className="bg-surface border border-border/80 rounded-2xl p-4 text-xs text-textPrimary min-h-[120px] leading-5 shadow-sm"
-            multiline
-            placeholder={t('practiceSub.dictationPlaceholder')}
-            placeholderTextColor={theme.colors.textTertiary}
-            value={userInput}
-            onChangeText={(text) => {
-              setUserInput(text)
-              if (checkResult) setCheckResult(null)
+      {/* Header Điều hướng & 3 Chế độ Tab */}
+      <View className="bg-surface border-b border-border/70">
+        <View className="flex-row items-center justify-between px-4 py-2.5">
+          <TouchableOpacity
+            onPress={() => {
+              if (activeMainTab !== 'home') {
+                setActiveMainTab('home')
+              } else {
+                router.back()
+              }
             }}
-            textAlignVertical="top"
-          />
-        </View>
-
-        {checkResult && (
-          <View
-            className={`p-4 rounded-2xl mb-4 border shadow-sm ${
-              checkResult.isCorrect ? 'bg-successSoft border-success/30' : 'bg-warningSoft border-warning/30'
-            }`}
+            className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+            activeOpacity={0.7}
           >
-            <View className="flex-row items-center gap-2 mb-2">
-              {checkResult.isCorrect ? (
-                <CheckCircle2 size={20} color={theme.colors.success} />
-              ) : (
-                <XCircle size={20} color={theme.colors.warning} />
-              )}
-              <Text className="text-xs font-black text-textPrimary">
-                {checkResult.isCorrect ? t('practice.excellentCorrect') : t('practice.needsImprovement')} ({checkResult.accuracy}%)
+            <ArrowLeft size={18} color={theme.colors.textPrimary} />
+          </TouchableOpacity>
+          <View className="flex-1 items-center mx-2">
+            <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
+              {activeMainTab === 'home'
+                ? 'Trung Tâm Luyện Nghe TOEIC'
+                : activeMainTab === 'list'
+                ? 'Danh Mục 6 Phân Hệ Nghe'
+                : selectedPart1Item
+                ? selectedPart1Item.title_vi || selectedPart1Item.title
+                : selectedPart2Item
+                ? selectedPart2Item.title_vi || selectedPart2Item.title
+                : selectedPart3Item
+                ? selectedPart3Item.title_vi || selectedPart3Item.title
+                : selectedPart4Item
+                ? selectedPart4Item.title_vi || selectedPart4Item.title
+                : activeExercise?.title || 'Phòng Luyện Nghe'}
+            </Text>
+            <Text className="text-[11px] text-textTertiary font-medium">
+              {activeMainTab === 'workspace'
+                ? selectedPart1Item
+                  ? 'Part 1: Photographs (Tranh)'
+                  : selectedPart2Item
+                  ? 'Part 2: Question & Response'
+                  : selectedPart3Item
+                  ? 'Part 3: Conversations (3 câu hỏi)'
+                  : selectedPart4Item
+                  ? 'Part 4: Short Talks (3 câu hỏi)'
+                  : `Part ${activeExercise?.toeic_part ?? 1} • Dictation`
+                : 'Luyện nghe phản xạ & Chép chính tả'}
+            </Text>
+          </View>
+
+          {/* Badge Đếm Ngược Session nếu đang trong phiên bấm giờ */}
+          {sessionSecondsRemaining !== null && sessionSecondsRemaining > 0 ? (
+            <View className="flex-row items-center gap-1 bg-rose-500/10 px-2 py-1 rounded-xl border border-rose-500/20">
+              <Timer size={13} color="#f43f5e" />
+              <Text className="text-[11px] font-black text-rose-600">
+                {formatSeconds(sessionSecondsRemaining)}
               </Text>
             </View>
-
-            <Text className="text-[10px] font-bold text-textTertiary uppercase mb-1">{t('practice.standardScript')}</Text>
-            <Text className="text-xs font-bold text-textPrimary leading-5">{checkResult.correctText}</Text>
-          </View>
-        )}
-
-        {submittedSuccess && (
-          <View className="flex-row items-center gap-2 bg-successSoft p-3 rounded-2xl mb-4 border border-success/30">
-            <CheckCircle2 size={18} color={theme.colors.success} />
-            <Text className="text-xs text-success font-bold">{t('practiceSub.savedAttemptSuccess')}</Text>
-          </View>
-        )}
-
-        <View className="mt-1">
-          {!checkResult ? (
-            <TouchableOpacity
-              className={`bg-primary py-3.5 rounded-2xl items-center justify-center shadow-sm ${
-                !userInput.trim() ? 'opacity-40' : ''
-              }`}
-              onPress={handleCheck}
-              disabled={!userInput.trim()}
-              activeOpacity={0.85}
-            >
-              <Text className="text-xs font-extrabold text-primaryForeground">{t('practiceSub.checkAnswerBtn')}</Text>
-            </TouchableOpacity>
           ) : (
-            <TouchableOpacity
-              className={`bg-primary py-3.5 rounded-2xl items-center justify-center shadow-sm ${
-                (isSubmitting || submittedSuccess) ? 'opacity-40' : ''
-              }`}
-              onPress={handleSubmitAttempt}
-              disabled={isSubmitting || submittedSuccess}
-              activeOpacity={0.85}
-            >
-              {isSubmitting ? (
-                <ActivityIndicator size="small" color="#ffffff" />
-              ) : (
-                <Text className="text-xs font-extrabold text-primaryForeground">
-                  {submittedSuccess ? t('practice.completed') : t('practiceSub.saveAndContinue')}
-                </Text>
-              )}
-            </TouchableOpacity>
+            <View className="w-9" />
           )}
         </View>
-      </ScrollView>
+
+        {/* 3 Tabs Navigation Bar */}
+        <View className="flex-row px-4 pb-2.5 pt-1 gap-2">
+          <TouchableOpacity
+            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+              activeMainTab === 'home'
+                ? 'bg-primary border-primary shadow-xs'
+                : 'bg-surfaceSubtle border-border/60'
+            }`}
+            onPress={() => setActiveMainTab('home')}
+            activeOpacity={0.8}
+          >
+            <LayoutDashboard
+              size={14}
+              color={activeMainTab === 'home' ? '#ffffff' : theme.colors.textSecondary}
+            />
+            <Text
+              className={`text-xs font-bold ml-1.5 ${
+                activeMainTab === 'home' ? 'text-primaryForeground' : 'text-textSecondary'
+              }`}
+            >
+              Tổng quan
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+              activeMainTab === 'list'
+                ? 'bg-primary border-primary shadow-xs'
+                : 'bg-surfaceSubtle border-border/60'
+            }`}
+            onPress={() => setActiveMainTab('list')}
+            activeOpacity={0.8}
+          >
+            <Layers
+              size={14}
+              color={activeMainTab === 'list' ? '#ffffff' : theme.colors.textSecondary}
+            />
+            <Text
+              className={`text-xs font-bold ml-1.5 ${
+                activeMainTab === 'list' ? 'text-primaryForeground' : 'text-textSecondary'
+              }`}
+            >
+              Bài tập (6 Tabs)
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+              activeMainTab === 'workspace'
+                ? 'bg-primary border-primary shadow-xs'
+                : 'bg-surfaceSubtle border-border/60'
+            }`}
+            onPress={() => setActiveMainTab('workspace')}
+            activeOpacity={0.8}
+          >
+            <Headphones
+              size={14}
+              color={activeMainTab === 'workspace' ? '#ffffff' : theme.colors.textSecondary}
+            />
+            <Text
+              className={`text-xs font-bold ml-1.5 ${
+                activeMainTab === 'workspace' ? 'text-primaryForeground' : 'text-textSecondary'
+              }`}
+            >
+              Luyện nghe
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Render View theo Tab được chọn */}
+      {activeMainTab === 'home' && (
+        <ListeningHubHome
+          onSelectTab={(tab) => {
+            setSelectedSubTab(tab)
+            setActiveMainTab('list')
+          }}
+          onStartSession={handleStartTimedSession}
+        />
+      )}
+
+      {activeMainTab === 'list' && (
+        <ListeningExerciseList
+          initialTab={selectedSubTab}
+          onSelectExercise={handleSelectFromList}
+        />
+      )}
+
+      {activeMainTab === 'workspace' && (
+        <View className="flex-1">
+          {/* 1. Nếu là TOEIC Part 1: Render ListeningPart1Workspace */}
+          {selectedPart1Item ? (
+            <ListeningPart1Workspace
+              exercise={selectedPart1Item}
+              onBack={() => {
+                setSelectedPart1Item(null)
+                setActiveMainTab('list')
+              }}
+            />
+          ) : selectedPart2Item ? (
+            /* 2. Nếu là TOEIC Part 2: Render ListeningPart2Workspace */
+            <ListeningPart2Workspace
+              exercise={selectedPart2Item}
+              onBack={() => {
+                setSelectedPart2Item(null)
+                setActiveMainTab('list')
+              }}
+            />
+          ) : selectedPart3Item ? (
+            /* 3. Nếu là TOEIC Part 3: Render ListeningConversationWorkspace (Part 3) */
+            <ListeningConversationWorkspace
+              exercise={selectedPart3Item}
+              isPart4={false}
+              onBack={() => {
+                setSelectedPart3Item(null)
+                setActiveMainTab('list')
+              }}
+            />
+          ) : selectedPart4Item ? (
+            /* 4. Nếu là TOEIC Part 4: Render ListeningConversationWorkspace (Part 4) */
+            <ListeningConversationWorkspace
+              exercise={selectedPart4Item}
+              isPart4={true}
+              onBack={() => {
+                setSelectedPart4Item(null)
+                setActiveMainTab('list')
+              }}
+            />
+          ) : (
+            /* 5. Không gian Chép Chính Tả Phân Đoạn Thông Minh (Segmented Dictation) */
+            <ListeningSegmentedDictationWorkspace
+              item={selectedDictationItem || selectedExercise || activeExercise}
+              onBack={() => {
+                setSelectedDictationItem(null)
+                setSelectedExercise(null)
+                setActiveMainTab('list')
+              }}
+              onFinish={(attempt) => {
+                setCompletedAttempt(attempt)
+                setShowResultModal(true)
+              }}
+            />
+          )}
+        </View>
+      )}
+
+      {/* Modal Kết Quả Luyện Nghe & Phân Tích AI */}
+      <ListeningResultModal
+        visible={showResultModal}
+        attempt={completedAttempt}
+        exerciseTitle={
+          selectedDictationItem?.title ||
+          selectedPart1Item?.title ||
+          selectedPart2Item?.title ||
+          selectedPart3Item?.title ||
+          selectedPart4Item?.title ||
+          selectedExercise?.title ||
+          'Luyện nghe'
+        }
+        onClose={() => {
+          setShowResultModal(false)
+          setActiveMainTab('list')
+        }}
+        onRetry={() => {
+          setShowResultModal(false)
+        }}
+        onNext={() => {
+          setShowResultModal(false)
+          setActiveMainTab('list')
+        }}
+      />
     </SafeAreaView>
   )
 }
+

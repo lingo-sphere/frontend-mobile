@@ -1,0 +1,95 @@
+/**
+ * @file grammar-level-selector.tsx
+ * @description Bộ chọn 5 cấp độ ngữ pháp CEFR (A1 -> C1) kèm chỉ báo Khóa / Mở trên Mobile
+ */
+
+import React from 'react'
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
+import { Lock, Check } from 'lucide-react-native'
+import { theme } from '@/styles/theme'
+import type { CEFRLevel, GrammarLevelSummary } from '../types/grammar-practice'
+
+interface GrammarLevelSelectorProps {
+  selectedLevel: CEFRLevel
+  levels: GrammarLevelSummary[]
+  onSelectLevel: (level: CEFRLevel) => void
+}
+
+const CEFR_LEVEL_METAS: Array<{ level: CEFRLevel; name: string; desc: string }> = [
+  { level: 'A1', name: 'Beginner', desc: 'Nền tảng' },
+  { level: 'A2', name: 'Elementary', desc: 'Cơ bản' },
+  { level: 'B1', name: 'Intermediate', desc: 'Độc lập' },
+  { level: 'B2', name: 'Upper-Inter', desc: 'Phức tạp' },
+  { level: 'C1', name: 'Advanced', desc: 'Nâng cao' },
+]
+
+export function GrammarLevelSelector({
+  selectedLevel,
+  levels,
+  onSelectLevel,
+}: GrammarLevelSelectorProps) {
+  return (
+    <View className="mb-3">
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerClassName="gap-2.5 px-4 py-1"
+      >
+        {CEFR_LEVEL_METAS.map((item) => {
+          const isSelected = selectedLevel === item.level
+          const levelData = levels.find((l) => l.level === item.level)
+          const isUnlocked = levelData ? levelData.is_unlocked : item.level === 'A1'
+
+          return (
+            <TouchableOpacity
+              key={item.level}
+              onPress={() => onSelectLevel(item.level)}
+              activeOpacity={0.8}
+              className={`w-28 p-3 rounded-2xl border ${
+                isSelected
+                  ? 'bg-primary/10 border-primary shadow-sm'
+                  : 'bg-surface border-border/80'
+              }`}
+            >
+              {/* Header row: Level code & Lock/Unlock badge */}
+              <View className="flex-row items-center justify-between mb-1.5">
+                <Text
+                  className={`text-base font-black ${
+                    isSelected ? 'text-primary' : 'text-textPrimary'
+                  }`}
+                >
+                  {item.level}
+                </Text>
+
+                {!isUnlocked ? (
+                  <View className="w-5 h-5 rounded-full bg-surfaceSubtle items-center justify-center">
+                    <Lock size={11} color={theme.colors.textTertiary} />
+                  </View>
+                ) : (
+                  <View className="px-1.5 py-0.5 rounded bg-emerald-500/15">
+                    <Text className="text-[9px] font-black text-emerald-700">MỞ</Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Title & subtitle */}
+              <Text
+                className={`text-xs font-bold leading-4 ${
+                  isSelected ? 'text-primary' : 'text-textPrimary'
+                }`}
+                numberOfLines={1}
+              >
+                {item.name}
+              </Text>
+
+              <Text className="text-[10px] text-textTertiary font-medium mt-0.5">
+                {item.desc}
+              </Text>
+            </TouchableOpacity>
+          )
+        })}
+      </ScrollView>
+    </View>
+  )
+}
+

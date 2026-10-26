@@ -1,5 +1,5 @@
 // Màn hình bảng tiến độ học tập và phân tích năng lực toàn diện của học viên
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -9,7 +9,7 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import {
   ArrowLeft,
   TrendingUp,
@@ -23,9 +23,12 @@ import {
   Target,
   Headphones,
   BookMarked,
+  PenTool,
+  Mic,
   ChevronRight,
   ChevronDown,
   Filter,
+  Sparkles,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useProgressGrowthAnalytics } from '@/features/progress/hooks/use.progress.growth.analytics'
@@ -39,17 +42,58 @@ import {
   useTestAttemptsQuery,
   useExamHistoryQuery,
   useVocabProgressQuery,
+  useSkillsSummaryQuery,
+  usePracticeDashboardQuery,
+  useSkillsWeaknessesQuery,
+  useVocabularyDashboardQuery,
 } from '@/features/progress/hooks/use.progress.query'
+import { SkillsOverviewTab } from '@/features/progress/components/skills-overview.tab'
+import { SkillDetailTab } from '@/features/progress/components/skill-detail.tab'
+import { VocabularyIntelligenceTab } from '@/features/progress/components/vocabulary-intelligence.tab'
+import { PronunciationDetailTab } from '@/features/progress/components/pronunciation-detail.tab'
 import { useMyEnrollmentsQuery, useAllCoursesQuery } from '@/features/courses/hooks/use.courses.query'
-import type { UserCourseProgressItem, TestAttemptItem } from '@/features/progress/types/progress.types'
+import type {
+  UserCourseProgressItem,
+  TestAttemptItem,
+  TimePeriod,
+  SkillType,
+} from '@/features/progress/types/progress.types'
 import type { Course, CourseEnrollment } from '@/types/api.types'
 
 type ProgressTab = 'COURSES' | 'SKILLS' | 'TESTS' | 'GROWTH'
+type SkillsSubTab = 'overview' | 'reading' | 'listening' | 'grammar' | 'writing' | 'speaking' | 'vocabulary' | 'pronunciation'
+
+// Cấu hình các skill tabs
+const SKILLS_TABS: { key: SkillsSubTab; labelVi: string; labelEn: string; icon: React.ComponentType<{ size: number; color: string }>; color: string }[] = [
+  { key: 'overview', labelVi: 'Tổng quan', labelEn: 'Overview', icon: Sparkles, color: theme.colors.primary },
+  { key: 'reading', labelVi: 'Đọc', labelEn: 'Reading', icon: BookOpen, color: theme.colors.primary },
+  { key: 'listening', labelVi: 'Nghe', labelEn: 'Listening', icon: Headphones, color: '#059669' },
+  { key: 'grammar', labelVi: 'Ngữ pháp', labelEn: 'Grammar', icon: BookMarked, color: '#0284c7' },
+  { key: 'writing', labelVi: 'Viết', labelEn: 'Writing', icon: PenTool, color: '#ea580c' },
+  { key: 'speaking', labelVi: 'Nói', labelEn: 'Speaking', icon: Mic, color: '#9333ea' },
+  { key: 'vocabulary', labelVi: 'Từ vựng', labelEn: 'Vocabulary', icon: Layers, color: '#d97706' },
+  { key: 'pronunciation', labelVi: 'Ngữ âm', labelEn: 'Pronunciation', icon: Sparkles, color: '#4f46e5' },
+]
 
 export default function ProgressScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const user = useAuthStore((state) => state.user)
+  const isVietnamese = i18n.language === 'vi'
+
   const [activeTab, setActiveTab] = useState<ProgressTab>('COURSES')
+  const [skillsPeriod, setSkillsPeriod] = useState<TimePeriod>('7d')
+  const [skillsSubTab, setSkillsSubTab] = useState<SkillsSubTab>('overview')
+
+  const params = useLocalSearchParams<{ tab?: ProgressTab; subTab?: SkillsSubTab }>()
+
+  useEffect(() => {
+    if (params.tab) {
+      setActiveTab(params.tab)
+    }
+    if (params.subTab) {
+      setSkillsSubTab(params.subTab)
+    }
+  }, [params.tab, params.subTab])
 
   const coursesProgressQuery = useCoursesProgressQuery()
   const enrollmentsQuery = useMyEnrollmentsQuery()
@@ -59,6 +103,28 @@ export default function ProgressScreen() {
   const testAttemptsQuery = useTestAttemptsQuery()
   const examHistoryQuery = useExamHistoryQuery()
   const vocabProgressQuery = useVocabProgressQuery()
+
+  // Skills Analytics queries (chỉ fetch khi tab SKILLS active)
+  const skillsSummaryQuery = useSkillsSummaryQuery(skillsPeriod, activeTab === 'SKILLS')
+  const practiceDashboardQuery = usePracticeDashboardQuery(skillsPeriod, activeTab === 'SKILLS')
+  const skillsWeaknessesQuery = useSkillsWeaknessesQuery(10, activeTab === 'SKILLS')
+  const vocabDashboardQuery = useVocabularyDashboardQuery(
+    (user?.user_id || user?.id || '') as string,
+    activeTab === 'SKILLS'
+  )
+
+  const radarData = useMemo(() => {
+    const skills = skillsSummaryQuery.data?.skills
+    if (!skills) return []
+    return [
+      { axis: isVietnamese ? 'Đọc' : 'Reading', value: skills.reading?.accuracy || 0 },
+      { axis: isVietnamese ? 'Nghe' : 'Listening', value: skills.listening?.accuracy || 0 },
+      { axis: isVietnamese ? 'Ngữ pháp' : 'Grammar', value: skills.grammar?.accuracy || 0 },
+      { axis: isVietnamese ? 'Viết' : 'Writing', value: skills.writing?.accuracy || 0 },
+      { axis: isVietnamese ? 'Nói' : 'Speaking', value: skills.speaking?.accuracy || 0 },
+      { axis: isVietnamese ? 'Ngữ âm' : 'Pronunciation', value: skills.pronunciation?.accuracy || 0 },
+    ]
+  }, [skillsSummaryQuery.data?.skills, isVietnamese])
 
   const isLoading =
     coursesProgressQuery.isLoading ||
@@ -74,6 +140,13 @@ export default function ProgressScreen() {
     testAttemptsQuery.refetch()
     examHistoryQuery.refetch()
     vocabProgressQuery.refetch()
+    // Refresh skills analytics
+    if (activeTab === 'SKILLS') {
+      skillsSummaryQuery.refetch()
+      practiceDashboardQuery.refetch()
+      skillsWeaknessesQuery.refetch()
+      vocabDashboardQuery.refetch()
+    }
   }
 
   const courseProgresses: UserCourseProgressItem[] = coursesProgressQuery.data || []
@@ -400,57 +473,78 @@ export default function ProgressScreen() {
 
             {activeTab === 'SKILLS' ? (
               <View className="gap-3">
-                <View className="bg-surface rounded-2xl border border-border/80 p-4 shadow-sm">
-                  <Text className="text-xs font-extrabold text-textPrimary mb-3.5">{t('progressScreen.skillsBreakdownTitle')}</Text>
-                  <View className="flex-row items-center justify-around">
-                    <View className="items-center gap-1">
-                      <View className="w-10 h-10 rounded-2xl bg-primarySoft items-center justify-center border border-primary/20">
-                        <Headphones size={20} color={theme.colors.primary} />
-                      </View>
-                      <Text className="text-xs font-semibold text-textSecondary mt-1">Listening</Text>
-                      <Text className="text-base font-black text-textPrimary">
-                        {examProfile?.profile?.best_listening_score || 250}/495
-                      </Text>
-                    </View>
-                    <View className="w-[1px] h-12 bg-border" />
-                    <View className="items-center gap-1">
-                      <View className="w-10 h-10 rounded-2xl bg-amber-500/10 items-center justify-center border border-amber-500/20">
-                        <BookMarked size={20} color={theme.colors.streak} />
-                      </View>
-                      <Text className="text-xs font-semibold text-textSecondary mt-1">Reading</Text>
-                      <Text className="text-base font-black text-textPrimary">
-                        {examProfile?.profile?.best_reading_score || 200}/495
-                      </Text>
-                    </View>
-                  </View>
-                </View>
+                {/* Skills Sub-tabs */}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+                  {SKILLS_TABS.map((tab) => {
+                    const IconComp = tab.icon
+                    const isActive = skillsSubTab === tab.key
+                    return (
+                      <TouchableOpacity
+                        key={tab.key}
+                        onPress={() => setSkillsSubTab(tab.key)}
+                        className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
+                          isActive
+                            ? 'bg-primary border-primary'
+                            : 'bg-surface border-border/80'
+                        }`}
+                        activeOpacity={0.8}
+                      >
+                        <IconComp size={14} color={isActive ? '#ffffff' : tab.color} />
+                        <Text className={`text-xs font-bold ${isActive ? 'text-white' : 'text-textSecondary'}`}>
+                          {isVietnamese ? tab.labelVi : tab.labelEn}
+                        </Text>
+                      </TouchableOpacity>
+                    )
+                  })}
+                </ScrollView>
 
-                <View className="bg-surface rounded-2xl border border-border/80 p-4 shadow-sm">
-                  <Text className="text-xs font-extrabold text-textPrimary mb-3.5">{t('progressScreen.vocabSrsTitle')}</Text>
-                  <View className="flex-row gap-2 mb-3.5">
-                    <View className="flex-1 bg-surfaceSubtle rounded-xl p-2.5 items-center border border-border/60">
-                      <Text className="text-base font-black text-textPrimary">{vocabStats.learned}</Text>
-                      <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.wordsMemorized')}</Text>
-                    </View>
-                    <View className="flex-1 bg-amber-500/10 rounded-xl p-2.5 items-center border border-amber-500/20">
-                      <Text className="text-base font-black text-amber-700">
-                        {vocabStats.due}
-                      </Text>
-                      <Text className="text-[10px] text-amber-800 mt-0.5 text-center font-medium">{t('progressScreen.reviewDueToday')}</Text>
-                    </View>
-                    <View className="flex-1 bg-surfaceSubtle rounded-xl p-2.5 items-center border border-border/60">
-                      <Text className="text-base font-black text-textPrimary">{vocabStats.total}</Text>
-                      <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.totalCards')}</Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity
-                    onPress={() => router.push('/(tabs)/vocabulary')}
-                    className="bg-primarySoft py-2.5 rounded-xl items-center border border-primary/20"
-                    activeOpacity={0.8}
-                  >
-                    <Text className="text-xs font-extrabold text-primary">{t('progressScreen.openSrsCards')}</Text>
-                  </TouchableOpacity>
-                </View>
+                {/* Skills Sub-tab Content */}
+                {skillsSubTab === 'overview' && (
+                  <SkillsOverviewTab
+                    rollingPerformance={practiceDashboardQuery.data?.growth_analytics?.rolling_performance || null}
+                    activityOverview={practiceDashboardQuery.data?.growth_analytics?.activity_overview || null}
+                    dailyBreakdown={practiceDashboardQuery.data?.growth_analytics?.time_growth?.daily_breakdown_7d || []}
+                    topWeaknesses={skillsWeaknessesQuery.data || []}
+                    period={skillsPeriod}
+                    radarData={radarData}
+                    advancedInsights={practiceDashboardQuery.data?.growth_analytics?.advanced_insights || null}
+                    onPeriodChange={setSkillsPeriod}
+                    onWeaknessPress={(weakness) => {
+                      // Navigate to practice for this weakness
+                      router.push('/practice')
+                    }}
+                  />
+                )}
+
+                {skillsSubTab === 'vocabulary' && (
+                  <VocabularyIntelligenceTab
+                    data={vocabDashboardQuery.data || null}
+                    isLoading={vocabDashboardQuery.isLoading}
+                    onRefresh={() => vocabDashboardQuery.refetch()}
+                  />
+                )}
+
+                {skillsSubTab === 'pronunciation' && (
+                  <PronunciationDetailTab
+                    userId={(user?.user_id || (user as any)?.id || '') as string}
+                  />
+                )}
+
+                {['reading', 'listening', 'grammar', 'writing', 'speaking'].includes(skillsSubTab) && (
+                  <SkillDetailTab
+                    skill={skillsSubTab as 'reading' | 'listening' | 'grammar' | 'writing' | 'speaking'}
+                    stats={skillsSummaryQuery.data?.skills?.[skillsSubTab as keyof typeof skillsSummaryQuery.data.skills] || null}
+                    weaknesses={skillsWeaknessesQuery.data?.filter((w) => w.skill === skillsSubTab) || []}
+                    onPracticePress={() => {
+                      if (skillsSubTab === 'reading') router.push('/toeic')
+                      else if (skillsSubTab === 'listening') router.push('/practice/listening')
+                      else if (skillsSubTab === 'grammar') router.push('/practice/grammar')
+                      else if (skillsSubTab === 'writing') router.push('/practice/writing')
+                      else if (skillsSubTab === 'speaking') router.push('/practice/speaking')
+                      // pronunciation handled by PronunciationDetailTab
+                    }}
+                  />
+                )}
               </View>
             ) : null}
 

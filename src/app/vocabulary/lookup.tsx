@@ -70,6 +70,25 @@ export default function DictionaryLookupScreen() {
           vocabularyService
             .saveSearchHistory(userId, { searchQuery: query.trim() })
             .catch(() => {})
+
+          // Kiểm tra xem các từ tìm được đã được lưu trong sổ tay từ trước hay chưa
+          Promise.all(
+            res.results.map((item) =>
+              vocabularyService.getSavedMeaningIndices(userId, item.id).catch(() => []),
+            ),
+          )
+            .then((indicesArray) => {
+              setSavedIds((prev) => {
+                const next = new Set(prev)
+                res.results?.forEach((item, idx) => {
+                  if (indicesArray[idx] && indicesArray[idx].length > 0) {
+                    next.add(item.id)
+                  }
+                })
+                return next
+              })
+            })
+            .catch(() => {})
         }
       } catch {
         setResults([])
