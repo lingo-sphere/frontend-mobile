@@ -427,6 +427,8 @@ export default function CourseDetailScreen() {
       </View>
 
       <ScrollView contentContainerClassName="px-5 pt-4 pb-[110px]" showsVerticalScrollIndicator={false}>
+        {isEnrolled && <TouchableOpacity accessibilityRole="button" onPress={() => router.push(`/course/${courseId}/progress` as import('expo-router').Href)} className="mb-4 rounded-2xl bg-primary p-4"><Text className="text-center font-bold text-white">Tiến bộ học tập & TOEIC ước tính</Text></TouchableOpacity>}
+
         <TouchableOpacity
           className="relative w-full h-48 rounded-3xl overflow-hidden mb-4 bg-slate-950 justify-between p-4 shadow-md border border-border/60"
           activeOpacity={0.9}

@@ -1,3 +1,5 @@
+import { usePracticeReview } from '../hooks/use.practice.review'
+import { PracticeReviewPanel } from './PracticeReviewPanel'
 /**
  * @file speaking-result-view.tsx
  * @description Màn hình Báo cáo Đánh giá Chấm điểm AI Đa Chiều cho Speaking trên Mobile:
@@ -61,28 +63,20 @@ export function SpeakingResultView({
   onClose,
 }: SpeakingResultViewProps) {
   // Chuẩn hóa dữ liệu từ attempt hoặc assessmentData
-  const overallScore = Math.round(
-    attempt?.overall_score ?? assessmentData?.overall_score ?? 85
-  )
-  const pronScore = Math.round(
-    attempt?.pronunciation_score ?? assessmentData?.pronunciation_score ?? 80
-  )
-  const fluencyScore = Math.round(
-    attempt?.fluency_score ?? assessmentData?.fluency_score ?? 85
-  )
-  const grammarScore = Math.round(
-    attempt?.grammar_score ?? assessmentData?.grammar_score ?? overallScore
-  )
-  const vocabScore = Math.round(
-    attempt?.vocabulary_score ?? assessmentData?.vocabulary_score ?? overallScore
-  )
+  const validScore = (value: unknown): number | null => typeof value === 'number' && Number.isFinite(value) ? Math.round(value) : null
+  const reviewState = usePracticeReview('SPEAKING', attempt?.id || assessmentData?.submission_id, Number.isFinite(attempt?.overall_score ?? assessmentData?.overall_score))
+  const overallScore = validScore(reviewState.query.data?.overall_score ?? attempt?.overall_score ?? assessmentData?.overall_score)
+  const pronScore = validScore(attempt?.pronunciation_score ?? assessmentData?.pronunciation_score)
+  const fluencyScore = validScore(attempt?.fluency_score ?? assessmentData?.fluency_score)
+  const grammarScore = validScore(attempt?.grammar_score ?? assessmentData?.grammar_score)
+  const vocabScore = validScore(attempt?.vocabulary_score ?? assessmentData?.vocabulary_score)
 
   const transcribedText =
     attempt?.transcription ?? assessmentData?.transcribed_text ?? ''
   const feedbackVi =
     attempt?.ai_evaluation?.overall_feedback ??
     assessmentData?.feedback_vi ??
-    'Phát âm tương đối rõ ràng. Hãy chú ý ngắt nghỉ đúng cụm nghĩa để tăng độ tự nhiên.'
+    'Chưa có nhận xét từ AI.'
   const betterVersion =
     assessmentData?.better_version ??
     (attempt as any)?.better_alternative ??
@@ -112,10 +106,10 @@ export function SpeakingResultView({
     }
   }
 
-  // Tốc độ WPM giả lập dựa trên duration và số từ transcribed
-  const wordCount = transcribedText ? transcribedText.split(/\s+/).filter(Boolean).length : 12
-  const durationSecs = attempt?.recording_duration_seconds || assessmentData?.duration || 10
-  const estimatedWpm = Math.round((wordCount / Math.max(1, durationSecs)) * 60)
+  // WPM is shown only when actual transcript and recording duration are available.
+  const wordCount = transcribedText ? transcribedText.split(/\s+/).filter(Boolean).length : 0
+  const durationSecs = attempt?.recording_duration_seconds ?? assessmentData?.duration ?? 0
+  const estimatedWpm = durationSecs > 0 && transcribedText ? Math.round((wordCount / durationSecs) * 60) : null
 
   const getScoreBadge = (score: number) => {
     if (score >= 85) return { text: 'Xuất Sắc', color: 'text-emerald-700', bg: 'bg-emerald-500/10' }
@@ -124,7 +118,7 @@ export function SpeakingResultView({
     return { text: 'Cần Luyện Thêm', color: 'text-rose-600', bg: 'bg-rose-500/10' }
   }
 
-  const scoreBadge = getScoreBadge(overallScore)
+  const scoreBadge = overallScore === null ? { text: 'Chưa có điểm', color: 'text-textSecondary', bg: 'bg-surfaceSubtle' } : getScoreBadge(overallScore)
 
   return (
     <ScrollView
@@ -132,6 +126,7 @@ export function SpeakingResultView({
       contentContainerClassName="p-4 pb-20"
       showsVerticalScrollIndicator={false}
     >
+      <PracticeReviewPanel state={reviewState} />
       {/* 1. Thẻ Điểm Tổng Thể (Overall Hero Card) */}
       <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4 items-center">
         <View className="flex-row items-center gap-1.5 px-3 py-1 rounded-full border border-primary/20 bg-primary/10 mb-3">
@@ -142,7 +137,7 @@ export function SpeakingResultView({
         </View>
 
         <Text className="text-6xl font-black text-primary mb-1 tracking-tight">
-          {overallScore}
+          {overallScore ?? '—'}
         </Text>
         <View className={`${scoreBadge.bg} px-3 py-1 rounded-xl mb-3`}>
           <Text className={`text-xs font-extrabold ${scoreBadge.color}`}>
@@ -166,12 +161,12 @@ export function SpeakingResultView({
           <View>
             <View className="flex-row items-center justify-between mb-1.5">
               <Text className="text-xs font-bold text-textPrimary">Phát âm (Pronunciation)</Text>
-              <Text className="text-xs font-black text-primary">{pronScore}/100</Text>
+              <Text className="text-xs font-black text-primary">{pronScore ?? '—'}/100</Text>
             </View>
             <View className="h-2 rounded-full bg-surfaceSubtle overflow-hidden">
               <View
                 className="h-full bg-primary rounded-full"
-                style={{ width: `${Math.min(100, Math.max(0, pronScore))}%` }}
+                style={{ width: `${Math.min(100, Math.max(0, pronScore ?? 0))}%` }}
               />
             </View>
           </View>
@@ -180,12 +175,12 @@ export function SpeakingResultView({
           <View>
             <View className="flex-row items-center justify-between mb-1.5">
               <Text className="text-xs font-bold text-textPrimary">Lưu loát & Nhịp điệu (Fluency)</Text>
-              <Text className="text-xs font-black text-emerald-600">{fluencyScore}/100</Text>
+              <Text className="text-xs font-black text-emerald-600">{fluencyScore ?? '—'}/100</Text>
             </View>
             <View className="h-2 rounded-full bg-surfaceSubtle overflow-hidden">
               <View
                 className="h-full bg-emerald-500 rounded-full"
-                style={{ width: `${Math.min(100, Math.max(0, fluencyScore))}%` }}
+                style={{ width: `${Math.min(100, Math.max(0, fluencyScore ?? 0))}%` }}
               />
             </View>
           </View>
@@ -194,12 +189,12 @@ export function SpeakingResultView({
           <View>
             <View className="flex-row items-center justify-between mb-1.5">
               <Text className="text-xs font-bold text-textPrimary">Cấu trúc câu (Grammar)</Text>
-              <Text className="text-xs font-black text-indigo-600">{grammarScore}/100</Text>
+              <Text className="text-xs font-black text-indigo-600">{grammarScore ?? '—'}/100</Text>
             </View>
             <View className="h-2 rounded-full bg-surfaceSubtle overflow-hidden">
               <View
                 className="h-full bg-indigo-500 rounded-full"
-                style={{ width: `${Math.min(100, Math.max(0, grammarScore))}%` }}
+                style={{ width: `${Math.min(100, Math.max(0, grammarScore ?? 0))}%` }}
               />
             </View>
           </View>
@@ -208,12 +203,12 @@ export function SpeakingResultView({
           <View>
             <View className="flex-row items-center justify-between mb-1.5">
               <Text className="text-xs font-bold text-textPrimary">Vốn từ sử dụng (Vocabulary)</Text>
-              <Text className="text-xs font-black text-amber-600">{vocabScore}/100</Text>
+              <Text className="text-xs font-black text-amber-600">{vocabScore ?? '—'}/100</Text>
             </View>
             <View className="h-2 rounded-full bg-surfaceSubtle overflow-hidden">
               <View
                 className="h-full bg-amber-500 rounded-full"
-                style={{ width: `${Math.min(100, Math.max(0, vocabScore))}%` }}
+                style={{ width: `${Math.min(100, Math.max(0, vocabScore ?? 0))}%` }}
               />
             </View>
           </View>
@@ -234,7 +229,7 @@ export function SpeakingResultView({
 
         <View className="flex-row justify-around py-3 bg-surfaceSubtle rounded-2xl border border-border/60 mb-3">
           <View className="items-center">
-            <Text className="text-xl font-black text-primary">{estimatedWpm}</Text>
+            <Text className="text-xl font-black text-primary">{estimatedWpm ?? '—'}</Text>
             <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
               WPM (Từ/Phút)
             </Text>
@@ -256,7 +251,7 @@ export function SpeakingResultView({
         </View>
 
         <Text className="text-[11px] text-textSecondary leading-4">
-          {estimatedWpm >= 110 && estimatedWpm <= 150
+          {estimatedWpm === null ? 'Chưa đủ dữ liệu thời lượng để nhận xét tốc độ nói.' : estimatedWpm >= 110 && estimatedWpm <= 150
             ? '✓ Tốc độ nói của bạn đạt nhịp điệu tự nhiên lý tưởng của người bản xứ.'
             : estimatedWpm < 110
             ? '⚡ Nhịp điệu hơi chậm. Bạn có thể tập ngắt hơi dứt khoát theo từng cụm nghĩa để tăng độ trôi chảy.'
@@ -319,7 +314,7 @@ export function SpeakingResultView({
             </View>
             <View className="bg-primary/10 px-2 py-0.5 rounded-lg border border-primary/20">
               <Text className="text-[10px] font-bold text-primary">
-                {(assessmentData?.context_evaluation?.appropriateness_score ?? 85)}/100
+                {(assessmentData?.context_evaluation?.appropriateness_score ?? '—')}/100
               </Text>
             </View>
           </View>

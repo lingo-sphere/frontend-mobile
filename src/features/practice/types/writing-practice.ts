@@ -675,7 +675,7 @@ export function mapBackendToSubmission(sub: any): WritingSubmission {
     submitted_at: sub.submitted_at || sub.completed_at || sub.created_at,
     created_at: sub.created_at,
     exercise:
-      sub.exercise_id && typeof sub.exercise_id === 'object'
+      sub.exercise ? mapBackendToWritingExercise(sub.exercise) : sub.exercise_id && typeof sub.exercise_id === 'object'
         ? mapBackendToWritingExercise(sub.exercise_id)
         : undefined,
     ai_evaluation: {

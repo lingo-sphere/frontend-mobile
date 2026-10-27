@@ -76,6 +76,11 @@ export default function NotificationsScreen() {
     }
 
     const rawUrl = (item.action_url || '').trim()
+    if (item.notification_type === 'PRACTICE_REVIEW_RESOLVED' && item.source_id) {
+      const screen = item.data?.skill === 'SPEAKING' ? 'speaking-result' : 'writing-result'
+      router.push(`/practice/${screen}?submission_id=${encodeURIComponent(item.source_id)}` as import('expo-router').Href)
+      return
+    }
     let cleanUrl = rawUrl
     if (cleanUrl.startsWith('undefined')) {
       cleanUrl = cleanUrl.replace(/^undefined/, '')

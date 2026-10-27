@@ -1,3 +1,5 @@
+import { usePracticeReview } from '../hooks/use.practice.review'
+import { PracticeReviewPanel } from './PracticeReviewPanel'
 import { View, Text, Modal, ScrollView } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
@@ -45,6 +47,7 @@ export function WritingResultModal({
     submission?.id,
     visible && !!submission?.parent_submission_id,
   )
+  const reviewState = usePracticeReview('WRITING', submission?.id, visible && Number.isFinite(submission?.overall_score))
   if (!submission) return null
   const evaluation = submission.ai_evaluation,
     toeic = submission.grading_standard === 'TOEIC'
@@ -64,6 +67,7 @@ export function WritingResultModal({
         <ScrollView
           contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 28 }}
         >
+          <PracticeReviewPanel state={reviewState} />
           <WritingSection>
             <Text
               accessibilityRole="header"
@@ -78,7 +82,7 @@ export function WritingResultModal({
               accessibilityLabel={tr('Điểm bài viết', 'Writing score')}
               className="text-4xl font-bold text-orange-600"
             >
-              {writingScoreLabel(submission)}
+              {reviewState.query.data ? (reviewState.query.data.grading_standard === 'TOEIC' ? `${reviewState.query.data.raw_score}/${reviewState.query.data.max_score}` : `${reviewState.query.data.overall_score}/100`) : writingScoreLabel(submission)}
             </Text>
             <Text className="text-sm text-textPrimary">
               {toeic

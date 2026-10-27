@@ -69,6 +69,7 @@ export const SpeechAssessmentWordSchema = z.object({
 }).passthrough()
 
 export const SpeechAssessmentResultSchema = z.object({
+  submission_id: z.string().optional(),
   transcribed_text: z.string().default(''),
   duration: z.number().default(0),
   words: z.array(SpeechAssessmentWordSchema).default([]),

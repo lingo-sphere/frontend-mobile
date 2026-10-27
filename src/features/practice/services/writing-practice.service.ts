@@ -130,7 +130,7 @@ export const writingPracticeService = {
    */
   async getSubmissionById(id: string): Promise<WritingSubmission> {
     const raw = await api.get<any>(
-      API_CONFIG.ENDPOINTS.PRACTICE.WRITING_SUBMISSION_BY_ID(id),
+      `/practice/review-results/WRITING/${id}/submission`,
     )
     if (!raw || (raw._id || raw.id) !== id || raw.status !== 'COMPLETED')
       throw new Error(

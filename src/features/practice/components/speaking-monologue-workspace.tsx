@@ -1,3 +1,7 @@
+import { usePracticeReview } from '../hooks/use.practice.review'
+import { PracticeReviewPanel } from './PracticeReviewPanel'
+import { randomUUID } from 'expo-crypto'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 /**
  * @file speaking-monologue-workspace.tsx
  * @description Workspace luyện nói độc thoại chuẩn TOEIC với đồng hồ đếm ngược 2 thì,
@@ -59,7 +63,7 @@ const uriToBase64 = async (uri: string): Promise<string> => {
     return new Promise((resolve, reject) => {
       const reader = new FileReader()
       reader.onloadend = () => {
-        resolve(reader.result as string)
+        resolve(String(reader.result).replace(/^data:[^;]+;/, 'data:audio/mp4;'))
       }
       reader.onerror = reject
       reader.readAsDataURL(blob)
@@ -97,6 +101,7 @@ export function SpeakingMonologueWorkspace({
   const [attemptsCount, setAttemptsCount] = useState(0)
   const [isEvaluating, setIsEvaluating] = useState(false)
   const [assessmentResult, setAssessmentResult] = useState<SpeechAssessmentResult | null>(null)
+  const reviewState = usePracticeReview('SPEAKING', assessmentResult?.submission_id, Number.isFinite(assessmentResult?.overall_score))
 
   // Media & Giao diện
   const [showViTranslation, setShowViTranslation] = useState(false)
@@ -105,6 +110,8 @@ export function SpeakingMonologueWorkspace({
   const [showHints, setShowHints] = useState(true)
 
   // Audio Recorders & Players
+  const gradingRequestId = useRef<string | null>(null)
+  useEffect(() => { gradingRequestId.current = null }, [recordedUri, selectedDifficulty])
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const playbackPlayer = useAudioPlayer(recordedUri)
   const playbackStatus = useAudioPlayerStatus(playbackPlayer)
@@ -297,24 +304,27 @@ export function SpeakingMonologueWorkspace({
     try {
       const audioBase64 = await uriToBase64(recordedUri)
       const res = await practiceService.submitSpeakingAttempt({
+        request_id: gradingRequestId.current || (gradingRequestId.current = randomUUID()),
         exercise_id: exercise._id,
         audio_data: audioBase64,
-        speaking_time_seconds: totalSpeakingDuration || timeConfig.speak - speakTimeLeft,
+        recording_duration_seconds: totalSpeakingDuration || timeConfig.speak - speakTimeLeft,
         preparation_time_seconds: timeConfig.prep - prepTimeLeft,
         difficulty_chosen: selectedDifficulty,
       })
 
       const attempt = (res as any)?.attempt || res
       const analysis = (res as any)?.analysis
+      if (attempt.status !== 'COMPLETED' || typeof attempt.overall_score !== 'number') throw new Error('Chưa nhận được kết quả Speaking hợp lệ; chưa ghi nhận điểm.')
       setAssessmentResult({
-        overall_score: attempt.overall_score ?? 85,
-        pronunciation_score: attempt.pronunciation_score ?? 80,
-        fluency_score: attempt.fluency_score ?? 85,
-        grammar_score: attempt.grammar_score ?? 80,
-        vocabulary_score: attempt.vocabulary_score ?? 80,
-        coherence_score: attempt.coherence_score ?? 80,
+        submission_id: String(attempt._id || attempt.id),
+        overall_score: attempt.overall_score ?? null,
+        pronunciation_score: attempt.pronunciation_score ?? null,
+        fluency_score: attempt.fluency_score ?? null,
+        grammar_score: attempt.grammar_score ?? null,
+        vocabulary_score: attempt.vocabulary_score ?? null,
+        coherence_score: attempt.coherence_score ?? null,
         transcribed_text: attempt.transcription || analysis?.transcript_clean || '',
-        feedback_vi: analysis?.pedagogical_feedback?.actionable_tips?.[0] || 'Hoàn thành bài tập nói xuất sắc.',
+        feedback_vi: analysis?.pedagogical_feedback?.actionable_tips?.[0] || 'Xem nhận xét chi tiết từ AI.',
         phoneme_errors: analysis?.pronunciation_analysis?.phoneme_errors || [],
         stress_errors: analysis?.pronunciation_analysis?.stress_errors || [],
         grammar_errors: analysis?.grammar_analysis?.error_breakdown || [],
@@ -324,6 +334,7 @@ export function SpeakingMonologueWorkspace({
       onSuccess?.()
     } catch (err) {
       console.warn('Evaluation failed:', err)
+      showToast({ type: 'error', message: err instanceof Error ? err.message : 'Chưa chấm được bài nói. Bản ghi âm vẫn được giữ để thử lại; chưa ghi nhận điểm.' })
     } finally {
       setIsEvaluating(false)
     }
@@ -799,6 +810,7 @@ export function SpeakingMonologueWorkspace({
       </View>
 
       {/* 6. Kết Quả Đánh Giá AI */}
+      {assessmentResult && <PracticeReviewPanel state={reviewState} />}
       {assessmentResult && (
         <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
           <View className="flex-row items-center justify-between mb-3 pb-3 border-b border-border/60">
@@ -815,7 +827,7 @@ export function SpeakingMonologueWorkspace({
           <View className="flex-row justify-around py-2 mb-4 bg-surfaceSubtle rounded-2xl border border-border/60">
             <View className="items-center">
               <Text className="text-2xl font-black text-primary">
-                {assessmentResult.overall_score ?? 85}
+                {reviewState.query.data?.overall_score ?? assessmentResult.overall_score ?? null}
               </Text>
               <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
                 Tổng điểm
@@ -824,7 +836,7 @@ export function SpeakingMonologueWorkspace({
             <View className="w-[1px] bg-border" />
             <View className="items-center">
               <Text className="text-2xl font-black text-textPrimary">
-                {assessmentResult.pronunciation_score ?? 80}
+                {assessmentResult.pronunciation_score ?? null}
               </Text>
               <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
                 Phát âm
@@ -833,7 +845,7 @@ export function SpeakingMonologueWorkspace({
             <View className="w-[1px] bg-border" />
             <View className="items-center">
               <Text className="text-2xl font-black text-textPrimary">
-                {assessmentResult.fluency_score ?? 85}
+                {assessmentResult.fluency_score ?? null}
               </Text>
               <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
                 Độ trôi chảy

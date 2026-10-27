@@ -1,3 +1,5 @@
+import { CourseSkillAssessment } from '@/features/courses/components/CourseSkillAssessment'
+import type { CourseSkillSubmission } from '@/features/courses/services/course.service'
 // Màn hình thi tốt nghiệp, kiểm tra vượt cấp và làm bài Post-mini Test cuối chương kèm trợ lý AI giải thích lỗi sai
 import React, { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -38,9 +40,6 @@ import { theme } from '@/styles/theme'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
-import { UserScoreUpgradeModal } from '@/features/user/components/user.score.upgrade.modal'
-import { userService } from '@/features/user/services/user.service'
-import type { UpdateUserProfilePayload } from '@/types/api.types'
 import { resolveMediaUrl } from '@/lib/media.utils'
 
 interface QuestionItem {
@@ -129,12 +128,27 @@ export default function CourseExamScreen() {
     correctCount: number
     totalQuestions: number
   } | null>(null)
-  const user = useAuthStore((state) => state.user)
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false)
-  const [upgradeData, setUpgradeData] = useState<{
-    convertedToeicScore: number
-    courseTargetScore: number
-  } | null>(null)
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [awaitingGrading, setAwaitingGrading] = useState(false)
+  const [skillSubmissions, setSkillSubmissions] = useState<CourseSkillSubmission[]>([])
+  const [skillPrompts, setSkillPrompts] = useState<{ speaking?: string; writing?: string }>({})
+  const [skillScores, setSkillScores] = useState<Record<string, number>>({})
+  useEffect(() => {
+    if (isLoading || !hasAccess || !isAuthenticated) return
+    let active = true
+    courseService.startCourseAssessment(courseId, moduleId, examType).then(session => {
+      if (!active) return
+      setSessionId(session.session_id)
+      setTimeLeft(Math.max(0, Math.floor((new Date(session.expires_at).getTime() - Date.now()) / 1000)))
+      setAwaitingGrading(session.status !== 'IN_PROGRESS')
+      setSkillSubmissions(session.skill_submissions || [])
+      setSkillPrompts({ speaking: session.skill_profiles?.speaking?.task_prompt, writing: session.skill_profiles?.writing?.task_prompt })
+      const restored: Record<number, string> = {}
+      for (const answer of session.interim_answers || []) if (typeof answer.question_index === 'number' && typeof answer.selected_index === 'number' && answer.selected_index >= 0) restored[answer.question_index + 1] = String.fromCharCode(65 + answer.selected_index)
+      setAnswers(restored)
+    }).catch(error => showToast({ type: 'error', message: error instanceof Error ? error.message : 'Chưa mở được phiên thi.' }))
+    return () => { active = false }
+  }, [courseId, moduleId, examType, hasAccess, isLoading, isAuthenticated])
 
   const [isLoadingAi, setIsLoadingAi] = useState(false)
   const [aiExplanations, setAiExplanations] = useState<{
@@ -292,136 +306,61 @@ export default function CourseExamScreen() {
   const currentQuestion = questions[currentIndex]
 
   const handleSelectAnswer = (key: string) => {
-    if (!currentQuestion) return
+    if (!currentQuestion || awaitingGrading || timeLeft <= 0) return
     setAnswers((prev) => ({
       ...prev,
       [currentQuestion.questionNumber]: key,
     }))
   }
 
-  const handleSubmit = async () => {
-    if (questions.length === 0 || !hasAccess) return
+  useEffect(() => {
+    if (!sessionId || awaitingGrading || examResult) return
+    const timer = setTimeout(() => {
+      const payload = questions.map((q, index) => ({ question_index: index, question_id: q.id, selected_index: answers[q.questionNumber] ? answers[q.questionNumber].charCodeAt(0) - 65 : -1 }))
+      courseService.syncCourseAssessment(sessionId, payload).catch(() => {})
+    }, 400)
+    return () => clearTimeout(timer)
+  }, [answers, sessionId, questions, awaitingGrading, examResult])
+
+  const restartAssessment = async () => {
     setIsSubmitting(true)
     try {
-      let correct = 0
-      questions.forEach((q) => {
-        if (answers[q.questionNumber] === (q.correctAnswer || 'A')) {
-          correct++
-        }
-      })
-      const score = Math.round((correct / questions.length) * 100)
-      const passed = score >= 70
-
-      const letters = ['A', 'B', 'C', 'D', 'E', 'F']
-      const formattedAnswers = questions.map((q, idx) => {
-        const chosenKey = answers[q.questionNumber]
-        let chosenIndex: number | undefined = undefined
-        if (chosenKey) {
-          const foundIdx = letters.indexOf(chosenKey)
-          if (foundIdx !== -1) {
-            chosenIndex = foundIdx
-          }
-        }
-        return {
-          question_index: idx,
-          question_id: q.id,
-          selected_option: chosenKey,
-          selected_index: chosenIndex,
-        }
-      })
-
-      if (examType === 'challenge' && moduleId) {
-        await courseService.submitModuleChallenge(courseId, moduleId, {
-          score,
-          correct_count: correct,
-          total_questions: questions.length,
-          answers: formattedAnswers,
-        })
-      } else if (examType === 'post-mini' && moduleId) {
-        await courseService.submitModulePostMini(courseId, moduleId, {
-          score,
-          correct_count: correct,
-          total_questions: questions.length,
-          time_spent_seconds: 45 * 60 - timeLeft,
-          answers: formattedAnswers,
-        })
-      } else {
-        await courseService.submitCourseFinalTest(courseId, {
-          score,
-          correct_count: correct,
-          total_questions: questions.length,
-          answers: formattedAnswers,
-        })
-      }
-
-      setExamResult({
-        score,
-        passed,
-        correctCount: correct,
-        totalQuestions: questions.length,
-      })
-
-      if (examType === 'final-test' && passed) {
-        const courseTarget = course?.target_score || 990
-        const convertedToeicScore =
-          score > 100 ? score : Math.round((Math.max(0, score) / 100) * courseTarget)
-
-        const currentTotal = Number(
-          user?.placement_test_score ??
-          (Number(user?.placement_listening_score || 0) + Number(user?.placement_reading_score || 0))
-        )
-
-        if (convertedToeicScore > currentTotal) {
-          setUpgradeData({
-            convertedToeicScore,
-            courseTargetScore: courseTarget,
-          })
-          setShowUpgradeModal(true)
-        }
-      }
-    } catch {
-      let correct = 0
-      questions.forEach((q) => {
-        if (answers[q.questionNumber] === (q.correctAnswer || 'A')) {
-          correct++
-        }
-      })
-      const score = Math.round((correct / questions.length) * 100)
-      setExamResult({
-        score,
-        passed: score >= 70,
-        correctCount: correct,
-        totalQuestions: questions.length,
-      })
-    } finally {
-      setIsSubmitting(false)
-    }
+      const session = await courseService.startCourseAssessment(courseId, moduleId, examType, true)
+      setSessionId(session.session_id)
+      setAwaitingGrading(false)
+      setExamResult(null)
+      setAnswers({})
+      setSkillSubmissions([])
+      setSkillScores({})
+      setSkillPrompts({ speaking: session.skill_profiles?.speaking?.task_prompt, writing: session.skill_profiles?.writing?.task_prompt })
+      setTimeLeft(Math.max(0, Math.floor((new Date(session.expires_at).getTime() - Date.now()) / 1000)))
+    } catch (error) { showToast({ type: 'error', message: error instanceof Error ? error.message : 'Chưa mở được lượt thi mới.' }) }
+    finally { setIsSubmitting(false) }
   }
 
-  const handleConfirmFinalUpgrade = async () => {
-    if (!upgradeData) return
-    const payload: UpdateUserProfilePayload = {
-      placement_test_score: upgradeData.convertedToeicScore,
-      current_estimated_score: upgradeData.convertedToeicScore,
-      is_score_manually_edited: false,
-      placement_tested_at: new Date().toISOString(),
-      ...(user?.target_toeic_score && user.target_toeic_score <= upgradeData.convertedToeicScore
-        ? { target_toeic_score: Math.min(990, Math.ceil((upgradeData.convertedToeicScore + 50) / 10) * 10) }
-        : {}),
+  const handleSubmit = async () => {
+    if (questions.length === 0 || !hasAccess || isSubmitting || !sessionId) return
+    if (timeLeft > 0 && !awaitingGrading && (skillPrompts.speaking || skillPrompts.writing) && ['SPEAKING', 'WRITING'].some(skill => !skillSubmissions.some(item => item.skill === skill))) {
+      showToast({ type: 'info', message: 'Hãy nộp bài Nói và Viết trước khi nộp kết quả tổng.' }); return
     }
-    const updatedUser = await userService.updateProfile(payload)
-    const currentUser = useAuthStore.getState().user
-    if (currentUser) {
-      useAuthStore.getState().setUser({ ...currentUser, ...payload, ...(updatedUser || {}) })
-    }
-    showToast({
-      type: 'success',
-      message: t('courseExam.recordUpdated', { score: upgradeData.convertedToeicScore }),
-    })
+    setIsSubmitting(true)
+    try {
+      const payload = { session_id: sessionId, answers: questions.map((q, index) => ({ question_index: index, question_id: q.id, selected_index: answers[q.questionNumber] ? answers[q.questionNumber].charCodeAt(0) - 65 : -1 })) }
+      const result = examType === 'challenge' && moduleId ? await courseService.submitModuleChallenge(courseId, moduleId, payload) : examType === 'post-mini' && moduleId ? await courseService.submitModulePostMini(courseId, moduleId, payload) : await courseService.submitCourseFinalTest(courseId, payload)
+      setSkillScores(result.skill_scores || {})
+      if (result.assessment_status === 'AWAITING_GRADING') {
+        setAwaitingGrading(true); showToast({ type: 'info', message: result.message }); return
+      }
+      const score = 'final_test_score' in result ? result.final_test_score : 'score' in result ? result.score : undefined
+      if (typeof score !== 'number') throw new Error('Chưa nhận được kết quả hợp lệ từ máy chủ.')
+      setExamResult({ score, passed: !!result.is_passed, correctCount: result.correct_count || 0, totalQuestions: result.total_questions ?? questions.length })
+    } catch (error) {
+      showToast({ type: 'error', message: error instanceof Error ? error.message : 'Chưa lưu được kết quả. Bài làm được giữ để thử lại.' })
+    } finally { setIsSubmitting(false) }
   }
 
   useEffect(() => {
-    if (examResult || questions.length === 0 || !hasAccess) return
+    if (examResult || awaitingGrading || !sessionId || questions.length === 0 || !hasAccess) return
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
@@ -434,7 +373,7 @@ export default function CourseExamScreen() {
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [examResult, questions.length])
+  }, [examResult, questions.length, awaitingGrading, sessionId])
 
   const shouldPreventRemove = !examResult
   usePreventRemove(shouldPreventRemove, ({ repeat }) => {
@@ -604,6 +543,8 @@ export default function CourseExamScreen() {
             <View className="flex-row w-full bg-surfaceSubtle rounded-2xl py-4 mb-6 border border-border/60">
               <View className="flex-1 items-center">
                 <Text className="text-2xl font-black text-primary">{examResult.score}%</Text>
+                <Text className="text-xs text-textSecondary">Điểm nội bộ khóa học</Text>
+                {Object.entries(skillScores).map(([skill, score]) => <Text key={skill} className="text-xs text-textSecondary">{skill}: {score}/100</Text>)}
                 <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">{t('courseExam.scoreLabel')}</Text>
               </View>
               <View className="w-[1px] bg-border" />
@@ -757,6 +698,12 @@ export default function CourseExamScreen() {
       </View>
 
       <ScrollView contentContainerClassName="p-4" showsVerticalScrollIndicator={false}>
+        {awaitingGrading && <View className="mb-3 rounded-xl border border-warning p-3"><Text className="font-bold text-textPrimary">Đã nộp bài — chưa đủ kết quả chấm</Text><Text className="text-textSecondary">Chưa ghi nhận điểm tổng. Chấm lại phần chưa hoàn tất rồi bấm nộp để cập nhật kết quả.</Text><TouchableOpacity disabled={isSubmitting} onPress={restartAssessment} className="mt-2 p-2"><Text className="font-bold text-primary">Làm lại lượt thi mới</Text></TouchableOpacity></View>}
+        {sessionId && (['SPEAKING', 'WRITING'] as const).map(skill => {
+          const prompt = skill === 'SPEAKING' ? skillPrompts.speaking : skillPrompts.writing
+          return prompt ? <CourseSkillAssessment key={`${sessionId}:${skill}`} courseId={courseId} sessionId={sessionId} skill={skill} prompt={prompt} initial={skillSubmissions.find(item => item.skill === skill)} locked={awaitingGrading || timeLeft <= 0} onResult={result => setSkillSubmissions(previous => [...previous.filter(item => item.skill !== skill), result])} /> : null
+        })}
+
         <View className="flex-row items-center justify-between mb-3">
           <View className="flex-row items-center gap-1.5">
             <View className="bg-primarySoft px-2.5 py-0.5 rounded-md">
@@ -928,28 +875,7 @@ export default function CourseExamScreen() {
         </View>
       </AppBottomSheet>
 
-      {showUpgradeModal && upgradeData && (
-        <UserScoreUpgradeModal
-          visible={showUpgradeModal}
-          onClose={() => setShowUpgradeModal(false)}
-          examTitle={t('courseExam.finalExamPaletteTitle', { title: course?.title || t('courseExam.defaultCourseTitle') })}
-          currentScores={{
-            total: Number(
-              user?.placement_test_score ??
-              (Number(user?.placement_listening_score || 0) + Number(user?.placement_reading_score || 0))
-            ),
-            listening: user?.placement_listening_score ? Number(user.placement_listening_score) : undefined,
-            reading: user?.placement_reading_score ? Number(user.placement_reading_score) : undefined,
-            skillsType: '2SKILLS',
-          }}
-          newScores={{
-            total: upgradeData.convertedToeicScore,
-            skillsType: '2SKILLS',
-          }}
-          currentTargetScore={Number(user?.target_toeic_score) || undefined}
-          onConfirm={handleConfirmFinalUpgrade}
-        />
-      )}
+
     </SafeAreaView>
   )
 }

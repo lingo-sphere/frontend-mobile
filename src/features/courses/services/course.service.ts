@@ -4,6 +4,25 @@ import { API_CONFIG } from '@/config/api.config'
 import type { Course, CourseEnrollment, PaginatedResult } from '@/types/api.types'
 import { CourseSchema, PaginatedCoursesSchema } from '@/features/courses/schemas/course.schema'
 
+export interface CourseSkillSubmission {
+  _id: string
+  skill: string
+  status: string
+  ai_score: number | null
+  final_score?: number | null
+  audio_url?: string
+  essay_text?: string
+  grading_error?: string
+  ai_evaluation?: { detailed_feedback?: string; criteria_scores?: Record<string, number | null>; actionable_tips?: string[] }
+}
+interface CourseAssessmentReply {
+  assessment_status?: string
+  skill_scores?: Record<string, number>
+  missing_skills?: string[]
+  correct_count?: number
+  total_questions?: number
+}
+
 export interface CourseQueryParams {
   category?: string
   level?: string
@@ -105,6 +124,18 @@ export interface CourseTestAnswerPayload {
 }
 
 export const courseService = {
+  async startCourseAssessment(courseId: string, moduleId: string, testType: string, retry = false): Promise<{ session_id: string; status: string; expires_at: string; interim_answers?: CourseTestAnswerPayload[]; skill_submissions?: CourseSkillSubmission[]; skill_profiles?: { speaking?: { task_prompt?: string }; writing?: { task_prompt?: string } } }> {
+    return api.post(`/progress/courses/${courseId}/modules/${moduleId || 'final'}/session/start`, { test_type: testType, retry })
+  },
+  async syncCourseAssessment(sessionId: string, answers: CourseTestAnswerPayload[]) {
+    return api.put(`/progress/session/${sessionId}/sync-answers`, { answers })
+  },
+  async submitCourseSpeaking(courseId: string, data: { session_id: string; audio_url: string }): Promise<CourseSkillSubmission> {
+    return api.post(`/progress/courses/${courseId}/speaking`, data)
+  },
+  async submitCourseWriting(courseId: string, data: { session_id: string; essay_text: string }): Promise<CourseSkillSubmission> {
+    return api.post(`/progress/courses/${courseId}/writing`, data)
+  },
   async getAllCourses(params?: CourseQueryParams): Promise<Course[]> {
     const res = await api.get<PaginatedResult<Course>>(
       API_CONFIG.ENDPOINTS.COURSES.LIST,
@@ -160,12 +191,13 @@ export const courseService = {
     courseId: string,
     moduleId: string,
     data: {
+      session_id?: string
       score?: number
       correct_count?: number
       total_questions?: number
       answers?: CourseTestAnswerPayload[]
     },
-  ): Promise<{
+  ): Promise<CourseAssessmentReply & {
     is_passed: boolean
     score: number
     message: string
@@ -176,12 +208,13 @@ export const courseService = {
   async submitCourseFinalTest(
     courseId: string,
     data: {
+      session_id?: string
       score?: number
       correct_count?: number
       total_questions?: number
       answers?: CourseTestAnswerPayload[]
     },
-  ): Promise<{
+  ): Promise<CourseAssessmentReply & {
     final_test_score: number
     is_passed?: boolean
     message: string
@@ -256,13 +289,14 @@ export const courseService = {
     courseId: string,
     moduleId: string,
     data: {
+      session_id?: string
       score?: number
       correct_count?: number
       total_questions?: number
       answers?: CourseTestAnswerPayload[]
       time_spent_seconds?: number
     },
-  ): Promise<{
+  ): Promise<CourseAssessmentReply & {
     message: string
     is_passed?: boolean
     score?: number
