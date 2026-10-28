@@ -281,7 +281,7 @@ export function ToeicTipsList() {
                 className={`flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl border ${
                   isSelected
                     ? 'bg-primary border-primary shadow-sm'
-                    : 'bg-surface border-border/80'
+                    : 'bg-surface border-border'
                 }`}
                 onPress={() => handleSelectSkill(tab.id)}
                 activeOpacity={0.7}

@@ -179,7 +179,7 @@ export function MobileSpeakingMistakesView() {
           className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
             activeSubTab === 'DUE'
               ? 'bg-emerald-600 border-emerald-600 shadow-sm'
-              : 'bg-surface border-border/80'
+              : 'bg-surface border-border'
           }`}
           activeOpacity={0.8}
         >
@@ -194,7 +194,7 @@ export function MobileSpeakingMistakesView() {
           className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
             activeSubTab === 'WORDS'
               ? 'bg-amber-600 border-amber-600 shadow-sm'
-              : 'bg-surface border-border/80'
+              : 'bg-surface border-border'
           }`}
           activeOpacity={0.8}
         >
@@ -209,7 +209,7 @@ export function MobileSpeakingMistakesView() {
           className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
             activeSubTab === 'PHONEMES'
               ? 'bg-purple-600 border-purple-600 shadow-sm'
-              : 'bg-surface border-border/80'
+              : 'bg-surface border-border'
           }`}
           activeOpacity={0.8}
         >
@@ -224,7 +224,7 @@ export function MobileSpeakingMistakesView() {
           className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
             activeSubTab === 'GRAMMAR'
               ? 'bg-blue-600 border-blue-600 shadow-sm'
-              : 'bg-surface border-border/80'
+              : 'bg-surface border-border'
           }`}
           activeOpacity={0.8}
         >
@@ -240,7 +240,7 @@ export function MobileSpeakingMistakesView() {
             className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
               activeSubTab === 'CONTEXT'
                 ? 'bg-teal-600 border-teal-600 shadow-sm'
-                : 'bg-surface border-border/80'
+                : 'bg-surface border-border'
             }`}
             activeOpacity={0.8}
           >

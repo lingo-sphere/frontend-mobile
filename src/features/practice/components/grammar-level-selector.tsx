@@ -48,7 +48,7 @@ export function GrammarLevelSelector({
               className={`w-28 p-3 rounded-2xl border ${
                 isSelected
                   ? 'bg-primary/10 border-primary shadow-sm'
-                  : 'bg-surface border-border/80'
+                  : 'bg-surface border-border'
               }`}
             >
               {/* Header row: Level code & Lock/Unlock badge */}

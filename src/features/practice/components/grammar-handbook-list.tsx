@@ -307,7 +307,7 @@ export function GrammarHandbookList() {
               className={`px-3 py-1.5 rounded-xl border ${
                 selectedCategory === item
                   ? 'bg-primary border-primary shadow-sm'
-                  : 'bg-surface border-border/80'
+                  : 'bg-surface border-border'
               }`}
               onPress={() => setSelectedCategory(item)}
               activeOpacity={0.7}

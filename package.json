@@ -63,7 +63,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test:writing-srs": "node --test tests/writing-srs.test.cjs",
-    "test:writing-srs:browser": "node --test tests/writing-srs.browser.test.cjs"
+    "test:writing-srs:browser": "node --test tests/writing-srs.browser.test.cjs",
+    "postinstall": "node scripts/fix-ws.js"
   },
   "private": true
 }

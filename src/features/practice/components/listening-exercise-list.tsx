@@ -137,7 +137,7 @@ export function ListeningExerciseList({
                 className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
                   isSelected
                     ? 'bg-primary border-primary shadow-xs'
-                    : 'bg-surfaceSubtle border-border/70'
+                    : 'bg-surfaceSubtle border-border'
                 }`}
                 onPress={() => {
                   setActiveTab(tab.id)
@@ -190,7 +190,7 @@ export function ListeningExerciseList({
                   className={`px-2.5 py-1 rounded-lg border ${
                     isSelected
                       ? 'bg-amber-600 border-amber-600'
-                      : 'bg-surfaceSubtle border-border/60'
+                      : 'bg-surfaceSubtle border-border'
                   }`}
                   onPress={() => setSelectedDifficulty(diff.id)}
                   activeOpacity={0.8}
@@ -216,7 +216,7 @@ export function ListeningExerciseList({
                   className={`px-2.5 py-1 rounded-lg border ${
                     isSelected
                       ? 'bg-indigo-600 border-indigo-600'
-                      : 'bg-surfaceSubtle border-border/60'
+                      : 'bg-surfaceSubtle border-border'
                   }`}
                   onPress={() => setSelectedCefr(cefr.id)}
                   activeOpacity={0.8}

@@ -115,7 +115,7 @@ export default function VocabularyTopicsScreen() {
             <TouchableOpacity
               key={lvl}
               className={`px-3 py-1.5 rounded-xl border ${
-                isSelected ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-border/80'
+                isSelected ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-border'
               }`}
               onPress={() => setSelectedLevel(lvl)}
               activeOpacity={0.8}

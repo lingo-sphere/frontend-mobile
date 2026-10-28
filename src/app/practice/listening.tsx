@@ -263,7 +263,7 @@ export default function ListeningPracticeScreen() {
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeMainTab === 'home'
                 ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border/60'
+                : 'bg-surfaceSubtle border-border'
             }`}
             onPress={() => setActiveMainTab('home')}
             activeOpacity={0.8}
@@ -285,7 +285,7 @@ export default function ListeningPracticeScreen() {
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeMainTab === 'list'
                 ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border/60'
+                : 'bg-surfaceSubtle border-border'
             }`}
             onPress={() => setActiveMainTab('list')}
             activeOpacity={0.8}
@@ -307,7 +307,7 @@ export default function ListeningPracticeScreen() {
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeMainTab === 'workspace'
                 ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border/60'
+                : 'bg-surfaceSubtle border-border'
             }`}
             onPress={() => setActiveMainTab('workspace')}
             activeOpacity={0.8}

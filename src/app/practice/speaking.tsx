@@ -301,7 +301,7 @@ export default function SpeakingPracticeScreen() {
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeTab === 'home'
                 ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border/60'
+                : 'bg-surfaceSubtle border-border'
             }`}
             onPress={() => setActiveTab('home')}
             activeOpacity={0.8}
@@ -324,7 +324,7 @@ export default function SpeakingPracticeScreen() {
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeTab === 'list'
                 ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border/60'
+                : 'bg-surfaceSubtle border-border'
             }`}
             onPress={() => setActiveTab('list')}
             activeOpacity={0.8}
@@ -347,7 +347,7 @@ export default function SpeakingPracticeScreen() {
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeTab === 'workspace'
                 ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border/60'
+                : 'bg-surfaceSubtle border-border'
             }`}
             onPress={() => setActiveTab('workspace')}
             activeOpacity={0.8}
@@ -370,7 +370,7 @@ export default function SpeakingPracticeScreen() {
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeTab === 'history'
                 ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border/60'
+                : 'bg-surfaceSubtle border-border'
             }`}
             onPress={() => setActiveTab('history')}
             activeOpacity={0.8}

@@ -279,7 +279,7 @@ export default function MistakesScreen() {
                     className={`px-3.5 py-1.5 rounded-xl border ${
                       selectedFilter === tab.key
                         ? 'bg-purple-600 border-purple-600 shadow-sm'
-                        : 'bg-surface border-border/80'
+                        : 'bg-surface border-border'
                     }`}
                     onPress={() => setSelectedFilter(tab.key as typeof selectedFilter)}
                     activeOpacity={0.8}

@@ -181,7 +181,7 @@ export default function NotesScreen() {
               className={`px-3.5 py-1.5 rounded-full border transition-all ${
                 selectedCourseId === 'ALL'
                   ? 'bg-primary border-primary shadow-xs'
-                  : 'bg-surface border-border/80'
+                  : 'bg-surface border-border'
               }`}
               activeOpacity={0.7}
             >
@@ -205,7 +205,7 @@ export default function NotesScreen() {
                   className={`px-3.5 py-1.5 rounded-full border transition-all max-w-[220px] ${
                     isSelected
                       ? 'bg-primary border-primary shadow-xs'
-                      : 'bg-surface border-border/80'
+                      : 'bg-surface border-border'
                   }`}
                   activeOpacity={0.7}
                 >

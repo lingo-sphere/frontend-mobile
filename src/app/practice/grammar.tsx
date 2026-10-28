@@ -156,10 +156,10 @@ export default function GrammarPracticeScreen() {
         <TouchableOpacity
           onPress={() => setActiveTab('practice')}
           activeOpacity={0.8}
-          className={`flex-1 py-2 rounded-xl flex-row items-center justify-center gap-1.5 ${
+          className={`flex-1 py-2 rounded-xl flex-row items-center justify-center gap-1.5 border ${
             activeTab === 'practice'
-              ? 'bg-primary shadow-xs'
-              : 'bg-surfaceSubtle border border-border/60'
+              ? 'bg-primary border-primary shadow-xs'
+              : 'bg-surfaceSubtle border-border'
           }`}
         >
           <BookCheck
@@ -178,10 +178,10 @@ export default function GrammarPracticeScreen() {
         <TouchableOpacity
           onPress={() => setActiveTab('handbook')}
           activeOpacity={0.8}
-          className={`flex-1 py-2 rounded-xl flex-row items-center justify-center gap-1.5 ${
+          className={`flex-1 py-2 rounded-xl flex-row items-center justify-center gap-1.5 border ${
             activeTab === 'handbook'
-              ? 'bg-primary shadow-xs'
-              : 'bg-surfaceSubtle border border-border/60'
+              ? 'bg-primary border-primary shadow-xs'
+              : 'bg-surfaceSubtle border-border'
           }`}
         >
           <BookOpen
@@ -200,10 +200,10 @@ export default function GrammarPracticeScreen() {
         <TouchableOpacity
           onPress={() => setActiveTab('toeic_tips')}
           activeOpacity={0.8}
-          className={`flex-1 py-2 rounded-xl flex-row items-center justify-center gap-1.5 ${
+          className={`flex-1 py-2 rounded-xl flex-row items-center justify-center gap-1.5 border ${
             activeTab === 'toeic_tips'
-              ? 'bg-primary shadow-xs'
-              : 'bg-surfaceSubtle border border-border/60'
+              ? 'bg-primary border-primary shadow-xs'
+              : 'bg-surfaceSubtle border-border'
           }`}
         >
           <Sparkles

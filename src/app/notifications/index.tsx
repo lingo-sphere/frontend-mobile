@@ -314,7 +314,7 @@ export default function NotificationsScreen() {
                 className={`px-4 py-2 rounded-2xl border transition-all flex-row items-center gap-1.5 ${
                   isSelected
                     ? 'bg-primary border-primary shadow-xs'
-                    : 'bg-surface border-slate-200/80 shadow-xs'
+                    : 'bg-surface border-slate-200 shadow-xs'
                 }`}
                 onPress={() => setSelectedTab(tab.key)}
                 activeOpacity={0.7}

@@ -293,7 +293,7 @@ export default function WritingPracticeScreen() {
                   className={`flex-row items-center gap-2 px-3.5 py-2.5 rounded-2xl border ${
                     isActive
                       ? 'bg-orange-600 border-orange-600 shadow-sm'
-                      : 'bg-surface border-border/80'
+                      : 'bg-surface border-border'
                   }`}
                 >
                   <TabIcon size={14} color={isActive ? '#ffffff' : theme.colors.textSecondary} />
@@ -335,7 +335,7 @@ export default function WritingPracticeScreen() {
                   className={`px-3 py-1.5 rounded-xl border ${
                     isSelected
                       ? 'bg-orange-500/15 border-orange-500/40'
-                      : 'bg-surface border-border/70'
+                      : 'bg-surface border-border'
                   }`}
                   activeOpacity={0.7}
                 >
