@@ -1,4 +1,5 @@
 // Cấu hình layout gốc và hệ thống điều hướng bảo vệ tài nguyên cho ứng dụng di động
+
 import '@/global.css'
 import { useEffect, useState } from 'react'
 import { Platform, View, ActivityIndicator } from 'react-native'
@@ -8,6 +9,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import * as WebBrowser from 'expo-web-browser'
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated'
 import { I18nextProvider } from 'react-i18next'
+import { PostHogProvider } from 'posthog-react-native'
 import { getQueryClient } from '@/config/query.config'
 import i18n, { initMobileLanguage } from '@/i18n/i18n.config'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -15,6 +17,7 @@ import { startSessionStream, stopSessionStream } from '@/services/session.stream
 import { theme } from '@/styles/theme'
 import { AppFeedbackProvider } from '@/components/ui/feedback/app.feedback.provider'
 import { usePushNotifications } from '@/features/notifications/hooks/use-push-notifications'
+import { posthog, identifyUser, resetUser, trackScreen } from '@/lib/posthog'
 
 configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
@@ -36,6 +39,10 @@ function NavigationWatcher() {
   useEffect(() => {
     if (!isHydrated || !segments || !segments[0]) return
     if (kickoutMessage) return
+
+    if (segments.length > 0) {
+      trackScreen(segments.join('/'))
+    }
 
     const currentUser = useAuthStore.getState().user
     if (currentUser?.role === 'ADMIN') {
@@ -65,6 +72,7 @@ export default function RootLayout() {
   const checkAuth = useAuthStore((state) => state.checkAuth)
   const isHydrated = useAuthStore((state) => state.isHydrated)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
+  const user = useAuthStore((state) => state.user)
   const [isI18nReady, setIsI18nReady] = useState(false)
 
   useEffect(() => {
@@ -75,6 +83,14 @@ export default function RootLayout() {
     }
     init()
   }, [checkAuth])
+
+  useEffect(() => {
+    if (user) {
+      identifyUser(user)
+    } else {
+      resetUser()
+    }
+  }, [user])
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -95,7 +111,7 @@ export default function RootLayout() {
     )
   }
 
-  return (
+  const content = (
     <I18nextProvider i18n={i18n}>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
@@ -112,4 +128,10 @@ export default function RootLayout() {
       </SafeAreaProvider>
     </I18nextProvider>
   )
+
+  if (posthog) {
+    return <PostHogProvider client={posthog}>{content}</PostHogProvider>
+  }
+
+  return content
 }

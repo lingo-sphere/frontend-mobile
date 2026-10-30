@@ -8,6 +8,7 @@ import { onUnauthorized, onSessionTerminated } from '@/services/api.client'
 import { stopSessionStream } from '@/services/session.stream'
 import { getQueryClient } from '@/config/query.config'
 import type { User, LoginPayload, RegisterPayload, SocialLoginPayload } from '@/types/api.types'
+import { Analytics } from '@/lib/posthog'
 
 interface AuthState {
   user: User | null
@@ -130,6 +131,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       } catch {}
       const finalUser = { ...res.user, ...profileUser, is_premium: isPremium }
       await storage.set(STORAGE_KEYS.USER, finalUser)
+      Analytics.userLoggedIn({ method: 'credentials' })
       set({
         user: finalUser,
         isAuthenticated: true,
@@ -166,6 +168,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       } catch {}
       const finalUser = { ...res.user, ...profileUser, is_premium: isPremium }
       await storage.set(STORAGE_KEYS.USER, finalUser)
+      Analytics.userLoggedIn({ method: 'google' })
       set({
         user: finalUser,
         isAuthenticated: true,
@@ -184,6 +187,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       await storage.remove(STORAGE_KEYS.PLACEMENT_SCORE)
       await authService.register(payload)
+      Analytics.userRegistered({ method: 'credentials' })
       set({ isLoading: false })
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : i18n.t('auth.registerFailed')
