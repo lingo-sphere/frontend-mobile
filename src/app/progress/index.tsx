@@ -56,7 +56,6 @@ import type {
   UserCourseProgressItem,
   TestAttemptItem,
   TimePeriod,
-  SkillType,
 } from '@/features/progress/types/progress.types'
 import type { Course, CourseEnrollment } from '@/types/api.types'
 
@@ -240,14 +239,6 @@ export default function ProgressScreen() {
     }
   }, [enrollments, courseProgresses, testAttempts, examHistory, user, examProfile, gamification])
 
-  const vocabStats = useMemo(() => {
-    if (!vocabRaw) return { learned: 0, due: 0, total: 0 }
-    return {
-      learned: Number(vocabRaw.learned_words || vocabRaw.total_learned || 0),
-      due: Number(vocabRaw.review_due || vocabRaw.due_cards || 0),
-      total: Number(vocabRaw.total_cards || 0),
-    }
-  }, [vocabRaw])
 
   const courseCards = useMemo(() => {
     const courseMap = new Map<string, Course>()
@@ -509,7 +500,7 @@ export default function ProgressScreen() {
                     radarData={radarData}
                     advancedInsights={practiceDashboardQuery.data?.growth_analytics?.advanced_insights || null}
                     onPeriodChange={setSkillsPeriod}
-                    onWeaknessPress={(weakness) => {
+                    onWeaknessPress={() => {
                       // Navigate to practice for this weakness
                       router.push('/practice')
                     }}

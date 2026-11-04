@@ -1,6 +1,5 @@
 // Màn hình Luyện tập Ngữ Pháp theo cấp độ CEFR (A1 - C1) & Tra cứu lý thuyết trên Mobile
-import React, { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useState } from 'react'
 import {
   View,
   Text,
@@ -42,7 +41,6 @@ import { GrammarResultModal } from '@/features/practice/components/grammar-resul
 
 
 export default function GrammarPracticeScreen() {
-  const { t } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const userId = user?.user_id
 
@@ -58,7 +56,6 @@ export default function GrammarPracticeScreen() {
   // Query levels & topics
   const {
     data: levels = [],
-    isLoading: isLoadingLevels,
     refetch: refetchLevels,
   } = useGrammarLevelsQuery(userId)
 

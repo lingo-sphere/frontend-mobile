@@ -4,7 +4,7 @@
  * lọc theo độ khó, CEFR level và tìm kiếm bài tập trên Mobile.
  */
 
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,
@@ -26,8 +26,6 @@ import {
   Mic,
   PenTool,
   Grid,
-  ChevronRight,
-  HelpCircle,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { ListeningTabType } from '@/features/practice/types/listening-practice'

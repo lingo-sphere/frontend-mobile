@@ -1,6 +1,6 @@
 // Component thanh phản ứng emoji nhanh phong cách mạng xã hội hỗ trợ hoạt ảnh mượt mà cho tin nhắn chat cộng đồng
-import React, { useEffect, useState, useRef } from 'react'
-import { Text, TouchableOpacity, Animated, Easing, View } from 'react-native'
+import { useEffect, useState, useRef } from 'react'
+import { Text, TouchableOpacity, Animated, Easing } from 'react-native'
 
 const QUICK_EMOJIS = ['👍', '❤️', '😂', '😮', '😭', '😡']
 

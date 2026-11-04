@@ -1,5 +1,5 @@
 // Màn hình Lịch sử thi TOEIC hiển thị các bài làm trước đây, điểm số và xem lại chi tiết
-import React, { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,

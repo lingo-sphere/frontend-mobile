@@ -1,5 +1,5 @@
 // Màn hình Giỏ hàng khóa học và thanh toán chuyển khoản ngân hàng qua mã VietQR tự động
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   View,
   Text,
@@ -8,7 +8,6 @@ import {
   Image,
   ActivityIndicator,
   Clipboard,
-  useWindowDimensions,
   RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -43,7 +42,6 @@ import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feed
 
 export default function CartScreen() {
   const { t, i18n } = useTranslation()
-  const { height: screenHeight } = useWindowDimensions()
   const user = useAuthStore((s) => s.user)
   const [cart, setCart] = useState<Cart | null>(null)
   const [isLoading, setIsLoading] = useState(true)

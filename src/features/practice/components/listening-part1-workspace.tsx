@@ -7,14 +7,13 @@
  * - Hiển thị Transcript song ngữ và giải thích bẫy sau khi trả lời
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
   Modal,
-  ActivityIndicator,
 } from 'react-native'
 import { Image } from 'expo-image'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
@@ -29,10 +28,7 @@ import {
   AlertCircle,
   Maximize2,
   X,
-  Sparkles,
-  HelpCircle,
   Lightbulb,
-  Check,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react-native'

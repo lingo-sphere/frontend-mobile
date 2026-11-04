@@ -1,5 +1,5 @@
 // Component Modal chọn ảnh đa phương tiện phong cách Zalo hỗ trợ cử chỉ vuốt đóng và animation mượt mà
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,

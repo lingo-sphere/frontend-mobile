@@ -8,7 +8,7 @@ import { showToast } from '@/components/ui/feedback/feedback.service'
  * 3 cấp độ Scaffolding (Easy/Medium/Hard), hỗ trợ ảnh miêu tả Part 2 và audio mẫu.
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   View,
   Text,
@@ -27,7 +27,6 @@ import {
   setAudioModeAsync,
 } from 'expo-audio'
 import {
-  Mic,
   Square,
   Play,
   Pause,
@@ -39,10 +38,7 @@ import {
   X,
   ChevronDown,
   ChevronUp,
-  AlertCircle,
   CheckCircle2,
-  HelpCircle,
-  Flame,
   Award,
   Layers,
   FastForward,
@@ -84,7 +80,6 @@ interface SpeakingMonologueWorkspaceProps {
 
 export function SpeakingMonologueWorkspace({
   exercise,
-  onBack,
   onSuccess,
 }: SpeakingMonologueWorkspaceProps) {
   // Cấp độ thích ứng: EASY, MEDIUM, HARD
@@ -340,11 +335,6 @@ export function SpeakingMonologueWorkspace({
     }
   }
 
-  const formatSecs = (secs: number) => {
-    const mins = Math.floor(secs / 60)
-    const s = secs % 60
-    return `${mins}:${s < 10 ? '0' : ''}${s}`
-  }
 
   const isDescribePicture = exercise.exercise_type === 'DESCRIBE_PICTURE'
   const expectedKeywords = (exercise as any).expected_keywords || []

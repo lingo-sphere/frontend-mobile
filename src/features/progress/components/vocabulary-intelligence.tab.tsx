@@ -1,5 +1,5 @@
 // Component Vocabulary Intelligence Dashboard cho mobile - hiển thị 4 KPIs, Memory Stability, CEFR Profile, Rescue Station & Quick Review
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { router } from 'expo-router'
@@ -11,13 +11,11 @@ import {
   ShieldAlert,
   TrendingUp,
   Award,
-  Sparkles,
   ChevronRight,
   Volume2,
   RotateCcw,
   ArrowRight,
   Activity,
-  AlertTriangle,
   CheckCircle2,
   Play,
   Zap,
@@ -31,8 +29,8 @@ interface VocabularyIntelligenceTabProps {
   onRefresh?: () => void
 }
 
-export function VocabularyIntelligenceTab({ data, isLoading, onRefresh }: VocabularyIntelligenceTabProps) {
-  const { t, i18n } = useTranslation()
+export function VocabularyIntelligenceTab({ data }: VocabularyIntelligenceTabProps) {
+  const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
 
   const [activeAudio, setActiveAudio] = useState<string | null>(null)

@@ -3,7 +3,7 @@
  * @description Modal chọn chế độ thời gian luyện đọc (Quick, Standard, Intensive) trên Mobile
  */
 
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,
@@ -17,7 +17,6 @@ import {
   Clock,
   ArrowRight,
   X,
-  Sparkles,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { TimerPresetMode } from '../types/reading-practice'
@@ -99,7 +98,6 @@ export function ReadingTimeModeModal({
   const [selectedMode, setSelectedMode] = useState<TimerPresetMode>('STANDARD')
 
   const totalSeconds = calculateTotalReadingTime(questionCount, selectedMode)
-  const currentConfig = PRESET_CONFIG[selectedMode]
 
   const handleConfirm = () => {
     onSelect(selectedMode, totalSeconds)

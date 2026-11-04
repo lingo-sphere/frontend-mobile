@@ -1,5 +1,5 @@
 // Biểu đồ mạng nhện SVG trực quan hóa năng lực các kỹ năng học tập trên thiết bị di động
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { View, Text } from 'react-native'
 import Svg, {
   Polygon,

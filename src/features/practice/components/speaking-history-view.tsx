@@ -6,12 +6,11 @@
  * - Xem lại chi tiết kết quả phân tích AI
  */
 
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
-  ScrollView,
   FlatList,
 } from 'react-native'
 import {
@@ -19,15 +18,9 @@ import {
   useAudioPlayerStatus,
 } from 'expo-audio'
 import {
-  Clock,
-  Award,
   Play,
   Pause,
   ChevronRight,
-  TrendingUp,
-  Sparkles,
-  Calendar,
-  Layers,
   History,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
@@ -163,7 +156,7 @@ export function SpeakingHistoryView({
             </View>
           ) : undefined
         }
-        renderItem={({ item, index }) => {
+        renderItem={({ item }) => {
           const matchedEx = findExercise(item.exercise_id)
           const scoreTheme = getScoreColor(item.overall_score)
           const audioUrl = item.audio_url || item.recording_media_id

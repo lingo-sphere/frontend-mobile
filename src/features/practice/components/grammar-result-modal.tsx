@@ -3,7 +3,7 @@
  * @description Modal tổng kết kết quả phiên luyện tập ngữ pháp & liên kết Sổ tay lỗi sai trên Mobile
  */
 
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,
@@ -15,7 +15,6 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   X,
   Trophy,
-  Target,
   Clock,
   CheckCircle2,
   XCircle,
@@ -24,7 +23,6 @@ import {
   BookOpen,
   Check,
   Lightbulb,
-  ArrowRight,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { GrammarSessionResult } from '../types/grammar-practice'

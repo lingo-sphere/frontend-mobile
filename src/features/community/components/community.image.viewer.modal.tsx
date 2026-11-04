@@ -1,5 +1,5 @@
 // Component Modal phóng to xem ảnh toàn màn hình cho tin nhắn chat cộng đồng
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import {
   View,
   Text,

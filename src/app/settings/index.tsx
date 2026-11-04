@@ -1,5 +1,5 @@
 // Màn hình Cài đặt hệ thống tùy chọn thông báo mục tiêu học tập và bảo mật tài khoản
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,

@@ -3,7 +3,7 @@
  * @description Danh mục bài tập Speaking có bộ lọc 5 Part TOEIC, Dạng bài và Độ khó
  */
 
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import {
   View,
   Text,
@@ -17,10 +17,7 @@ import {
   X,
   Clock,
   Play,
-  Layers,
-  Sparkles,
   Filter,
-  CheckCircle2,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { BackendSpeakingExercise } from '@/features/practice/types/speaking'

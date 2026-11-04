@@ -1,6 +1,5 @@
 // Màn hình chính Reading Practice với 4 Sub-Tabs & Modal Presets thời gian trên Mobile
-import React, { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useState } from 'react'
 import {
   View,
   Text,
@@ -18,14 +17,12 @@ import {
   Layers,
   Sparkles,
   Inbox,
-  Clock,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useReadingPassagesQuery, useReadingPassageDetailQuery } from '@/features/practice/hooks/use.reading.query'
 import type {
   ReadingPassage,
   ReadingType,
-  TimerPresetMode,
   ReadingAttemptResultEnhanced,
 } from '@/features/practice/types/reading-practice'
 import { ReadingPassageCard } from '@/features/practice/components/reading-passage-card'
@@ -72,7 +69,6 @@ const READING_TABS: Array<{
 ]
 
 export default function ReadingPracticeScreen() {
-  const { t } = useTranslation()
 
   const [activeTab, setActiveTab] = useState<ReadingType>('PART_7')
   const [selectedPassageId, setSelectedPassageId] = useState<string | null>(null)
@@ -88,7 +84,7 @@ export default function ReadingPracticeScreen() {
   })
 
   // Fetch detailed passage when selected
-  const { data: detailedPassage, isLoading: isLoadingPassage } = useReadingPassageDetailQuery(
+  const { data: detailedPassage } = useReadingPassageDetailQuery(
     selectedPassageId,
     Boolean(selectedPassageId)
   )

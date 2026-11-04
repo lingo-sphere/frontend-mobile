@@ -1,5 +1,5 @@
 // Màn hình Xem lại chi tiết bài làm TOEIC, đáp án chọn, đáp án đúng và lời giải thích
-import React, { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,

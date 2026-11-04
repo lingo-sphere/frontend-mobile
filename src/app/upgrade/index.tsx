@@ -1,5 +1,5 @@
 // Màn hình Nâng cấp tài khoản VIP Premium và thanh toán tự động qua mã VietQR
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   View,
   Text,

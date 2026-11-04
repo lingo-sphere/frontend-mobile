@@ -6,8 +6,7 @@ import { writingStats } from '@/features/practice/lib/writing-mobile'
  *              3 Sub-Tabs TOEIC Part 1, Part 2, Part 3 & Modal chi tiết đề bài kèm Presets thời gian.
  */
 
-import React, { useState, useMemo } from 'react'
-import { useTranslation } from 'react-i18next'
+import { useState, useMemo } from 'react'
 import {
   View,
   Text,
@@ -29,9 +28,7 @@ import {
   Mail,
   FileText,
   Layers,
-  CheckCircle2,
   AlertCircle,
-  BookOpen,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -45,7 +42,6 @@ import { WritingExerciseCard } from '@/features/practice/components/writing-exer
 import { WritingDetailModal } from '@/features/practice/components/writing-detail-modal'
 import { WritingWorkspace } from '@/features/practice/components/writing-workspace'
 import { WritingResultModal } from '@/features/practice/components/writing-result-modal'
-import { writingPracticeService } from '@/features/practice/services/writing-practice.service'
 import type {
   WritingExercise,
   WritingStats,
@@ -101,7 +97,6 @@ const LEVEL_FILTERS: Array<{ id: 'ALL' | WritingLevel; label: string }> = [
 ]
 
 export default function WritingPracticeScreen() {
-  const { t } = useTranslation()
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id || user?.id || ''
 

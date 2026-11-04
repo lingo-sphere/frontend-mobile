@@ -3,7 +3,6 @@
  * @description Thẻ hiển thị bài tập viết phân theo dạng bài TOEIC & Cấp độ CEFR trên Mobile
  */
 
-import React from 'react'
 import { View, Text, TouchableOpacity } from 'react-native'
 import {
   Image as ImageIcon,

@@ -1,5 +1,5 @@
 // Màn hình Sổ tay từ vựng cá nhân: quản lý từ đã lưu, phát âm và đóng gói vào Bộ thẻ Flashcard (Min 5, Max 30)
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -22,7 +22,6 @@ import {
   Layers,
   Check,
   X,
-  AlertCircle,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -184,7 +183,7 @@ export default function VocabularyNotebookScreen() {
   const [savedItems, setSavedItems] = useState<SavedMeaningItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
-  const [page, setPage] = useState(1)
+  const [page] = useState(1)
   const [totalItems, setTotalItems] = useState(0)
   const [unsavingId, setUnsavingId] = useState<string | null>(null)
 

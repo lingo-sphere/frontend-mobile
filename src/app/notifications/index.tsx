@@ -1,5 +1,5 @@
 // Màn hình Trung tâm thông báo hệ thống hiển thị nhắc nhở học tập và ưu đãi
-import React, { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   View,
   Text,

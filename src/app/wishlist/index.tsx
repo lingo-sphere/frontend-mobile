@@ -1,5 +1,5 @@
 // Màn hình quản lý danh sách khóa học yêu thích với giao diện cao cấp và hiệu ứng tương tác mượt mà
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,

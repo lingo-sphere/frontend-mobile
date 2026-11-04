@@ -1,5 +1,5 @@
 // Màn hình phòng chat cộng đồng học tập trực tuyến thời gian thực trên ứng dụng di động
-import React, { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,

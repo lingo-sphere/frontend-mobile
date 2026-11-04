@@ -1,5 +1,5 @@
 // Modal điều chỉnh điểm số mục tiêu TOEIC của học viên với các mốc điểm chuẩn
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import {
   View,
   Text,

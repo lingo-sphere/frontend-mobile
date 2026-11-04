@@ -1,5 +1,5 @@
 // Biểu đồ đường cong diện tích SVG trực quan hóa tiến độ tăng trưởng điểm số trên thiết bị di động
-import React, { useState, useId } from 'react'
+import { useState, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,

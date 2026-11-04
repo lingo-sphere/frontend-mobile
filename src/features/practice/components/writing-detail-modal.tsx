@@ -4,7 +4,7 @@
  *              và lựa chọn Presets thời gian trước khi vào Workspace trên Mobile.
  */
 
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,

@@ -3,9 +3,8 @@
  * @description Card hiển thị chủ điểm ngữ pháp và nút bắt đầu bài tập luyện tập trên Mobile
  */
 
-import React from 'react'
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native'
-import { Play, Sparkles, CheckCircle2 } from 'lucide-react-native'
+import { Play, CheckCircle2 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { GrammarTopicItem } from '../types/grammar-practice'
 

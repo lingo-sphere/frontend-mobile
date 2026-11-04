@@ -7,13 +7,12 @@
  * - Hiển thị Transcript song ngữ & Phân tích bẫy nghe (Distractor Analysis)
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
 } from 'react-native'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import {
@@ -25,10 +24,8 @@ import {
   CheckCircle2,
   XCircle,
   AlertCircle,
-  HelpCircle,
   Lightbulb,
   MessageSquare,
-  Sparkles,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react-native'

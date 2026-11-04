@@ -1,5 +1,4 @@
 // Component hiển thị thẻ ghi chú bài học video trong khóa học cho học viên trên thiết bị di động
-import React from 'react'
 import { View, Text, TouchableOpacity } from 'react-native'
 import { GraduationCap, Clock, Play, Trash2, Calendar } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'

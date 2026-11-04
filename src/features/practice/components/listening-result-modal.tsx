@@ -1,5 +1,5 @@
 // Modal kết quả luyện nghe Listening & Phân tích AI chấm điểm chi tiết trên Mobile
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,
@@ -15,13 +15,9 @@ import {
   Lightbulb,
   RotateCcw,
   Sparkles,
-  CheckCircle2,
-  AlertTriangle,
   ArrowRight,
   RotateCw,
-  Home,
   Check,
-  ChevronRight,
   BookOpen,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'

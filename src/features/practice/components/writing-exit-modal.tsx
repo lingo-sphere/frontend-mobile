@@ -3,7 +3,6 @@
  * @description Modal xác nhận tạm dừng và thoát phiên luyện viết (Writing Practice) trên Mobile
  */
 
-import React from 'react'
 import { View, Text, Modal, TouchableOpacity } from 'react-native'
 import { AlertCircle, ArrowLeft, PenTool } from 'lucide-react-native'
 import { theme } from '@/styles/theme'

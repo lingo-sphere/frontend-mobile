@@ -1,5 +1,5 @@
 // Modal chỉnh sửa thông tin cá nhân người dùng bao gồm họ tên và số điện thoại
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,

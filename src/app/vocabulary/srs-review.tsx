@@ -1,7 +1,6 @@
 // Màn hình phiên học tương tác từ vựng đa dạng 7 chế độ và tổng kết SRS cho học viên trên ứng dụng di động
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -11,7 +10,6 @@ import { LearningResultView } from '@/features/vocabulary/components/learning-re
 import type {
   ExerciseMode,
   LearningResult,
-  WeakVocabularyItem,
 } from '@/features/vocabulary/types/vocabulary.session'
 
 export default function SrsReviewScreen() {
@@ -37,7 +35,7 @@ export default function SrsReviewScreen() {
 
   const [sessionKey, setSessionKey] = useState(0)
   const [sourceType, setSourceType] = useState<'DECK' | 'TOPIC' | 'WRONG_WORDS' | 'DUE_SRS'>(initialSourceType)
-  const [sourceId, setSourceId] = useState<string | undefined>(initialSourceId)
+  const [sourceId] = useState<string | undefined>(initialSourceId)
   const [sessionResult, setSessionResult] = useState<LearningResult | null>(null)
 
   useEffect(() => {
@@ -56,7 +54,7 @@ export default function SrsReviewScreen() {
     setSessionKey((prev) => prev + 1)
   }
 
-  const handleReviewWeakWords = (weakWords: WeakVocabularyItem[]) => {
+  const handleReviewWeakWords = () => {
     setSourceType('WRONG_WORDS')
     setSessionResult(null)
     setSessionKey((prev) => prev + 1)

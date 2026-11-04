@@ -5,7 +5,6 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   Image,
 } from 'react-native'
 import { useRouter } from 'expo-router'

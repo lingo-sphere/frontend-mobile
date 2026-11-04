@@ -57,7 +57,7 @@ export function SkillsOverviewTab({
   onPeriodChange,
   onWeaknessPress,
 }: SkillsOverviewTabProps) {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
 
   // Helper: render trend icon

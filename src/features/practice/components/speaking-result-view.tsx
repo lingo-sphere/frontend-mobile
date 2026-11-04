@@ -10,13 +10,12 @@ import { PracticeReviewPanel } from './PracticeReviewPanel'
  * - Trình phát lại âm thanh & Đối chiếu kịch bản STT
  */
 
-import React, { useState, useEffect } from 'react'
+import { useEffect } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
 } from 'react-native'
 import {
   useAudioPlayer,
@@ -30,11 +29,7 @@ import {
   Sparkles,
   Volume2,
   CheckCircle2,
-  AlertCircle,
-  HelpCircle,
   ChevronRight,
-  Clock,
-  ArrowRight,
   TrendingUp,
   Compass,
 } from 'lucide-react-native'
@@ -44,7 +39,6 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 import type {
   SpeakingAttempt,
   SpeakingExercise,
-  AIEvaluationResult,
 } from '@/features/practice/types/speaking'
 
 interface SpeakingResultViewProps {

@@ -1,5 +1,5 @@
 // Modal luyện tập phát âm IPA tương tác đa dạng (Minimal Pair, Word to Sound, Sound Perception)
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   View,
   Text,
@@ -21,7 +21,6 @@ import {
   CheckCircle2,
   XCircle,
   ArrowRight,
-  Target,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import {
@@ -48,7 +47,7 @@ export function IpaPracticeModal({
   mode = 'FREE_PRACTICE',
   onPracticeComplete,
 }: IpaPracticeModalProps) {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
   const queryClient = useQueryClient()
 

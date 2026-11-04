@@ -3,9 +3,8 @@
  * @description Banner tóm tắt tiến độ và điều kiện mở khóa cấp độ ngữ pháp trên Mobile
  */
 
-import React from 'react'
 import { View, Text } from 'react-native'
-import { BookCheck, Award, Sparkles } from 'lucide-react-native'
+import { BookCheck, Award } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { GrammarLevelSummary } from '../types/grammar-practice'
 

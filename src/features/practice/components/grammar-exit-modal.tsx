@@ -3,9 +3,8 @@
  * @description Modal xác nhận tạm dừng và thoát phiên luyện tập ngữ pháp trên Mobile
  */
 
-import React from 'react'
 import { View, Text, Modal, TouchableOpacity } from 'react-native'
-import { AlertCircle, RotateCcw, ArrowLeft, Play } from 'lucide-react-native'
+import { AlertCircle, ArrowLeft, Play } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 
 interface GrammarExitModalProps {

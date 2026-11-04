@@ -1,7 +1,6 @@
 // Component các nút nổi độc lập hỗ trợ kéo thả riêng biệt hít mép màn hình và nút tắt tạm thời
 import React, { useState, useRef, useEffect } from 'react'
 import {
-  View,
   TouchableOpacity,
   Platform,
   StyleSheet,

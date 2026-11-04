@@ -1,5 +1,5 @@
 // Màn hình sổ tay ghi chú bài giảng video khóa học của học viên trên thiết bị di động
-import React, { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import {
   View,
   Text,

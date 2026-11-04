@@ -3,7 +3,7 @@
  * @description Component tra cứu thư viện lý thuyết 44 chủ điểm ngữ pháp TOEIC trọng điểm trên Mobile
  */
 
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -22,7 +22,6 @@ import {
   Lightbulb,
   BookOpen,
   Sparkles,
-  CheckCircle2,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useGrammarPointsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'

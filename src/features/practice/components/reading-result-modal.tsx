@@ -5,7 +5,7 @@
  *              và liên kết Sổ tay lỗi sai (Mistake Vault) trên Mobile.
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   View,
   Text,

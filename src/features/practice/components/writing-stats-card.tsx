@@ -3,7 +3,7 @@
  * @description Thành phần hiển thị thẻ thống kê kỹ năng viết (Writing Stats) và Đề xuất bài tập thông minh từ AI trên Mobile
  */
 
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { View, Text, TouchableOpacity } from 'react-native'
 import {
   Trophy,

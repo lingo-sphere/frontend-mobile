@@ -1,5 +1,5 @@
 // Modal gợi ý học viên làm bài test hoặc nhập điểm đầu vào trước khi mua khóa học
-import React, { useState, useMemo, useRef, useEffect } from 'react'
+import { useState, useMemo, useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,

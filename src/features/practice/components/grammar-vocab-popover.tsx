@@ -3,9 +3,9 @@
  * @description Component tra từ nhanh 1-chạm (Quick Vocab Popover) tích hợp trong bài tập ngữ pháp trên Mobile
  */
 
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { View, Text, TouchableOpacity } from 'react-native'
-import { Search, X, Volume2, Sparkles, Bookmark, BookmarkCheck } from 'lucide-react-native'
+import { Search, X, Volume2, Bookmark, BookmarkCheck } from 'lucide-react-native'
 import { useAudioPlayer } from 'expo-audio'
 import { theme } from '@/styles/theme'
 import { resolveMediaUrl } from '@/lib/media.utils'

@@ -1,11 +1,10 @@
 // Màn hình luyện nghe Listening tích hợp Hub Portal 6 Phân Hệ TOEIC, Danh mục bài nghe, Workspace Part 1, 2, 3, 4, Dictation và Phiên Bấm Giờ Timed Session
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
   TouchableOpacity,
-  ScrollView,
   ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -21,10 +20,7 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useListeningExercisesQuery } from '@/features/practice/hooks/use.practice.query'
-import {
-  practiceService,
-  type BackendListeningExercise,
-} from '@/features/practice/services/practice.service'
+import { type BackendListeningExercise } from '@/features/practice/services/practice.service'
 import type {
   ListeningTabType,
   Part1Item,
@@ -89,11 +85,6 @@ export default function ListeningPracticeScreen() {
     setSelectedExercise(null)
   }
 
-  const handleSelectExercise = (exercise: BackendListeningExercise) => {
-    clearSelectedItems()
-    setSelectedExercise(exercise)
-    setActiveMainTab('workspace')
-  }
 
   const handleSelectFromList = (tabType: ListeningTabType, item: any) => {
     setSelectedSubTab(tabType)

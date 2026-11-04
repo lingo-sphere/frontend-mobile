@@ -1,6 +1,6 @@
 // Nút bấm biểu tượng trái tim yêu thích khóa học hỗ trợ hoạt ảnh phóng to nảy mượt mà
-import React, { useRef } from 'react'
-import { TouchableOpacity, Animated, StyleSheet, View } from 'react-native'
+import { useRef } from 'react'
+import { TouchableOpacity, Animated, StyleSheet } from 'react-native'
 import { Heart } from 'lucide-react-native'
 
 interface AnimatedHeartButtonProps {

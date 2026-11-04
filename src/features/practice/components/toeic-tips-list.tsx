@@ -3,7 +3,7 @@
  * @description Component hiển thị danh sách Mẹo và Chiến thuật làm bài thi TOEIC theo từng Kỹ năng & Part trên Mobile
  */
 
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import {
   View,
   Text,

@@ -3,7 +3,6 @@
  * @description Listening Hub Portal & Dashboard luyện nghe TOEIC 6 phân hệ trên Mobile
  */
 
-import React from 'react'
 import {
   View,
   Text,
@@ -22,9 +21,7 @@ import {
   Grid,
   ChevronRight,
   Flame,
-  Sparkles,
   Play,
-  Layers,
   AlertCircle,
   Timer,
 } from 'lucide-react-native'

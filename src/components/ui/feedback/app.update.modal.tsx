@@ -1,5 +1,5 @@
 // Component modal thông báo và điều hướng cập nhật phiên bản ứng dụng di động LingoSphere hỗ trợ cả iOS và Android
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   View,
   Text,

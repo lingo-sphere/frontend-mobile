@@ -1,5 +1,4 @@
 // Modal dạng BottomSheet cho phép học viên lựa chọn lọc khóa học hiển thị trên biểu đồ tiến độ chương học
-import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { BookOpen, Check, Layers } from 'lucide-react-native'

@@ -1,5 +1,5 @@
 // Component modal thông báo kết thúc phiên đăng nhập khi phát hiện đăng nhập từ thiết bị khác
-import React, { useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   View,
   Text,

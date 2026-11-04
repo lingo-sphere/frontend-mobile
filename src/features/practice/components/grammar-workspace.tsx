@@ -7,7 +7,7 @@
  * - Chấm điểm thời gian thực Realtime từng câu & Tự động lưu lỗi sai
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   View,
   Text,
@@ -23,9 +23,6 @@ import {
   XCircle,
   Lightbulb,
   ArrowRight,
-  RotateCcw,
-  Sparkles,
-  HelpCircle,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { grammarPracticeService } from '../services/grammar-practice.service'
@@ -50,7 +47,6 @@ export function GrammarWorkspace({
   userId,
   onClose,
   onFinish,
-  onRetry,
 }: GrammarWorkspaceProps) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [userAnswers, setUserAnswers] = useState<Record<string, string>>({})

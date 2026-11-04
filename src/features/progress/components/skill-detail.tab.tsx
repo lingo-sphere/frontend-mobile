@@ -80,7 +80,7 @@ const SKILL_CONFIG: Record<SkillType, {
 }
 
 export function SkillDetailTab({ skill, stats, weaknesses, onPracticePress }: SkillDetailTabProps) {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
   const config = SKILL_CONFIG[skill]
   const IconComponent = config.icon

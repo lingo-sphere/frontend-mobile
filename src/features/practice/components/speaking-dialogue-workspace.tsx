@@ -9,7 +9,7 @@ import { showToast } from '@/components/ui/feedback/feedback.service'
  * phát âm thanh của Bot và ghi âm đánh giá từng lượt thoại trên Mobile.
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import {
   View,
   Text,
@@ -33,17 +33,10 @@ import {
   RotateCcw,
   Sparkles,
   Volume2,
-  CheckCircle2,
   Clock,
   ArrowRight,
-  ArrowLeft,
   Users,
   Award,
-  Layers,
-  ChevronDown,
-  ChevronUp,
-  MessageSquare,
-  Flame,
   Check,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
@@ -86,7 +79,6 @@ interface SpeakingDialogueWorkspaceProps {
 
 export function SpeakingDialogueWorkspace({
   exercise,
-  onBack,
   onSuccess,
 }: SpeakingDialogueWorkspaceProps) {
   const scenario: DialogueScenario | null = (exercise as any).dialogue_scenario || null

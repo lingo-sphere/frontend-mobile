@@ -3,9 +3,8 @@
  * @description Card hiển thị thông tin bài đọc và nút luyện tập trên Mobile
  */
 
-import React from 'react'
 import { View, Text, TouchableOpacity } from 'react-native'
-import { Clock, FileText, ArrowRight, BookOpen, Layers } from 'lucide-react-native'
+import { Clock, FileText, ArrowRight, Layers } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { ReadingPassage } from '../types/reading-practice'
 

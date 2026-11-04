@@ -1,5 +1,5 @@
 // Component hiển thị kết quả học tập từ vựng, tỷ lệ chính xác, phân tích kỹ năng và danh sách từ yếu
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,
@@ -16,9 +16,7 @@ import {
   Home,
   Volume2,
   Sparkles,
-  CheckCircle2,
   AlertTriangle,
-  ArrowRight,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { LearningResult, WeakVocabularyItem } from '../types/vocabulary.session'
@@ -65,7 +63,7 @@ export function LearningResultView({
   onBackToHome,
   onReviewWeakWords,
 }: LearningResultViewProps) {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const isEn = i18n.language === 'en'
 
   const [activeAudio, setActiveAudio] = useState<string | null>(null)

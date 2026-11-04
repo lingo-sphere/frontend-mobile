@@ -1,5 +1,5 @@
 // Màn hình Bảng xếp hạng vinh danh học viên theo tuần tháng và toàn thời gian
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import {
   View,
   Text,

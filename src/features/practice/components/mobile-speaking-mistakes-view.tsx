@@ -1,6 +1,6 @@
 // Component hiển thị Sổ tay lỗi sai & Luyện nói lặp lại ngắt quãng (SRS SM-2) trên Mobile
 
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import {
   View,
   Text,
@@ -19,21 +19,12 @@ import {
   Layers,
   Sparkles,
   ArrowRight,
-  BookOpen,
   Search,
-  Award,
   RefreshCw,
   ExternalLink,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useSpeakingMistakesQuery } from '@/features/practice/hooks/use.mistake.query'
-import type {
-  SpeakingSrsDueExercise,
-  SpeakingMispronouncedWord,
-  SpeakingPhonemeError,
-  SpeakingGrammarError,
-  SpeakingContextImprovement,
-} from '@/features/practice/types/mistake'
 
 type SubTab = 'DUE' | 'WORDS' | 'PHONEMES' | 'GRAMMAR' | 'CONTEXT'
 

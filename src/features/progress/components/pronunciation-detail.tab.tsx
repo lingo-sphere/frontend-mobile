@@ -1,6 +1,6 @@
 // Component hiển thị chi tiết năng lực Ngữ âm & Bảng phiên âm quốc tế IPA trên thiết bị di động
-import React, { useMemo } from 'react'
-import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
+import { useMemo } from 'react'
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { router } from 'expo-router'
 import {
@@ -11,10 +11,7 @@ import {
   AlertTriangle,
   RotateCcw,
   BookOpen,
-  CheckCircle2,
   History,
-  Clock,
-  Zap,
   TrendingUp,
   ChevronRight,
 } from 'lucide-react-native'
@@ -79,7 +76,7 @@ interface PronunciationDetailTabProps {
 }
 
 export function PronunciationDetailTab({ userId }: PronunciationDetailTabProps) {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
 
   const { data: masteryData, isLoading: isMasteryLoading } = usePhonemeMasteryQuery(userId)

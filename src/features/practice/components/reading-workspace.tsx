@@ -7,7 +7,7 @@
  * - Phân loại 8 vi kỹ năng đọc & Tra cứu từ vựng nhúng liên kết
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   View,
   Text,
@@ -19,17 +19,12 @@ import {
   ArrowLeft,
   Clock,
   BookOpen,
-  HelpCircle,
   CheckCircle2,
-  AlertCircle,
-  FileText,
   Target,
   Layers,
   Check,
   ChevronLeft,
   ChevronRight,
-  Send,
-  Sparkles,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type {

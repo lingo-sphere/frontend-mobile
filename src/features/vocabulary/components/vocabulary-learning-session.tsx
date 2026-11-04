@@ -1,5 +1,5 @@
 // Interactive Adaptive Learning Engine Runner trên Mobile (Hỗ trợ 7 chế độ học, Server-side Grading, Typo Feedback)
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   View,
   Text,
@@ -18,7 +18,6 @@ import {
   ChevronDown,
   Brain,
   Check,
-  Layers,
   RotateCcw,
   Volume2,
   AlertTriangle,
@@ -26,8 +25,6 @@ import {
   Sparkles,
   Timer,
   Bookmark,
-  CheckCircle2,
-  HelpCircle,
 } from 'lucide-react-native'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { theme } from '@/styles/theme'
@@ -56,7 +53,6 @@ interface VocabularyLearningSessionProps {
 export function VocabularyLearningSession({
   sourceType = 'DECK',
   sourceId,
-  deckTitle,
   initialMode = 'SMART_ADAPTIVE',
   sessionType = 'LEARN_NEW',
   onComplete,

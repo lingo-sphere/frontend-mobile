@@ -3,7 +3,6 @@
  * @description Speaking Portal & Dashboard trí tuệ luyện nói trên Mobile
  */
 
-import React from 'react'
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { router } from 'expo-router'
 import {
@@ -19,7 +18,6 @@ import {
   Play,
   Layers,
   Flame,
-  CheckCircle2,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type {

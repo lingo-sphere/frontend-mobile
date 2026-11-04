@@ -1,5 +1,4 @@
 // Component hiển thị lưới ảnh thông minh 1 đến 4 ảnh cho tin nhắn chat cộng đồng
-import React from 'react'
 import { View, TouchableOpacity, GestureResponderEvent } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
 import { resolveMediaUrl } from '@/lib/media.utils'

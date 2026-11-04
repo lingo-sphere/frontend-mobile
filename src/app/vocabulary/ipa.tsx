@@ -1,5 +1,5 @@
 // Màn hình bảng phiên âm quốc tế IPA 44 âm tương tác phát âm chuẩn trên di động
-import React, { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   View,
   Text,
@@ -18,7 +18,6 @@ import {
   Target,
   Info,
   AlertTriangle,
-  Play,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useIpaSymbolsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
@@ -176,7 +175,7 @@ function IpaCard({
 }
 
 export default function IpaScreen() {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
 
   const user = useAuthStore((s) => s.user)

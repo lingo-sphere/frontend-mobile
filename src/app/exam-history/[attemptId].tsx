@@ -1,5 +1,5 @@
 // Màn hình xem lại chi tiết kết quả bài kiểm tra và bài thi cho ứng dụng di động
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,

@@ -3,7 +3,6 @@
  * @description Modal xác nhận tạm dừng và thoát phiên luyện đọc trên Mobile
  */
 
-import React from 'react'
 import { View, Text, Modal, TouchableOpacity } from 'react-native'
 import { AlertCircle, ArrowLeft, Play } from 'lucide-react-native'
 import { theme } from '@/styles/theme'

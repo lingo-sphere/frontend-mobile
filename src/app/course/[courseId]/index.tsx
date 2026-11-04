@@ -25,10 +25,8 @@ import {
   Lock,
   ChevronDown,
   ChevronUp,
-  X,
   Clock,
   Zap,
-  Heart,
   Calendar,
   ChevronRight,
   ShoppingBag,
@@ -166,7 +164,6 @@ export default function CourseDetailScreen() {
   const [isPaid, setIsPaid] = useState(false)
   const [copiedField, setCopiedField] = useState<string | null>(null)
   const paymentPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
-  const modalHeight = Math.min(Math.round(screenHeight * (isPaid ? 0.38 : 0.68)), 530)
 
   useEffect(() => {
     if (paymentOrder && !isPaid) {

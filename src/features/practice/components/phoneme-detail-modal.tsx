@@ -1,14 +1,11 @@
 // Component Modal hiển thị phân tích chi tiết mức độ làm chủ âm vị (Phoneme Mastery)
-import React from 'react'
 import { View, Text, TouchableOpacity, ScrollView, Modal } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import {
   X,
   Volume2,
-  Sparkles,
   Target,
   AlertTriangle,
-  Award,
   Ear,
   Eye,
   Mic,
@@ -35,7 +32,7 @@ export function PhonemeDetailModal({
   onPlaySound,
   onStartTargetedPractice,
 }: PhonemeDetailModalProps) {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
 
   if (!symbolItem) return null

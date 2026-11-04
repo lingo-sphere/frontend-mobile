@@ -1,5 +1,5 @@
 // Nút bấm thêm khóa học vào giỏ hàng hỗ trợ hiệu ứng đàn hồi và chuyển đổi biểu tượng thành công
-import React, { useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { TouchableOpacity, Animated, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
 import { ShoppingBag, Check } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'

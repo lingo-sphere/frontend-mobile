@@ -1,5 +1,5 @@
 // Modal đóng gói các từ vựng đã chọn từ Sổ tay vào Bộ thẻ Flashcard (Min 5 từ, Max 30 từ)
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,
@@ -53,7 +53,7 @@ export function AddSavedWordsToDeckModal({
   userId,
   onSuccess,
 }: AddSavedWordsToDeckModalProps) {
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const isEn = i18n.language === 'en'
   const router = useRouter()
 

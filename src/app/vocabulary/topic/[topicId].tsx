@@ -1,5 +1,5 @@
 // Màn hình chi tiết chủ đề từ vựng cao cấp với giao diện thẻ học hiện đại và danh sách bộ thẻ ôn tập SRS cho người học
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -32,7 +32,6 @@ import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
 
 export default function TopicDetailScreen() {
   const { t, i18n } = useTranslation()
-  const isEn = i18n.language === 'en'
   const router = useRouter()
   const params = useLocalSearchParams<{
     topicId: string
@@ -49,9 +48,6 @@ export default function TopicDetailScreen() {
 
   const {
     data: topicDetail,
-    isLoading: isTopicLoading,
-    isError: isTopicError,
-    refetch: refetchTopic,
   } = useTopicDetailQuery(topicId, Boolean(topicId))
 
   const {

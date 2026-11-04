@@ -3,9 +3,8 @@
  * @description Bộ chọn 5 cấp độ ngữ pháp CEFR (A1 -> C1) kèm chỉ báo Khóa / Mở trên Mobile
  */
 
-import React from 'react'
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
-import { Lock, Check } from 'lucide-react-native'
+import { Lock } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { CEFRLevel, GrammarLevelSummary } from '../types/grammar-practice'
 

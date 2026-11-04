@@ -1,5 +1,5 @@
 // Màn hình chi tiết bộ thẻ flashcard hiển thị danh sách từ vựng, lưu từ vào sổ tay và ôn tập SRS cho người học
-import React, { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, TextInput } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'

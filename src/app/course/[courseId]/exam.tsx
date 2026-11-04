@@ -1,7 +1,7 @@
 import { CourseSkillAssessment } from '@/features/courses/components/CourseSkillAssessment'
 import type { CourseSkillSubmission } from '@/features/courses/services/course.service'
 // Màn hình thi tốt nghiệp, kiểm tra vượt cấp và làm bài Post-mini Test cuối chương kèm trợ lý AI giải thích lỗi sai
-import React, { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/i18n.config'
 import {

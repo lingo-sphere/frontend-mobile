@@ -1,5 +1,5 @@
 // Modal xác nhận cập nhật điểm số mới cao hơn vào hồ sơ năng lực học viên trên ứng dụng di động
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   View,
   Text,

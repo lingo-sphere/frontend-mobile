@@ -1,5 +1,5 @@
 // Component BottomSheet tương tác trò chuyện với Gia sư AI Gemini hỗ trợ hiệu ứng chuyển động mượt mà và giao diện cao cấp
-import React, { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import {
   View,
   Text,

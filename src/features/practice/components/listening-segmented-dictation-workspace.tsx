@@ -14,7 +14,6 @@ import {
   Play,
   Pause,
   RotateCcw,
-  RotateCw,
   Repeat,
   Volume2,
   Lightbulb,
@@ -23,9 +22,6 @@ import {
   Sparkles,
   ChevronLeft,
   ChevronRight,
-  Send,
-  HelpCircle,
-  Gauge,
   Check,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'

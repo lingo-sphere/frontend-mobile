@@ -7,13 +7,12 @@
  * - Transcript phân vai người nói song ngữ Anh - Việt & Giải thích bằng chứng từng câu
  */
 
-import React, { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
-  ActivityIndicator,
 } from 'react-native'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import {
@@ -21,18 +20,13 @@ import {
   Play,
   Pause,
   RotateCcw,
-  Volume2,
   CheckCircle2,
   XCircle,
-  AlertCircle,
-  HelpCircle,
-  Lightbulb,
   Users,
   Mic,
   Sparkles,
   ChevronDown,
   ChevronUp,
-  Award,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { resolveMediaUrl } from '@/lib/media.utils'

@@ -27,7 +27,6 @@ import {
   AlertCircle,
   HelpCircle,
   RefreshCw,
-  X,
   Volume2,
   Bookmark,
   BookOpen,
@@ -66,9 +65,9 @@ export default function ToeicExamRoomScreen() {
   const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({})
   const [timeLeft, setTimeLeft] = useState(120 * 60)
   const [attemptId, setAttemptId] = useState<string | null>(null)
-  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
+  const [, setLastSyncedAt] = useState<string | null>(null)
   const [isPaletteVisible, setIsPaletteVisible] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [, setIsSubmitting] = useState(false)
   const [examResult, setExamResult] = useState<ExamResult | null>(null)
   const user = useAuthStore((state) => state.user)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
