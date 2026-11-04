@@ -31,7 +31,7 @@ import { useTopicDetailQuery, usePublicDecksQuery } from '@/features/vocabulary/
 import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
 
 export default function TopicDetailScreen() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const router = useRouter()
   const params = useLocalSearchParams<{
     topicId: string

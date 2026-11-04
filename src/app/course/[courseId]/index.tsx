@@ -10,7 +10,6 @@ import {
   TextInput,
   Image,
   Clipboard,
-  useWindowDimensions,
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -68,7 +67,6 @@ export default function CourseDetailScreen() {
   const { t, i18n } = useTranslation()
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const { height: screenHeight } = useWindowDimensions()
   const params = useLocalSearchParams<{ courseId: string }>()
   const courseId = params.courseId || ''
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)

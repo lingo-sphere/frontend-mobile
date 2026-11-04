@@ -155,7 +155,6 @@ export default function ProgressScreen() {
   const examHistory = examHistoryQuery.data || []
   const gamification = gamificationQuery.data
   const examProfile = examProfileQuery.data
-  const vocabRaw = vocabProgressQuery.data as Record<string, unknown> | undefined
 
   const [isCourse2SkillsFilterModalOpen, setIsCourse2SkillsFilterModalOpen] = useState(false)
   const [isCourse4SkillsFilterModalOpen, setIsCourse4SkillsFilterModalOpen] = useState(false)
