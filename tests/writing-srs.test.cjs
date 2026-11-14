@@ -20,7 +20,9 @@ function load(relative, stubs = {}) {
       Date,
       Promise,
       console,
-      require: (name) => (name in stubs ? stubs[name] : require(name)),
+      require: (name) => name in stubs ? stubs[name] : name.startsWith('.')
+        ? load(path.relative(path.resolve(__dirname, '../src'), path.resolve(path.dirname(filename), name + '.ts')), stubs)
+        : require(name),
     },
     { filename },
   )
@@ -49,6 +51,16 @@ const raw = (extra = {}) => ({
     actionable_tips: ['Use a specific time.'],
   },
   ...extra,
+})
+
+test('v4 submissions preserve a real task-gated zero and remain available to Writing statistics', () => {
+  const input = raw({ grading_version: 'writing-v4', grading_standard: 'PRACTICAL', raw_score: 0, max_score: 100, overall_score: 0,
+    ai_evaluation: { task_assessment: { outcome: 'OFF_TOPIC', reason: 'Bài không thực hiện nhiệm vụ.' }, score_policy: { pre_policy_score: 66, final_score: 0, applied_cap: 0 } } })
+  const row = types.completedWritingSubmission(input)
+  assert.equal(row.overall_score, 0)
+  assert.equal(row.ai_evaluation.task_assessment.outcome, 'OFF_TOPIC')
+  assert.equal(helpers.writingStats([row]).average_score, 0)
+  assert.equal(helpers.writingScoreLabel(row), '0/100')
 })
 test('submission mapping preserves native score, SRS metadata, real zero, N/A and missing diagnostics', () => {
   const row = types.mapBackendToSubmission(
@@ -324,7 +336,7 @@ test('Writing detail service rejects unavailable exercises and incomplete result
     },
   ).writingPracticeService
   await assert.rejects(() => service.getWritingExerciseById(ID))
-  response = { _id: ID, exercise_type: 'DIARY' }
+  response = { _id: ID, exercise_type: 'UNSUPPORTED_TYPE' }
   await assert.rejects(() => service.getWritingExerciseById(ID))
   response = { _id: ID, exercise_type: 'WRITE_EMAIL', title: 'Email' }
   assert.equal((await service.getWritingExerciseById(ID)).id, ID)

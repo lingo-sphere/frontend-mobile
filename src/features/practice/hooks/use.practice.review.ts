@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/services/api.client";
+import type { AIEvaluation } from '../types/writing-practice';
 
 export type ReviewSkill = "SPEAKING" | "WRITING";
 export interface PracticeReviewResult {
@@ -20,6 +21,7 @@ export interface PracticeReviewResult {
     reviewer_name?: string;
     requested_at?: string;
     reviewed_at?: string;
+    teacher_grading?: Pick<AIEvaluation, 'task_assessment' | 'score_policy'> | null;
   } | null;
 }
 export function usePracticeReview(

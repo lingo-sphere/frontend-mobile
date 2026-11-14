@@ -15,7 +15,7 @@ export function writingStats(submissions: WritingSubmission[]): WritingStats {
   const practical = submissions.filter(
     (row) =>
       row.grading_standard === 'PRACTICAL' &&
-      row.grading_version === 'writing-v2',
+      ['writing-v2', 'writing-v3', 'writing-v4'].includes(row.grading_version || ''),
   )
   const average = (field: keyof WritingSubmission) => {
     const values = practical

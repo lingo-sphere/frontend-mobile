@@ -112,6 +112,8 @@ export function WritingResultModal({
   if (!submission) return null
 
   const evaluation = submission.ai_evaluation
+  const taskAssessment = reviewState.query.data?.review?.teacher_grading?.task_assessment || evaluation?.task_assessment
+  const taskPolicy = reviewState.query.data?.review?.teacher_grading?.score_policy || evaluation?.score_policy
   const toeic = submission.grading_standard === 'TOEIC'
   const errors = evaluation?.errors || []
 
@@ -227,6 +229,12 @@ export function WritingResultModal({
         >
           {/* Practice Review Panel (nếu có bài nộp chờ review) */}
           <PracticeReviewPanel state={reviewState} />
+          {taskAssessment && <View className="rounded-2xl border border-border bg-surface p-4 gap-2">
+            <Text className="text-sm font-bold text-textPrimary">{tr('Mức đáp ứng đề', 'Task fulfillment')}: {({ ON_TASK: tr('Đáp ứng đầy đủ', 'Task fulfilled'), PARTIAL: tr('Đáp ứng một phần', 'Partially fulfilled'), OFF_TOPIC: tr('Hoàn toàn lệch đề', 'Off-topic'), UNGRADABLE: tr('Không có nội dung có thể chấm', 'No assessable response'), UNCERTAIN: tr('Cần kiểm tra', 'Needs review') })[taskAssessment.outcome]}</Text>
+            <Text className="text-sm leading-5 text-textSecondary">{taskAssessment.reason}</Text>
+            {taskPolicy && <Text className="text-sm text-textSecondary">{tr('Điểm trước điều kiện', 'Score before task gate')}: {taskPolicy.pre_policy_score} · {tr('Điểm cuối', 'Final score')}: {taskPolicy.final_score}</Text>}
+            {taskPolicy?.applied_cap === 0 && <Text className="text-sm leading-5 text-textSecondary">{tr('Bài không thực hiện nhiệm vụ nhận 0 điểm bài làm. Điểm ngôn ngữ vẫn được giữ để hướng dẫn học.', 'An unfulfilled task receives an assignment score of 0. Language diagnostics are retained for learning.')}</Text>}
+          </View>}
 
           {/* 1. EXECUTIVE HERO CARD (Thẻ điểm tổng thể) */}
           <View className={`rounded-3xl border ${scoreInfo.border} bg-surface p-4 sm:p-5 shadow-xs`}>
@@ -465,7 +473,7 @@ export function WritingResultModal({
               )}
 
               {/* SRS Notebook notification */}
-              {submission.grading_version === 'writing-v2' && (
+              {['writing-v2', 'writing-v3', 'writing-v4'].includes(submission.grading_version || '') && (
                 <View className="rounded-2xl border border-primary/20 bg-primary/5 p-4 gap-2">
                   <View className="flex-row items-center gap-1.5">
                     <BookOpen size={14} color={theme.colors.primary} />
@@ -720,7 +728,7 @@ export function WritingResultModal({
                     <View className="pt-2 border-t border-border/60 gap-2">
                       <Text className="text-xs text-textSecondary leading-5">
                         {tr(
-                          'Điểm tổng là trung bình có trọng số, làm tròn ở bước cuối. Các tiêu chí không có trọng số vẫn giúp bạn hiểu bài viết nhưng không cộng vào điểm tổng.',
+                          'Điểm được tính theo trọng số. Với phiên bản có điều kiện đáp ứng đề, bài hoàn toàn lệch đề hoặc không thể chấm nhận điểm cuối 0. Tiêu chí không có trọng số chỉ dùng để giải thích.',
                           'The overall score is a weighted average, rounded once at the end. Criteria without a weight provide diagnostic feedback but do not contribute to the overall score.'
                         )}
                       </Text>

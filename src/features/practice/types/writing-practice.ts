@@ -259,6 +259,8 @@ export interface ParaphraseAnalysis {
 }
 
 export interface AIEvaluation {
+  task_assessment?: { outcome: 'ON_TASK' | 'PARTIAL' | 'OFF_TOPIC' | 'UNGRADABLE' | 'UNCERTAIN'; reason: string }
+  score_policy?: { pre_policy_score: number; final_score: number; applied_cap: number | null }
   score_reason?: string
   criteria_feedback?: Record<string, { comment: string; evidence: string[] }>
   rubric_snapshot?: {
@@ -721,7 +723,7 @@ export function completedWritingSubmission(raw: unknown): WritingSubmission {
     !Number.isFinite(row.overall_score) ||
     row.overall_score < 0 ||
     row.overall_score > 100 ||
-    row.grading_version !== 'writing-v2' ||
+    !['writing-v2', 'writing-v3', 'writing-v4'].includes(row.grading_version) ||
     !['TOEIC', 'PRACTICAL'].includes(row.grading_standard) ||
     !Number.isInteger(row.raw_score) ||
     row.raw_score < 0 ||

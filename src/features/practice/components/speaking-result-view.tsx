@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useState, useEffect } from 'react'
 import {
   View,
@@ -57,6 +58,8 @@ export function SpeakingResultView({
   onPracticeAgain,
   onClose,
 }: SpeakingResultViewProps) {
+  const { i18n } = useTranslation()
+  const vi = i18n.language.startsWith('vi')
   const [activeTab, setActiveTab] = useState<TabType>('recording')
   const [selectedIssueCategory, setSelectedIssueCategory] = useState<string>('ALL')
 
@@ -67,6 +70,8 @@ export function SpeakingResultView({
   )
 
   const evaluation = attempt?.ai_evaluation || assessmentData?.ai_evaluation
+  const taskAssessment = reviewState.query.data?.review?.teacher_grading?.task_assessment || evaluation?.task_assessment
+  const taskPolicy = reviewState.query.data?.review?.teacher_grading?.score_policy || evaluation?.score_policy
   const exType = (exercise.exercise_type || 'READ_ALOUD').toUpperCase()
   const isDialogue = exType === 'SHORT_DIALOGUE'
   const isControlled = ['READ_ALOUD', 'REPEAT_AFTER_AUDIO', 'SHADOW_SPEAKING'].includes(exType)
@@ -78,9 +83,9 @@ export function SpeakingResultView({
     if (!Number.isFinite(val)) return null
     const num = Math.round(val)
     if (
-      attempt?.grading_version === 'speaking-v2' ||
+      ['speaking-v2', 'azure-speaking-v1', 'speaking-v3'].includes(attempt?.grading_version || '') ||
       attempt?.grading_version?.startsWith('teacher:') ||
-      evaluation?.grading_version === 'speaking-v2'
+      ['speaking-v2', 'azure-speaking-v1', 'speaking-v3'].includes(evaluation?.grading_version || '')
     ) {
       return num
     }
@@ -216,6 +221,12 @@ export function SpeakingResultView({
     >
       {/* Practice Review Panel (phúc khảo) */}
       <PracticeReviewPanel state={reviewState} />
+      {taskAssessment && <View className="rounded-2xl border border-border bg-surface p-4 gap-2">
+        <Text className="text-sm font-bold text-textPrimary">{vi ? 'Đáp ứng nhiệm vụ nói' : 'Speaking task fulfillment'}</Text>
+        <Text className="text-sm text-textSecondary">{taskAssessment.reason}</Text>
+        {taskPolicy && <Text className="text-sm text-textSecondary">{vi ? 'Điểm trước điều kiện' : 'Score before task gate'}: {taskPolicy.pre_policy_score} · {vi ? 'Điểm cuối' : 'Final score'}: {taskPolicy.final_score}</Text>}
+        <Text className="text-sm text-textSecondary">{vi ? 'Điểm phát âm và lưu loát được giữ riêng; không bù cho việc chưa thực hiện nhiệm vụ.' : 'Pronunciation and fluency diagnostics are retained separately and cannot compensate for an unfulfilled task.'}</Text>
+      </View>}
 
       {/* 1. EXECUTIVE HERO CARD (Thẻ điểm tổng thể) */}
       <View className={`rounded-3xl border ${scoreBadge.border} bg-surface p-4 sm:p-5 shadow-xs`}>

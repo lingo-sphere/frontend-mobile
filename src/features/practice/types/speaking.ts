@@ -150,6 +150,8 @@ export interface SpeakingLearningIssue {
 }
 
 export interface AIEvaluationResult {
+  task_assessment?: { outcome: 'ON_TASK' | 'PARTIAL' | 'OFF_TOPIC' | 'UNGRADABLE' | 'UNCERTAIN'; reason: string }
+  score_policy?: { pre_policy_score: number; final_score: number; applied_cap: number | null; reason_code: string }
   learning_issues?: SpeakingLearningIssue[]
   turn_evaluations?: Array<{
     turn_number: number
