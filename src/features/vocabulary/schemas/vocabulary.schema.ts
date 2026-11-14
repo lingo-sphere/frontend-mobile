@@ -238,28 +238,39 @@ export const BackendGrammarFormulaDetailSchema = z.object({
   })).default([]),
 }).passthrough()
 
-export const BackendGrammarPointSchema = z.object({
-  _id: z.string(),
-  title_en: z.string(),
-  title_vi: z.string(),
-  slug: z.string(),
-  category: z.string(),
-  cefr_level: z.string(),
-  image_url: z.string().optional(),
-  description_en: z.string().optional(),
-  description_vi: z.string().optional(),
-  rule_en: z.string().optional(),
-  rule_vi: z.string().optional(),
-  structure_form: z.string().optional(),
-  formula_details: z.array(BackendGrammarFormulaDetailSchema).default([]),
-  usage_notes: z.string().optional(),
-  common_mistakes: z.string().optional(),
-  examples: z.array(BackendGrammarExampleSchema).default([]),
-  toeic_relevance: z.number().default(0),
-  practice_count: z.number().default(0),
-  is_featured: z.boolean().default(false),
-  is_published: z.boolean().default(true),
-}).passthrough()
+export const BackendGrammarPointSchema = z
+  .object({
+    _id: z.string(),
+    title_en: z.string(),
+    title_vi: z.string(),
+    slug: z.string(),
+    category: z.string(),
+    cefr_level: z.string(),
+    image_url: z.string().nullable().optional(),
+    description_en: z.string().optional(),
+    description_vi: z.string().optional(),
+    rule_en: z.string().optional(),
+    rule_vi: z.string().optional(),
+    structure_form: z.string().optional(),
+    formula_details: z.array(BackendGrammarFormulaDetailSchema).default([]),
+    practice_links: z
+      .array(
+        z.object({
+          topic_code: z.string(),
+          scope_vi: z.string().optional(),
+          scope_en: z.string().optional(),
+        }),
+      )
+      .default([]),
+    usage_notes: z.string().optional(),
+    common_mistakes: z.string().optional(),
+    examples: z.array(BackendGrammarExampleSchema).default([]),
+    toeic_relevance: z.number().default(0),
+    practice_count: z.number().default(0),
+    is_featured: z.boolean().default(false),
+    is_published: z.boolean().default(true),
+  })
+  .passthrough()
 
 export const BackendGrammarPointListSchema = z.array(BackendGrammarPointSchema)
 

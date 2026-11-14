@@ -1,3 +1,7 @@
+import {
+  practiceDifficultyLabel,
+  resolvePracticeDifficulty,
+} from '../lib/practice-difficulty'
 /**
  * @file writing-exercise-card.tsx
  * @description Thẻ hiển thị bài tập viết phân theo dạng bài TOEIC & Cấp độ CEFR trên Mobile
@@ -57,7 +61,17 @@ export function WritingExerciseCard({
       default:
         return {
           icon: FileText,
-          tag: 'Hoàn thành câu',
+          tag:
+            (
+              {
+                SENTENCE_ARRANGEMENT: 'Sắp xếp câu',
+                SENTENCE_COMPLETION: 'Hoàn thành câu',
+                PARAPHRASING: 'Diễn đạt lại',
+                KEYWORD_WRITING: 'Viết theo từ khóa',
+                TOPIC_WRITING: 'Viết theo chủ đề',
+                DIARY: 'Nhật ký',
+              } as Record<string, string>
+            )[type] || 'Bài viết',
           bg: 'bg-purple-500/10',
           text: 'text-purple-700',
           border: 'border-purple-500/25',
@@ -119,7 +133,15 @@ export function WritingExerciseCard({
           )}`}
         >
           <Text className="text-[10px] font-black uppercase">
-            {exercise.cefr_level || 'B1'}
+            {practiceDifficultyLabel(
+              resolvePracticeDifficulty(
+                exercise.difficulty_level,
+                exercise.writing_level,
+                exercise.cefr_level,
+              ),
+              true,
+            )}{' '}
+            · {exercise.cefr_level || 'B1'}
           </Text>
         </View>
       </View>
@@ -156,7 +178,7 @@ export function WritingExerciseCard({
           </View>
 
           {/* Keywords count if any */}
-          {exercise.keywords && exercise.keywords.length > 0 ? (
+          {!!exercise.keywords && exercise.keywords.length > 0 ? (
             <View className="flex-row items-center gap-1">
               <Sparkles size={11} color="#ea580c" />
               <Text className="text-[11px] font-bold text-orange-700">

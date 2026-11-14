@@ -21,6 +21,7 @@ import {
   Lightbulb,
   Headphones,
   BookOpen,
+  MessageCircle,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useExamAttemptResultQuery } from '@/features/toeic/hooks/use.toeic.query'
@@ -213,6 +214,8 @@ export default function ExamAttemptDetailScreen() {
   const totalScore = (rawAttempt?.total_scaled_score as number) ?? ((result as Record<string, unknown>)?.total_scaled_score as number) ?? 0
   const listeningScore = (rawAttempt?.listening_scaled_score as number) ?? ((result as Record<string, unknown>)?.listening_scaled_score as number) ?? 0
   const readingScore = (rawAttempt?.reading_scaled_score as number) ?? ((result as Record<string, unknown>)?.reading_scaled_score as number) ?? 0
+  const teacherFeedback = ((rawAttempt?.teacher_feedback || (result as Record<string, unknown>)?.teacher_feedback) as string) || ''
+  const isScoreManuallyEdited = Boolean(rawAttempt?.is_score_manually_edited ?? (result as Record<string, unknown>)?.is_score_manually_edited)
 
   const filteredAnswers = answersList.filter((item) => {
     if (filter === 'ALL') return true
@@ -295,6 +298,29 @@ export default function ExamAttemptDetailScreen() {
                     <Text className="text-xs font-medium text-textSecondary mt-0.5">{t('toeicExam.skipped')}</Text>
                   </View>
                 </View>
+
+                {teacherFeedback ? (
+                  <View className="mt-3.5 bg-primary/5 p-3.5 rounded-2xl border border-primary/20 gap-1.5">
+                    <View className="flex-row items-center justify-between">
+                      <View className="flex-row items-center gap-1.5">
+                        <MessageCircle size={15} color={theme.colors.primary} />
+                        <Text className="text-xs font-bold text-primary">
+                          Nhận xét từ giáo viên / người chấm
+                        </Text>
+                      </View>
+                      {isScoreManuallyEdited && (
+                        <View className="bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
+                          <Text className="text-[10px] font-bold text-primary">
+                            Điểm đã hiệu chỉnh
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text className="text-xs text-textSecondary leading-5">
+                      {teacherFeedback}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
 
               <View className="flex-row flex-wrap gap-2 mb-3">

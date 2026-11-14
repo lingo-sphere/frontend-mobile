@@ -22,6 +22,7 @@ export interface QuestionPrompt {
   word_length?: number
   context_sentence_en?: string
   context_sentence_vi?: string
+  is_recovery?: boolean
 }
 
 export interface QuestionOption {
@@ -38,6 +39,9 @@ export interface FeedbackState {
   correct_answer: string
   meaning_vi?: string
   message?: string
+  is_recovery?: boolean
+  is_recovered?: boolean
+  bonus_xp?: number
 }
 
 export interface SkillBreakdown {
@@ -56,7 +60,13 @@ export interface WeakVocabularyItem {
 
 export interface LearningResult {
   totalWords: number
+  totalItems?: number
   correctAnswers: number
+  firstTryCorrectCount?: number
+  recoveredCount?: number
+  recoveryBonusXp?: number
+  firstTryAccuracy?: number
+  assessmentType?: 'TESTED' | 'SELF_REPORTED' | string
   accuracy: number
   xpEarned?: number
   durationSeconds?: number

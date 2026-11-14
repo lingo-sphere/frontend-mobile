@@ -43,3 +43,17 @@ example
 /android
 package-lock.json
 .env
+
+# Documentation
+/docs/
+docs/
+
+# Tests
+/tests/
+tests/
+/test/
+test/
+
+# Scripts
+/scripts/
+scripts/

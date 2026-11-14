@@ -14,12 +14,17 @@ interface GrammarLevelSelectorProps {
   onSelectLevel: (level: CEFRLevel) => void
 }
 
-const CEFR_LEVEL_METAS: Array<{ level: CEFRLevel; name: string; desc: string }> = [
+const CEFR_LEVEL_METAS: Array<{
+  level: CEFRLevel
+  name: string
+  desc: string
+}> = [
   { level: 'A1', name: 'Beginner', desc: 'Nền tảng' },
   { level: 'A2', name: 'Elementary', desc: 'Cơ bản' },
   { level: 'B1', name: 'Intermediate', desc: 'Độc lập' },
   { level: 'B2', name: 'Upper-Inter', desc: 'Phức tạp' },
   { level: 'C1', name: 'Advanced', desc: 'Nâng cao' },
+  { level: 'C2', name: 'Proficient', desc: 'Thành thạo' },
 ]
 
 export function GrammarLevelSelector({
@@ -37,7 +42,9 @@ export function GrammarLevelSelector({
         {CEFR_LEVEL_METAS.map((item) => {
           const isSelected = selectedLevel === item.level
           const levelData = levels.find((l) => l.level === item.level)
-          const isUnlocked = levelData ? levelData.is_unlocked : item.level === 'A1'
+          const isUnlocked = levelData
+            ? levelData.is_unlocked
+            : item.level === 'A1'
 
           return (
             <TouchableOpacity
@@ -66,7 +73,9 @@ export function GrammarLevelSelector({
                   </View>
                 ) : (
                   <View className="px-1.5 py-0.5 rounded bg-emerald-500/15">
-                    <Text className="text-[9px] font-black text-emerald-700">MỞ</Text>
+                    <Text className="text-[9px] font-black text-emerald-700">
+                      MỞ
+                    </Text>
                   </View>
                 )}
               </View>
@@ -91,4 +100,3 @@ export function GrammarLevelSelector({
     </View>
   )
 }
-

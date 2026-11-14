@@ -1,3 +1,8 @@
+import {
+  practiceDifficultyLabel,
+  resolvePracticeDifficulty,
+} from '../lib/practice-difficulty'
+import { writingTimeOptions } from '../lib/writing-time-mode'
 /**
  * @file writing-detail-modal.tsx
  * @description Modal xem chi tiết đề bài luyện viết (Preview Prompt, Email, Image, Rubric)
@@ -29,11 +34,7 @@ import {
 import { theme } from '@/styles/theme'
 import { useWritingImage } from '../hooks/useWritingImage'
 import { WritingError } from './WritingUi'
-import {
-  WRITING_TIME_CONFIGS,
-  type WritingExercise,
-  type TimeMode,
-} from '../types/writing-practice'
+import { type WritingExercise, type TimeMode } from '../types/writing-practice'
 
 interface WritingDetailModalProps {
   visible: boolean
@@ -56,11 +57,10 @@ export function WritingDetailModal({
   )
   if (!exercise) return null
 
-  const timeConfigs = WRITING_TIME_CONFIGS[exercise.exercise_type] || {
-    fast: 5 * 60,
-    normal: 10 * 60,
-    slow: 15 * 60,
-  }
+  const timeConfigs = writingTimeOptions(
+    exercise.exercise_type,
+    exercise.estimated_minutes,
+  )
 
   const selectedSeconds = timeConfigs[selectedMode] || timeConfigs.normal
 
@@ -87,7 +87,15 @@ export function WritingDetailModal({
             </Text>
             <Text className="text-xs text-textTertiary font-medium">
               {exercise.exercise_type.replace(/_/g, ' ')} •{' '}
-              {exercise.cefr_level || 'B1'}
+              {practiceDifficultyLabel(
+                resolvePracticeDifficulty(
+                  exercise.difficulty_level,
+                  exercise.writing_level,
+                  exercise.cefr_level,
+                ),
+                true,
+              )}{' '}
+              · {exercise.cefr_level || 'B1'}
             </Text>
           </View>
           <TouchableOpacity
@@ -111,7 +119,15 @@ export function WritingDetailModal({
                 Cấp độ
               </Text>
               <Text className="text-xs font-black text-orange-600 mt-0.5">
-                {exercise.cefr_level || 'B1'}
+                {practiceDifficultyLabel(
+                  resolvePracticeDifficulty(
+                    exercise.difficulty_level,
+                    exercise.writing_level,
+                    exercise.cefr_level,
+                  ),
+                  true,
+                )}{' '}
+                · {exercise.cefr_level || 'B1'}
               </Text>
             </View>
 
@@ -138,8 +154,8 @@ export function WritingDetailModal({
             </View>
           </View>
 
-          {image.isFetching && <ActivityIndicator />}
-          {image.isError && (
+          {!!image.isFetching && <ActivityIndicator />}
+          {!!image.isError && (
             <WritingError
               message="Không tải được ảnh đề bài."
               onRetry={() => void image.refetch()}
@@ -232,7 +248,7 @@ export function WritingDetailModal({
               {exercise.prompt_vi || exercise.prompt_en || exercise.title}
             </Text>
 
-            {exercise.prompt_en && exercise.prompt_vi ? (
+            {!!exercise.prompt_en && exercise.prompt_vi ? (
               <Text className="text-xs text-textSecondary leading-4 italic mb-2">
                 {exercise.prompt_en}
               </Text>
@@ -253,7 +269,7 @@ export function WritingDetailModal({
           </View>
 
           {/* TARGET KEYWORDS IF PART 1 OR KEYWORDS EXIST */}
-          {exercise.keywords && exercise.keywords.length > 0 ? (
+          {!!exercise.keywords && exercise.keywords.length > 0 ? (
             <View className="bg-surface rounded-3xl p-4 border border-border/80 mb-4 shadow-xs">
               <View className="flex-row items-center gap-1.5 mb-2.5">
                 <Sparkles size={14} color="#ea580c" />

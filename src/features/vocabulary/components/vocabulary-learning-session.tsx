@@ -253,7 +253,13 @@ export function VocabularyLearningSession({
 
       const result: LearningResult = {
         totalWords,
+        totalItems: summary.total_items ?? totalWords,
         correctAnswers,
+        firstTryCorrectCount: summary.first_try_correct_count ?? correctAnswers,
+        recoveredCount: summary.recovered_count ?? 0,
+        recoveryBonusXp: summary.recovery_bonus_xp ?? 0,
+        firstTryAccuracy: summary.accuracy_percent ?? accuracy,
+        assessmentType: summary.assessment_type || 'TESTED',
         accuracy,
         xpEarned: summary.xp_earned,
         durationSeconds: summary.duration_seconds || elapsedSeconds,
@@ -415,6 +421,9 @@ export function VocabularyLearningSession({
 
       if (res.progress) {
         setResolvedCount(res.progress.resolved)
+        if (res.progress.is_relearning !== undefined) {
+          setIsRelearning(Boolean(res.progress.is_relearning))
+        }
       }
     } catch (err) {
       console.error('Lỗi khi nộp câu trả lời:', err)
@@ -515,10 +524,10 @@ export function VocabularyLearningSession({
 
             {/* Relearning Badge */}
             {isRelearning && (
-              <View className="flex-row items-center gap-1 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
+              <View className="flex-row items-center gap-1 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
                 <RotateCcw size={11} color="#d97706" />
-                <Text className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                  {isEn ? 'Review' : 'Ôn lại'}
+                <Text className="text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+                  {isEn ? '⚡ Active Recall' : '⚡ Chinh phục lại'}
                 </Text>
               </View>
             )}
@@ -1013,6 +1022,10 @@ export function VocabularyLearningSession({
                         : isEn
                         ? 'Will review this card at the end! 🔁'
                         : 'Sẽ ôn lại thẻ này ở cuối phiên! 🔁'
+                      : feedback.is_recovered
+                      ? isEn
+                        ? `🎉 Recovered! (+${feedback.bonus_xp || 3} XP Grit bonus)`
+                        : `🎉 Phục hồi thành công (+${feedback.bonus_xp || 3} XP Grit)!`
                       : feedback.result === 'CORRECT'
                       ? isEn
                         ? 'Correct! Excellent 🎉'

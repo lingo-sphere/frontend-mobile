@@ -54,7 +54,7 @@ export default function WritingResultScreen() {
       visible
       submission={query.data}
       exercise={query.data.exercise || null}
-      onClose={notebook}
+      onClose={() => (params.from === 'history' ? router.back() : notebook())}
       onTryAgain={() => router.replace('/practice/writing')}
       onReviewMistakes={notebook}
     />

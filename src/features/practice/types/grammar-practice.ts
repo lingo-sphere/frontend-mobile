@@ -1,11 +1,7 @@
 /**
  * @file grammar-practice.ts
- * @description Định nghĩa Types cho phân hệ Luyện tập Ngữ Pháp (Grammar Practice) trên Mobile
+ * @description Types cho tính năng Luyện tập Ngữ Pháp (Grammar Practice)
  */
-
-export type CEFRLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1'
-
-export type GrammarTabType = 'practice' | 'handbook' | 'toeic_tips'
 
 export interface TargetVocabularyRef {
   vocabulary_id?: string
@@ -18,13 +14,15 @@ export interface TargetVocabularyRef {
 }
 
 export interface GrammarLevelSummary {
-  level: CEFRLevel
+  level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
   display_name: string
   meaning: string
   is_unlocked: boolean
   total_topics: number
   completed_topics: number
   accuracy_rate: number
+  total_attempts?: number
+  total_correct?: number
   completion_rate: number
 }
 
@@ -49,7 +47,18 @@ export interface GrammarQuestionOption {
   text: string
 }
 
+export interface GrammarTheoryTargets {
+  theory_slug: string
+  links: Array<{
+    topic_code: string
+    scope_vi?: string
+    scope_en?: string
+    topic: GrammarTopicItem | null
+  }>
+}
+
 export interface GrammarQuestionItem {
+  media_id?: string
   question_index: number
   question_id: string
   question_type: 'MULTIPLE_CHOICE' | 'FILL_BLANK' | 'ORDERING' | 'SHORT_ANSWER'
@@ -64,6 +73,13 @@ export interface GrammarQuestionItem {
 }
 
 export interface GrammarSession {
+  revision?: number
+  status?: 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED'
+  answers?: Record<string, string>
+  checked?: Record<string, GrammarFeedback>
+  current_index?: number
+  time_spent_seconds?: number
+  result?: GrammarSessionResult | null
   session_id: string
   grammar_knowledge_id?: string
   topic_name_en: string
@@ -74,6 +90,10 @@ export interface GrammarSession {
 }
 
 export interface GrammarSessionResultDetail {
+  question_text_en?: string
+  question_text?: string
+  question_type?: string
+  exercise_type?: string
   question_index: number
   question_id: string
   user_answer: string
@@ -93,13 +113,53 @@ export interface GrammarSessionResult {
   accuracy_rate: number
   total_time_seconds: number
   details: GrammarSessionResultDetail[]
+  grammar_knowledge_id?: string
+  topic_name_vi?: string
+  topic_name_en?: string
+  cefr_level?: string
 }
 
 export interface CreateGrammarSessionParams {
+  session_key?: string
   grammar_knowledge_id?: string
   cefr_level?: string
   question_count?: number
   userId?: string
+}
+
+export interface GrammarFeedback {
+  success: boolean
+  is_correct: boolean
+  user_answer: string
+  correct_answer: string
+  explanation?: string
+  explanation_vi?: string
+  revision: number
+}
+export interface GrammarDraft {
+  expected_revision: number
+  answers: Record<string, string>
+  current_index: number
+  time_spent_seconds: number
+}
+export interface GrammarSessionList {
+  items: Array<{
+    session_id: string
+    topic_name_vi: string
+    topic_name_en?: string
+    cefr_level: string
+    status: string
+    total_questions: number
+    answered_questions: number
+    score_percent: number
+    correct_count?: number
+    total_time_seconds?: number
+    completed_at?: string
+    started_at?: string
+  }>
+  page: number
+  limit: number
+  total: number
 }
 
 export interface SubmitGrammarAnswerParams {
@@ -117,3 +177,5 @@ export interface SubmitGrammarSessionParams {
   userId?: string
 }
 
+export type CEFRLevel = GrammarLevelSummary['level']
+export type GrammarTabType = 'practice' | 'history' | 'handbook' | 'toeic_tips'

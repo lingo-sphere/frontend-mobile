@@ -1,5 +1,6 @@
 // Cấu hình Tailwind CSS và NativeWind đồng bộ bảng màu với hệ thống LingoSphere
 module.exports = {
+  darkMode: 'class',
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {

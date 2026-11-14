@@ -13,22 +13,31 @@ interface GrammarLevelBannerProps {
   topicCount: number
 }
 
-export function GrammarLevelBanner({ levelSummary, topicCount }: GrammarLevelBannerProps) {
+export function GrammarLevelBanner({
+  levelSummary,
+  topicCount,
+}: GrammarLevelBannerProps) {
   if (!levelSummary) return null
 
   return (
     <View className="mx-4 mb-4 p-4 rounded-3xl bg-primary/5 border border-primary/20 shadow-sm">
       <View className="flex-row items-center gap-2 mb-1">
         <View className="px-2 py-0.5 rounded-lg bg-primary">
-          <Text className="text-[10px] font-black text-white">Level {levelSummary.level}</Text>
+          <Text className="text-[10px] font-black text-white">
+            Level {levelSummary.level}
+          </Text>
         </View>
-        <Text className="text-xs font-black text-textPrimary flex-1" numberOfLines={1}>
+        <Text
+          className="text-xs font-black text-textPrimary flex-1"
+          numberOfLines={1}
+        >
           {levelSummary.display_name} — {levelSummary.meaning}
         </Text>
       </View>
 
       <Text className="text-[11px] text-textSecondary leading-4 mb-3 font-medium">
-        Hoàn thành 80% chủ điểm và đạt 80% độ chính xác để tự động mở khóa cấp độ kế tiếp.
+        Hoàn thành 80% chủ điểm và đạt 80% độ chính xác để tự động mở khóa cấp
+        độ kế tiếp.
       </Text>
 
       {/* 2 Metrics */}
@@ -36,7 +45,8 @@ export function GrammarLevelBanner({ levelSummary, topicCount }: GrammarLevelBan
         <View className="flex-row items-center gap-1.5 flex-1">
           <BookCheck size={14} color={theme.colors.primary} />
           <Text className="text-xs font-bold text-textPrimary">
-            {topicCount} <Text className="font-medium text-textTertiary">chủ đề</Text>
+            {topicCount}{' '}
+            <Text className="font-medium text-textTertiary">chủ đề</Text>
           </Text>
         </View>
 
@@ -45,11 +55,13 @@ export function GrammarLevelBanner({ levelSummary, topicCount }: GrammarLevelBan
         <View className="flex-row items-center gap-1.5 flex-1">
           <Award size={14} color={theme.colors.success} />
           <Text className="text-xs font-bold text-textPrimary">
-            {levelSummary.accuracy_rate}% <Text className="font-medium text-textTertiary">chính xác</Text>
+            {levelSummary.total_attempts
+              ? `${levelSummary.accuracy_rate}%`
+              : 'Chưa có bài làm'}{' '}
+            <Text className="font-medium text-textTertiary">chính xác</Text>
           </Text>
         </View>
       </View>
     </View>
   )
 }
-

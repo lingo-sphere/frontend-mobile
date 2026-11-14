@@ -22,9 +22,7 @@ export function WritingAction({
       disabled={disabled || busy}
       onPress={onPress}
       className={`min-h-11 px-4 py-3 rounded-xl items-center justify-center border ${
-        secondary
-          ? 'bg-surface border-border'
-          : 'bg-orange-600 border-orange-600'
+        secondary ? 'bg-surface border-border' : 'bg-primary border-primary'
       } ${disabled || busy ? 'opacity-50' : ''}`}
     >
       {busy ? (
@@ -64,7 +62,7 @@ export function WritingError({
       <Text accessibilityRole="alert" className="text-sm text-rose-700">
         {message}
       </Text>
-      {onRetry && (
+      {!!onRetry && (
         <WritingAction label={retryLabel} secondary onPress={onRetry} />
       )}
     </View>

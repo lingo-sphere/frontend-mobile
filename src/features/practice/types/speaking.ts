@@ -129,7 +129,38 @@ export interface SpeakingExercise {
   updated_at?: string
 }
 
+export interface SpeakingLearningIssue {
+  attempt_id?: string
+  kind: 'PRONUNCIATION' | 'GRAMMAR' | 'VOCABULARY'
+  turn_number?: number
+  original: string
+  corrected: string
+  category: string
+  explanation: string
+  practice: string
+  source?: 'AZURE_SPEECH' | 'AI_LANGUAGE'
+  offset_seconds?: number
+  duration_seconds?: number
+  accuracy?: number
+  exercise_id?: string
+  exercise_title?: string
+  occurred_at?: string
+  review_due_at?: string
+  occurrences?: number
+}
+
 export interface AIEvaluationResult {
+  learning_issues?: SpeakingLearningIssue[]
+  turn_evaluations?: Array<{
+    turn_number: number
+    goal_accomplished?: 'YES' | 'PARTIAL' | 'NO'
+    user_transcript?: string
+    better_alternative?: string
+    feedback?: string
+    missing_content?: string[]
+    criteria_scores?: Record<string, number>
+    criteria_feedback?: Record<string, { comment: string; evidence: string[] }>
+  }>
   overall_feedback: string
   pronunciation_analysis?: {
     score: number
@@ -159,6 +190,9 @@ export interface SpeakingAttempt {
   user_id: string
   exercise_id: string
   session_id?: string
+  grading_version?: string
+  raw_score?: number
+  max_score?: number
 
   recording_media_id?: string
   recording_duration_seconds?: number
@@ -182,6 +216,14 @@ export interface SpeakingAttempt {
   is_best_attempt?: boolean
   difficulty_chosen?: DifficultyLevel
   dialogue_turns_results?: DialogueTurnAttemptResult[]
+  dialogue_turns?: Array<{
+    turn_number: number
+    user_audio_url?: string
+    user_transcript?: string
+    bot_audio_url?: string
+    prompt_text_en?: string
+    prompt_text_vi?: string
+  }>
 
   domain?: string
   status?: SpeakingStatus

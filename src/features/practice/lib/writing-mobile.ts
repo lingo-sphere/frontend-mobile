@@ -7,8 +7,8 @@ export const writingScoreLabel = (
   row.max_score > 0
     ? `${row.raw_score}/${row.max_score}`
     : typeof row.overall_score === 'number'
-    ? `${Math.round(row.overall_score)}/100`
-    : '—'
+      ? `${Math.round(row.overall_score)}/100`
+      : '—'
 export const routeId = (value: unknown) =>
   typeof value === 'string' && /^[a-f\d]{24}$/i.test(value) ? value : null
 export function writingStats(submissions: WritingSubmission[]): WritingStats {
@@ -60,6 +60,7 @@ export function writingStats(submissions: WritingSubmission[]): WritingStats {
   }
 }
 export interface MobileWritingDraft {
+  time_limit_seconds?: number
   content: string
   elapsed_seconds: number
   request_id?: string

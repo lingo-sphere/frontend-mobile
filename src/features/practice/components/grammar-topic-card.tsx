@@ -24,11 +24,13 @@ export function GrammarTopicCard({
       {/* Top Meta: Category & Questions */}
       <View className="flex-row items-center justify-between mb-2">
         <View className="bg-primary/10 px-2.5 py-0.5 rounded-full border border-primary/20">
-          <Text className="text-[10px] font-black text-primary">{topic.category}</Text>
+          <Text className="text-[10px] font-black text-primary">
+            {topic.category}
+          </Text>
         </View>
 
         <View className="flex-row items-center gap-1">
-          {topic.is_completed && (
+          {!!topic.is_completed && (
             <CheckCircle2 size={13} color={theme.colors.success} />
           )}
           <Text className="text-[11px] text-textTertiary font-semibold">
@@ -53,7 +55,7 @@ export function GrammarTopicCard({
           </Text>
           <Text
             className="font-mono text-xs font-bold text-primary"
-            numberOfLines={1}
+            numberOfLines={3}
           >
             {topic.structure_pattern}
           </Text>
@@ -63,10 +65,12 @@ export function GrammarTopicCard({
       {/* Start Button */}
       <TouchableOpacity
         onPress={() => onStartPractice(topic)}
-        disabled={isStarting}
+        disabled={isStarting || !topic.is_unlocked || topic.total_questions < 6}
         activeOpacity={0.85}
         className={`py-3 rounded-2xl bg-primary flex-row items-center justify-center gap-1.5 shadow-sm ${
-          isStarting ? 'opacity-60' : ''
+          isStarting || !topic.is_unlocked || topic.total_questions < 6
+            ? 'opacity-50'
+            : ''
         }`}
       >
         {isStarting ? (
@@ -74,11 +78,16 @@ export function GrammarTopicCard({
         ) : (
           <>
             <Play size={14} color="#ffffff" />
-            <Text className="text-xs font-black text-primaryForeground">Luyện tập ngay</Text>
+            <Text className="text-xs font-black text-primaryForeground">
+              {!topic.is_unlocked
+                ? 'Chưa mở khóa'
+                : topic.total_questions < 6
+                  ? 'Chưa đủ câu hỏi để luyện'
+                  : 'Luyện tập ngay'}
+            </Text>
           </>
         )}
       </TouchableOpacity>
     </View>
   )
 }
-

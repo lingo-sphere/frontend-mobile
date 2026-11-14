@@ -316,8 +316,8 @@ export const vocabularyService = {
   async submitLearningAnswer(
     sessionId: string,
     data: {
-      lexical_item_id: string
-      mode: string
+      lexical_item_id?: string
+      mode?: string
       answer_raw: string
       time_spent_seconds?: number
     },
@@ -328,7 +328,18 @@ export const vocabularyService = {
     correct_answer: string
     meaning_vi?: string
     message?: string
-    progress: { resolved: number; total: number }
+    is_recovery?: boolean
+    is_recovered?: boolean
+    bonus_xp?: number
+    progress: {
+      resolved: number
+      total: number
+      is_relearning?: boolean
+      is_recovery?: boolean
+      unresolved_count?: number
+      recovery_total?: number
+      recovery_resolved?: number
+    }
   }> {
     return api.post(API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_ANSWER(sessionId), data)
   },
@@ -341,8 +352,13 @@ export const vocabularyService = {
     review_time_seconds: number
     total_words: number
     correct_count: number
+    first_try_correct_count?: number
+    recovered_count?: number
+    recovery_bonus_xp?: number
     near_correct_count: number
     accuracy_percent: number
+    total_items?: number
+    assessment_type?: 'TESTED' | 'SELF_REPORTED' | string
     xp_earned: number
   }> {
     return api.post(API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_COMPLETE(sessionId), {})

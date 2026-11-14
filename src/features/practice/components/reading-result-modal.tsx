@@ -1,11 +1,15 @@
 /**
  * @file reading-result-modal.tsx
- * @description Modal tổng kết kết quả phiên luyện đọc hiểu (Reading Practice)
- *              Hiển thị phân tích 8 vi kỹ năng, danh sách câu sai, AI Explanation polling
- *              và liên kết Sổ tay lỗi sai (Mistake Vault) trên Mobile.
+ * @description Modal tổng kết kết quả phiên luyện đọc hiểu (Reading Practice) chuẩn UI/UX Promax:
+ *              - Executive Hero Card (Điểm phần trăm, CEFR, Dạng bài, Thời gian, Tỷ lệ đúng)
+ *              - 3 Segmented Tabs:
+ *                1. Câu sai & Phân tích AI (Mistakes & Polling AI Explanation)
+ *                2. Đoạn văn & Toàn bộ câu hỏi (Passage & Interactive Question Navigator)
+ *                3. Kỹ năng đọc (8 Subskills Breakdown Bars)
+ *              - Liên kết Sổ tay lỗi sai (Spaced Repetition System - SRS)
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import {
   View,
   Text,
@@ -15,10 +19,10 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { router } from 'expo-router'
 import {
   X,
   Trophy,
-  Target,
   Clock,
   CheckCircle2,
   XCircle,
@@ -32,6 +36,11 @@ import {
   ChevronDown,
   ChevronUp,
   AlertTriangle,
+  FileText,
+  BookText,
+  Layers,
+  ChevronRight,
+  Folder,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { readingPracticeService } from '../services/reading-practice.service'
@@ -41,27 +50,41 @@ import {
   type SkillBreakdownItem,
   type WrongAnswerItem,
   type AIReadingExplanation,
+  type ReadingPassage,
+  type ReadingQuestion,
 } from '../types/reading-practice'
 
 interface ReadingResultModalProps {
   visible: boolean
   result: ReadingAttemptResultEnhanced | null
+  passage?: ReadingPassage | null
   onClose: () => void
   onRetry: () => void
   onReviewMistakes?: () => void
 }
 
+type TabType = 'wrong_answers' | 'passage_review' | 'skill_breakdown'
+
 export function ReadingResultModal({
   visible,
   result,
+  passage,
   onClose,
   onRetry,
   onReviewMistakes,
 }: ReadingResultModalProps) {
-  const [activeTab, setActiveTab] = useState<'overview' | 'review'>('overview')
-  const [expandedQuestions, setExpandedQuestions] = useState<Record<number, boolean>>({})
+  const isPassed = (result?.score_percent || 0) >= 80
+  const wrongCount = result?.wrong_count ?? result?.wrong_answers?.length ?? 0
+  const defaultTab: TabType = wrongCount > 0 ? 'wrong_answers' : 'passage_review'
+  const [activeTab, setActiveTab] = useState<TabType>(defaultTab)
 
-  // AI Explanation State
+  // Expandable mistakes
+  const [expandedWrongIndices, setExpandedWrongIndices] = useState<Record<number, boolean>>({})
+
+  // Passage Review Tab state
+  const [selectedReviewQuestionIndex, setSelectedReviewQuestionIndex] = useState(0)
+
+  // AI Explanation Polling
   const [aiStatus, setAiStatus] = useState<
     'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | null
   >(null)
@@ -70,7 +93,6 @@ export function ReadingResultModal({
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const pollCountRef = useRef<number>(0)
 
-  // Start polling AI Explanation
   const startPolling = useCallback((attemptId: string) => {
     if (pollIntervalRef.current) {
       clearInterval(pollIntervalRef.current)
@@ -94,7 +116,6 @@ export function ReadingResultModal({
             pollIntervalRef.current = null
           }
         } else if (res.status === 'FAILED' || pollCountRef.current >= 12) {
-          // Stop after 12 retries (approx 60s)
           setIsPolling(false)
           if (pollIntervalRef.current) {
             clearInterval(pollIntervalRef.current)
@@ -113,26 +134,24 @@ export function ReadingResultModal({
       }
     }
 
-    // First call immediately
     executePoll()
     pollIntervalRef.current = setInterval(executePoll, 5000)
   }, [])
 
   useEffect(() => {
     if (visible && result?.attempt_id) {
-      // Initialize state
       setAiStatus(result.ai_explanation_status || 'PENDING')
       setAiExplanation(null)
-      setExpandedQuestions({})
+      setExpandedWrongIndices({ 0: true, 1: true, 2: true })
+      setSelectedReviewQuestionIndex(0)
+      setActiveTab(result.wrong_count > 0 ? 'wrong_answers' : 'passage_review')
 
-      // If user had wrong answers, trigger AI Explanation polling
       if (result.wrong_count > 0) {
         startPolling(result.attempt_id)
       } else {
         setAiStatus(null)
       }
     } else {
-      // Reset
       if (pollIntervalRef.current) {
         clearInterval(pollIntervalRef.current)
         pollIntervalRef.current = null
@@ -150,21 +169,54 @@ export function ReadingResultModal({
 
   if (!result) return null
 
-  const isPassed = (result.score_percent || 0) >= 70
-  const wrongAnswers = result.wrong_answers || []
-  const skillBreakdown = result.skill_breakdown || []
+  const wrongAnswers: WrongAnswerItem[] = result.wrong_answers || []
+  const questions: ReadingQuestion[] = passage?.questions || []
+  const currentReviewQuestion = questions[selectedReviewQuestionIndex]
 
-  // Combine wrong answers with AI explanation details if available
-  const getAiDetailsForQuestion = (qNum: number): WrongAnswerItem | undefined => {
-    return aiExplanation?.explanations?.find((e) => e.question_number === qNum)
-  }
-
-  const toggleExpand = (qNum: number) => {
-    setExpandedQuestions((prev) => ({
+  const toggleExpandWrong = (idx: number) => {
+    setExpandedWrongIndices((prev) => ({
       ...prev,
-      [qNum]: !prev[qNum],
+      [idx]: !prev[idx],
     }))
   }
+
+  const handleOpenMistakesVault = () => {
+    if (onReviewMistakes) {
+      onReviewMistakes()
+    } else {
+      onClose()
+      router.push('/practice/mistakes' as any)
+    }
+  }
+
+  const formattedTime = formatReadingTime(result.time_spent_seconds || 0)
+
+  const getScoreColor = () => {
+    if (result.score_percent >= 80) {
+      return {
+        badgeBg: 'bg-emerald-500/10',
+        badgeBorder: 'border-emerald-500/30',
+        text: 'text-emerald-700',
+        heroTag: 'Xuất sắc',
+      }
+    }
+    if (result.score_percent >= 60) {
+      return {
+        badgeBg: 'bg-amber-500/10',
+        badgeBorder: 'border-amber-500/30',
+        text: 'text-amber-700',
+        heroTag: 'Khá tốt',
+      }
+    }
+    return {
+      badgeBg: 'bg-rose-500/10',
+      badgeBorder: 'border-rose-500/30',
+      text: 'text-rose-700',
+      heroTag: 'Cần cải thiện',
+    }
+  }
+
+  const scoreTheme = getScoreColor()
 
   return (
     <Modal
@@ -174,10 +226,17 @@ export function ReadingResultModal({
       onRequestClose={onClose}
     >
       <SafeAreaView className="flex-1 bg-surfaceSubtle">
-        {/* Top Header */}
-        <View className="px-5 py-3.5 bg-surface border-b border-border/80 flex-row items-center justify-between">
+        {/* Header Bar */}
+        <View className="px-4 py-3.5 bg-surface border-b border-border/80 flex-row items-center justify-between">
           <View className="flex-1 pr-3">
-            <Text className="text-base font-black text-textPrimary">Kết Quả Luyện Đọc</Text>
+            <View className="flex-row items-center gap-1.5">
+              <Text className="text-base font-black text-textPrimary">Kết Quả Luyện Đọc</Text>
+              {isPassed && (
+                <View className="bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                  <Text className="text-[10px] font-bold text-emerald-700">Đạt chuẩn</Text>
+                </View>
+              )}
+            </View>
             <Text className="text-xs text-textTertiary font-medium" numberOfLines={1}>
               {result.passage_title_vi || result.passage_title || 'Bài tập đọc hiểu'}
             </Text>
@@ -191,429 +250,653 @@ export function ReadingResultModal({
           </TouchableOpacity>
         </View>
 
-        {/* Tab Switcher: Tổng quan & Kỹ năng vs Câu sai & Phân tích AI */}
-        <View className="flex-row px-4 pt-3 pb-2 bg-surface border-b border-border/50 gap-2">
+        {/* 3 Segmented Tabs */}
+        <View className="flex-row px-4 pt-2.5 pb-2 bg-surface border-b border-border/50 gap-2">
+          {/* Tab 1: Câu sai & AI */}
           <TouchableOpacity
-            onPress={() => setActiveTab('overview')}
-            className={`flex-1 py-2.5 rounded-xl items-center flex-row justify-center gap-1.5 ${
-              activeTab === 'overview' ? 'bg-primary' : 'bg-surfaceSubtle'
+            onPress={() => setActiveTab('wrong_answers')}
+            className={`flex-1 py-2 px-1 rounded-xl items-center flex-row justify-center gap-1.5 ${
+              activeTab === 'wrong_answers' ? 'bg-primary' : 'bg-surfaceSubtle'
             }`}
             activeOpacity={0.8}
           >
-            <Trophy
-              size={15}
-              color={activeTab === 'overview' ? '#ffffff' : theme.colors.textSecondary}
+            <AlertTriangle
+              size={13}
+              color={activeTab === 'wrong_answers' ? '#ffffff' : theme.colors.textSecondary}
             />
             <Text
-              className={`text-xs font-black ${
-                activeTab === 'overview' ? 'text-primaryForeground' : 'text-textSecondary'
+              className={`text-[11px] font-black ${
+                activeTab === 'wrong_answers' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
             >
-              Điểm & Kỹ Năng
+              Câu Sai & AI
             </Text>
+            <View
+              className={`px-1.5 py-0.2 rounded-full ${
+                wrongCount > 0
+                  ? activeTab === 'wrong_answers'
+                    ? 'bg-rose-500'
+                    : 'bg-rose-500/20'
+                  : 'bg-border/60'
+              }`}
+            >
+              <Text
+                className={`text-[9px] font-bold ${
+                  wrongCount > 0
+                    ? activeTab === 'wrong_answers'
+                      ? 'text-white'
+                      : 'text-rose-700'
+                    : 'text-textTertiary'
+                }`}
+              >
+                {wrongCount}
+              </Text>
+            </View>
           </TouchableOpacity>
 
+          {/* Tab 2: Đoạn văn & Câu hỏi */}
           <TouchableOpacity
-            onPress={() => setActiveTab('review')}
-            className={`flex-1 py-2.5 rounded-xl items-center flex-row justify-center gap-1.5 ${
-              activeTab === 'review' ? 'bg-primary' : 'bg-surfaceSubtle'
+            onPress={() => setActiveTab('passage_review')}
+            className={`flex-1 py-2 px-1 rounded-xl items-center flex-row justify-center gap-1.5 ${
+              activeTab === 'passage_review' ? 'bg-primary' : 'bg-surfaceSubtle'
             }`}
             activeOpacity={0.8}
           >
-            <Sparkles
-              size={15}
-              color={activeTab === 'review' ? '#ffffff' : theme.colors.textSecondary}
+            <BookOpen
+              size={13}
+              color={activeTab === 'passage_review' ? '#ffffff' : theme.colors.textSecondary}
             />
             <Text
-              className={`text-xs font-black ${
-                activeTab === 'review' ? 'text-primaryForeground' : 'text-textSecondary'
+              className={`text-[11px] font-black ${
+                activeTab === 'passage_review' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
             >
-              Câu Sai & AI ({result.wrong_count})
+              Đoạn Văn & Câu
+            </Text>
+            <View className="bg-surface/80 px-1.5 py-0.2 rounded-full">
+              <Text className="text-[9px] font-bold text-textTertiary">
+                {result.total_questions}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          {/* Tab 3: Kỹ năng đọc */}
+          <TouchableOpacity
+            onPress={() => setActiveTab('skill_breakdown')}
+            className={`flex-1 py-2 px-1 rounded-xl items-center flex-row justify-center gap-1.5 ${
+              activeTab === 'skill_breakdown' ? 'bg-primary' : 'bg-surfaceSubtle'
+            }`}
+            activeOpacity={0.8}
+          >
+            <BarChart2
+              size={13}
+              color={activeTab === 'skill_breakdown' ? '#ffffff' : theme.colors.textSecondary}
+            />
+            <Text
+              className={`text-[11px] font-black ${
+                activeTab === 'skill_breakdown' ? 'text-primaryForeground' : 'text-textSecondary'
+              }`}
+            >
+              Kỹ Năng Đọc
             </Text>
           </TouchableOpacity>
         </View>
 
-        <ScrollView
-          className="flex-1 px-4 py-4"
-          showsVerticalScrollIndicator={false}
-          contentContainerClassName="pb-12"
-        >
-          {activeTab === 'overview' ? (
-            <View className="gap-4">
-              {/* Score Hero Card */}
-              <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm items-center">
-                <View
-                  className={`w-20 h-20 rounded-full items-center justify-center mb-3 ${
-                    isPassed ? 'bg-emerald-500/15' : 'bg-rose-500/15'
-                  }`}
-                >
-                  <Trophy
-                    size={38}
-                    color={isPassed ? theme.colors.success : theme.colors.error}
-                  />
-                </View>
-
-                <Text className="text-3xl font-black text-textPrimary tracking-tight">
+        {/* Scrollable Content */}
+        <ScrollView className="flex-1 p-4" showsVerticalScrollIndicator={false}>
+          {/* Executive Hero Card */}
+          <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
+            <View className="flex-row items-center gap-4">
+              {/* Square Accuracy Badge */}
+              <View
+                className={`w-20 h-20 rounded-2xl border-2 items-center justify-center ${scoreTheme.badgeBg} ${scoreTheme.badgeBorder}`}
+              >
+                <Text className={`text-2xl font-black ${scoreTheme.text}`}>
                   {result.score_percent}%
                 </Text>
-                <Text className="text-xs font-extrabold text-textSecondary mt-0.5">
-                  {isPassed ? 'Đạt kết quả xuất sắc! 🎉' : 'Cần rèn luyện thêm! 💡'}
+                <Text className="text-[9px] font-bold text-textTertiary uppercase mt-0.5">
+                  Chính xác
                 </Text>
-
-                {/* 3 Metric Pills */}
-                <View className="flex-row items-center justify-between w-full mt-5 pt-4 border-t border-border/60">
-                  <View className="items-center flex-1">
-                    <View className="flex-row items-center gap-1 text-textTertiary mb-0.5">
-                      <Target size={12} color={theme.colors.textTertiary} />
-                      <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Độ Chính Xác
-                      </Text>
-                    </View>
-                    <Text className="text-base font-black text-primary">
-                      {result.score_percent}%
-                    </Text>
-                  </View>
-
-                  <View className="w-px h-8 bg-border/70" />
-
-                  <View className="items-center flex-1">
-                    <View className="flex-row items-center gap-1 text-textTertiary mb-0.5">
-                      <CheckCircle2 size={12} color={theme.colors.success} />
-                      <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Câu Đúng
-                      </Text>
-                    </View>
-                    <Text className="text-base font-black text-emerald-600">
-                      {result.correct_count}/{result.total_questions}
-                    </Text>
-                  </View>
-
-                  <View className="w-px h-8 bg-border/70" />
-
-                  <View className="items-center flex-1">
-                    <View className="flex-row items-center gap-1 text-textTertiary mb-0.5">
-                      <Clock size={12} color={theme.colors.textTertiary} />
-                      <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                        Thời Gian
-                      </Text>
-                    </View>
-                    <Text className="text-base font-black text-textPrimary font-mono">
-                      {formatReadingTime(result.time_spent_seconds || 0)}
-                    </Text>
-                  </View>
-                </View>
               </View>
 
-              {/* Weakest Skill Warning if available */}
-              {(result.weakest_skill_vi || result.weakest_skill) && (
-                <View className="flex-row items-center gap-2.5 bg-amber-500/10 border border-amber-500/25 rounded-2xl p-3.5">
-                  <AlertTriangle size={18} color={theme.colors.warning} />
-                  <View className="flex-1">
-                    <Text className="text-xs font-black text-amber-950">
-                      Kỹ năng cần tập trung cải thiện:
-                    </Text>
-                    <Text className="text-xs text-amber-900 font-bold mt-0.5">
-                      {result.weakest_skill_vi || result.weakest_skill}
+              {/* Title & Pills */}
+              <View className="flex-1">
+                <View className="flex-row flex-wrap items-center gap-1.5 mb-1">
+                  <View className="bg-primary/10 px-2 py-0.5 rounded-md">
+                    <Text className="text-[10px] font-bold text-primary uppercase">
+                      {result.reading_type ? result.reading_type.replace(/_/g, ' ') : 'READING'}
                     </Text>
                   </View>
+                  {result.cefr_level && (
+                    <View className="bg-surfaceSubtle border border-border px-1.5 py-0.5 rounded-md">
+                      <Text className="text-[10px] font-extrabold text-textSecondary">
+                        CEFR {result.cefr_level}
+                      </Text>
+                    </View>
+                  )}
+                  {result.context?.name_vi && (
+                    <View className="bg-primary/5 border border-primary/20 px-1.5 py-0.5 rounded-md flex-row items-center gap-1">
+                      <Folder size={10} color={theme.colors.primary} />
+                      <Text className="text-[10px] font-medium text-primary">
+                        {result.context.name_vi}
+                      </Text>
+                    </View>
+                  )}
+                  {passage?.word_count ? (
+                    <Text className="text-[10px] text-textTertiary font-medium">
+                      · {passage.word_count} từ
+                    </Text>
+                  ) : null}
                 </View>
-              )}
 
-              {/* 8 Vi Kỹ Năng Đọc (Skill Breakdown) */}
-              <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm">
-                <View className="flex-row items-center gap-2 mb-3.5 pb-2.5 border-b border-border/60">
-                  <BarChart2 size={16} color={theme.colors.primary} />
-                  <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
-                    Phân Tích 8 Vi Kỹ Năng Đọc
+                <Text className="text-sm font-black text-textPrimary leading-5" numberOfLines={2}>
+                  {result.passage_title_vi || result.passage_title}
+                </Text>
+                {result.passage_title_vi && result.passage_title ? (
+                  <Text className="text-xs text-textTertiary mt-0.5" numberOfLines={1}>
+                    {result.passage_title}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+
+            {/* 3 Metrics Pills */}
+            <View className="flex-row items-center justify-around mt-4 pt-3.5 border-t border-border/60 bg-surfaceSubtle/50 rounded-2xl py-2">
+              <View className="items-center">
+                <View className="flex-row items-center gap-1">
+                  <CheckCircle2 size={13} color={theme.colors.success} />
+                  <Text className="text-sm font-black text-textPrimary">
+                    {result.correct_count} / {result.total_questions}
                   </Text>
                 </View>
-
-                {skillBreakdown.length > 0 ? (
-                  <View className="gap-3.5">
-                    {skillBreakdown.map((skill) => (
-                      <SkillProgressRow key={skill.exercise_type} skill={skill} />
-                    ))}
-                  </View>
-                ) : (
-                  <View className="py-4 items-center justify-center">
-                    <Text className="text-xs text-textTertiary font-medium">
-                      Bài đọc tổng hợp này đánh giá kỹ năng đọc hiểu trực tiếp.
-                    </Text>
-                  </View>
-                )}
+                <Text className="text-[10px] font-bold text-textTertiary">Câu đúng</Text>
               </View>
 
-              {/* Quick Mistake Notification */}
-              {result.wrong_count > 0 ? (
-                <View className="bg-amber-500/10 rounded-3xl p-4 border border-amber-500/25 shadow-sm">
-                  <View className="flex-row items-start gap-2.5">
-                    <AlertCircle size={20} color={theme.colors.warning} className="mt-0.5" />
+              <View className="w-[1px] h-6 bg-border" />
+
+              <View className="items-center">
+                <View className="flex-row items-center gap-1">
+                  <Clock size={13} color={theme.colors.primary} />
+                  <Text className="text-sm font-black text-textPrimary">{formattedTime}</Text>
+                </View>
+                <Text className="text-[10px] font-bold text-textTertiary">Thời gian</Text>
+              </View>
+
+              <View className="w-[1px] h-6 bg-border" />
+
+              <View className="items-center">
+                <View className="flex-row items-center gap-1">
+                  {wrongCount > 0 ? (
+                    <AlertTriangle size={13} color={theme.colors.error} />
+                  ) : (
+                    <Sparkles size={13} color={theme.colors.success} />
+                  )}
+                  <Text
+                    className={`text-sm font-black ${
+                      wrongCount > 0 ? 'text-rose-600' : 'text-emerald-600'
+                    }`}
+                  >
+                    {wrongCount > 0 ? `${wrongCount} câu` : '100%'}
+                  </Text>
+                </View>
+                <Text className="text-[10px] font-bold text-textTertiary">
+                  {wrongCount > 0 ? 'Cần ôn' : 'Hoàn hảo'}
+                </Text>
+              </View>
+            </View>
+
+            {/* Pedagogical Motivational Snippet */}
+            <View className="mt-3.5 bg-surfaceSubtle p-3 rounded-2xl border border-border/60">
+              <Text className="text-xs text-textSecondary leading-5">
+                <Text className="font-bold text-textPrimary">
+                  {isPassed ? '🎉 Đánh giá: ' : '💡 Lời khuyên: '}
+                </Text>
+                {isPassed
+                  ? 'Kỹ năng đọc hiểu bài này rất xuất sắc! Tốc độ đọc và khả năng định vị thông tin then chốt rất chính xác.'
+                  : result.score_percent >= 60
+                  ? 'Bạn đã nắm được nội dung chính của bài đọc, chỉ nhầm lẫn ở một số câu bẫy chi tiết hoặc từ vựng ngữ cảnh. Hãy xem phân tích ở tab bên dưới.'
+                  : 'Bài đọc có nhiều cấu trúc và từ vựng mới làm gián đoạn việc suy luận. Hãy mở tab Đoạn văn để đọc kỹ lại ngữ cảnh.'}
+              </Text>
+            </View>
+
+            {result.submitted_after_deadline && (
+              <View className="mt-2.5 bg-amber-500/10 p-2.5 rounded-xl border border-amber-500/20">
+                <Text className="text-[11px] text-amber-800 leading-4">
+                  ⚠️ Phiên làm bài đã hết hạn thời gian quy định. Điểm số được tính dựa trên đáp án đã gửi lên máy chủ.
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* TAB 1: MISTAKES & AI EXPLANATION */}
+          {activeTab === 'wrong_answers' && (
+            <View className="space-y-3 pb-6">
+              {/* SRS Mistake Sync Alert Banner */}
+              {wrongCount > 0 ? (
+                <View className="bg-amber-500/10 rounded-2xl p-3.5 border border-amber-500/25 mb-2">
+                  <View className="flex-row items-start gap-2">
+                    <AlertCircle size={18} color={theme.colors.warning} className="mt-0.5" />
                     <View className="flex-1">
                       <Text className="text-xs font-black text-amber-950">
-                        Đã tự động lưu {result.wrong_count} câu sai vào Sổ tay lỗi sai:
+                        Đã tự động lưu {wrongCount} câu sai vào Sổ tay lỗi sai SRS
                       </Text>
-                      <Text className="text-xs text-amber-900 leading-4 mt-1 font-medium">
-                        Ôn tập định kỳ bằng thuật toán SRS giúp bạn nhận diện các bẫy đề thi và cải thiện tốc độ đọc hiểu.
+                      <Text className="text-[11px] text-amber-900 mt-0.5 font-medium leading-4">
+                        Hệ thống sẽ lên lịch ôn ngắt quãng giúp bạn ghi nhớ bẫy ngữ cảnh lâu dài.
                       </Text>
                     </View>
                   </View>
-
-                  {onReviewMistakes ? (
-                    <TouchableOpacity
-                      onPress={onReviewMistakes}
-                      className="mt-3 py-2.5 px-3 rounded-xl bg-amber-500/20 border border-amber-500/30 flex-row items-center justify-center gap-1.5"
-                      activeOpacity={0.8}
-                    >
-                      <BookOpen size={14} color={theme.colors.warning} />
-                      <Text className="text-xs font-black text-amber-950">
-                        Mở Sổ Tay Lỗi Sai Ôn Tập
-                      </Text>
-                    </TouchableOpacity>
-                  ) : null}
+                  <TouchableOpacity
+                    onPress={handleOpenMistakesVault}
+                    className="mt-2.5 py-2 px-3 rounded-xl bg-amber-500/20 border border-amber-500/30 flex-row items-center justify-center gap-1.5"
+                    activeOpacity={0.8}
+                  >
+                    <BookOpen size={13} color={theme.colors.warning} />
+                    <Text className="text-xs font-black text-amber-950">
+                      Mở Sổ Tay Lỗi Sai Ôn Tập
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               ) : (
-                <View className="bg-emerald-500/10 rounded-3xl p-4 border border-emerald-500/25 shadow-sm flex-row items-center gap-2.5">
-                  <CheckCircle2 size={22} color={theme.colors.success} />
-                  <View className="flex-1">
-                    <Text className="text-xs font-black text-emerald-950">
-                      Xuất sắc! Bạn không làm sai câu nào.
-                    </Text>
-                    <Text className="text-[11px] text-emerald-900 mt-0.5 font-medium">
-                      Kỹ năng trích xuất thông tin và giải quyết câu hỏi của bạn rất chuẩn xác!
-                    </Text>
-                  </View>
-                </View>
-              )}
-            </View>
-          ) : (
-            /* Review Wrong Answers & AI Explanations Tab */
-            <View className="gap-3.5">
-              {/* AI Explanation Polling / Status Card */}
-              {result.wrong_count > 0 && (
-                <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm">
-                  <View className="flex-row items-center gap-2 mb-2">
-                    <Sparkles size={16} color={theme.colors.primary} />
-                    <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
-                      Trợ Lý AI Phân Tích Bẫy Đề & Lỗi Sai
-                    </Text>
-                  </View>
-
-                  {isPolling || aiStatus === 'PENDING' || aiStatus === 'PROCESSING' ? (
-                    <View className="py-4 items-center justify-center bg-primary/5 rounded-2xl border border-primary/20">
-                      <ActivityIndicator size="small" color={theme.colors.primary} />
-                      <Text className="text-xs font-bold text-primary mt-2">
-                        {aiStatus === 'PROCESSING'
-                          ? 'AI đang phân tích các câu bạn đã trả lời sai...'
-                          : 'Đang chuẩn bị phân tích AI...'}
-                      </Text>
-                      <Text className="text-[10px] text-textTertiary mt-0.5 font-medium">
-                        Tự động cập nhật kết quả trong giây lát
-                      </Text>
-                    </View>
-                  ) : aiStatus === 'COMPLETED' && aiExplanation ? (
-                    <View className="gap-2.5 mt-1">
-                      {aiExplanation.summary ? (
-                        <View className="bg-primary/5 p-3 rounded-2xl border border-primary/15">
-                          <Text className="text-[11px] font-bold text-primary mb-1 uppercase tracking-wider">
-                            Tổng Kết Lỗi Sai
-                          </Text>
-                          <Text className="text-xs text-textSecondary leading-4 font-medium">
-                            {aiExplanation.summary}
-                          </Text>
-                        </View>
-                      ) : null}
-
-                      {aiExplanation.overall_advice ? (
-                        <View className="bg-amber-500/5 p-3 rounded-2xl border border-amber-500/15 flex-row items-start gap-2">
-                          <Lightbulb size={14} color={theme.colors.warning} className="mt-0.5" />
-                          <View className="flex-1">
-                            <Text className="text-[11px] font-bold text-amber-900 mb-0.5 uppercase tracking-wider">
-                              Lời Khuyên Cải Thiện
-                            </Text>
-                            <Text className="text-xs text-amber-950 leading-4 font-medium">
-                              {aiExplanation.overall_advice}
-                            </Text>
-                          </View>
-                        </View>
-                      ) : null}
-                    </View>
-                  ) : aiStatus === 'FAILED' ? (
-                    <View className="bg-rose-500/5 p-3 rounded-2xl border border-rose-500/15 flex-row items-center justify-between">
-                      <Text className="text-xs text-rose-700 font-medium flex-1 mr-2">
-                        Chưa tải được phân tích AI chi tiết. Bạn có thể thử lại sau.
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => startPolling(result.attempt_id)}
-                        className="py-1 px-2.5 bg-rose-500/15 rounded-lg"
-                      >
-                        <Text className="text-xs font-bold text-rose-700">Thử lại</Text>
-                      </TouchableOpacity>
-                    </View>
-                  ) : null}
-                </View>
-              )}
-
-              {/* List of Wrong Answers */}
-              {wrongAnswers.length > 0 ? (
-                <View className="gap-3">
-                  <Text className="text-xs font-black text-textPrimary uppercase tracking-wider px-1">
-                    Chi Tiết {wrongAnswers.length} Câu Cần Xem Lại
+                <View className="bg-emerald-500/10 rounded-2xl p-5 border border-emerald-500/25 items-center text-center mb-2">
+                  <CheckCircle2 size={36} color={theme.colors.success} className="mb-2" />
+                  <Text className="text-sm font-black text-emerald-950 text-center">
+                    Xuất sắc! Bạn không làm sai câu nào 🎉
                   </Text>
+                  <Text className="text-xs text-emerald-900 text-center mt-1 font-medium leading-4">
+                    Tất cả câu trả lời đều chuẩn xác. Hãy mở tab Đoạn văn để xem lại toàn bài hoặc chuyển sang bài tiếp theo.
+                  </Text>
+                </View>
+              )}
 
-                  {wrongAnswers.map((wrong) => {
-                    const qNum = wrong.question_number
-                    const isExpanded = Boolean(expandedQuestions[qNum])
-                    const aiDetails = getAiDetailsForQuestion(qNum)
-
+              {/* Wrong Answers List Accordion */}
+              {wrongAnswers.length > 0 && (
+                <View className="gap-2.5 mb-3">
+                  <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
+                    Chi Tiết Các Câu Cần Lưu Ý ({wrongAnswers.length} câu)
+                  </Text>
+                  {wrongAnswers.map((wrong, idx) => {
+                    const isExpanded = expandedWrongIndices[idx]
                     return (
                       <View
-                        key={qNum}
-                        className="bg-surface rounded-2xl p-4 border border-rose-500/25 shadow-sm"
+                        key={idx}
+                        className={`bg-surface rounded-2xl border transition-all overflow-hidden ${
+                          isExpanded ? 'border-rose-500/40 shadow-xs' : 'border-border/80'
+                        }`}
                       >
-                        {/* Question Header */}
                         <TouchableOpacity
-                          onPress={() => toggleExpand(qNum)}
-                          className="flex-row items-start justify-between gap-2"
+                          onPress={() => toggleExpandWrong(idx)}
+                          className="flex-row items-start justify-between p-3.5 bg-surface"
                           activeOpacity={0.7}
                         >
-                          <View className="flex-row items-start gap-2.5 flex-1">
-                            <View className="w-6 h-6 rounded-full bg-rose-500/15 items-center justify-center shrink-0 mt-0.5">
-                              <Text className="text-xs font-black text-rose-700">{qNum}</Text>
-                            </View>
-
-                            <View className="flex-1">
-                              <View className="flex-row items-center gap-1.5 mb-1 flex-wrap">
-                                <View className="px-2 py-0.5 rounded-md bg-surfaceSubtle border border-border/60">
-                                  <Text className="text-[10px] font-bold text-textTertiary">
-                                    {wrong.exercise_type.replace(/_/g, ' ')}
-                                  </Text>
-                                </View>
+                          <View className="flex-1 pr-2">
+                            <View className="flex-row items-center gap-1.5 mb-1">
+                              <View className="bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">
+                                <Text className="text-[10px] font-black text-rose-700">
+                                  Câu {wrong.question_number}
+                                </Text>
                               </View>
-                              <Text className="text-xs font-bold text-textPrimary leading-4">
-                                {wrong.question_text}
+                              <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                                [{wrong.exercise_type ? wrong.exercise_type.replace(/_/g, ' ') : 'DETAIL'}]
                               </Text>
                             </View>
+                            <Text className="text-xs font-bold text-textPrimary leading-5">
+                              {wrong.question_text}
+                            </Text>
                           </View>
-
-                          <View className="mt-1">
+                          <View className="w-6 h-6 rounded-full bg-surfaceSubtle items-center justify-center">
                             {isExpanded ? (
-                              <ChevronUp size={16} color={theme.colors.textTertiary} />
+                              <ChevronUp size={14} color={theme.colors.textSecondary} />
                             ) : (
-                              <ChevronDown size={16} color={theme.colors.textTertiary} />
+                              <ChevronDown size={14} color={theme.colors.textSecondary} />
                             )}
                           </View>
                         </TouchableOpacity>
 
-                        {/* Collapsible Detail Section */}
-                        {isExpanded ? (
-                          <View className="mt-3 pt-3 border-t border-border/50 gap-2.5">
-                            {/* User Answer vs Correct Answer */}
-                            <View className="bg-surfaceSubtle p-2.5 rounded-xl border border-border/40 gap-1.5">
-                              <View className="flex-row items-start gap-1.5">
-                                <XCircle size={14} color={theme.colors.error} className="mt-0.5" />
-                                <Text className="text-xs text-rose-700 font-bold flex-1">
-                                  Bạn đã chọn: {wrong.user_answer}
+                        {isExpanded && (
+                          <View className="border-t border-border/60 bg-surfaceSubtle/40 p-3.5 gap-2.5">
+                            {/* Answer Comparison */}
+                            <View className="bg-surface p-2.5 rounded-xl border border-border/60 gap-1.5">
+                              <View className="flex-row items-center justify-between">
+                                <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                                  Đáp án của bạn:
+                                </Text>
+                                <Text className="text-xs font-bold text-rose-600 line-through">
+                                  {wrong.user_answer || '(Chưa chọn)'}
                                 </Text>
                               </View>
-                              <View className="flex-row items-start gap-1.5">
-                                <CheckCircle2 size={14} color={theme.colors.success} className="mt-0.5" />
-                                <Text className="text-xs text-emerald-700 font-bold flex-1">
-                                  Đáp án đúng: {wrong.correct_answer}
+                              <View className="flex-row items-center justify-between pt-1 border-t border-border/40">
+                                <Text className="text-[10px] font-bold text-emerald-800 uppercase">
+                                  Đáp án đúng:
+                                </Text>
+                                <Text className="text-xs font-black text-emerald-800">
+                                  {wrong.correct_answer}
                                 </Text>
                               </View>
                             </View>
 
-                            {/* Base Explanation */}
+                            {/* Pedagogical Explanation */}
                             {(wrong.explanation_vi || wrong.explanation) ? (
-                              <View className="bg-surfaceSubtle p-2.5 rounded-xl border border-border/40">
-                                <Text className="text-[11px] font-bold text-textPrimary mb-1">
-                                  Giải thích:
-                                </Text>
-                                <Text className="text-xs text-textSecondary leading-4 font-medium">
+                              <View className="bg-surface p-3 rounded-xl border border-border/60 gap-1">
+                                <View className="flex-row items-center gap-1">
+                                  <Lightbulb size={13} color={theme.colors.warning} />
+                                  <Text className="text-[11px] font-black text-textPrimary">
+                                    Giải thích vì sao đúng:
+                                  </Text>
+                                </View>
+                                <Text className="text-xs text-textSecondary leading-5">
                                   {wrong.explanation_vi || wrong.explanation}
                                 </Text>
                               </View>
                             ) : null}
 
-                            {/* AI Detailed Breakdown if loaded */}
-                            {aiDetails && (
-                              <View className="bg-primary/5 p-3 rounded-xl border border-primary/20 gap-2">
-                                <View className="flex-row items-center gap-1.5 mb-0.5">
-                                  <Sparkles size={13} color={theme.colors.primary} />
-                                  <Text className="text-[11px] font-black text-primary uppercase">
-                                    AI Bóc Tách Chi Tiết
-                                  </Text>
-                                </View>
-
-                                {aiDetails.trap_identified ? (
-                                  <View className="flex-row items-start gap-1.5">
-                                    <Text className="text-xs text-amber-700 font-bold shrink-0">
-                                      ⚠️ Bẫy đề:
-                                    </Text>
-                                    <Text className="text-xs text-amber-950 font-medium flex-1">
-                                      {aiDetails.trap_identified}
-                                    </Text>
-                                  </View>
-                                ) : null}
-
-                                {aiDetails.why_wrong ? (
-                                  <View className="flex-row items-start gap-1.5">
-                                    <Text className="text-xs text-rose-700 font-bold shrink-0">
-                                      ❌ Điểm sai:
-                                    </Text>
-                                    <Text className="text-xs text-rose-950 font-medium flex-1">
-                                      {aiDetails.why_wrong}
-                                    </Text>
-                                  </View>
-                                ) : null}
-
-                                {aiDetails.why_correct ? (
-                                  <View className="flex-row items-start gap-1.5">
-                                    <Text className="text-xs text-emerald-700 font-bold shrink-0">
-                                      ✅ Điểm đúng:
-                                    </Text>
-                                    <Text className="text-xs text-emerald-950 font-medium flex-1">
-                                      {aiDetails.why_correct}
-                                    </Text>
-                                  </View>
-                                ) : null}
-
-                                {aiDetails.study_focus ? (
-                                  <View className="flex-row items-start gap-1.5">
-                                    <Text className="text-xs text-primary font-bold shrink-0">
-                                      📚 Ôn tập:
-                                    </Text>
-                                    <Text className="text-xs text-textPrimary font-medium flex-1">
-                                      {aiDetails.study_focus}
-                                    </Text>
-                                  </View>
-                                ) : null}
+                            {/* Study focus if provided */}
+                            {wrong.study_focus ? (
+                              <View className="bg-purple-500/5 p-2.5 rounded-xl border border-purple-500/20">
+                                <Text className="text-[11px] text-purple-900 leading-4">
+                                  <Text className="font-bold">Trọng tâm ôn luyện: </Text>
+                                  {wrong.study_focus}
+                                </Text>
                               </View>
-                            )}
+                            ) : null}
                           </View>
-                        ) : null}
+                        )}
                       </View>
                     )
                   })}
                 </View>
-              ) : (
-                <View className="items-center justify-center py-12">
-                  <CheckCircle2 size={36} color={theme.colors.success} />
-                  <Text className="text-sm font-bold text-textPrimary mt-2">
-                    Không có câu trả lời sai!
+              )}
+
+              {/* AI Tutor Explanation Diagnostic Card */}
+              {wrongCount > 0 && (
+                <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-xs gap-3">
+                  <View className="flex-row items-center justify-between pb-2 border-b border-border/50">
+                    <View className="flex-row items-center gap-1.5">
+                      <Sparkles size={16} color={theme.colors.primary} />
+                      <Text className="text-xs font-black text-textPrimary">
+                        AI Tutor Phân Tích Chuyên Sâu
+                      </Text>
+                    </View>
+                    {isPolling ? (
+                      <View className="flex-row items-center gap-1 bg-primary/10 px-2 py-0.5 rounded-full">
+                        <ActivityIndicator size="small" color={theme.colors.primary} />
+                        <Text className="text-[10px] font-bold text-primary">Đang tạo...</Text>
+                      </View>
+                    ) : aiStatus === 'COMPLETED' ? (
+                      <View className="bg-emerald-500/10 px-2 py-0.5 rounded-full">
+                        <Text className="text-[10px] font-bold text-emerald-700">Hoàn tất</Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {isPolling && (
+                    <View className="py-4 items-center justify-center gap-2">
+                      <ActivityIndicator size="small" color={theme.colors.primary} />
+                      <Text className="text-xs text-textSecondary font-medium">
+                        AI đang tổng hợp và phân tích các câu sai của bạn...
+                      </Text>
+                    </View>
+                  )}
+
+                  {aiExplanation?.summary && (
+                    <View className="bg-purple-500/5 p-3 rounded-xl border border-purple-500/20">
+                      <Text className="text-xs font-bold text-purple-900 mb-1">Tổng quan:</Text>
+                      <Text className="text-xs text-purple-800 leading-5">
+                        {aiExplanation.summary}
+                      </Text>
+                    </View>
+                  )}
+
+                  {aiExplanation?.overall_advice && (
+                    <View className="bg-emerald-500/5 p-3 rounded-xl border border-emerald-500/20">
+                      <Text className="text-xs font-bold text-emerald-900 mb-1">
+                        Lời khuyên khắc phục:
+                      </Text>
+                      <Text className="text-xs text-emerald-800 leading-5">
+                        {aiExplanation.overall_advice}
+                      </Text>
+                    </View>
+                  )}
+
+                  {aiStatus === 'FAILED' && !isPolling && (
+                    <View className="flex-row items-center justify-between bg-rose-500/10 p-3 rounded-xl border border-rose-500/20">
+                      <Text className="text-xs text-rose-800 font-medium flex-1">
+                        Chưa tải được phân tích AI. Bạn có thể thử lại.
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => result.attempt_id && startPolling(result.attempt_id)}
+                        className="bg-rose-500 px-3 py-1.5 rounded-lg"
+                      >
+                        <Text className="text-xs font-bold text-white">Thử lại</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* TAB 2: PASSAGE & QUESTIONS REVIEW */}
+          {activeTab === 'passage_review' && (
+            <View className="space-y-4 pb-6">
+              {/* Question Navigator Strip */}
+              {questions.length > 0 && (
+                <View className="bg-surface rounded-2xl p-3 border border-border/80 shadow-xs">
+                  <Text className="text-[11px] font-bold text-textTertiary uppercase mb-2">
+                    Chọn câu hỏi để xem chi tiết:
                   </Text>
-                  <Text className="text-xs text-textSecondary text-center mt-1">
-                    Toàn bộ các câu hỏi đều được bạn hoàn thành chính xác.
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} className="gap-1.5">
+                    {questions.map((q, idx) => {
+                      const isWrong = wrongAnswers.some(
+                        (w) => w.question_number === (q.question_number || idx + 1)
+                      )
+                      const isSelected = idx === selectedReviewQuestionIndex
+                      return (
+                        <TouchableOpacity
+                          key={idx}
+                          onPress={() => setSelectedReviewQuestionIndex(idx)}
+                          className={`w-9 h-9 rounded-xl items-center justify-center mr-1.5 border ${
+                            isSelected
+                              ? 'border-primary bg-primary'
+                              : isWrong
+                              ? 'bg-rose-500/10 border-rose-500/30'
+                              : 'bg-emerald-500/10 border-emerald-500/30'
+                          }`}
+                          activeOpacity={0.7}
+                        >
+                          <Text
+                            className={`text-xs font-black ${
+                              isSelected
+                                ? 'text-primaryForeground'
+                                : isWrong
+                                ? 'text-rose-700'
+                                : 'text-emerald-700'
+                            }`}
+                          >
+                            {idx + 1}
+                          </Text>
+                        </TouchableOpacity>
+                      )
+                    })}
+                  </ScrollView>
+                </View>
+              )}
+
+              {/* Passage Content Box */}
+              <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-xs">
+                <View className="flex-row items-center gap-1.5 pb-2.5 mb-3 border-b border-border/50">
+                  <BookText size={16} color={theme.colors.primary} />
+                  <Text className="text-xs font-black text-textPrimary">
+                    Nội Dung Bài Đọc ({passage?.title || result.passage_title})
                   </Text>
                 </View>
+                <Text className="text-xs text-textPrimary leading-6 whitespace-pre-line">
+                  {passage?.content || 'Nội dung bài đọc không khả dụng trong bản tóm tắt này.'}
+                </Text>
+              </View>
+
+              {/* Selected Question Detail Box */}
+              {currentReviewQuestion && (
+                <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-xs gap-3">
+                  <View className="flex-row items-center justify-between pb-2 border-b border-border/50">
+                    <Text className="text-xs font-black text-primary uppercase">
+                      Câu Hỏi {selectedReviewQuestionIndex + 1} / {questions.length}
+                    </Text>
+                    <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                        {currentReviewQuestion.exercise_type ? currentReviewQuestion.exercise_type.replace(/_/g, ' ') : 'MULTIPLE CHOICE'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Text className="text-xs font-bold text-textPrimary leading-5">
+                    {currentReviewQuestion.question_text_en || currentReviewQuestion.question_text_vi}
+                  </Text>
+
+                  {/* Options List */}
+                  <View className="gap-1.5">
+                    {(currentReviewQuestion.options || currentReviewQuestion.question_data?.options || []).map((opt) => {
+                      const isCorrect =
+                        opt.key ===
+                        (currentReviewQuestion.correct_answer ||
+                          currentReviewQuestion.question_data?.correct_answer)
+                      return (
+                        <View
+                          key={opt.key}
+                          className={`p-2.5 rounded-xl border flex-row items-center justify-between ${
+                            isCorrect
+                              ? 'bg-emerald-500/10 border-emerald-500/30'
+                              : 'bg-surfaceSubtle/50 border-border/60'
+                          }`}
+                        >
+                          <View className="flex-row items-center gap-2 flex-1 pr-2">
+                            <Text
+                              className={`text-xs font-black ${
+                                isCorrect ? 'text-emerald-800' : 'text-textPrimary'
+                              }`}
+                            >
+                              {opt.key}.
+                            </Text>
+                            <Text
+                              className={`text-xs leading-4 ${
+                                isCorrect ? 'text-emerald-900 font-bold' : 'text-textSecondary'
+                              }`}
+                            >
+                              {opt.text}
+                            </Text>
+                          </View>
+                          {isCorrect && (
+                            <View className="bg-emerald-500/20 px-2 py-0.5 rounded-md">
+                              <Text className="text-[10px] font-extrabold text-emerald-800">
+                                ✓ Đáp án đúng
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                      )
+                    })}
+                  </View>
+
+                  {/* Explanation if present */}
+                  {(currentReviewQuestion.explanation_vi ||
+                    currentReviewQuestion.explanation ||
+                    currentReviewQuestion.question_data?.explanation) && (
+                    <View className="bg-amber-500/5 p-3 rounded-xl border border-amber-500/15 gap-1">
+                      <View className="flex-row items-center gap-1">
+                        <Lightbulb size={12} color={theme.colors.warning} />
+                        <Text className="text-[11px] font-black text-textPrimary">
+                          Giải thích đáp án:
+                        </Text>
+                      </View>
+                      <Text className="text-xs text-textSecondary leading-5">
+                        {currentReviewQuestion.explanation_vi ||
+                          currentReviewQuestion.explanation ||
+                          currentReviewQuestion.question_data?.explanation}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* TAB 3: SKILL BREAKDOWN */}
+          {activeTab === 'skill_breakdown' && (
+            <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-xs gap-3.5 pb-6">
+              <View className="pb-2 border-b border-border/50">
+                <Text className="text-xs font-black text-textPrimary">
+                  Đo Lường 8 Vi Kỹ Năng Đọc Hiểu
+                </Text>
+                <Text className="text-[11px] text-textTertiary mt-0.5">
+                  Phân tích độ chính xác theo từng dạng câu hỏi (Ý chính, Chi tiết, Từ vựng, Suy luận)
+                </Text>
+              </View>
+
+              {result.skill_breakdown && result.skill_breakdown.length > 0 ? (
+                result.skill_breakdown.map((skill, idx) => {
+                  const percent = Math.round(skill.percent || 0)
+                  const isHigh = percent >= 80
+                  const isMed = percent >= 60
+                  return (
+                    <View key={skill.exercise_type || idx} className="gap-1.5">
+                      <View className="flex-row items-center justify-between">
+                        <Text className="text-xs font-bold text-textPrimary">
+                          {skill.label_vi || skill.label_en || skill.exercise_type}
+                        </Text>
+                        <View className="flex-row items-center gap-2">
+                          <Text className="text-xs font-black text-textPrimary">
+                            {skill.correct}/{skill.total} ({percent}%)
+                          </Text>
+                          <View
+                            className={`px-1.5 py-0.2 rounded-md ${
+                              isHigh
+                                ? 'bg-emerald-500/10'
+                                : isMed
+                                ? 'bg-amber-500/10'
+                                : 'bg-rose-500/10'
+                            }`}
+                          >
+                            <Text
+                              className={`text-[9px] font-extrabold ${
+                                isHigh
+                                  ? 'text-emerald-700'
+                                  : isMed
+                                  ? 'text-amber-700'
+                                  : 'text-rose-700'
+                              }`}
+                            >
+                              {isHigh ? 'Xuất sắc' : isMed ? 'Tốt' : 'Cần ôn'}
+                            </Text>
+                          </View>
+                        </View>
+                      </View>
+
+                      {/* Progress Track */}
+                      <View className="w-full h-2 rounded-full bg-surfaceSubtle overflow-hidden">
+                        <View
+                          className={`h-full rounded-full ${
+                            isHigh
+                              ? 'bg-emerald-500'
+                              : isMed
+                              ? 'bg-amber-500'
+                              : 'bg-rose-500'
+                          }`}
+                          style={{ width: `${percent}%` }}
+                        />
+                      </View>
+                    </View>
+                  )
+                })
+              ) : (
+                <Text className="text-xs text-textTertiary italic py-4 text-center">
+                  Chưa có dữ liệu phân tích kỹ năng thành phần cho bài đọc này.
+                </Text>
               )}
             </View>
           )}
         </ScrollView>
 
-        {/* Bottom Actions */}
-        <View className="p-4 bg-surface border-t border-border/80 flex-row gap-3 shadow-md">
+        {/* Bottom Actions Bar */}
+        <View className="p-4 bg-surface border-t border-border/80 flex-row gap-3">
           <TouchableOpacity
             onPress={onRetry}
             className="flex-1 py-3.5 rounded-2xl bg-surfaceSubtle border border-border flex-row items-center justify-center gap-2"
@@ -636,38 +919,5 @@ export function ReadingResultModal({
         </View>
       </SafeAreaView>
     </Modal>
-  )
-}
-
-/**
- * Single Skill Progress Row in Skill Breakdown
- */
-function SkillProgressRow({ skill }: { skill: SkillBreakdownItem }) {
-  const statusColors = {
-    excellent: 'bg-emerald-500',
-    good: 'bg-primary',
-    needs_improvement: 'bg-rose-500',
-  }
-
-  const textColor = skill.percent >= 70 ? 'text-emerald-600' : 'text-rose-600'
-
-  return (
-    <View className="gap-1.5">
-      <View className="flex-row items-center justify-between">
-        <Text className="text-xs font-bold text-textPrimary flex-1 mr-2" numberOfLines={1}>
-          {skill.label_vi || skill.label_en || skill.exercise_type}
-        </Text>
-        <Text className={`text-xs font-black ${textColor}`}>
-          {skill.percent}% ({skill.correct}/{skill.total})
-        </Text>
-      </View>
-
-      <View className="h-2 w-full bg-surfaceSubtle rounded-full overflow-hidden border border-border/30">
-        <View
-          className={`h-full rounded-full ${statusColors[skill.status] || 'bg-primary'}`}
-          style={{ width: `${Math.min(100, Math.max(0, skill.percent))}%` }}
-        />
-      </View>
-    </View>
   )
 }

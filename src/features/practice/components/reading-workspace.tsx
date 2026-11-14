@@ -31,15 +31,20 @@ import type {
   ReadingPassage,
   ReadingQuestion,
   ReadingAttemptResultEnhanced,
+  ReadingSession,
 } from '../types/reading-practice'
 import { formatReadingTime } from '../types/reading-practice'
-import { readingPracticeService } from '../services/reading-practice.service'
+import { useReadingSession } from '../hooks/use.reading.session'
+import { Notice, Loading } from './PracticeUi'
+
 import { GrammarVocabPopover } from './grammar-vocab-popover'
+import { PracticeAttachment } from './PracticeAttachment'
 import { ReadingExitModal } from './reading-exit-modal'
 
 interface ReadingWorkspaceProps {
   passage: ReadingPassage
   timeLimitSeconds: number
+  session: ReadingSession
   onBack: () => void
   onFinish: (result: ReadingAttemptResultEnhanced) => void
 }
@@ -47,6 +52,7 @@ interface ReadingWorkspaceProps {
 export function ReadingWorkspace({
   passage,
   timeLimitSeconds,
+  session,
   onBack,
   onFinish,
 }: ReadingWorkspaceProps) {
@@ -54,112 +60,41 @@ export function ReadingWorkspace({
   const readingType = passage.reading_type || 'PART_7'
 
   // View state: 'passage' (Đọc tài liệu) | 'questions' (Trả lời câu hỏi)
-  const [activeView, setActiveView] = useState<'passage' | 'questions'>('passage')
+  const [activeView, setActiveView] = useState<'passage' | 'questions'>(
+    'passage',
+  )
   const [activeQuestionIndex, setActiveQuestionIndex] = useState<number>(0)
-  const [userAnswers, setUserAnswers] = useState<Record<string, string>>({})
-
-  // Timer countdown
-  const [secondsRemaining, setSecondsRemaining] = useState<number>(timeLimitSeconds)
-  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0)
-  const [isSubmitting, setIsSubmitting] = useState<boolean>(false)
-  const [showExitModal, setShowExitModal] = useState<boolean>(false)
-
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
-  // Start countdown timer
+  const state = useReadingSession(passage, session)
+  const { userAnswers, remaining: secondsRemaining, isSubmitting } = state
+  const [showExitModal, setShowExitModal] = useState(false)
+  const completed = useRef(false)
   useEffect(() => {
-    if (showExitModal) {
-      if (timerRef.current) clearInterval(timerRef.current)
-      return
+    if (state.attemptResult && !completed.current) {
+      completed.current = true
+      onFinish(state.attemptResult)
     }
-
-    timerRef.current = setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1)
-      setSecondsRemaining((prev) => {
-        if (prev <= 1) {
-          if (timerRef.current) clearInterval(timerRef.current)
-          handleTimeUp()
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
-  }, [showExitModal])
-
-  // Auto-submit when time is up
-  const handleTimeUp = () => {
-    if (!isSubmitting) {
-      handleSubmitAttempt()
-    }
+  }, [state.attemptResult, onFinish])
+  const handleSelectOption = state.select
+  const handleSubmitAttempt = () => {
+    void state.submit()
   }
-
-  // Answer selection
-  const handleSelectOption = (questionId: string, optionKey: string) => {
-    setUserAnswers((prev) => ({
-      ...prev,
-      [questionId]: optionKey,
-    }))
-  }
-
-  // Submit attempt to backend
-  const handleSubmitAttempt = async () => {
-    if (isSubmitting) return
-    setIsSubmitting(true)
-    if (timerRef.current) clearInterval(timerRef.current)
-
+  const [exitError, setExitError] = useState('')
+  const leave = async () => {
     try {
-      const answersPayload = questions.map((q) => {
-        const qId = q._id || q.id || ''
-        return {
-          question_id: qId,
-          user_answer: userAnswers[qId] || '',
-          time_spent_seconds: Math.round(elapsedSeconds / Math.max(1, questions.length)),
-        }
-      })
-
-      const result = await readingPracticeService.submitAttempt({
-        passage_id: passage._id || passage.id || '',
-        answers: answersPayload,
-      })
-
-      onFinish(result)
+      await state.exit()
+      onBack()
     } catch {
-      // Fallback local result if network fails
-      const correctCalculated = questions.filter((q) => {
-        const qId = q._id || q.id || ''
-        const correct = q.correct_answer || q.question_data?.correct_answer
-        return userAnswers[qId] && correct && userAnswers[qId] === correct
-      }).length
-
-      const fallbackResult: ReadingAttemptResultEnhanced = {
-        attempt_id: `attempt_${Date.now()}`,
-        score_percent: Math.round((correctCalculated / Math.max(1, questions.length)) * 100),
-        correct_count: correctCalculated,
-        total_questions: questions.length,
-        time_spent_seconds: elapsedSeconds,
-        passage_id: passage._id || passage.id || '',
-        passage_title: passage.title_vi || passage.title,
-        reading_type: readingType,
-        cefr_level: passage.cefr_level || 'B1',
-        skill_breakdown: [],
-        wrong_answers: [],
-        wrong_count: questions.length - correctCalculated,
-        ai_explanation_status: 'PENDING',
-        profile_updated: true,
-      }
-      onFinish(fallbackResult)
-    } finally {
-      setIsSubmitting(false)
+      setExitError('Chưa đồng bộ được tiến độ. Hãy thử lại trước khi thoát.')
     }
   }
+  if (!state.ready) return <Loading />
 
   const answeredCount = Object.keys(userAnswers).length
-  const currentQuestion: ReadingQuestion | undefined = questions[activeQuestionIndex]
-  const currentQId = currentQuestion ? currentQuestion._id || currentQuestion.id || '' : ''
+  const currentQuestion: ReadingQuestion | undefined =
+    questions[activeQuestionIndex]
+  const currentQId = currentQuestion
+    ? currentQuestion._id || currentQuestion.id || ''
+    : ''
   const isTimeCritical = secondsRemaining <= 60
 
   // Format label for skill type
@@ -188,6 +123,15 @@ export function ReadingWorkspace({
 
   return (
     <View className="flex-1 bg-surfaceSubtle">
+      {state.error ? (
+        <Notice error={state.error} onRetry={handleSubmitAttempt} />
+      ) : null}
+      {exitError ? (
+        <Notice error={exitError} onRetry={() => void leave()} />
+      ) : null}
+      {state.saveError ? (
+        <Notice error={state.saveError} onRetry={() => void state.save()} />
+      ) : null}
       {/* Top Header Bar */}
       <View className="px-4 py-3 bg-surface border-b border-border/80 flex-row items-center justify-between shadow-sm">
         <TouchableOpacity
@@ -199,7 +143,10 @@ export function ReadingWorkspace({
         </TouchableOpacity>
 
         <View className="items-center flex-1 mx-2">
-          <Text className="text-xs font-black text-textPrimary" numberOfLines={1}>
+          <Text
+            className="text-xs font-black text-textPrimary"
+            numberOfLines={1}
+          >
             {passage.title_vi || passage.title}
           </Text>
           <Text className="text-[10px] text-textTertiary font-semibold">
@@ -242,11 +189,15 @@ export function ReadingWorkspace({
         >
           <BookOpen
             size={14}
-            color={activeView === 'passage' ? '#ffffff' : theme.colors.textSecondary}
+            color={
+              activeView === 'passage' ? '#ffffff' : theme.colors.textSecondary
+            }
           />
           <Text
             className={`text-xs font-black ${
-              activeView === 'passage' ? 'text-primaryForeground' : 'text-textSecondary'
+              activeView === 'passage'
+                ? 'text-primaryForeground'
+                : 'text-textSecondary'
             }`}
           >
             Bài Đọc & Dữ Liệu
@@ -264,11 +215,17 @@ export function ReadingWorkspace({
         >
           <Layers
             size={14}
-            color={activeView === 'questions' ? '#ffffff' : theme.colors.textSecondary}
+            color={
+              activeView === 'questions'
+                ? '#ffffff'
+                : theme.colors.textSecondary
+            }
           />
           <Text
             className={`text-xs font-black ${
-              activeView === 'questions' ? 'text-primaryForeground' : 'text-textSecondary'
+              activeView === 'questions'
+                ? 'text-primaryForeground'
+                : 'text-textSecondary'
             }`}
           >
             Câu Hỏi ({answeredCount}/{questions.length})
@@ -285,12 +242,23 @@ export function ReadingWorkspace({
           showsVerticalScrollIndicator={false}
           contentContainerClassName="pb-16"
         >
+          {!!passage.media_id && (
+            <PracticeAttachment
+              id={passage.media_id}
+              kind={passage.media_type}
+              title={passage.title_vi || passage.title}
+            />
+          )}
           {/* Format 1: TOEIC Part 6 (Text Completion) */}
           {readingType === 'PART_6' && (
             <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
               <View className="flex-row items-center justify-between mb-3 pb-2 border-b border-border/50">
-                <Text className="text-xs font-black text-textPrimary">TOEIC Part 6: Text Completion</Text>
-                <Text className="text-[10px] text-textTertiary font-semibold">Chạm vào ô đục lỗ để làm bài</Text>
+                <Text className="text-xs font-black text-textPrimary">
+                  TOEIC Part 6: Text Completion
+                </Text>
+                <Text className="text-[10px] text-textTertiary font-semibold">
+                  Chạm vào ô đục lỗ để làm bài
+                </Text>
               </View>
 
               <Text className="text-sm font-semibold text-textPrimary leading-7">
@@ -332,11 +300,12 @@ export function ReadingWorkspace({
                 </View>
 
                 <Text className="text-xs text-textSecondary font-medium leading-5 mb-3">
-                  {passage.passage_metadata?.scenario_description || passage.content}
+                  {passage.passage_metadata?.scenario_description ||
+                    passage.content}
                 </Text>
 
                 {/* Requirements Checklist */}
-                {passage.passage_metadata?.requirements && (
+                {!!passage.passage_metadata?.requirements && (
                   <View className="pt-2.5 border-t border-primary/15 gap-1.5">
                     <Text className="text-[10px] font-black uppercase text-textTertiary tracking-wider">
                       Tiêu chí cần đạt:
@@ -365,17 +334,28 @@ export function ReadingWorkspace({
                       className="bg-surface rounded-2xl p-3.5 border border-border/80 shadow-xs"
                     >
                       <View className="flex-row items-center justify-between pb-2 mb-2 border-b border-border/40">
-                        <Text className="text-xs font-black text-textPrimary">{card.title}</Text>
-                        {card.subtitle && (
-                          <Text className="text-xs font-black text-primary">{card.subtitle}</Text>
+                        <Text className="text-xs font-black text-textPrimary">
+                          {card.title}
+                        </Text>
+                        {!!card.subtitle && (
+                          <Text className="text-xs font-black text-primary">
+                            {card.subtitle}
+                          </Text>
                         )}
                       </View>
 
                       <View className="gap-1">
                         {Object.entries(card.details).map(([key, val]) => (
-                          <View key={key} className="flex-row justify-between text-xs">
-                            <Text className="text-[11px] text-textTertiary font-medium">{key}:</Text>
-                            <Text className="text-[11px] font-bold text-textPrimary">{val}</Text>
+                          <View
+                            key={key}
+                            className="flex-row justify-between text-xs"
+                          >
+                            <Text className="text-[11px] text-textTertiary font-medium">
+                              {key}:
+                            </Text>
+                            <Text className="text-[11px] font-bold text-textPrimary">
+                              {val}
+                            </Text>
                           </View>
                         ))}
                       </View>
@@ -400,12 +380,16 @@ export function ReadingWorkspace({
                         Đoạn [{p.key}] — {p.title}
                       </Text>
                     </View>
-                    <Text className="text-xs text-textSecondary leading-5">{p.text}</Text>
+                    <Text className="text-xs text-textSecondary leading-5">
+                      {p.text}
+                    </Text>
                   </View>
                 ))
               ) : (
                 <View className="bg-surface rounded-2xl p-4 border border-border/80">
-                  <Text className="text-xs text-textPrimary leading-5">{passage.content}</Text>
+                  <Text className="text-xs text-textPrimary leading-5">
+                    {passage.content}
+                  </Text>
                 </View>
               )}
             </View>
@@ -444,7 +428,11 @@ export function ReadingWorkspace({
               </Text>
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row gap-1.5">
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              className="flex-row gap-1.5"
+            >
               {questions.map((q, idx) => {
                 const qId = q._id || q.id || ''
                 const isSelected = idx === activeQuestionIndex
@@ -458,8 +446,8 @@ export function ReadingWorkspace({
                       isSelected
                         ? 'bg-primary border-primary ring-2 ring-primary/20 shadow-xs'
                         : isAnswered
-                        ? 'bg-emerald-500/15 border-emerald-500/40'
-                        : 'bg-surfaceSubtle border-border'
+                          ? 'bg-emerald-500/15 border-emerald-500/40'
+                          : 'bg-surfaceSubtle border-border'
                     }`}
                   >
                     <Text
@@ -467,13 +455,13 @@ export function ReadingWorkspace({
                         isSelected
                           ? 'text-white'
                           : isAnswered
-                          ? 'text-emerald-800'
-                          : 'text-textSecondary'
+                            ? 'text-emerald-800'
+                            : 'text-textSecondary'
                       }`}
                     >
                       {idx + 1}
                     </Text>
-                    {isAnswered && !isSelected ? (
+                    {!!isAnswered && !isSelected ? (
                       <Check size={11} color={theme.colors.success} />
                     ) : null}
                   </TouchableOpacity>
@@ -508,11 +496,17 @@ export function ReadingWorkspace({
               ) : null}
 
               {/* Embedded Vocabulary Popover */}
-              <GrammarVocabPopover vocabularies={currentQuestion.target_vocabularies} />
+              <GrammarVocabPopover
+                vocabularies={currentQuestion.target_vocabularies}
+              />
 
               {/* Options Selection */}
               <View className="gap-2.5 mt-4">
-                {(currentQuestion.options || currentQuestion.question_data?.options || []).map((opt) => {
+                {(
+                  currentQuestion.options ||
+                  currentQuestion.question_data?.options ||
+                  []
+                ).map((opt) => {
                   const isSelected = userAnswers[currentQId] === opt.key
 
                   return (
@@ -543,7 +537,9 @@ export function ReadingWorkspace({
                       </View>
                       <Text
                         className={`text-xs font-bold flex-1 leading-5 ${
-                          isSelected ? 'text-primary font-black' : 'text-textPrimary'
+                          isSelected
+                            ? 'text-primary font-black'
+                            : 'text-textPrimary'
                         }`}
                       >
                         {opt.text}
@@ -556,14 +552,18 @@ export function ReadingWorkspace({
               {/* Question Navigation Prev / Next */}
               <View className="flex-row items-center justify-between mt-5 pt-3.5 border-t border-border/50">
                 <TouchableOpacity
-                  onPress={() => setActiveQuestionIndex((prev) => Math.max(0, prev - 1))}
+                  onPress={() =>
+                    setActiveQuestionIndex((prev) => Math.max(0, prev - 1))
+                  }
                   disabled={activeQuestionIndex === 0}
                   className={`flex-row items-center gap-1 py-2 px-3 rounded-xl bg-surfaceSubtle border border-border/60 ${
                     activeQuestionIndex === 0 ? 'opacity-30' : ''
                   }`}
                 >
                   <ChevronLeft size={16} color={theme.colors.textPrimary} />
-                  <Text className="text-xs font-bold text-textPrimary">Câu Trước</Text>
+                  <Text className="text-xs font-bold text-textPrimary">
+                    Câu Trước
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
@@ -571,19 +571,27 @@ export function ReadingWorkspace({
                   className="flex-row items-center gap-1 py-2 px-3 rounded-xl bg-primary/10 border border-primary/25"
                 >
                   <BookOpen size={14} color={theme.colors.primary} />
-                  <Text className="text-xs font-black text-primary">Xem Bài Đọc</Text>
+                  <Text className="text-xs font-black text-primary">
+                    Xem Bài Đọc
+                  </Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity
                   onPress={() =>
-                    setActiveQuestionIndex((prev) => Math.min(questions.length - 1, prev + 1))
+                    setActiveQuestionIndex((prev) =>
+                      Math.min(questions.length - 1, prev + 1),
+                    )
                   }
                   disabled={activeQuestionIndex === questions.length - 1}
                   className={`flex-row items-center gap-1 py-2 px-3 rounded-xl bg-surfaceSubtle border border-border/60 ${
-                    activeQuestionIndex === questions.length - 1 ? 'opacity-30' : ''
+                    activeQuestionIndex === questions.length - 1
+                      ? 'opacity-30'
+                      : ''
                   }`}
                 >
-                  <Text className="text-xs font-bold text-textPrimary">Câu Sau</Text>
+                  <Text className="text-xs font-bold text-textPrimary">
+                    Câu Sau
+                  </Text>
                   <ChevronRight size={16} color={theme.colors.textPrimary} />
                 </TouchableOpacity>
               </View>
@@ -607,7 +615,7 @@ export function ReadingWorkspace({
 
         <TouchableOpacity
           onPress={handleSubmitAttempt}
-          disabled={isSubmitting || questions.length === 0}
+          disabled={isSubmitting || questions.length === 0 || !state.ready}
           activeOpacity={0.85}
           className={`px-6 py-3 rounded-2xl bg-primary flex-row items-center gap-2 shadow-sm ${
             isSubmitting ? 'opacity-60' : ''
@@ -618,7 +626,9 @@ export function ReadingWorkspace({
           ) : (
             <>
               <Check size={16} color="#ffffff" />
-              <Text className="text-xs font-black text-primaryForeground">Nộp Bài</Text>
+              <Text className="text-xs font-black text-primaryForeground">
+                Nộp Bài
+              </Text>
             </>
           )}
         </TouchableOpacity>
@@ -630,10 +640,9 @@ export function ReadingWorkspace({
         onClose={() => setShowExitModal(false)}
         onConfirmExit={() => {
           setShowExitModal(false)
-          onBack()
+          void leave()
         }}
       />
     </View>
   )
 }
-

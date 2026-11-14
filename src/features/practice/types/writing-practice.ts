@@ -1,3 +1,4 @@
+import { resolvePracticeDifficulty } from '../lib/practice-difficulty'
 /**
  * @file writing-practice.ts
  * @description Định nghĩa kiểu dữ liệu TypeScript & helpers cho hệ thống Luyện Viết (Writing Practice) trên Mobile
@@ -202,12 +203,7 @@ export interface ScoreDetail {
 
 export interface GrammarError {
   type:
-    | 'GRAMMAR'
-    | 'SPELLING'
-    | 'PUNCTUATION'
-    | 'VOCABULARY'
-    | 'STYLE'
-    | 'FORMAT'
+    'GRAMMAR' | 'SPELLING' | 'PUNCTUATION' | 'VOCABULARY' | 'STYLE' | 'FORMAT'
   severity: 'LOW' | 'MEDIUM' | 'HIGH'
   position?: {
     start: number
@@ -265,7 +261,16 @@ export interface ParaphraseAnalysis {
 export interface AIEvaluation {
   score_reason?: string
   criteria_feedback?: Record<string, { comment: string; evidence: string[] }>
-  rubric_snapshot?: { bands: string[] }
+  rubric_snapshot?: {
+    standard?: string
+    max_score?: number
+    bands: string[]
+    weights?: Record<string, number>
+    version?: string
+    rubric_policy?: string
+  }
+  feedback_metadata_status?: 'VALID' | 'SANITIZED'
+  feedback_metadata_issues?: string[]
   overall_feedback: string
   overall_strengths?: string
   overall_weaknesses?: string
@@ -316,6 +321,7 @@ export interface AIEvaluation {
 }
 
 export interface WritingSubmission {
+  task_snapshot?: { title?: string }
   grading_standard?: 'PRACTICAL' | 'TOEIC'
   grading_version?: string
   raw_score?: number
@@ -603,8 +609,8 @@ export function mapBackendToWritingExercise(item: any): WritingExercise {
       (item.exercise_type === 'DESCRIBE_PICTURE'
         ? 1
         : item.exercise_type === 'WRITE_EMAIL'
-        ? 2
-        : 3),
+          ? 2
+          : 3),
     prompt_en: item.prompt_en || item.prompt_text || item.title,
     prompt_vi: item.prompt_vi || item.prompt_text_vi || item.title_vi,
     instructions:
@@ -628,7 +634,12 @@ export function mapBackendToWritingExercise(item: any): WritingExercise {
     keywords: item.keywords || [],
     min_words: item.min_words ?? 0,
     max_words: item.max_words ?? 0,
-    difficulty_level: toDifficultyLevel(item.difficulty_level),
+    difficulty_level: resolvePracticeDifficulty(
+      item.difficulty_level,
+      item.writing_level,
+      item.cefr_level,
+    ),
+    estimated_minutes: item.estimated_minutes ?? 10,
     cefr_level: item.cefr_level || 'B1',
     total_attempts:
       typeof item.total_attempts === 'number' ? item.total_attempts : 0,
@@ -655,6 +666,7 @@ export function mapBackendToSubmission(sub: any): WritingSubmission {
         ? sub.exercise_id?._id
         : sub.exercise_id,
     content: sub.content || '',
+    task_snapshot: sub.task_snapshot,
     word_count: sub.word_count || 0,
     version_number: sub.version_number || 1,
     drafts: [],
@@ -674,8 +686,9 @@ export function mapBackendToSubmission(sub: any): WritingSubmission {
     status: sub.status || 'COMPLETED',
     submitted_at: sub.submitted_at || sub.completed_at || sub.created_at,
     created_at: sub.created_at,
-    exercise:
-      sub.exercise ? mapBackendToWritingExercise(sub.exercise) : sub.exercise_id && typeof sub.exercise_id === 'object'
+    exercise: sub.exercise
+      ? mapBackendToWritingExercise(sub.exercise)
+      : sub.exercise_id && typeof sub.exercise_id === 'object'
         ? mapBackendToWritingExercise(sub.exercise_id)
         : undefined,
     ai_evaluation: {

@@ -38,6 +38,11 @@ export const writingPracticeService = {
           'WRITE_EMAIL',
           'EXPRESS_OPINION',
           'SENTENCE_COMPLETION',
+          'SENTENCE_ARRANGEMENT',
+          'PARAPHRASING',
+          'KEYWORD_WRITING',
+          'TOPIC_WRITING',
+          'DIARY',
         ].includes(row.exercise_type),
       )
       .map(mapBackendToWritingExercise)
@@ -58,6 +63,11 @@ export const writingPracticeService = {
         'WRITE_EMAIL',
         'EXPRESS_OPINION',
         'SENTENCE_COMPLETION',
+        'SENTENCE_ARRANGEMENT',
+        'PARAPHRASING',
+        'KEYWORD_WRITING',
+        'TOPIC_WRITING',
+        'DIARY',
       ].includes(raw.exercise_type)
     )
       throw new Error(

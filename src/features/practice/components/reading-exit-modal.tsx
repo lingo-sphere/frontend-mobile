@@ -36,7 +36,8 @@ export function ReadingExitModal({
           </Text>
 
           <Text className="text-xs text-textSecondary text-center leading-5 mb-5">
-            Đồng hồ đếm thời gian đang được tạm ngưng. Bạn có chắc chắn muốn dừng bài đọc này và quay lại danh mục?
+            Đáp án được lưu để tiếp tục trong phiên này. Đồng hồ trên máy chủ
+            vẫn chạy; hãy quay lại trước khi hết giờ.
           </Text>
 
           <View className="gap-2.5">
@@ -67,4 +68,3 @@ export function ReadingExitModal({
     </Modal>
   )
 }
-

@@ -17,7 +17,7 @@ export function ReadingPassageCard({
   passage,
   onStartPractice,
 }: ReadingPassageCardProps) {
-  const questionCount = passage.questions?.length || 4
+  const questionCount = passage.question_count ?? passage.questions?.length ?? 0
   const wordCount = passage.word_count || 0
   const estimatedMins = passage.estimated_reading_time_minutes || 5
 
@@ -62,17 +62,26 @@ export function ReadingPassageCard({
       </View>
 
       {/* Titles */}
-      <Text className="text-sm font-black text-textPrimary leading-5 mb-0.5" numberOfLines={2}>
+      <Text
+        className="text-sm font-black text-textPrimary leading-5 mb-0.5"
+        numberOfLines={2}
+      >
         {passage.title_vi || passage.title}
       </Text>
       {passage.title_vi ? (
-        <Text className="text-[11px] text-textTertiary font-medium mb-2" numberOfLines={1}>
+        <Text
+          className="text-[11px] text-textTertiary font-medium mb-2"
+          numberOfLines={1}
+        >
           {passage.title}
         </Text>
       ) : null}
 
       {/* Content Summary */}
-      <Text className="text-xs text-textSecondary leading-4 mb-3 font-medium" numberOfLines={2}>
+      <Text
+        className="text-xs text-textSecondary leading-4 mb-3 font-medium"
+        numberOfLines={2}
+      >
         {passage.content_summary ||
           passage.content.replace(/\s+/g, ' ').slice(0, 100) + '...'}
       </Text>
@@ -100,10 +109,11 @@ export function ReadingPassageCard({
         activeOpacity={0.85}
         className="py-3 rounded-2xl bg-primary flex-row items-center justify-center gap-1.5 shadow-sm"
       >
-        <Text className="text-xs font-black text-primaryForeground">Luyện tập ngay</Text>
+        <Text className="text-xs font-black text-primaryForeground">
+          Luyện tập ngay
+        </Text>
         <ArrowRight size={14} color="#ffffff" />
       </TouchableOpacity>
     </View>
   )
 }
-

@@ -6,7 +6,8 @@
 
 import type { TargetVocabularyRef } from './grammar-practice'
 
-export type ReadingType = 'PART_6' | 'PART_7' | 'REAL_WORLD_TASK' | 'INFO_MATCHING'
+export type ReadingType =
+  'PART_6' | 'PART_7' | 'REAL_WORLD_TASK' | 'INFO_MATCHING'
 
 export type TimerPresetMode = 'QUICK' | 'STANDARD' | 'INTENSIVE'
 
@@ -70,6 +71,9 @@ export interface PassageMetadata {
 }
 
 export interface ReadingPassage {
+  question_count?: number
+  media_id?: string
+  media_type?: 'IMAGE' | 'VIDEO'
   _id: string
   id?: string
   title: string
@@ -95,6 +99,7 @@ export interface SubmitAnswerPayload {
 }
 
 export interface SubmitReadingAttemptPayload {
+  expected_revision?: number
   passage_id: string
   session_id?: string
   answers: SubmitAnswerPayload[]
@@ -158,6 +163,7 @@ export interface AIReadingExplanation {
 }
 
 export interface ReadingAttemptResultEnhanced {
+  answers?: ReadingAttemptResult['answers']
   attempt_id: string
   score_percent: number
   correct_count: number
@@ -170,12 +176,16 @@ export interface ReadingAttemptResultEnhanced {
   reading_type?: string
   cefr_level?: string
   difficulty_level?: string
+  word_count?: number
+  context?: { name_vi?: string; name_en?: string }
+  submitted_after_deadline?: boolean
 
   skill_breakdown: SkillBreakdownItem[]
   wrong_answers: WrongAnswerItem[]
   wrong_count: number
 
-  ai_explanation_status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | null
+  ai_explanation_status:
+    'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | null
   weakest_skill?: string
   weakest_skill_vi?: string
   profile_updated: boolean
@@ -197,7 +207,10 @@ export function getReadingTimePerQuestion(mode: TimerPresetMode): number {
   }
 }
 
-export function calculateTotalReadingTime(questionCount: number, mode: TimerPresetMode): number {
+export function calculateTotalReadingTime(
+  questionCount: number,
+  mode: TimerPresetMode,
+): number {
   return Math.max(1, questionCount) * getReadingTimePerQuestion(mode)
 }
 
@@ -207,3 +220,16 @@ export function formatReadingTime(seconds: number): string {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
 }
 
+export interface ReadingSession {
+  session_id: string
+  revision: number
+  status: 'OPEN' | 'SUBMITTED'
+  time_mode: TimerPresetMode
+  started_at: string
+  deadline_at: string
+  server_now: string
+  time_limit_seconds: number
+  answers: Record<string, string>
+  passage: ReadingPassage
+  result?: ReadingAttemptResultEnhanced
+}

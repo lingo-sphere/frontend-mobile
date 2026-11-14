@@ -142,6 +142,7 @@ export function WritingWorkspace({
     if (!hydrated.current || (!loadedOk.current && !dirty.current)) return false
     try {
       await store.save({
+        time_limit_seconds: timeLimitSeconds,
         ...snapshot.current,
         updated_at: new Date().toISOString(),
       })
@@ -159,7 +160,7 @@ export function WritingWorkspace({
         )
       return false
     }
-  }, [store, vi])
+  }, [store, vi, timeLimitSeconds])
   useEffect(() => {
     alive.current = true
     let active = true
@@ -292,8 +293,8 @@ export function WritingWorkspace({
           error instanceof Error
             ? error.message
             : vi
-            ? 'Chưa chấm được bài. Nội dung được giữ lại; hãy thử lại.'
-            : 'Grading failed. Your response is preserved; please retry.',
+              ? 'Chưa chấm được bài. Nội dung được giữ lại; hãy thử lại.'
+              : 'Grading failed. Your response is preserved; please retry.',
         )
     } finally {
       lock.current = false
@@ -379,7 +380,7 @@ export function WritingWorkspace({
               accessibilityLabel={tr('Đang mở bản nháp', 'Loading draft')}
             />
           )}
-          {reviewSessionId && (
+          {!!reviewSessionId && (
             <WritingSection>
               <Text className="font-bold text-textPrimary">
                 {tr('Mục tiêu lượt ôn Writing', 'Writing review targets')}
@@ -450,8 +451,8 @@ export function WritingWorkspace({
                         busy={hint.isPending}
                         onPress={() => hint.mutate()}
                       />
-                    )}{' '}
-                    {review.data.assisted &&
+                    )}
+                    {!!review.data.assisted &&
                       review.data.targets.map((target) => (
                         <View key={target.id} className="gap-1">
                           <Text selectable className="text-sm text-textPrimary">
@@ -466,7 +467,7 @@ export function WritingWorkspace({
                   </>
                 )
               )}
-              {hint.isError && <WritingError message={hint.error.message} />}
+              {!!hint.isError && <WritingError message={hint.error.message} />}
             </WritingSection>
           )}
           <WritingSection>
@@ -481,12 +482,12 @@ export function WritingWorkspace({
             <Text selectable className="text-sm text-textPrimary">
               {exercise.prompt_en || exercise.prompt}
             </Text>
-            {vi && exercise.prompt_vi && (
+            {!!vi && exercise.prompt_vi && (
               <Text className="text-sm text-textSecondary">
                 {exercise.prompt_vi}
               </Text>
             )}
-            {exercise.instructions && (
+            {!!exercise.instructions && (
               <Text className="text-sm text-textSecondary">
                 {exercise.instructions}
               </Text>
@@ -496,7 +497,7 @@ export function WritingWorkspace({
                 • {text}
               </Text>
             ))}
-            {exercise.source_text && (
+            {!!exercise.source_text && (
               <View className="gap-1">
                 <Text className="text-xs font-bold text-textSecondary">
                   {tr('Văn bản / email nguồn', 'Source text / email')}
@@ -511,8 +512,8 @@ export function WritingWorkspace({
                 {tr('Từ khóa', 'Keywords')}: {exercise.keywords.join(' · ')}
               </Text>
             )}
-            {image.isPending && imageId && <ActivityIndicator />}
-            {imageRequired && !imageId && (
+            {!!image.isPending && imageId && <ActivityIndicator />}
+            {!!imageRequired && !imageId && (
               <WritingError
                 message={tr(
                   'Bài mô tả ảnh chưa có ảnh khả dụng. Hãy chọn bài khác.',
@@ -520,7 +521,7 @@ export function WritingWorkspace({
                 )}
               />
             )}
-            {image.isError && (
+            {!!image.isError && (
               <WritingError
                 message={tr(
                   'Không tải được ảnh đề bài.',
@@ -529,8 +530,8 @@ export function WritingWorkspace({
                 onRetry={() => void image.refetch()}
                 retryLabel={tr('Thử lại', 'Retry')}
               />
-            )}{' '}
-            {image.data && (
+            )}
+            {!!image.data && (
               <Image
                 key={imageAttempt}
                 accessibilityLabel={tr('Ảnh đề bài', 'Task image')}
@@ -547,7 +548,7 @@ export function WritingWorkspace({
                 }}
               />
             )}
-            {imageError && (
+            {!!imageError && (
               <WritingError
                 message={tr(
                   'Không hiển thị được ảnh đề bài.',
@@ -571,7 +572,7 @@ export function WritingWorkspace({
               placeholderTextColor={theme.colors.textTertiary}
               value={content}
               onChangeText={updateContent}
-              editable={ready && !submitting}
+              editable={!!ready && !submitting}
               maxLength={20000}
               multiline
               textAlignVertical="top"
@@ -601,8 +602,8 @@ export function WritingWorkspace({
               onPress={() => void persist()}
             />
           </WritingSection>
-          {storageError && <WritingError message={storageError} />}{' '}
-          {submitError && <WritingError message={submitError} />}
+          {!!storageError && <WritingError message={storageError} />}
+          {!!submitError && <WritingError message={submitError} />}
           {remaining === 0 && timeLimitSeconds > 0 && (
             <Text className="text-sm text-textSecondary">
               {tr(
