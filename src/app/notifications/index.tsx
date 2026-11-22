@@ -10,7 +10,7 @@ import {
   RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
@@ -78,7 +78,7 @@ export default function NotificationsScreen() {
     const rawUrl = (item.action_url || '').trim()
     if (item.notification_type === 'PRACTICE_REVIEW_RESOLVED' && item.source_id) {
       const screen = item.data?.skill === 'SPEAKING' ? 'speaking-result' : 'writing-result'
-      router.push(`/practice/${screen}?submission_id=${encodeURIComponent(item.source_id)}` as import('expo-router').Href)
+      router.push(`/practice/${screen}?submission_id=${encodeURIComponent(item.source_id)}` as Href)
       return
     }
     let cleanUrl = rawUrl

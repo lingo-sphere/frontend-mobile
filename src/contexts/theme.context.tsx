@@ -1,5 +1,5 @@
 // Quản lý trạng thái theme sáng tối và đồng bộ với AsyncStorage cùng NativeWind
-import { createContext, useContext, useEffect, useState, useMemo, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, useMemo, useCallback, ReactNode } from 'react'
 import { Appearance } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { colorScheme } from 'nativewind'
@@ -22,9 +22,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(initialScheme)
 
   useEffect(() => {
+    let isMounted = true
     async function loadSavedTheme() {
       try {
         const saved = await AsyncStorage.getItem(THEME_STORAGE_KEY)
+        if (!isMounted) return
         if (saved === 'dark' || saved === 'light') {
           setThemeState(saved)
           setCurrentThemeMode(saved)
@@ -39,19 +41,42 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       }
     }
     loadSavedTheme()
+
+    const subscription = Appearance.addChangeListener(({ colorScheme: newScheme }) => {
+      AsyncStorage.getItem(THEME_STORAGE_KEY)
+        .then((saved) => {
+          if (!saved && newScheme && isMounted) {
+            const scheme: ThemeMode = newScheme === 'dark' ? 'dark' : 'light'
+            setThemeState(scheme)
+            setCurrentThemeMode(scheme)
+            colorScheme.set(scheme)
+          }
+        })
+        .catch(() => {})
+    })
+
+    return () => {
+      isMounted = false
+      subscription.remove()
+    }
   }, [initialScheme])
 
-  const setTheme = (newTheme: ThemeMode) => {
+  const setTheme = useCallback((newTheme: ThemeMode) => {
     setThemeState(newTheme)
     setCurrentThemeMode(newTheme)
     colorScheme.set(newTheme)
     AsyncStorage.setItem(THEME_STORAGE_KEY, newTheme).catch(() => {})
-  }
+  }, [])
 
-  const toggleTheme = () => {
-    const nextTheme: ThemeMode = theme === 'dark' ? 'light' : 'dark'
-    setTheme(nextTheme)
-  }
+  const toggleTheme = useCallback(() => {
+    setThemeState((current) => {
+      const nextTheme: ThemeMode = current === 'dark' ? 'light' : 'dark'
+      setCurrentThemeMode(nextTheme)
+      colorScheme.set(nextTheme)
+      AsyncStorage.setItem(THEME_STORAGE_KEY, nextTheme).catch(() => {})
+      return nextTheme
+    })
+  }, [])
 
   const isDark = theme === 'dark'
   const colors = isDark ? darkColors : lightColors
@@ -64,7 +89,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setTheme,
       colors,
     }),
-    [theme, isDark, colors]
+    [theme, isDark, colors, toggleTheme, setTheme]
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

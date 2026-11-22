@@ -1,4 +1,5 @@
 // Cấu hình thanh điều hướng đáy Bottom Tabs cho 5 phân hệ cốt lõi của ứng dụng di động
+import { useMemo } from 'react'
 import { Tabs, Redirect } from 'expo-router'
 import { View, Text, TouchableOpacity, Platform, ActivityIndicator } from 'react-native'
 import { Home, BookOpen, Layers, Dumbbell, User } from 'lucide-react-native'
@@ -25,35 +26,38 @@ export default function TabLayout() {
     return <Redirect href="/(auth)/login" />
   }
 
+  const screenOptions = useMemo(
+    () => ({
+      headerShown: false,
+      tabBarActiveTintColor: colors.primary,
+      tabBarInactiveTintColor: colors.textMuted,
+      tabBarStyle: {
+        backgroundColor: colors.surface,
+        borderTopColor: colors.border,
+        borderTopWidth: 1,
+        height: Platform.OS === 'ios' ? 80 : 66,
+        paddingBottom: Platform.OS === 'ios' ? 22 : 10,
+        paddingTop: 6,
+        overflow: 'visible' as const,
+        elevation: 10,
+        shadowColor: isDark ? '#000000' : '#0f172a',
+        shadowOffset: { width: 0, height: -3 },
+        shadowOpacity: isDark ? 0.25 : 0.04,
+        shadowRadius: 8,
+      },
+      tabBarLabelStyle: {
+        fontSize: 11,
+        fontWeight: '700' as const,
+        letterSpacing: -0.1,
+        marginTop: 2,
+      },
+    }),
+    [colors.primary, colors.textMuted, colors.surface, colors.border, isDark]
+  )
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.textMuted,
-          tabBarStyle: {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.border,
-            borderTopWidth: 1,
-            height: Platform.OS === 'ios' ? 80 : 66,
-            paddingBottom: Platform.OS === 'ios' ? 22 : 10,
-            paddingTop: 6,
-            overflow: 'visible',
-            elevation: 10,
-            shadowColor: isDark ? '#000000' : '#0f172a',
-            shadowOffset: { width: 0, height: -3 },
-            shadowOpacity: isDark ? 0.25 : 0.04,
-            shadowRadius: 8,
-          },
-          tabBarLabelStyle: {
-            fontSize: 11,
-            fontWeight: '700',
-            letterSpacing: -0.1,
-            marginTop: 2,
-          },
-        }}
-      >
+      <Tabs screenOptions={screenOptions}>
         <Tabs.Screen
           name="index"
           options={{

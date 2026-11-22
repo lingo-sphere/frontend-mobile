@@ -1,7 +1,7 @@
 // Cấu hình layout gốc và hệ thống điều hướng bảo vệ tài nguyên cho ứng dụng di động
 
 import '@/global.css'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Platform, View, ActivityIndicator } from 'react-native'
 import { Stack, router, useSegments } from 'expo-router'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -114,6 +114,14 @@ function RootLayoutContent() {
     )
   }
 
+  const screenOptions = useMemo(
+    () => ({
+      headerShown: false,
+      contentStyle: { backgroundColor: colors.background },
+    }),
+    [colors.background]
+  )
+
   const content = (
     <I18nextProvider i18n={i18n}>
       <SafeAreaProvider>
@@ -122,7 +130,7 @@ function RootLayoutContent() {
             <StatusBar style={isDark ? 'light' : 'dark'} />
             <NavigationWatcher />
             <PushNotificationWatcher />
-            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+            <Stack screenOptions={screenOptions}>
               <Stack.Screen name="index" />
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
