@@ -90,7 +90,7 @@ export default function ForgotPasswordScreen() {
           showsVerticalScrollIndicator={false}
         >
           <TouchableOpacity
-            className="w-10 h-10 rounded-full bg-white border border-slate-200/90 items-center justify-center shadow-xs mb-4"
+            className="w-10 h-10 rounded-full bg-surface border border-border items-center justify-center shadow-xs mb-4"
             onPress={() => {
               if (isSent && !isResetSuccess) {
                 setIsSent(false)
@@ -105,7 +105,7 @@ export default function ForgotPasswordScreen() {
           </TouchableOpacity>
 
           <View
-            className="bg-white rounded-[32px] p-6 border border-slate-100 shadow-xl items-center"
+            className="bg-surface rounded-[32px] p-6 border border-border shadow-xl items-center"
             style={{
               shadowColor: '#0f172a',
               shadowOffset: { width: 0, height: 8 },

@@ -85,7 +85,7 @@ export default function VerifyOtpScreen() {
           showsVerticalScrollIndicator={false}
         >
           <TouchableOpacity
-            className="w-10 h-10 rounded-full bg-white border border-slate-200/90 items-center justify-center shadow-xs mb-4"
+            className="w-10 h-10 rounded-full bg-surface border border-border items-center justify-center shadow-xs mb-4"
             onPress={() => router.replace('/(auth)/login')}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             activeOpacity={0.7}
@@ -94,7 +94,7 @@ export default function VerifyOtpScreen() {
           </TouchableOpacity>
 
           <View
-            className="bg-white rounded-[32px] p-6 border border-slate-100 shadow-xl items-center"
+            className="bg-surface rounded-[32px] p-6 border border-border shadow-xl items-center"
             style={{
               shadowColor: '#0f172a',
               shadowOffset: { width: 0, height: 8 },
@@ -107,8 +107,8 @@ export default function VerifyOtpScreen() {
               <ShieldCheck size={36} color={theme.colors.primary} />
             </View>
 
-            <Text className="text-xl font-black text-slate-900 text-center">{t('auth.verifyOtpTitle')}</Text>
-            <Text className="text-xs text-slate-500 text-center mt-1 mb-4 leading-relaxed max-w-[280px]">
+            <Text className="text-xl font-black text-textPrimary text-center">{t('auth.verifyOtpTitle')}</Text>
+            <Text className="text-xs text-textSecondary text-center mt-1 mb-4 leading-relaxed max-w-[280px]">
               {t('auth.verifyOtpDescShort')}
             </Text>
 

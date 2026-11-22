@@ -4,18 +4,19 @@ import { View, Text, TouchableOpacity, Platform, ActivityIndicator } from 'react
 import { Home, BookOpen, Layers, Dumbbell, User } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { FloatingActionsCluster } from '@/components/floating.actions.cluster'
 
 export default function TabLayout() {
   const { t } = useTranslation()
+  const { colors, isDark } = useTheme()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const isHydrated = useAuthStore((state) => state.isHydrated)
 
   if (!isHydrated) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#ffffff' }}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     )
   }
@@ -25,24 +26,24 @@ export default function TabLayout() {
   }
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: theme.colors.primary,
-          tabBarInactiveTintColor: theme.colors.textMuted,
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.textMuted,
           tabBarStyle: {
-            backgroundColor: theme.colors.surface,
-            borderTopColor: theme.colors.border,
+            backgroundColor: colors.surface,
+            borderTopColor: colors.border,
             borderTopWidth: 1,
             height: Platform.OS === 'ios' ? 80 : 66,
             paddingBottom: Platform.OS === 'ios' ? 22 : 10,
             paddingTop: 6,
             overflow: 'visible',
             elevation: 10,
-            shadowColor: '#0f172a',
+            shadowColor: isDark ? '#000000' : '#0f172a',
             shadowOffset: { width: 0, height: -3 },
-            shadowOpacity: 0.04,
+            shadowOpacity: isDark ? 0.25 : 0.04,
             shadowRadius: 8,
           },
           tabBarLabelStyle: {
@@ -58,7 +59,10 @@ export default function TabLayout() {
           options={{
             title: t('nav.dashboard'),
             tabBarIcon: ({ color, focused }) => (
-              <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
+              <View
+                style={focused ? { backgroundColor: colors.primarySoft } : undefined}
+                className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full' : 'w-10 h-7'}`}
+              >
                 <Home size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
               </View>
             ),
@@ -69,7 +73,10 @@ export default function TabLayout() {
           options={{
             title: t('nav.courses'),
             tabBarIcon: ({ color, focused }) => (
-              <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
+              <View
+                style={focused ? { backgroundColor: colors.primarySoft } : undefined}
+                className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full' : 'w-10 h-7'}`}
+              >
                 <BookOpen size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
               </View>
             ),
@@ -102,13 +109,13 @@ export default function TabLayout() {
                       width: 50,
                       height: 50,
                       borderRadius: 25,
-                      backgroundColor: isSelected ? theme.colors.primary : theme.colors.primaryActive,
+                      backgroundColor: isSelected ? colors.primary : colors.primaryActive,
                       justifyContent: 'center',
                       alignItems: 'center',
                       borderWidth: 3.5,
-                      borderColor: theme.colors.surface,
+                      borderColor: colors.surface,
                       elevation: 8,
-                      shadowColor: theme.colors.primary,
+                      shadowColor: colors.primary,
                       shadowOffset: { width: 0, height: 4 },
                       shadowOpacity: 0.35,
                       shadowRadius: 8,
@@ -120,7 +127,7 @@ export default function TabLayout() {
                     style={{
                       fontSize: 11,
                       fontWeight: isSelected ? '800' : '600',
-                      color: isSelected ? theme.colors.primary : theme.colors.textMuted,
+                      color: isSelected ? colors.primary : colors.textMuted,
                       marginTop: 3,
                     }}
                   >
@@ -136,7 +143,10 @@ export default function TabLayout() {
           options={{
             title: t('nav.practice'),
             tabBarIcon: ({ color, focused }) => (
-              <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
+              <View
+                style={focused ? { backgroundColor: colors.primarySoft } : undefined}
+                className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full' : 'w-10 h-7'}`}
+              >
                 <Dumbbell size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
               </View>
             ),
@@ -147,7 +157,10 @@ export default function TabLayout() {
           options={{
             title: t('nav.profile'),
             tabBarIcon: ({ color, focused }) => (
-              <View className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full bg-primarySoft' : 'w-10 h-7'}`}>
+              <View
+                style={focused ? { backgroundColor: colors.primarySoft } : undefined}
+                className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full' : 'w-10 h-7'}`}
+              >
                 <User size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
               </View>
             ),

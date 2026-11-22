@@ -922,6 +922,9 @@
   "settings": {
     "title": "Cài đặt hệ thống",
     "subtitle": "Tùy chỉnh trải nghiệm học tập của bạn",
+    "appearanceSection": "Giao diện & Hiển thị",
+    "themeModeTitle": "Chế độ tối (Dark Mode)",
+    "themeModeDesc": "Chuyển đổi giao diện nền tối bảo vệ mắt khi học ban đêm",
     "dailyGoalSection": "Mục tiêu học tập hàng ngày",
     "minutesUnit": "phút",
     "notificationSection": "Thông báo & Nhắc nhở",

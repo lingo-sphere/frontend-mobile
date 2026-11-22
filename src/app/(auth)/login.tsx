@@ -136,14 +136,14 @@ export default function LoginScreen() {
                 {t('auth.aiPoweredLearning')}
               </Text>
             </View>
-            <Text className="text-2xl font-black text-slate-900 tracking-tight">LingoSphere</Text>
-            <Text className="text-xs text-slate-500 text-center mt-1 px-4 font-medium">
+            <Text className="text-2xl font-black text-textPrimary tracking-tight">LingoSphere</Text>
+            <Text className="text-xs text-textSecondary text-center mt-1 px-4 font-medium">
               {t('auth.appSlogan')}
             </Text>
           </View>
 
           <View
-            className="bg-white rounded-[32px] p-6 border border-slate-100 shadow-xl"
+            className="bg-surface rounded-[32px] p-6 border border-border shadow-xl"
             style={{
               shadowColor: '#0f172a',
               shadowOffset: { width: 0, height: 8 },
@@ -152,10 +152,10 @@ export default function LoginScreen() {
               elevation: 4,
             }}
           >
-            <View className="flex-row bg-slate-100/90 p-1 rounded-2xl mb-5">
+            <View className="flex-row bg-surfaceSubtle p-1 rounded-2xl mb-5">
               <TouchableOpacity
                 className={`flex-1 py-2.5 rounded-xl items-center justify-center ${
-                  tab === 'login' ? 'bg-white shadow-xs' : ''
+                  tab === 'login' ? 'bg-surface shadow-xs' : ''
                 }`}
                 onPress={() => switchTab('login')}
                 activeOpacity={0.8}
@@ -163,8 +163,8 @@ export default function LoginScreen() {
                 <Text
                   className={`text-xs ${
                     tab === 'login'
-                      ? 'font-black text-slate-900'
-                      : 'font-bold text-slate-500'
+                      ? 'font-black text-textPrimary'
+                      : 'font-bold text-textTertiary'
                   }`}
                 >
                   {t('auth.login')}
@@ -172,7 +172,7 @@ export default function LoginScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 className={`flex-1 py-2.5 rounded-xl items-center justify-center ${
-                  tab === 'register' ? 'bg-white shadow-xs' : ''
+                  tab === 'register' ? 'bg-surface shadow-xs' : ''
                 }`}
                 onPress={() => switchTab('register')}
                 activeOpacity={0.8}
@@ -180,8 +180,8 @@ export default function LoginScreen() {
                 <Text
                   className={`text-xs ${
                     tab === 'register'
-                      ? 'font-black text-slate-900'
-                      : 'font-bold text-slate-500'
+                      ? 'font-black text-textPrimary'
+                      : 'font-bold text-textTertiary'
                   }`}
                 >
                   {t('auth.register')}
@@ -191,15 +191,15 @@ export default function LoginScreen() {
 
             {tab === 'login' ? (
               <>
-                <Text className="text-lg font-black text-slate-900">{t('auth.welcomeBack')}</Text>
-                <Text className="text-xs text-slate-500 mt-0.5 mb-4">
+                <Text className="text-lg font-black text-textPrimary">{t('auth.welcomeBack')}</Text>
+                <Text className="text-xs text-textSecondary mt-0.5 mb-4">
                   {t('auth.loginSubtitle')}
                 </Text>
               </>
             ) : (
               <>
-                <Text className="text-lg font-black text-slate-900">{t('auth.startJourney')}</Text>
-                <Text className="text-xs text-slate-500 mt-0.5 mb-4">
+                <Text className="text-lg font-black text-textPrimary">{t('auth.startJourney')}</Text>
+                <Text className="text-xs text-textSecondary mt-0.5 mb-4">
                   {t('auth.registerSubtitle')}
                 </Text>
               </>
@@ -342,15 +342,15 @@ export default function LoginScreen() {
             )}
 
             <View className="flex-row items-center my-4">
-              <View className="flex-1 h-[1px] bg-slate-200/80" />
-              <Text className="text-[10px] font-bold text-slate-400 px-3 uppercase tracking-wider">
+              <View className="flex-1 h-[1px] bg-border" />
+              <Text className="text-[10px] font-bold text-textTertiary px-3 uppercase tracking-wider">
                 {t('auth.orContinueWith')}
               </Text>
-              <View className="flex-1 h-[1px] bg-slate-200/80" />
+              <View className="flex-1 h-[1px] bg-border" />
             </View>
 
             <TouchableOpacity
-              className={`bg-white rounded-2xl border border-slate-200 items-center justify-center shadow-xs ${
+              className={`bg-surface rounded-2xl border border-border items-center justify-center shadow-xs ${
                 !isPromptReady || isGoogleLoading || isLoading ? 'opacity-60' : ''
               }`}
               style={{ height: 50 }}
@@ -363,7 +363,7 @@ export default function LoginScreen() {
               ) : (
                 <View className="flex-row items-center justify-center">
                   <GoogleIcon size={18} />
-                  <Text className="text-xs font-bold text-slate-800 ml-2.5">
+                  <Text className="text-xs font-bold text-textPrimary ml-2.5">
                     {tab === 'login' ? t('auth.loginWithGoogle') : t('auth.registerGoogle')}
                   </Text>
                 </View>
@@ -371,13 +371,13 @@ export default function LoginScreen() {
             </TouchableOpacity>
 
             {tab === 'register' && (
-              <Text className="text-[11px] text-slate-400 text-center mt-4 leading-4 px-2">
+              <Text className="text-[11px] text-textTertiary text-center mt-4 leading-4 px-2">
                 {t('auth.agreeTerms')}
               </Text>
             )}
 
             <View className="flex-row justify-center items-center mt-5">
-              <Text className="text-xs text-slate-500 font-medium">
+              <Text className="text-xs text-textSecondary font-medium">
                 {tab === 'login' ? t('auth.noAccount') : t('auth.hasAccount')}
               </Text>
               <TouchableOpacity onPress={() => switchTab(tab === 'login' ? 'register' : 'login')}>

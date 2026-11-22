@@ -10,14 +10,15 @@ import * as WebBrowser from 'expo-web-browser'
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated'
 import { I18nextProvider } from 'react-i18next'
 import { PostHogProvider } from 'posthog-react-native'
+import { StatusBar } from 'expo-status-bar'
 import { getQueryClient } from '@/config/query.config'
 import i18n, { initMobileLanguage } from '@/i18n/i18n.config'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { startSessionStream, stopSessionStream } from '@/services/session.stream'
-import { theme } from '@/styles/theme'
 import { AppFeedbackProvider } from '@/components/ui/feedback/app.feedback.provider'
 import { usePushNotifications } from '@/features/notifications/hooks/use-push-notifications'
 import { posthog, identifyUser, resetUser, trackScreen } from '@/lib/posthog'
+import { ThemeProvider, useTheme } from '@/contexts/theme.context'
 
 configureReanimatedLogger({
   level: ReanimatedLogLevel.warn,
@@ -68,7 +69,8 @@ function PushNotificationWatcher() {
   return null
 }
 
-export default function RootLayout() {
+function RootLayoutContent() {
+  const { colors, isDark } = useTheme()
   const checkAuth = useAuthStore((state) => state.checkAuth)
   const isHydrated = useAuthStore((state) => state.isHydrated)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
@@ -105,8 +107,9 @@ export default function RootLayout() {
 
   if (!isHydrated || !isI18nReady) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#ffffff' }}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     )
   }
@@ -116,9 +119,10 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
           <AppFeedbackProvider>
+            <StatusBar style={isDark ? 'light' : 'dark'} />
             <NavigationWatcher />
             <PushNotificationWatcher />
-            <Stack screenOptions={{ headerShown: false }}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
               <Stack.Screen name="index" />
               <Stack.Screen name="(auth)" options={{ headerShown: false }} />
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -134,4 +138,12 @@ export default function RootLayout() {
   }
 
   return content
+}
+
+export default function RootLayout() {
+  return (
+    <ThemeProvider>
+      <RootLayoutContent />
+    </ThemeProvider>
+  )
 }

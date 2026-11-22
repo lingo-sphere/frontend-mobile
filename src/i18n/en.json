@@ -922,6 +922,9 @@
   "settings": {
     "title": "System Settings",
     "subtitle": "Customize your learning experience",
+    "appearanceSection": "Appearance & Display",
+    "themeModeTitle": "Dark Mode",
+    "themeModeDesc": "Switch to dark background to protect your eyes at night",
     "dailyGoalSection": "Daily Study Goal",
     "minutesUnit": "mins",
     "notificationSection": "Notifications & Reminders",

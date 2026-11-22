@@ -38,7 +38,7 @@ export function AuthInput({
   return (
     <View className={containerClassName}>
       <View className="flex-row items-center justify-between mb-1.5 px-0.5">
-        <Text className="text-xs font-bold text-slate-700 tracking-tight">{label}</Text>
+        <Text className="text-xs font-bold text-textPrimary tracking-tight">{label}</Text>
         {labelRight}
       </View>
 
@@ -71,7 +71,7 @@ export function AuthInput({
 
         <TextInput
           {...inputProps}
-          className="flex-1 text-sm text-slate-900 font-semibold h-full"
+          className="flex-1 text-sm text-textPrimary font-semibold h-full"
           placeholderTextColor={theme.colors.textDisabled}
           onFocus={(e) => {
             setIsFocused(true)

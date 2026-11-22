@@ -161,7 +161,7 @@ export function AppToast() {
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={dismiss}
-        style={[styles.card, { borderColor: styleConfig.borderColor }]}
+        style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: styleConfig.borderColor }]}
       >
         <View
           style={[styles.iconBox, { backgroundColor: styleConfig.iconBg }]}

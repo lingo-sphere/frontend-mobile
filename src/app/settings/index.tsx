@@ -1,4 +1,4 @@
-// Màn hình Cài đặt hệ thống tùy chọn thông báo mục tiêu học tập và bảo mật tài khoản
+// Màn hình Cài đặt hệ thống tùy chọn thông báo mục tiêu học tập giao diện và bảo mật tài khoản
 import { useState } from 'react'
 import {
   View,
@@ -23,8 +23,9 @@ import {
   Info,
   LogOut,
   Sparkles,
+  Moon,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
 import { showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
@@ -33,6 +34,7 @@ import { triggerManualUpdateCheck } from '@/components/ui/feedback/app.update.mo
 
 export default function SettingsScreen() {
   const { t } = useTranslation()
+  const { colors, isDark, toggleTheme } = useTheme()
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
 
@@ -67,7 +69,7 @@ export default function SettingsScreen() {
           className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 mr-2.5"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={18} color={theme.colors.textPrimary} />
+          <ArrowLeft size={18} color={colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1">
           <Text className="text-base font-black text-textPrimary">{t('settings.title')}</Text>
@@ -79,7 +81,27 @@ export default function SettingsScreen() {
       <ScrollView contentContainerClassName="p-4 gap-4 pb-12" showsVerticalScrollIndicator={false}>
         <View className="gap-2.5">
           <View className="flex-row items-center gap-1.5 px-1">
-            <Clock size={15} color={theme.colors.primary} />
+            <Moon size={15} color={colors.primary} />
+            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.appearanceSection')}</Text>
+          </View>
+          <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
+            <View className="flex-row justify-between items-center px-4 py-3.5">
+              <View className="flex-1 mr-2.5">
+                <Text className="text-xs font-bold text-textPrimary">{t('settings.themeModeTitle')}</Text>
+                <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.themeModeDesc')}</Text>
+              </View>
+              <Switch
+                value={isDark}
+                onValueChange={toggleTheme}
+                trackColor={{ false: colors.border, true: colors.primary }}
+              />
+            </View>
+          </View>
+        </View>
+
+        <View className="gap-2.5">
+          <View className="flex-row items-center gap-1.5 px-1">
+            <Clock size={15} color={colors.primary} />
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.dailyGoalSection')}</Text>
           </View>
           <View className="flex-row gap-2">
@@ -106,7 +128,7 @@ export default function SettingsScreen() {
 
         <View className="gap-2.5">
           <View className="flex-row items-center gap-1.5 px-1">
-            <Bell size={15} color={theme.colors.primary} />
+            <Bell size={15} color={colors.primary} />
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.notificationSection')}</Text>
           </View>
           <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
@@ -118,7 +140,7 @@ export default function SettingsScreen() {
               <Switch
                 value={studyReminder}
                 onValueChange={setStudyReminder}
-                trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
+                trackColor={{ false: colors.border, true: colors.primary }}
               />
             </View>
 
@@ -130,7 +152,7 @@ export default function SettingsScreen() {
               <Switch
                 value={examNotification}
                 onValueChange={setExamNotification}
-                trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
+                trackColor={{ false: colors.border, true: colors.primary }}
               />
             </View>
           </View>
@@ -138,7 +160,7 @@ export default function SettingsScreen() {
 
         <View className="gap-2.5">
           <View className="flex-row items-center gap-1.5 px-1">
-            <Volume2 size={15} color={theme.colors.primary} />
+            <Volume2 size={15} color={colors.primary} />
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.audioSection')}</Text>
           </View>
           <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
@@ -150,7 +172,7 @@ export default function SettingsScreen() {
               <Switch
                 value={autoPlayAudio}
                 onValueChange={setAutoPlayAudio}
-                trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
+                trackColor={{ false: colors.border, true: colors.primary }}
               />
             </View>
 
@@ -162,7 +184,7 @@ export default function SettingsScreen() {
               <Switch
                 value={soundEffects}
                 onValueChange={setSoundEffects}
-                trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
+                trackColor={{ false: colors.border, true: colors.primary }}
               />
             </View>
           </View>
@@ -170,7 +192,7 @@ export default function SettingsScreen() {
 
         <View className="gap-2.5">
           <View className="flex-row items-center gap-1.5 px-1">
-            <Shield size={15} color={theme.colors.primary} />
+            <Shield size={15} color={colors.primary} />
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.accountSection')}</Text>
           </View>
           <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
@@ -180,10 +202,10 @@ export default function SettingsScreen() {
               activeOpacity={0.7}
             >
               <View className="flex-row items-center gap-2.5">
-                <User size={16} color={theme.colors.textSecondary} />
+                <User size={16} color={colors.textSecondary} />
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.editProfile')}</Text>
               </View>
-              <ChevronRight size={16} color={theme.colors.textTertiary} />
+              <ChevronRight size={16} color={colors.textTertiary} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -192,10 +214,10 @@ export default function SettingsScreen() {
               activeOpacity={0.7}
             >
               <View className="flex-row items-center gap-2.5">
-                <Lock size={16} color={theme.colors.textSecondary} />
+                <Lock size={16} color={colors.textSecondary} />
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.changePassword')}</Text>
               </View>
-              <ChevronRight size={16} color={theme.colors.textTertiary} />
+              <ChevronRight size={16} color={colors.textTertiary} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -204,10 +226,10 @@ export default function SettingsScreen() {
               activeOpacity={0.7}
             >
               <View className="flex-row items-center gap-2.5">
-                <Sparkles size={16} color={theme.colors.primary} />
+                <Sparkles size={16} color={colors.primary} />
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.checkForUpdates')}</Text>
               </View>
-              <ChevronRight size={16} color={theme.colors.textTertiary} />
+              <ChevronRight size={16} color={colors.textTertiary} />
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -222,25 +244,25 @@ export default function SettingsScreen() {
               activeOpacity={0.7}
             >
               <View className="flex-row items-center gap-2.5">
-                <HelpCircle size={16} color={theme.colors.textSecondary} />
+                <HelpCircle size={16} color={colors.textSecondary} />
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.helpCenter')}</Text>
               </View>
-              <ChevronRight size={16} color={theme.colors.textTertiary} />
+              <ChevronRight size={16} color={colors.textTertiary} />
             </TouchableOpacity>
           </View>
         </View>
 
         <TouchableOpacity
-          className="flex-row items-center justify-center bg-rose-50/80 border border-rose-200/80 py-3.5 rounded-2xl shadow-xs active:bg-rose-100"
+          className="flex-row items-center justify-center bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/40 py-3.5 rounded-2xl shadow-xs active:bg-rose-100"
           onPress={handleLogout}
           activeOpacity={0.8}
         >
-          <LogOut size={16} color="#e11d48" style={{ marginRight: 8 }} />
-          <Text className="text-xs font-black text-rose-600">{t('profile.logoutButton')}</Text>
+          <LogOut size={16} color={colors.error} style={{ marginRight: 8 }} />
+          <Text className="text-xs font-black text-rose-600 dark:text-rose-400">{t('profile.logoutButton')}</Text>
         </TouchableOpacity>
 
         <View className="flex-row items-center justify-center gap-1.5 py-4">
-          <Info size={14} color={theme.colors.textTertiary} />
+          <Info size={14} color={colors.textTertiary} />
           <Text className="text-[11px] text-textTertiary font-medium">
             {t('settings.versionSubtitle')}
           </Text>
