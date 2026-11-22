@@ -34,7 +34,7 @@ interface IpaCardProps {
   playingKey: string | null
   masteryScore: number
   topSubstitution?: string
-  isVietnamese: boolean
+  
   onPlayIpa: (item: BackendIpaSymbol) => void
   onPlayExample: (item: BackendIpaSymbol) => void
   onOpenTargetedPractice: (symbol: string) => void
@@ -47,12 +47,12 @@ function IpaCard({
   playingKey,
   masteryScore,
   topSubstitution,
-  isVietnamese,
   onPlayIpa,
   onPlayExample,
   onOpenTargetedPractice,
   onOpenDetailModal,
 }: IpaCardProps) {
+  const { t } = useTranslation()
   const symbolId = item.id || item._id || item.symbol
   const isPlayingIpa = playingKey === `ipa-${symbolId}`
   const isPlayingEx = playingKey === `ex-${symbolId}`
@@ -66,7 +66,7 @@ function IpaCard({
 
   return (
     <View className="w-[48%] bg-surface rounded-2xl p-3 border border-border/80 shadow-xs mb-3 flex-col justify-between">
-      {/* 1. Nửa trên: Bấm nghe âm IPA */}
+      
       <TouchableOpacity
         onPress={() => onPlayIpa(item)}
         className={`py-2 px-1 items-center justify-center rounded-xl border ${
@@ -85,12 +85,11 @@ function IpaCard({
             color={isPlayingIpa ? theme.colors.primary : theme.colors.textTertiary}
           />
           <Text className="text-[10px] font-bold text-textTertiary">
-            {isVietnamese ? 'âm IPA' : 'Sound'}
+            {t('ipa.soundIpa')}
           </Text>
         </View>
       </TouchableOpacity>
 
-      {/* 2. Nửa giữa: Bấm nghe từ ví dụ */}
       <TouchableOpacity
         onPress={() => onPlayExample(item)}
         className={`mt-2 py-2 px-1 items-center justify-center rounded-xl border ${
@@ -120,14 +119,13 @@ function IpaCard({
         </View>
       </TouchableOpacity>
 
-      {/* 3. Nửa dưới: Mastery & Hành động */}
       <View className="mt-2.5 pt-2 border-t border-border/60">
         <View className="flex-row items-center justify-between mb-1">
           <Text
             className="text-[10px] font-black"
             style={{ color: getMasteryColor(masteryScore) }}
           >
-            {masteryScore > 0 ? `${masteryScore}%` : isVietnamese ? 'Chưa luyện' : '0%'}
+            {masteryScore > 0 ? `${masteryScore}%` : t('ipa.notPracticed')}
           </Text>
 
           <View className="flex-row items-center gap-1">
@@ -149,7 +147,6 @@ function IpaCard({
           </View>
         </View>
 
-        {/* Thanh tiến độ mini */}
         <View className="h-1 bg-background rounded-full overflow-hidden">
           <View
             className="h-full rounded-full"
@@ -160,7 +157,6 @@ function IpaCard({
           />
         </View>
 
-        {/* Cảnh báo lỗi thay thế thường gặp */}
         {topSubstitution && (
           <Text
             className="text-[9px] font-bold text-error mt-1 truncate"
@@ -175,9 +171,8 @@ function IpaCard({
 }
 
 export default function IpaScreen() {
-  const { i18n } = useTranslation()
-  const isVietnamese = i18n.language === 'vi'
-
+  const { t, i18n } = useTranslation()
+  
   const user = useAuthStore((s) => s.user)
   const userId = user?.user_id || (user as any)?.id || ''
 
@@ -185,7 +180,6 @@ export default function IpaScreen() {
   const [playingKey, setPlayingKey] = useState<string | null>(null)
   const [audioUrl, setAudioUrl] = useState<string | null>(null)
 
-  // Modals state
   const [detailModalVisible, setDetailModalVisible] = useState(false)
   const [selectedPhonemeItem, setSelectedPhonemeItem] = useState<BackendIpaSymbol | null>(null)
   const [practiceModalVisible, setPracticeModalVisible] = useState(false)
@@ -198,7 +192,6 @@ export default function IpaScreen() {
   const { data: ipaSymbols = [], isLoading } = useIpaSymbolsQuery()
   const { data: masteryData, refetch: refetchMastery } = usePhonemeMasteryQuery(userId)
 
-  // Tự động mở bài tập nếu có query param từ router
   useEffect(() => {
     if (searchParams.phoneme && searchParams.action === 'practice') {
       const cleanP = searchParams.phoneme.trim().replace(/^\/+|\/+$/g, '')
@@ -212,7 +205,6 @@ export default function IpaScreen() {
   const diphthongs = ipaSymbols.filter((s) => s.symbol_type === 'DIPHTHONG')
   const consonants = ipaSymbols.filter((s) => s.symbol_type === 'CONSONANT')
 
-  // Phát âm ký hiệu IPA
   const handlePlayIpaSound = useCallback(
     (symbol: BackendIpaSymbol) => {
       const symbolId = symbol.id || symbol._id || symbol.symbol
@@ -244,7 +236,6 @@ export default function IpaScreen() {
     [selectedAccent, player]
   )
 
-  // Phát từ ví dụ
   const handlePlayExampleSound = useCallback(
     (symbol: BackendIpaSymbol) => {
       const symbolId = symbol.id || symbol._id || symbol.symbol
@@ -276,7 +267,6 @@ export default function IpaScreen() {
     [selectedAccent, player]
   )
 
-  // Mở modal bài tập
   const handleStartTargetedPractice = (phoneme: string) => {
     const clean = phoneme.trim().replace(/^\/+|\/+$/g, '')
     setPracticePhoneme(clean)
@@ -290,13 +280,11 @@ export default function IpaScreen() {
     setPracticeModalVisible(true)
   }
 
-  // Mở modal chi tiết
   const handleOpenDetailModal = (item: BackendIpaSymbol) => {
     setSelectedPhonemeItem(item)
     setDetailModalVisible(true)
   }
 
-  // Helper lấy mastery data cho 1 âm vị
   const getSkillData = (symbol: string) => {
     const cleanSym = symbol.replace(/^\/+|\/+$/g, '')
     return (
@@ -308,7 +296,7 @@ export default function IpaScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      {/* App Header */}
+      
       <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -320,14 +308,13 @@ export default function IpaScreen() {
 
         <View className="flex-1 ml-2.5">
           <Text className="text-base font-black text-textPrimary">
-            {isVietnamese ? 'Bảng phiên âm IPA (44 âm)' : 'IPA Phonetic Chart'}
+            {t('ipa.chartTitle')}
           </Text>
           <Text className="text-[11px] text-textTertiary font-medium">
-            {isVietnamese ? 'Làm chủ ngữ âm & khắc phục lỗi Speaking' : 'Master English sounds'}
+            {t('ipa.chartDesc')}
           </Text>
         </View>
 
-        {/* Nút Luyện tập thích ứng */}
         <TouchableOpacity
           onPress={handleStartAdaptivePractice}
           className="px-3 py-1.5 rounded-xl bg-primary flex-row items-center gap-1.5 shadow-xs"
@@ -335,15 +322,14 @@ export default function IpaScreen() {
         >
           <Sparkles size={13} color="#ffffff" />
           <Text className="text-xs font-black text-white">
-            {isVietnamese ? 'Luyện tập' : 'Practice'}
+            {t('ipa.practice')}
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Thanh Toggle Accent en-US / en-UK */}
       <View className="flex-row items-center justify-between px-4 py-2 bg-surface border-b border-border/50">
         <Text className="text-xs font-bold text-textSecondary">
-          {isVietnamese ? 'Chuẩn giọng phát âm:' : 'Accent Voice:'}
+          {t('ipa.accentVoice')}
         </Text>
         <View className="flex-row items-center bg-surfaceSubtle rounded-xl p-1 border border-border/60">
           <TouchableOpacity
@@ -358,7 +344,7 @@ export default function IpaScreen() {
                 selectedAccent === 'us' ? 'text-white' : 'text-textTertiary'
               }`}
             >
-              en-US (Mỹ)
+              {t('ipa.accentUs')}
             </Text>
           </TouchableOpacity>
 
@@ -374,7 +360,7 @@ export default function IpaScreen() {
                 selectedAccent === 'uk' ? 'text-white' : 'text-textTertiary'
               }`}
             >
-              en-UK (Anh)
+              {t('ipa.accentUk')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -384,7 +370,7 @@ export default function IpaScreen() {
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text className="mt-2 text-xs text-textSecondary font-medium">
-            {isVietnamese ? 'Đang tải dữ liệu 44 âm IPA...' : 'Loading IPA Chart...'}
+            {t('ipa.loadingChart')}
           </Text>
         </View>
       ) : (
@@ -392,15 +378,13 @@ export default function IpaScreen() {
           contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
           showsVerticalScrollIndicator={false}
         >
-          {/* Banner Cảnh báo lỗi phát âm mãn tính từ Speaking */}
+          
           {masteryData?.top_chronic_phonemes && masteryData.top_chronic_phonemes.length > 0 && (
             <View className="bg-orange-500/10 border border-orange-500/30 rounded-2xl p-3.5 mb-4 shadow-2xs">
               <View className="flex-row items-center gap-2 mb-2">
                 <AlertTriangle size={16} color="#f97316" />
                 <Text className="text-xs font-black text-orange-900 flex-1">
-                  {isVietnamese
-                    ? 'Phát hiện lỗi lặp lại từ bài Speaking AI:'
-                    : 'Chronic Errors from Speaking AI:'}
+                  {t('ipa.chronicErrorsFromAi')}
                 </Text>
               </View>
 
@@ -434,18 +418,17 @@ export default function IpaScreen() {
               >
                 <Target size={13} color="#ffffff" />
                 <Text className="text-xs font-black text-white">
-                  {isVietnamese ? 'Khắc phục ngay các âm này' : 'Practice Weak Sounds Now'}
+                  {t('ipa.practiceWeakSounds')}
                 </Text>
               </TouchableOpacity>
             </View>
           )}
 
-          {/* 1. Nhóm Nguyên âm đơn (Monophthongs) */}
           <View className="mb-5">
             <View className="flex-row items-center gap-2 mb-3">
               <View className="w-2 h-4 rounded-full bg-primary" />
               <Text className="text-sm font-black text-textPrimary uppercase tracking-wide">
-                {isVietnamese ? `Nguyên âm đơn (${vowels.length} âm)` : `Monophthongs (${vowels.length})`}
+                {t('ipa.monophthongs', { count: vowels.length })}
               </Text>
             </View>
             <View className="flex-row flex-wrap justify-between">
@@ -459,7 +442,7 @@ export default function IpaScreen() {
                     playingKey={playingKey}
                     masteryScore={skill?.mastery_score || 0}
                     topSubstitution={skill?.top_substitution}
-                    isVietnamese={isVietnamese}
+                    
                     onPlayIpa={handlePlayIpaSound}
                     onPlayExample={handlePlayExampleSound}
                     onOpenTargetedPractice={handleStartTargetedPractice}
@@ -470,12 +453,11 @@ export default function IpaScreen() {
             </View>
           </View>
 
-          {/* 2. Nhóm Nguyên âm đôi (Diphthongs) */}
           <View className="mb-5">
             <View className="flex-row items-center gap-2 mb-3">
               <View className="w-2 h-4 rounded-full bg-sky-500" />
               <Text className="text-sm font-black text-textPrimary uppercase tracking-wide">
-                {isVietnamese ? `Nguyên âm đôi (${diphthongs.length} âm)` : `Diphthongs (${diphthongs.length})`}
+                {t('ipa.diphthongs', { count: diphthongs.length })}
               </Text>
             </View>
             <View className="flex-row flex-wrap justify-between">
@@ -489,7 +471,7 @@ export default function IpaScreen() {
                     playingKey={playingKey}
                     masteryScore={skill?.mastery_score || 0}
                     topSubstitution={skill?.top_substitution}
-                    isVietnamese={isVietnamese}
+                    
                     onPlayIpa={handlePlayIpaSound}
                     onPlayExample={handlePlayExampleSound}
                     onOpenTargetedPractice={handleStartTargetedPractice}
@@ -500,12 +482,11 @@ export default function IpaScreen() {
             </View>
           </View>
 
-          {/* 3. Nhóm Phụ âm (Consonants) */}
           <View className="mb-5">
             <View className="flex-row items-center gap-2 mb-3">
               <View className="w-2 h-4 rounded-full bg-emerald-500" />
               <Text className="text-sm font-black text-textPrimary uppercase tracking-wide">
-                {isVietnamese ? `Phụ âm (${consonants.length} âm)` : `Consonants (${consonants.length})`}
+                {t('ipa.consonants', { count: consonants.length })}
               </Text>
             </View>
             <View className="flex-row flex-wrap justify-between">
@@ -519,7 +500,7 @@ export default function IpaScreen() {
                     playingKey={playingKey}
                     masteryScore={skill?.mastery_score || 0}
                     topSubstitution={skill?.top_substitution}
-                    isVietnamese={isVietnamese}
+                    
                     onPlayIpa={handlePlayIpaSound}
                     onPlayExample={handlePlayExampleSound}
                     onOpenTargetedPractice={handleStartTargetedPractice}
@@ -532,7 +513,6 @@ export default function IpaScreen() {
         </ScrollView>
       )}
 
-      {/* Modal chi tiết năng lực âm vị (Phoneme Detail Modal) */}
       <PhonemeDetailModal
         visible={detailModalVisible}
         onClose={() => setDetailModalVisible(false)}
@@ -545,7 +525,6 @@ export default function IpaScreen() {
         }}
       />
 
-      {/* Modal bài tập luyện tập IPA tương tác (Practice Modal) */}
       <IpaPracticeModal
         visible={practiceModalVisible}
         onClose={() => setPracticeModalVisible(false)}

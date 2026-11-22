@@ -68,13 +68,13 @@ export default function WishlistScreen() {
       await cartService.addToCart(courseId)
       showToast({
         type: 'success',
-        title: t('wishlist.addedToCartTitle', { defaultValue: 'Giỏ hàng' }),
-        message: t('courses.addedToCartMessage', { defaultValue: 'Đã thêm khóa học vào giỏ hàng!' }),
+        title: t('wishlist.addedToCartTitle'),
+        message: t('courses.addedToCartMessage'),
       })
     } catch {
       showToast({
         type: 'error',
-        message: t('wishlist.addToCartError', { defaultValue: 'Không thể thêm vào giỏ hàng' }),
+        message: t('wishlist.addToCartError'),
       })
     }
   }
@@ -91,13 +91,13 @@ export default function WishlistScreen() {
       }
       showToast({
         type: 'success',
-        title: t('wishlist.addedToCartTitle', { defaultValue: 'Giỏ hàng' }),
-        message: t('wishlist.addAllSuccess', { defaultValue: 'Đã thêm tất cả khóa học vào giỏ hàng!' }),
+        title: t('wishlist.addedToCartTitle'),
+        message: t('wishlist.addAllSuccess'),
       })
     } catch {
       showToast({
         type: 'error',
-        message: t('wishlist.addToCartError', { defaultValue: 'Không thể thêm vào giỏ hàng' }),
+        message: t('wishlist.addToCartError'),
       })
     } finally {
       setIsAddingAll(false)
@@ -304,7 +304,7 @@ export default function WishlistScreen() {
                         <View className="flex-row items-center gap-1 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
                           <CheckCircle2 size={12} color="#059669" />
                           <Text className="text-[10.5px] font-black text-emerald-700 uppercase tracking-wider">
-                            {t('courses.enrolled', { defaultValue: 'Đã sở hữu' })}
+                            {t('courses.enrolled')}
                           </Text>
                         </View>
                       ) : (
@@ -331,7 +331,7 @@ export default function WishlistScreen() {
                         >
                           <Play size={11} color="#ffffff" fill="#ffffff" />
                           <Text className="text-xs font-black text-white">
-                            {t('courses.studyNow', { defaultValue: 'Học ngay' })}
+                            {t('courses.studyNow')}
                           </Text>
                         </TouchableOpacity>
                       ) : (
@@ -369,7 +369,7 @@ export default function WishlistScreen() {
               <View className="flex-row items-center justify-center bg-slate-100 py-3.5 rounded-2xl border border-slate-200 gap-2">
                 <CheckCircle2 size={16} color="#059669" />
                 <Text className="text-slate-600 text-xs font-black">
-                  {t('wishlist.allEnrolled', { defaultValue: 'Tất cả khóa học đã được sở hữu' })}
+                  {t('wishlist.allEnrolled')}
                 </Text>
               </View>
             ) : (

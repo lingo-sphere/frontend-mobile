@@ -1,10 +1,7 @@
-/**
- * @file grammar-exit-modal.tsx
- * @description Modal xác nhận tạm dừng và thoát phiên luyện tập ngữ pháp trên Mobile
- */
-
+// Modal xác nhận tạm dừng và thoát phiên luyện tập ngữ pháp trên Mobile
 import { View, Text, Modal, TouchableOpacity } from 'react-native'
 import { AlertCircle, ArrowLeft, Play } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
 import { theme } from '@/styles/theme'
 
 interface GrammarExitModalProps {
@@ -18,6 +15,8 @@ export function GrammarExitModal({
   onClose,
   onConfirmExit,
 }: GrammarExitModalProps) {
+  const { t } = useTranslation()
+
   return (
     <Modal
       visible={visible}
@@ -32,11 +31,11 @@ export function GrammarExitModal({
           </View>
 
           <Text className="text-base font-black text-textPrimary text-center mb-1.5">
-            Tạm dừng bài luyện tập?
+            {t('practice.pauseExamTitle')}
           </Text>
 
           <Text className="text-xs text-textSecondary text-center leading-5 mb-5">
-            Đồng hồ đếm thời gian đang được tạm ngưng. Bạn có chắc chắn muốn dừng phiên làm bài này không?
+            {t('practice.pauseGrammarDesc')}
           </Text>
 
           <View className="gap-2.5">
@@ -47,7 +46,7 @@ export function GrammarExitModal({
             >
               <Play size={16} color="#ffffff" />
               <Text className="text-xs font-black text-primaryForeground">
-                Tiếp Tục Làm Bài
+                {t('practice.continuePractice')}
               </Text>
             </TouchableOpacity>
 
@@ -58,7 +57,7 @@ export function GrammarExitModal({
             >
               <ArrowLeft size={16} color={theme.colors.textSecondary} />
               <Text className="text-xs font-bold text-textSecondary">
-                Thoát Ra Danh Sách
+                {t('practice.exitToList')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -67,4 +66,3 @@ export function GrammarExitModal({
     </Modal>
   )
 }
-

@@ -1,10 +1,7 @@
-/**
- * @file reading-exit-modal.tsx
- * @description Modal xác nhận tạm dừng và thoát phiên luyện đọc trên Mobile
- */
-
+// Modal xác nhận tạm dừng và thoát phiên luyện đọc trên Mobile
 import { View, Text, Modal, TouchableOpacity } from 'react-native'
 import { AlertCircle, ArrowLeft, Play } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
 import { theme } from '@/styles/theme'
 
 interface ReadingExitModalProps {
@@ -18,6 +15,8 @@ export function ReadingExitModal({
   onClose,
   onConfirmExit,
 }: ReadingExitModalProps) {
+  const { t } = useTranslation()
+
   return (
     <Modal
       visible={visible}
@@ -32,12 +31,11 @@ export function ReadingExitModal({
           </View>
 
           <Text className="text-base font-black text-textPrimary text-center mb-1.5">
-            Tạm dừng bài luyện đọc?
+            {t('practice.pauseExamTitle')}
           </Text>
 
           <Text className="text-xs text-textSecondary text-center leading-5 mb-5">
-            Đáp án được lưu để tiếp tục trong phiên này. Đồng hồ trên máy chủ
-            vẫn chạy; hãy quay lại trước khi hết giờ.
+            {t('practice.pauseReadingDesc')}
           </Text>
 
           <View className="gap-2.5">
@@ -48,7 +46,7 @@ export function ReadingExitModal({
             >
               <Play size={16} color="#ffffff" />
               <Text className="text-xs font-black text-primaryForeground">
-                Tiếp Tục Đọc & Làm Bài
+                {t('practice.continueReadingPractice')}
               </Text>
             </TouchableOpacity>
 
@@ -59,7 +57,7 @@ export function ReadingExitModal({
             >
               <ArrowLeft size={16} color={theme.colors.textSecondary} />
               <Text className="text-xs font-bold text-textSecondary">
-                Thoát Ra Danh Sách
+                {t('practice.exitToList')}
               </Text>
             </TouchableOpacity>
           </View>

@@ -1,12 +1,8 @@
-/**
- * @file writing-exit-modal.tsx
- * @description Modal xác nhận tạm dừng và thoát phiên luyện viết (Writing Practice) trên Mobile
- */
-
+// Modal xác nhận tạm dừng và thoát phiên luyện viết trên Mobile
 import { View, Text, Modal, TouchableOpacity } from 'react-native'
 import { AlertCircle, ArrowLeft, PenTool } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
 import { useTranslation } from 'react-i18next'
+import { theme } from '@/styles/theme'
 
 interface WritingExitModalProps {
   storageWarning?: boolean
@@ -23,6 +19,7 @@ export function WritingExitModal({
 }: WritingExitModalProps) {
   const { i18n } = useTranslation()
   const vi = i18n.language.startsWith('vi')
+
   return (
     <Modal
       visible={visible}

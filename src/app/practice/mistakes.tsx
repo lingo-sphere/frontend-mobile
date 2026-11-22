@@ -162,7 +162,7 @@ export default function MistakesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      {/* Top Header */}
+      
       <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -177,14 +177,13 @@ export default function MistakesScreen() {
             {activeSection === 'OBJECTIVE'
               ? t('practice.questionsToReview', { count: summary.total_all })
               : activeSection === 'SPEAKING'
-              ? `Luyện nói & Sửa âm (${speakingData?.summary?.total_due_today || 0} bài đến hạn)`
-              : i18n.language.startsWith('vi') ? 'Sổ tay cải thiện kỹ năng viết' : 'Writing improvement notebook'}
+              ? t('practice.speakingMistakesSubtitle', { count: speakingData?.summary?.total_due_today || 0 })
+              : t('practice.writingNotebookSubtitle')}
           </Text>
         </View>
         <View className="w-9" />
       </View>
 
-      {/* 3 PHÂN KHU SỔ TAY (OBJECTIVE - SPEAKING - WRITING) */}
       <View className="flex-row items-center px-4 py-2 bg-surface border-b border-border/60 gap-1.5">
         <TouchableOpacity
           onPress={() => { setActiveSection('OBJECTIVE'); router.setParams({section:'OBJECTIVE'}) }}
@@ -197,7 +196,7 @@ export default function MistakesScreen() {
         >
           <CheckSquare size={13} color={activeSection === 'OBJECTIVE' ? '#ffffff' : theme.colors.textSecondary} />
           <Text className={`text-xs font-bold ${activeSection === 'OBJECTIVE' ? 'text-white' : 'text-textSecondary'}`}>
-            {i18n.language.startsWith('vi') ? 'Trắc nghiệm' : 'Questions'}
+            {t('practice.sectionQuestions')}
           </Text>
           {summary.total_due_today > 0 && (
             <View className="bg-rose-500 rounded-full px-1.5 py-0.2">
@@ -217,7 +216,7 @@ export default function MistakesScreen() {
         >
           <Mic size={13} color={activeSection === 'SPEAKING' ? '#ffffff' : theme.colors.textSecondary} />
           <Text className={`text-xs font-bold ${activeSection === 'SPEAKING' ? 'text-white' : 'text-textSecondary'}`}>
-            {i18n.language.startsWith('vi') ? 'Luyện nói' : 'Speaking'}
+            {t('practice.sectionSpeaking')}
           </Text>
           {(speakingData?.summary?.total_due_today ?? 0) > 0 && (
             <View className="bg-rose-500 rounded-full px-1.5 py-0.2">
@@ -237,12 +236,11 @@ export default function MistakesScreen() {
         >
           <PenTool size={13} color={activeSection === 'WRITING' ? '#ffffff' : theme.colors.textSecondary} />
           <Text className={`text-xs font-bold ${activeSection === 'WRITING' ? 'text-white' : 'text-textSecondary'}`}>
-            {i18n.language.startsWith('vi') ? 'Luyện viết' : 'Writing'}
+            {t('practice.sectionWriting')}
           </Text>
         </TouchableOpacity>
       </View>
 
-      {/* BODY CONTENT BY SECTION */}
       {activeSection === 'OBJECTIVE' && (
         <FlatList
           data={filteredItems}
@@ -372,7 +370,6 @@ export default function MistakesScreen() {
         />
       )}
 
-      {/* KHU VỰC 2: SPEAKING MISTAKES & SRS VIEW */}
       {activeSection === 'SPEAKING' && (
         <ScrollView
           className="flex-1 p-4"
@@ -383,7 +380,6 @@ export default function MistakesScreen() {
         </ScrollView>
       )}
 
-      {/* Writing reviews share server-owned evidence and schedules with web. */}
       {activeSection === 'WRITING' && <WritingSrsView />}
     </SafeAreaView>
   )

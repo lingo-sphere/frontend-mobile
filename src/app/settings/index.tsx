@@ -24,6 +24,7 @@ import {
   LogOut,
   Sparkles,
   Moon,
+  Globe,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -31,12 +32,18 @@ import { ChangePasswordModal } from '@/features/user/components/change.password.
 import { showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
 import { triggerManualUpdateCheck } from '@/components/ui/feedback/app.update.modal'
+import { changeLanguage } from '@/i18n/i18n.config'
 
 export default function SettingsScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { colors, isDark, toggleTheme } = useTheme()
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
+
+  const isEnglish = Boolean(i18n.language && i18n.language.startsWith('en'))
+  const handleToggleLanguage = async () => {
+    await changeLanguage(isEnglish ? 'vi' : 'en')
+  }
 
   const [dailyGoal, setDailyGoal] = useState<number>(20)
   const [studyReminder, setStudyReminder] = useState<boolean>(true)
@@ -95,6 +102,23 @@ export default function SettingsScreen() {
                 onValueChange={toggleTheme}
                 trackColor={{ false: colors.border, true: colors.primary }}
               />
+            </View>
+
+            <View className="flex-row justify-between items-center px-4 py-3.5 border-t border-border/60">
+              <View className="flex-1 mr-2.5">
+                <Text className="text-xs font-bold text-textPrimary">{t('settings.languageTitle')}</Text>
+                <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.languageDesc')}</Text>
+              </View>
+              <TouchableOpacity
+                onPress={handleToggleLanguage}
+                activeOpacity={0.7}
+                className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-surfaceSubtle border border-border/80"
+              >
+                <Globe size={14} color={colors.primary} />
+                <Text className="text-xs font-bold text-textPrimary">
+                  {isEnglish ? 'English' : 'Tiếng Việt'}
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
         </View>

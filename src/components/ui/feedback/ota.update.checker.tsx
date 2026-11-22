@@ -1,8 +1,8 @@
 // Quản lý kiểm tra và kích hoạt nạp cập nhật Over-The-Air thông qua Expo Updates
 import { useEffect, useRef } from 'react'
-// @ts-ignore
 import * as Updates from 'expo-updates'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
+import i18n from '@/i18n/i18n.config'
 
 let isPendingUpdateDownloaded = false
 
@@ -63,10 +63,10 @@ export function OtaUpdateChecker() {
 
     showAlert({
       type: 'info',
-      title: 'Bản cập nhật mới sẵn sàng',
-      message: 'Đã tải xong bản cập nhật mới nhất. Bạn có muốn khởi động lại ứng dụng ngay để áp dụng thay đổi?',
-      confirmText: 'Khởi động lại ngay',
-      cancelText: 'Để sau',
+      title: i18n.t('ota.updateReadyTitle'),
+      message: i18n.t('ota.updateReadyMessage'),
+      confirmText: i18n.t('ota.restartNow'),
+      cancelText: i18n.t('ota.later'),
       onConfirm: async () => {
         try {
           await Updates.reloadAsync()

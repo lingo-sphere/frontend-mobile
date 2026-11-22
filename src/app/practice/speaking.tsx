@@ -50,8 +50,6 @@ export default function SpeakingPracticeScreen() {
   const [activeTab, setActiveTab] = useState<SpeakingTab>('home')
   const { exercise_id } = useLocalSearchParams<{ exercise_id?: string }>()
 
-
-
   const { data: exercises, isLoading, isError, refetch } = useSpeakingExercisesQuery()
   const { data: userSpeakingProfile, refetch: refetchProfile } = useSpeakingProfileQuery()
   const { data: remoteAttempts = [], refetch: refetchAttempts } = useSpeakingAttemptsQuery(50)
@@ -74,7 +72,6 @@ export default function SpeakingPracticeScreen() {
 
   const activeExercise = selectedExercise || (exercises && exercises.length > 0 ? exercises[0] : null)
 
-  // Tính toán chỉ số thống kê & tiến trình (Đồng bộ chuẩn xác với Web)
   const stats: SpeakingStats = useMemo(() => {
     const total = Math.max(userSpeakingProfile?.total_attempts || 0, remoteAttempts.length)
     const avgScore =
@@ -257,7 +254,7 @@ export default function SpeakingPracticeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      {/* Header Điều hướng & 4 Chế độ Tab */}
+      
       <View className="bg-surface border-b border-border/70">
         <View className="flex-row items-center justify-between px-4 py-2.5">
           <TouchableOpacity
@@ -276,27 +273,26 @@ export default function SpeakingPracticeScreen() {
           <View className="flex-1 items-center mx-2">
             <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
               {activeTab === 'home'
-                ? 'Luyện Nói Tiếng Anh AI'
+                ? t('speaking.aiSpeakingHeader')
                 : activeTab === 'list'
-                ? '5 Parts TOEIC & Dạng Bài'
+                ? t('speaking.toeicPartsHeader')
                 : activeTab === 'history'
-                ? 'Lịch Sử Luyện Nói'
-                : activeExercise?.title || 'Phòng Thu Âm Luyện Nói'}
+                ? t('speaking.speakingHistoryHeader')
+                : activeExercise?.title || t('speaking.recordingStudio')}
             </Text>
             <Text className="text-[11px] text-textTertiary font-medium">
               {activeTab === 'workspace' && activeExercise
                 ? `Part ${activeExercise.toeic_part ?? 1} • ${activeExercise.exercise_type || 'READ_ALOUD'}`
                 : activeTab === 'history'
-                ? `${remoteAttempts.length} lượt đã ghi âm`
-                : 'Trợ lý luyện giọng & Chấm điểm phản xạ'}
+                ? t('speaking.recordedAttemptsCount', { count: remoteAttempts.length })
+                : t('speaking.aiTutorSubtitle')}
             </Text>
           </View>
           <View className="w-9" />
         </View>
 
-        {/* 4 Tabs Navigation Bar */}
         <View className="flex-row px-4 pb-2.5 pt-1 gap-1.5">
-          {/* Tab 1: Tổng quan */}
+          
           <TouchableOpacity
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeTab === 'home'
@@ -314,12 +310,9 @@ export default function SpeakingPracticeScreen() {
               className={`text-[11px] font-bold ml-1 ${
                 activeTab === 'home' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
-            >
-              Tổng quan
-            </Text>
+            >{t('speaking.tabOverview')}</Text>
           </TouchableOpacity>
 
-          {/* Tab 2: Bài tập */}
           <TouchableOpacity
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeTab === 'list'
@@ -337,12 +330,9 @@ export default function SpeakingPracticeScreen() {
               className={`text-[11px] font-bold ml-1 ${
                 activeTab === 'list' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
-            >
-              Bài tập
-            </Text>
+            >{t('speaking.tabExercises')}</Text>
           </TouchableOpacity>
 
-          {/* Tab 3: Luyện nói */}
           <TouchableOpacity
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeTab === 'workspace'
@@ -360,12 +350,9 @@ export default function SpeakingPracticeScreen() {
               className={`text-[11px] font-bold ml-1 ${
                 activeTab === 'workspace' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
-            >
-              Luyện nói
-            </Text>
+            >{t('speaking.tabPractice')}</Text>
           </TouchableOpacity>
 
-          {/* Tab 4: Lịch sử */}
           <TouchableOpacity
             className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
               activeTab === 'history'
@@ -383,14 +370,11 @@ export default function SpeakingPracticeScreen() {
               className={`text-[11px] font-bold ml-1 ${
                 activeTab === 'history' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
-            >
-              Lịch sử ({remoteAttempts.length})
-            </Text>
+            >{t('speaking.tabHistory', { count: remoteAttempts.length })}</Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {/* Render View theo Tab được chọn */}
       {activeTab === 'home' && (
         <SpeakingHome
           stats={stats}
@@ -420,7 +404,7 @@ export default function SpeakingPracticeScreen() {
 
       {activeTab === 'workspace' && activeExercise && (
         <View className="flex-1">
-          {/* Thanh chuyển câu hỏi nhanh ngang */}
+          
           <View className="py-2.5 px-4 bg-surface border-b border-border/60">
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
               {exercises.map((ex, index) => {
@@ -449,7 +433,6 @@ export default function SpeakingPracticeScreen() {
             </ScrollView>
           </View>
 
-          {/* Điều phối Workspace: Hội thoại (Dialogue) hoặc Độc thoại (Monologue) */}
           {(activeExercise.exercise_type === 'SHORT_DIALOGUE' || Boolean((activeExercise as any).dialogue_scenario)) ? (
             <SpeakingDialogueWorkspace
               exercise={activeExercise}
@@ -466,7 +449,6 @@ export default function SpeakingPracticeScreen() {
         </View>
       )}
 
-      {/* Modal Xem Chi Tiết Báo Cáo Phân Tích Lượt Cũ */}
       <Modal
         visible={Boolean(selectedAttemptForDetail)}
         animationType="slide"
@@ -475,7 +457,7 @@ export default function SpeakingPracticeScreen() {
       >
         <SafeAreaView className="flex-1 bg-background">
           <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border/70">
-            <Text className="text-base font-black text-textPrimary">Chi Tiết Bài Nói</Text>
+            <Text className="text-base font-black text-textPrimary">{t('speaking.detailTitle')}</Text>
             <TouchableOpacity
               onPress={() => setSelectedAttemptForDetail(null)}
               className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border/60"

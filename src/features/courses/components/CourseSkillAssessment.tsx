@@ -1,3 +1,5 @@
+// Component làm bài đánh giá kỹ năng Nói và Viết trong khóa học kèm ghi âm và chấm AI
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from "react";
 import {
   View,
@@ -17,7 +19,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   courseService,
   type CourseSkillSubmission,
-} from "../services/course.service";
+} from "@/features/courses/services/course.service";
 import { showToast } from "@/components/ui/feedback/feedback.service";
 
 interface Props {
@@ -39,6 +41,7 @@ export function CourseSkillAssessment({
   locked,
   onResult,
 }: Props) {
+  const { t } = useTranslation();
   const [text, setText] = useState(initial?.essay_text || "");
   const [audio, setAudio] = useState(initial?.audio_url || "");
   const [uri, setUri] = useState<string | null>(null);
@@ -94,7 +97,7 @@ export function CourseSkillAssessment({
         if (recorder.uri) {
           const blob = await (await fetch(recorder.uri)).blob();
           if (blob.size > 8 * 1024 * 1024)
-            throw new Error("Audio vượt quá 8MB. Vui lòng thu âm ngắn hơn.");
+            throw new Error(t('assessment.audioTooLarge'));
           const rawAudio = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();
             reader.onloadend = () => resolve(String(reader.result));
@@ -108,7 +111,7 @@ export function CourseSkillAssessment({
       } else {
         const permission = await requestRecordingPermissionsAsync();
         if (!permission.granted)
-          throw new Error("Cần quyền microphone để thu âm.");
+          throw new Error(t('assessment.micPermissionNeeded'));
         await setAudioModeAsync({
           allowsRecording: true,
           playsInSilentMode: true,
@@ -120,7 +123,7 @@ export function CourseSkillAssessment({
     } catch (error) {
       showToast({
         type: "error",
-        message: error instanceof Error ? error.message : "Không thu âm được.",
+        message: error instanceof Error ? error.message : t('assessment.recordError'),
       });
     }
   };
@@ -151,7 +154,7 @@ export function CourseSkillAssessment({
           type: "info",
           message:
             response.grading_error ||
-            "Chưa chấm được bài. Nội dung đã được giữ để thử lại.",
+            t('assessment.gradeErrorRetained'),
         });
     } catch (error) {
       showToast({
@@ -159,7 +162,7 @@ export function CourseSkillAssessment({
         message:
           error instanceof Error
             ? error.message
-            : "Chưa chấm được bài. Hãy thử lại.",
+            : t('assessment.gradeErrorRetry'),
       });
     } finally {
       setBusy(false);
@@ -182,7 +185,7 @@ export function CourseSkillAssessment({
                 void save(value, audio, false);
               }}
               className="min-h-36 rounded-xl border border-border p-3 text-textPrimary"
-              placeholder="Nhập bài viết tiếng Anh…"
+              placeholder={t('assessment.writingPlaceholder')}
             />
           ) : (
             <>
@@ -192,7 +195,7 @@ export function CourseSkillAssessment({
                 className="rounded-xl bg-primary p-3"
               >
                 <Text className="text-white">
-                  {recording ? "Dừng ghi âm" : "Bắt đầu ghi âm"}
+                  {recording ? t('assessment.stopRecording') : t('assessment.startRecording')}
                 </Text>
               </TouchableOpacity>
               {uri && (
@@ -206,7 +209,7 @@ export function CourseSkillAssessment({
                     player.play();
                   }}
                 >
-                  <Text className="text-primary">Nghe lại bản thu</Text>
+                  <Text className="text-primary">{t('assessment.listenRecording')}</Text>
                 </TouchableOpacity>
               )}
             </>
@@ -229,7 +232,7 @@ export function CourseSkillAssessment({
               <ActivityIndicator color="white" />
             ) : (
               <Text className="font-bold text-white">
-                {sent ? "Chấm lại bài đã nộp" : "Nộp bài để AI chấm"}
+                {sent ? t('assessment.regradeSubmitted') : t('assessment.submitForAiGrading')}
               </Text>
             )}
           </TouchableOpacity>
@@ -246,7 +249,7 @@ export function CourseSkillAssessment({
           {Object.entries(result?.ai_evaluation?.criteria_scores || {}).map(
             ([criterion, score]) => (
               <Text key={criterion} className="text-textSecondary">
-                {criterion}: {score === null ? "Không áp dụng" : `${score}/100`}
+                {criterion}: {score === null ? t('assessment.notApplicable') : `${score}/100`}
               </Text>
             ),
           )}

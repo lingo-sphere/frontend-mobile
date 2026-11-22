@@ -33,6 +33,7 @@ export function triggerManualUpdateCheck(): void {
 }
 
 export function AppUpdateModal() {
+  const { t } = useTranslation()
   const { i18n } = useTranslation()
   const [versionInfo, setVersionInfo] = useState<AppVersionInfo | null>(null)
   const [isOpen, setIsOpen] = useState(false)
@@ -84,7 +85,7 @@ export function AppUpdateModal() {
             needsNativeUpdate = isUpdateAvailable(currentVersion, info.latest_version)
           }
         } catch {
-          // Backend API Gateway chua co endpoint app-version, tiep tuc kiem tra OTA
+
         }
 
         if (needsNativeUpdate && info) {
@@ -98,19 +99,15 @@ export function AppUpdateModal() {
         const hasOta = await checkOtaUpdateManual()
         if (!hasOta) {
           showAlert({
-            title: i18n.language?.startsWith('en') ? 'Latest Version' : 'Phiên bản mới nhất',
-            message: i18n.language?.startsWith('en')
-              ? `You are using the latest version of LingoSphere on ${isIos ? 'iOS' : 'Android'} (v${currentVersion}).`
-              : `Bạn đang sử dụng phiên bản mới nhất của LingoSphere trên ${isIos ? 'iOS' : 'Android'} (v${currentVersion}).`,
+            title: i18n.t('appUpdate.latestVersionTitle'),
+            message: i18n.t('appUpdate.latestVersionMsg', { platform: isIos ? 'iOS' : 'Android', version: currentVersion }),
             type: 'success',
           })
         }
       } catch {
         showAlert({
-          title: i18n.language?.startsWith('en') ? 'Network Error' : 'Lỗi kết nối',
-          message: i18n.language?.startsWith('en')
-            ? 'Unable to check for updates. Please try again later.'
-            : 'Không thể kiểm tra bản cập nhật lúc này. Vui lòng thử lại sau.',
+          title: i18n.t('appUpdate.networkErrorTitle'),
+          message: i18n.t('appUpdate.networkErrorMsg'),
           type: 'error',
         })
       }
@@ -198,9 +195,7 @@ export function AppUpdateModal() {
   const currentLang = (i18n.language || 'vi').toLowerCase().startsWith('en') ? 'en' : 'vi'
   const releaseNotes = versionInfo.release_notes?.[currentLang] || versionInfo.release_notes?.vi || []
 
-  const updateButtonText = isIos
-    ? currentLang === 'vi' ? 'Cập nhật qua App Store' : 'Update on App Store'
-    : currentLang === 'vi' ? 'Cập nhật ngay (APK)' : 'Update Now (APK)'
+  const updateButtonText = isIos ? t('appUpdate.updateAppStore') : t('appUpdate.updateApk')
 
   return (
     <Modal
@@ -282,9 +277,7 @@ export function AppUpdateModal() {
                 className="text-[11px] font-bold uppercase tracking-wider"
                 style={{ color: isMandatory ? theme.colors.error : theme.colors.primary }}
               >
-                {isMandatory
-                  ? currentLang === 'vi' ? 'Bắt buộc cập nhật' : 'Mandatory Update'
-                  : currentLang === 'vi' ? 'Có bản cập nhật mới' : 'Update Available'}
+                {isMandatory ? t('appUpdate.mandatoryUpdate') : t('appUpdate.updateAvailable')}
               </Text>
               <View className="px-1.5 py-0.5 rounded bg-white/70">
                 <Text className="text-[10px] font-black text-slate-700">
@@ -294,7 +287,7 @@ export function AppUpdateModal() {
             </View>
 
             <Text className="text-[19px] font-black text-textPrimary text-center">
-              {currentLang === 'vi' ? 'Nâng cấp LingoSphere' : 'Update LingoSphere'}
+              {t('appUpdate.upgradeTitle')}
             </Text>
           </View>
 
@@ -312,15 +305,13 @@ export function AppUpdateModal() {
           </View>
 
           <Text className="text-[12px] text-textSecondary text-center mb-3">
-            {currentLang === 'vi'
-              ? 'Trải nghiệm những tính năng mới nhất và cải thiện hiệu suất học tập của bạn.'
-              : 'Enjoy new features, bug fixes, and improved learning performance.'}
+            {t('appUpdate.upgradeDesc')}
           </Text>
 
           {releaseNotes.length > 0 ? (
             <View className="w-full bg-slate-50 border border-slate-200/70 rounded-2xl p-3 mb-4">
               <Text className="text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-2">
-                {currentLang === 'vi' ? 'Nội dung cập nhật:' : "What's new:"}
+                {t('appUpdate.whatsNew')}
               </Text>
               <ScrollView style={{ maxHeight: 110 }} showsVerticalScrollIndicator={false}>
                 {releaseNotes.map((note, idx) => (
@@ -356,7 +347,7 @@ export function AppUpdateModal() {
                 activeOpacity={0.7}
               >
                 <Text className="text-xs font-semibold text-textTertiary">
-                  {currentLang === 'vi' ? 'Để sau' : 'Maybe Later'}
+                  {t('appUpdate.maybeLater')}
                 </Text>
               </TouchableOpacity>
             ) : null}

@@ -29,7 +29,7 @@ import { theme } from '@/styles/theme'
 
 export default function DeckDetailScreen() {
   const { t, i18n } = useTranslation()
-  const isEn = i18n.language === 'en'
+  
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ deckId: string }>()
@@ -55,7 +55,6 @@ export default function DeckDetailScreen() {
 
   const cards: LexicalItem[] = deck?.cards || []
 
-  // Check saved words for this deck
   useEffect(() => {
     if (userId && cards.length > 0) {
       Promise.all(
@@ -106,7 +105,7 @@ export default function DeckDetailScreen() {
     if (!userId) {
       showAlert({
         title: t('auth.login'),
-        message: isEn ? 'Please login to save words' : 'Vui lòng đăng nhập để lưu từ vựng',
+        message: t('vocabulary.loginToSaveWords'),
         type: 'info',
       })
       return
@@ -135,22 +134,22 @@ export default function DeckDetailScreen() {
         })
         showToast({
           type: 'info',
-          title: isEn ? 'Unsaved' : 'Đã bỏ lưu',
-          message: isEn ? `Removed "${cardInfo.word}" from notebook` : `Đã bỏ lưu "${cardInfo.word}" khỏi sổ tay`,
+          title: t('vocabulary.unsavedTitle'),
+          message: t('vocabulary.unsavedMsg', { word: cardInfo.word }),
         })
       } else {
         await vocabularyService.saveVocabulary(userId, lexId, 0)
         setSavedWordIds((prev) => new Set(prev).add(lexId))
         showToast({
           type: 'success',
-          title: isEn ? 'Saved' : 'Đã lưu',
-          message: isEn ? `Saved "${cardInfo.word}" to notebook` : `Đã lưu "${cardInfo.word}" vào sổ tay`,
+          title: t('vocabulary.savedTitle'),
+          message: t('vocabulary.savedMsg', { word: cardInfo.word }),
         })
       }
     } catch {
       showAlert({
-        title: isEn ? 'Error' : 'Lỗi',
-        message: isEn ? 'Failed to update saved status' : 'Không thể cập nhật trạng thái lưu từ',
+        title: t('common.error'),
+        message: t('vocabulary.updateWordStatusError'),
         type: 'error',
       })
     } finally {
@@ -162,7 +161,7 @@ export default function DeckDetailScreen() {
     if (!userId) {
       showAlert({
         title: t('auth.login'),
-        message: isEn ? 'Please login to save deck' : 'Vui lòng đăng nhập để lưu bộ thẻ',
+        message: t('vocabulary.loginToSaveDeck'),
         type: 'info',
       })
       return
@@ -174,22 +173,22 @@ export default function DeckDetailScreen() {
         await vocabularyService.unenrollDeck(deckId)
         showToast({
           type: 'info',
-          title: isEn ? 'Removed' : 'Đã bỏ lưu',
-          message: isEn ? 'Removed deck from your list' : 'Đã xóa bộ thẻ khỏi danh sách của bạn',
+          title: t('vocabulary.deckRemovedTitle'),
+          message: t('vocabulary.deckRemovedMsg'),
         })
       } else {
         await vocabularyService.enrollDeck(deckId)
         showToast({
           type: 'success',
-          title: isEn ? 'Enrolled' : 'Đã lưu bộ thẻ',
-          message: isEn ? 'Saved deck to your personal study list' : 'Đã lưu bộ thẻ vào danh sách học của bạn',
+          title: t('vocabulary.deckEnrolledTitle'),
+          message: t('vocabulary.deckEnrolledMsg'),
         })
       }
       refetchEnrollments()
     } catch {
       showAlert({
-        title: isEn ? 'Error' : 'Lỗi',
-        message: isEn ? 'Failed to update deck enrollment' : 'Không thể cập nhật trạng thái lưu bộ thẻ',
+        title: t('common.error'),
+        message: t('vocabulary.updateDeckStatusError'),
         type: 'error',
       })
     } finally {
@@ -233,7 +232,7 @@ export default function DeckDetailScreen() {
         </View>
 
         <View className="flex-row items-center gap-1.5">
-          {/* Bookmark word button */}
+          
           <TouchableOpacity
             className={`w-9 h-9 rounded-2xl items-center justify-center border ${
               isWordSaved ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/80'
@@ -256,7 +255,6 @@ export default function DeckDetailScreen() {
             )}
           </TouchableOpacity>
 
-          {/* Audio play button */}
           <TouchableOpacity
             className={`w-9 h-9 rounded-2xl items-center justify-center border ${
               isPlaying ? 'bg-primary border-primary' : 'bg-primarySoft/80 border-primary/20'
@@ -329,7 +327,7 @@ export default function DeckDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      {/* Header Bar */}
+      
       <View className="flex-row items-center px-4 py-3 bg-surface border-b border-border/70">
         <TouchableOpacity
           className="w-10 h-10 rounded-2xl items-center justify-center bg-surfaceSubtle border border-border/70 shadow-2xs"
@@ -345,7 +343,6 @@ export default function DeckDetailScreen() {
           <Text className="text-[11px] text-textTertiary font-semibold">{t('vocabExtra.cardsCount', { count: cards.length })}</Text>
         </View>
 
-        {/* Enroll/Save entire deck button */}
         <TouchableOpacity
           className={`px-3 py-2 rounded-2xl flex-row items-center gap-1.5 border shadow-2xs ${
             isEnrolled ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/80'
@@ -368,7 +365,7 @@ export default function DeckDetailScreen() {
                   isEnrolled ? 'text-white' : 'text-textPrimary'
                 }`}
               >
-                {isEnrolled ? (isEn ? 'Saved' : 'Đã lưu') : (isEn ? 'Save' : 'Lưu')}
+                {isEnrolled ? t('vocabulary.savedDeckBtn') : t('vocabulary.saveDeckBtn')}
               </Text>
             </>
           )}

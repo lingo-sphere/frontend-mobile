@@ -290,7 +290,6 @@ export default function VocabularyScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Vocabulary Intelligence Analytics Banner */}
         <TouchableOpacity
           className="flex-row items-center justify-between bg-primarySoft/60 p-4 rounded-3xl border border-primary/25 mb-6 shadow-2xs"
           onPress={() =>
@@ -308,16 +307,14 @@ export default function VocabularyScreen() {
             <View className="flex-1">
               <View className="flex-row items-center gap-1.5 mb-0.5">
                 <Text className="text-sm font-black text-textPrimary">
-                  {i18n.language === 'vi' ? 'Báo cáo Trí nhớ & SRS' : 'Memory Intelligence'}
+                  {t('vocabulary.memoryReportTitle')}
                 </Text>
                 <View className="bg-primary px-1.5 py-0.5 rounded-md">
                   <Text className="text-[9px] font-black text-white">AI</Text>
                 </View>
               </View>
               <Text className="text-[11px] text-textSecondary leading-4">
-                {i18n.language === 'vi'
-                  ? 'Theo dõi vốn từ thực giữ, độ bền trí nhớ 30 ngày và cứu từ yếu'
-                  : 'Track retained vocabulary, 30-day stability and weak words'}
+                {t('vocabulary.memoryReportDesc')}
               </Text>
             </View>
           </View>

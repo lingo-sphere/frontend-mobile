@@ -1,3 +1,4 @@
+// Màn hình thực hiện lượt ôn tập Writing theo lịch lặp lại ngắt quãng SRS
 import { useState } from 'react'
 import { View, Text, ActivityIndicator } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -14,23 +15,27 @@ import {
 } from '@/features/practice/components/WritingUi'
 import { routeId } from '@/features/practice/lib/writing-mobile'
 import type { WritingSubmission } from '@/features/practice/types/writing-practice'
+
 export default function WritingReviewScreen() {
-  const { i18n } = useTranslation(),
-    vi = i18n.language.startsWith('vi'),
-    params = useLocalSearchParams(),
-    id = routeId(params.review_session),
-    owner = useAuthStore((state) => state.user?.user_id || state.user?.id)
-  const review = useWritingReviewSession(id),
-    exercise = useWritingExerciseDetailQuery(
-      review.data?.exercise_id,
-      !!review.data && !review.data.submission_id,
-    )
+  const { t } = useTranslation()
+  const params = useLocalSearchParams()
+  const id = routeId(params.review_session)
+  const owner = useAuthStore((state) => state.user?.user_id || state.user?.id)
+
+  const review = useWritingReviewSession(id)
+  const exercise = useWritingExerciseDetailQuery(
+    review.data?.exercise_id,
+    !!review.data && !review.data.submission_id,
+  )
+
   const [result, setResult] = useState<WritingSubmission | null>(null)
+
   const notebook = () =>
     router.replace({
       pathname: '/practice/mistakes',
       params: { section: 'WRITING' },
     })
+
   if (result)
     return (
       <WritingResultModal
@@ -42,6 +47,7 @@ export default function WritingReviewScreen() {
         onReviewMistakes={notebook}
       />
     )
+
   if (!id || review.isError || exercise.isError)
     return (
       <SafeAreaView className="flex-1 bg-surfaceSubtle">
@@ -49,14 +55,10 @@ export default function WritingReviewScreen() {
           <WritingError
             message={
               !id
-                ? vi
-                  ? 'Mã lượt ôn không hợp lệ.'
-                  : 'Invalid review session.'
+                ? t('writing.invalidReviewSession')
                 : review.error?.message ||
                   exercise.error?.message ||
-                  (vi
-                    ? 'Không mở được lượt ôn.'
-                    : 'Unable to open this review.')
+                  t('writing.cannotOpenReview')
             }
             onRetry={
               id
@@ -66,27 +68,26 @@ export default function WritingReviewScreen() {
                   }
                 : undefined
             }
-            retryLabel={vi ? 'Thử lại' : 'Retry'}
+            retryLabel={t('common.retry')}
           />
           <WritingAction
             secondary
-            label={vi ? 'Về sổ tay Writing' : 'Back to Writing notebook'}
+            label={t('writing.backToNotebook')}
             onPress={notebook}
           />
         </View>
       </SafeAreaView>
     )
+
   if (review.data?.submission_id)
     return (
       <SafeAreaView className="flex-1 bg-surfaceSubtle">
         <View className="p-5 gap-4">
           <Text className="text-base text-textPrimary">
-            {vi
-              ? 'Lượt ôn đã được nộp. Bạn có thể mở kết quả đã lưu.'
-              : 'This review has been submitted. Open the saved result.'}
+            {t('writing.reviewAlreadySubmitted')}
           </Text>
           <WritingAction
-            label={vi ? 'Mở kết quả đã lưu' : 'Open saved result'}
+            label={t('writing.openSavedResult')}
             onPress={() =>
               router.replace(
                 `/practice/writing-result?submission_id=${
@@ -97,20 +98,22 @@ export default function WritingReviewScreen() {
           />
           <WritingAction
             secondary
-            label={vi ? 'Về sổ tay Writing' : 'Back to Writing notebook'}
+            label={t('writing.backToNotebook')}
             onPress={notebook}
           />
         </View>
       </SafeAreaView>
     )
+
   if (!review.data || !exercise.data)
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-surfaceSubtle">
         <ActivityIndicator
-          accessibilityLabel={vi ? 'Đang mở lượt ôn' : 'Opening review'}
+          accessibilityLabel={t('writing.openingReview')}
         />
       </SafeAreaView>
     )
+
   return (
     <WritingWorkspace
       key={`${owner}:${id}:${exercise.data.id}`}

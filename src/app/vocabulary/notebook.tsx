@@ -75,7 +75,7 @@ function SavedItemCard({
       }`}
     >
       <View className="flex-row justify-between items-start">
-        {/* Checkbox chọn từ */}
+        
         <TouchableOpacity
           onPress={onToggleSelect}
           disabled={isMaxReached && !isSelected}
@@ -91,7 +91,6 @@ function SavedItemCard({
           {isSelected ? <Check size={14} color="#ffffff" /> : null}
         </TouchableOpacity>
 
-        {/* Nội dung từ vựng */}
         <TouchableOpacity
           className="flex-1 mr-2"
           onPress={onToggleSelect}
@@ -175,7 +174,7 @@ function SavedItemCard({
 
 export default function VocabularyNotebookScreen() {
   const { t, i18n } = useTranslation()
-  const isEn = i18n.language === 'en'
+  
   const insets = useSafeAreaInsets()
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id
@@ -187,11 +186,9 @@ export default function VocabularyNotebookScreen() {
   const [totalItems, setTotalItems] = useState(0)
   const [unsavingId, setUnsavingId] = useState<string | null>(null)
 
-  // Multi-select state
   const [selectedWordIds, setSelectedWordIds] = useState<Set<string>>(new Set())
   const [isAddToDeckModalOpen, setIsAddToDeckModalOpen] = useState(false)
 
-  // Danh sách bộ thẻ của user
   const { data: myDecks = [], refetch: refetchDecks } = useMyEnrollmentsQuery(Boolean(userId))
 
   const fetchSavedWords = useCallback(async (pageNum: number) => {
@@ -244,10 +241,8 @@ export default function VocabularyNotebookScreen() {
         if (next.size >= MAX_DECK_WORDS) {
           showToast({
             type: 'warning',
-            title: isEn ? 'Limit Reached' : 'Đã đạt giới hạn',
-            message: isEn
-              ? `A deck can have at most ${MAX_DECK_WORDS} words!`
-              : `Một bộ thẻ tối đa ${MAX_DECK_WORDS} từ để đảm bảo hiệu quả ghi nhớ!`,
+            title: t('vocabulary.limitReached'),
+            message: t('vocabulary.maxDeckWords', { max: MAX_DECK_WORDS }),
           })
           return prev
         }
@@ -332,7 +327,7 @@ export default function VocabularyNotebookScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      {/* Header */}
+      
       <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -356,7 +351,6 @@ export default function VocabularyNotebookScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Thanh tìm kiếm */}
       <View className="px-4 py-3 bg-surface border-b border-border/60">
         <View className="flex-row items-center bg-surfaceSubtle border border-border/80 rounded-2xl px-3.5 h-11">
           <Search size={16} color={theme.colors.textTertiary} />
@@ -370,7 +364,6 @@ export default function VocabularyNotebookScreen() {
           />
         </View>
 
-        {/* Toolbar chọn nhiều từ */}
         {filteredItems.length > 0 && (
           <View className="flex-row items-center justify-between mt-2.5 pt-2 border-t border-border/60">
             <View className="flex-row items-center gap-2">
@@ -379,7 +372,7 @@ export default function VocabularyNotebookScreen() {
                 activeOpacity={0.7}
               >
                 <Text className="text-xs font-bold text-primary">
-                  {isEn ? 'Select all' : 'Chọn tất cả'}
+                  {t('vocabulary.selectAll')}
                 </Text>
               </TouchableOpacity>
               {selectedCount > 0 && (
@@ -390,7 +383,7 @@ export default function VocabularyNotebookScreen() {
                     activeOpacity={0.7}
                   >
                     <Text className="text-xs font-bold text-rose-500">
-                      {isEn ? 'Deselect' : 'Bỏ chọn'}
+                      {t('vocabulary.deselect')}
                     </Text>
                   </TouchableOpacity>
                 </>
@@ -398,13 +391,12 @@ export default function VocabularyNotebookScreen() {
             </View>
 
             <Text className="text-[11px] text-textTertiary font-medium">
-              {isEn ? `Max ${MAX_DECK_WORDS} words/deck` : `Tối đa ${MAX_DECK_WORDS} từ/bộ`}
+              {t('vocabulary.maxWordsPerDeck', { max: MAX_DECK_WORDS })}
             </Text>
           </View>
         )}
       </View>
 
-      {/* Nội dung danh sách */}
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -456,7 +448,6 @@ export default function VocabularyNotebookScreen() {
         />
       )}
 
-      {/* Floating Action Bar khi có từ được chọn */}
       {selectedCount > 0 && (
         <View
           className="absolute left-4 right-4 bg-surface rounded-3xl border border-primary/30 p-3.5 shadow-xl flex-row items-center justify-between"
@@ -468,15 +459,11 @@ export default function VocabularyNotebookScreen() {
             </View>
             <View className="flex-1">
               <Text className="text-xs font-bold text-textPrimary">
-                {isEn
-                  ? `Selected ${selectedCount}/${MAX_DECK_WORDS}`
-                  : `Đã chọn ${selectedCount}/${MAX_DECK_WORDS} từ`}
+                {t('vocabulary.selectedCountOfMax', { count: selectedCount, max: MAX_DECK_WORDS })}
               </Text>
               {selectedCount < MIN_DECK_WORDS ? (
                 <Text className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mt-0.5">
-                  {isEn
-                    ? `(Need ${MIN_DECK_WORDS - selectedCount} more words)`
-                    : `(Cần thêm ${MIN_DECK_WORDS - selectedCount} từ nữa)`}
+                  {t('vocabulary.needMoreWords', { count: MIN_DECK_WORDS - selectedCount })}
                 </Text>
               ) : null}
             </View>
@@ -493,7 +480,7 @@ export default function VocabularyNotebookScreen() {
             >
               <Layers size={14} color="#ffffff" />
               <Text className="text-xs font-black text-white">
-                {isEn ? 'Package Deck' : 'Đóng gói'}
+                {t('vocabulary.packageDeck')}
               </Text>
             </TouchableOpacity>
 
@@ -508,7 +495,6 @@ export default function VocabularyNotebookScreen() {
         </View>
       )}
 
-      {/* Modal đóng gói từ vào bộ thẻ */}
       <AddSavedWordsToDeckModal
         visible={isAddToDeckModalOpen}
         onClose={() => setIsAddToDeckModalOpen(false)}

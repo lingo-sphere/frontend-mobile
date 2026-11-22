@@ -1,6 +1,6 @@
+// Màn hình thi tốt nghiệp, kiểm tra vượt cấp và làm bài Post-mini Test cuối chương kèm trợ lý AI giải thích lỗi sai
 import { CourseSkillAssessment } from '@/features/courses/components/CourseSkillAssessment'
 import type { CourseSkillSubmission } from '@/features/courses/services/course.service'
-// Màn hình thi tốt nghiệp, kiểm tra vượt cấp và làm bài Post-mini Test cuối chương kèm trợ lý AI giải thích lỗi sai
 import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/i18n.config'
@@ -146,7 +146,7 @@ export default function CourseExamScreen() {
       const restored: Record<number, string> = {}
       for (const answer of session.interim_answers || []) if (typeof answer.question_index === 'number' && typeof answer.selected_index === 'number' && answer.selected_index >= 0) restored[answer.question_index + 1] = String.fromCharCode(65 + answer.selected_index)
       setAnswers(restored)
-    }).catch(error => showToast({ type: 'error', message: error instanceof Error ? error.message : 'Chưa mở được phiên thi.' }))
+    }).catch(error => showToast({ type: 'error', message: error instanceof Error ? error.message : t('courseExam.openSessionError') }))
     return () => { active = false }
   }, [courseId, moduleId, examType, hasAccess, isLoading, isAuthenticated])
 
@@ -334,14 +334,14 @@ export default function CourseExamScreen() {
       setSkillScores({})
       setSkillPrompts({ speaking: session.skill_profiles?.speaking?.task_prompt, writing: session.skill_profiles?.writing?.task_prompt })
       setTimeLeft(Math.max(0, Math.floor((new Date(session.expires_at).getTime() - Date.now()) / 1000)))
-    } catch (error) { showToast({ type: 'error', message: error instanceof Error ? error.message : 'Chưa mở được lượt thi mới.' }) }
+    } catch (error) { showToast({ type: 'error', message: error instanceof Error ? error.message : t('courseExam.openNewAttemptError') }) }
     finally { setIsSubmitting(false) }
   }
 
   const handleSubmit = async () => {
     if (questions.length === 0 || !hasAccess || isSubmitting || !sessionId) return
     if (timeLeft > 0 && !awaitingGrading && (skillPrompts.speaking || skillPrompts.writing) && ['SPEAKING', 'WRITING'].some(skill => !skillSubmissions.some(item => item.skill === skill))) {
-      showToast({ type: 'info', message: 'Hãy nộp bài Nói và Viết trước khi nộp kết quả tổng.' }); return
+      showToast({ type: 'info', message: t('courseExam.submitSpeakingWritingFirst') }); return
     }
     setIsSubmitting(true)
     try {
@@ -352,10 +352,10 @@ export default function CourseExamScreen() {
         setAwaitingGrading(true); showToast({ type: 'info', message: result.message }); return
       }
       const score = 'final_test_score' in result ? result.final_test_score : 'score' in result ? result.score : undefined
-      if (typeof score !== 'number') throw new Error('Chưa nhận được kết quả hợp lệ từ máy chủ.')
+      if (typeof score !== 'number') throw new Error(t('courseExam.invalidServerResult'))
       setExamResult({ score, passed: !!result.is_passed, correctCount: result.correct_count || 0, totalQuestions: result.total_questions ?? questions.length })
     } catch (error) {
-      showToast({ type: 'error', message: error instanceof Error ? error.message : 'Chưa lưu được kết quả. Bài làm được giữ để thử lại.' })
+      showToast({ type: 'error', message: error instanceof Error ? error.message : t('courseExam.saveResultError') })
     } finally { setIsSubmitting(false) }
   }
 
@@ -543,7 +543,7 @@ export default function CourseExamScreen() {
             <View className="flex-row w-full bg-surfaceSubtle rounded-2xl py-4 mb-6 border border-border/60">
               <View className="flex-1 items-center">
                 <Text className="text-2xl font-black text-primary">{examResult.score}%</Text>
-                <Text className="text-xs text-textSecondary">Điểm nội bộ khóa học</Text>
+                <Text className="text-xs text-textSecondary">{t('courseExam.internalScore')}</Text>
                 {Object.entries(skillScores).map(([skill, score]) => <Text key={skill} className="text-xs text-textSecondary">{skill}: {score}/100</Text>)}
                 <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">{t('courseExam.scoreLabel')}</Text>
               </View>
@@ -698,7 +698,15 @@ export default function CourseExamScreen() {
       </View>
 
       <ScrollView contentContainerClassName="p-4" showsVerticalScrollIndicator={false}>
-        {awaitingGrading && <View className="mb-3 rounded-xl border border-warning p-3"><Text className="font-bold text-textPrimary">Đã nộp bài — chưa đủ kết quả chấm</Text><Text className="text-textSecondary">Chưa ghi nhận điểm tổng. Chấm lại phần chưa hoàn tất rồi bấm nộp để cập nhật kết quả.</Text><TouchableOpacity disabled={isSubmitting} onPress={restartAssessment} className="mt-2 p-2"><Text className="font-bold text-primary">Làm lại lượt thi mới</Text></TouchableOpacity></View>}
+        {awaitingGrading && (
+          <View className="mb-3 rounded-xl border border-warning p-3">
+            <Text className="font-bold text-textPrimary">{t('courseExam.submittedAwaitingGrading')}</Text>
+            <Text className="text-textSecondary">{t('courseExam.submittedAwaitingGradingDesc')}</Text>
+            <TouchableOpacity disabled={isSubmitting} onPress={restartAssessment} className="mt-2 p-2">
+              <Text className="font-bold text-primary">{t('courseExam.restartAttempt')}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         {sessionId && (['SPEAKING', 'WRITING'] as const).map(skill => {
           const prompt = skill === 'SPEAKING' ? skillPrompts.speaking : skillPrompts.writing
           return prompt ? <CourseSkillAssessment key={`${sessionId}:${skill}`} courseId={courseId} sessionId={sessionId} skill={skill} prompt={prompt} initial={skillSubmissions.find(item => item.skill === skill)} locked={awaitingGrading || timeLeft <= 0} onResult={result => setSkillSubmissions(previous => [...previous.filter(item => item.skill !== skill), result])} /> : null

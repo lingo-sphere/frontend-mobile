@@ -1,6 +1,6 @@
 // Component hiển thị Sổ tay lỗi sai & Luyện nói lặp lại ngắt quãng (SRS SM-2) trên Mobile
-
 import { useState, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -29,6 +29,7 @@ import { useSpeakingMistakesQuery } from '@/features/practice/hooks/use.mistake.
 type SubTab = 'DUE' | 'WORDS' | 'PHONEMES' | 'GRAMMAR' | 'CONTEXT'
 
 export function MobileSpeakingMistakesView() {
+  const { t } = useTranslation()
   const { data, isLoading, isError, refetch } = useSpeakingMistakesQuery()
   const [activeSubTab, setActiveSubTab] = useState<SubTab>('DUE')
   const [wordSearch, setWordSearch] = useState('')
@@ -64,7 +65,7 @@ export function MobileSpeakingMistakesView() {
       <View className="py-16 items-center justify-center">
         <ActivityIndicator size="large" color={theme.colors.success} />
         <Text className="text-xs text-textSecondary font-semibold mt-3">
-          Đang tải dữ liệu Sổ tay luyện nói...
+          {t('speakingMistakes.loading')}
         </Text>
       </View>
     )
@@ -75,7 +76,7 @@ export function MobileSpeakingMistakesView() {
       <View className="p-6 bg-surface rounded-3xl border border-border/80 items-center my-4">
         <AlertTriangle size={36} color={theme.colors.error} />
         <Text className="text-sm font-bold text-textPrimary mt-2">
-          Không thể tải dữ liệu Speaking Remedial
+          {t('speakingMistakes.errorTitle')}
         </Text>
         <TouchableOpacity
           onPress={() => refetch()}
@@ -83,7 +84,7 @@ export function MobileSpeakingMistakesView() {
           activeOpacity={0.8}
         >
           <RefreshCw size={14} color="#ffffff" />
-          <Text className="text-xs font-bold text-primaryForeground">Thử lại</Text>
+          <Text className="text-xs font-bold text-primaryForeground">{t('speakingMistakes.retry')}</Text>
         </TouchableOpacity>
       </View>
     )
@@ -91,7 +92,7 @@ export function MobileSpeakingMistakesView() {
 
   return (
     <View className="space-y-4">
-      {/* Banner */}
+      
       <View className="bg-emerald-950/80 p-4 rounded-3xl border border-emerald-500/30 shadow-sm mb-3">
         <View className="flex-row items-center gap-2 mb-1.5">
           <View className="w-7 h-7 rounded-lg bg-emerald-500/20 items-center justify-center border border-emerald-500/30">
@@ -103,10 +104,10 @@ export function MobileSpeakingMistakesView() {
         </View>
 
         <Text className="text-base font-black text-white">
-          Sổ tay sửa lỗi phát âm & Luyện nói
+          {t('speakingMistakes.title')}
         </Text>
         <Text className="text-xs text-emerald-100/80 leading-5 mt-1">
-          Tự động bóc tách từ đọc sai, lỗi âm vị IPA, ngữ pháp khi nói và lập lịch lặp lại ngắt quãng SM-2.
+          {t('speakingMistakes.desc')}
         </Text>
 
         {summary.total_due_today > 0 && dueExercises.length > 0 && (
@@ -117,13 +118,12 @@ export function MobileSpeakingMistakesView() {
           >
             <Calendar size={14} color="#ffffff" />
             <Text className="text-xs font-black text-white">
-              Bắt đầu ôn tập ({summary.total_due_today} bài đến hạn)
+              {t('speakingMistakes.startReview', { count: summary.total_due_today })}
             </Text>
           </TouchableOpacity>
         )}
       </View>
 
-      {/* KPI Cards Row */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -132,33 +132,32 @@ export function MobileSpeakingMistakesView() {
       >
         <View className="bg-surface p-3 rounded-2xl border border-rose-500/30 min-w-[95px] items-center">
           <Text className="text-base font-black text-rose-600">{summary.total_due_today}</Text>
-          <Text className="text-[10px] text-textTertiary font-medium mt-0.5">Cần ôn hôm nay</Text>
+          <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('speakingMistakes.dueToday')}</Text>
         </View>
 
         <View className="bg-surface p-3 rounded-2xl border border-amber-500/30 min-w-[95px] items-center">
           <Text className="text-base font-black text-amber-600">{summary.total_mispronounced_words}</Text>
-          <Text className="text-[10px] text-textTertiary font-medium mt-0.5">Từ sai âm</Text>
+          <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('speakingMistakes.mispronouncedWords')}</Text>
         </View>
 
         <View className="bg-surface p-3 rounded-2xl border border-purple-500/30 min-w-[95px] items-center">
           <Text className="text-base font-black text-purple-600">{summary.total_phoneme_errors}</Text>
-          <Text className="text-[10px] text-textTertiary font-medium mt-0.5">Âm vị IPA yếu</Text>
+          <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('speakingMistakes.weakPhonemes')}</Text>
         </View>
 
         <View className="bg-surface p-3 rounded-2xl border border-blue-500/30 min-w-[95px] items-center">
           <Text className="text-base font-black text-blue-600">{summary.total_grammar_errors}</Text>
-          <Text className="text-[10px] text-textTertiary font-medium mt-0.5">Lỗi ngữ pháp</Text>
+          <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('speakingMistakes.grammarErrors')}</Text>
         </View>
 
         <View className="bg-surface p-3 rounded-2xl border border-emerald-500/30 min-w-[95px] items-center">
           <Text className="text-base font-black text-emerald-600">
             {summary.overall_speaking_score > 0 ? `${summary.overall_speaking_score}/100` : '--'}
           </Text>
-          <Text className="text-[10px] text-textTertiary font-medium mt-0.5">Điểm nói TB</Text>
+          <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('speakingMistakes.avgSpeakingScore')}</Text>
         </View>
       </ScrollView>
 
-      {/* Sub Tabs Selection */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -176,7 +175,7 @@ export function MobileSpeakingMistakesView() {
         >
           <Calendar size={13} color={activeSubTab === 'DUE' ? '#ffffff' : theme.colors.textSecondary} />
           <Text className={`text-xs font-bold ${activeSubTab === 'DUE' ? 'text-white' : 'text-textSecondary'}`}>
-            Bài cần ôn ({dueExercises.length})
+            {t('speakingMistakes.tabDue', { count: dueExercises.length })}
           </Text>
         </TouchableOpacity>
 
@@ -191,7 +190,7 @@ export function MobileSpeakingMistakesView() {
         >
           <Volume2 size={13} color={activeSubTab === 'WORDS' ? '#ffffff' : theme.colors.textSecondary} />
           <Text className={`text-xs font-bold ${activeSubTab === 'WORDS' ? 'text-white' : 'text-textSecondary'}`}>
-            Từ sai âm ({mispronouncedWords.length})
+            {t('speakingMistakes.tabWords', { count: mispronouncedWords.length })}
           </Text>
         </TouchableOpacity>
 
@@ -206,7 +205,7 @@ export function MobileSpeakingMistakesView() {
         >
           <Layers size={13} color={activeSubTab === 'PHONEMES' ? '#ffffff' : theme.colors.textSecondary} />
           <Text className={`text-xs font-bold ${activeSubTab === 'PHONEMES' ? 'text-white' : 'text-textSecondary'}`}>
-            Âm vị IPA ({phonemeErrors.length})
+            {t('speakingMistakes.tabPhonemes', { count: phonemeErrors.length })}
           </Text>
         </TouchableOpacity>
 
@@ -221,7 +220,7 @@ export function MobileSpeakingMistakesView() {
         >
           <AlertTriangle size={13} color={activeSubTab === 'GRAMMAR' ? '#ffffff' : theme.colors.textSecondary} />
           <Text className={`text-xs font-bold ${activeSubTab === 'GRAMMAR' ? 'text-white' : 'text-textSecondary'}`}>
-            Ngữ pháp ({grammarErrors.length})
+            {t('speakingMistakes.tabGrammar', { count: grammarErrors.length })}
           </Text>
         </TouchableOpacity>
 
@@ -237,25 +236,24 @@ export function MobileSpeakingMistakesView() {
           >
             <Sparkles size={13} color={activeSubTab === 'CONTEXT' ? '#ffffff' : theme.colors.textSecondary} />
             <Text className={`text-xs font-bold ${activeSubTab === 'CONTEXT' ? 'text-white' : 'text-textSecondary'}`}>
-              Ngữ cảnh ({contextImprovements.length})
+              {t('speakingMistakes.tabContext', { count: contextImprovements.length })}
             </Text>
           </TouchableOpacity>
         )}
       </ScrollView>
 
-      {/* SUBTAB 1: DUE SPEAKING EXERCISES */}
       {activeSubTab === 'DUE' && (
         <View className="space-y-3">
           <View className="flex-row items-center justify-between mb-2">
             <Text className="text-[11px] text-textTertiary font-medium">
-              Lặp lại ngắt quãng SM-2
+              {t('speakingMistakes.spacedRepetitionHeader')}
             </Text>
             <TouchableOpacity
               onPress={() => setShowAllScheduled(!showAllScheduled)}
               activeOpacity={0.7}
             >
               <Text className="text-[11px] font-bold text-emerald-600">
-                {showAllScheduled ? 'Chỉ xem bài đến hạn' : `Tất cả bài có lịch (${allScheduledExercises.length})`}
+                {showAllScheduled ? t('speakingMistakes.onlyDue') : t('speakingMistakes.allScheduled', { count: allScheduledExercises.length })}
               </Text>
             </TouchableOpacity>
           </View>
@@ -264,10 +262,10 @@ export function MobileSpeakingMistakesView() {
             <View className="bg-surface p-6 rounded-3xl border border-border/80 items-center justify-center my-2">
               <CheckCircle2 size={36} color={theme.colors.success} />
               <Text className="text-sm font-bold text-textPrimary mt-2 text-center">
-                {showAllScheduled ? 'Chưa có bài nói nào trong danh sách SRS' : 'Hôm nay không có bài nói nào đến hạn ôn tập!'}
+                {showAllScheduled ? t('speakingMistakes.emptyAllScheduled') : t('speakingMistakes.emptyDueToday')}
               </Text>
               <Text className="text-xs text-textSecondary text-center mt-1 leading-5 max-w-[260px]">
-                Khi bạn làm bài tập luyện nói, hệ thống sẽ tự động lên lịch nhắc lại ngắt quãng để bạn đạt phản xạ tự nhiên.
+                {t('speakingMistakes.emptySrsDesc')}
               </Text>
               <TouchableOpacity
                 onPress={() => router.push('/practice/speaking')}
@@ -275,7 +273,7 @@ export function MobileSpeakingMistakesView() {
                 activeOpacity={0.8}
               >
                 <Mic size={14} color="#ffffff" />
-                <Text className="text-xs font-bold text-white">Đến phòng Luyện nói</Text>
+                <Text className="text-xs font-bold text-white">{t('speakingMistakes.goToSpeakingRoom')}</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -296,11 +294,11 @@ export function MobileSpeakingMistakesView() {
 
                   {ex.is_due ? (
                     <View className="bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">
-                      <Text className="text-[10px] font-extrabold text-rose-600">Đến hạn ôn</Text>
+                      <Text className="text-[10px] font-extrabold text-rose-600">{t('speakingMistakes.badgeDue')}</Text>
                     </View>
                   ) : (
                     <Text className="text-[10px] text-textTertiary font-medium">
-                      Chu kỳ {ex.interval_days} ngày
+                      {t('speakingMistakes.intervalDays', { count: ex.interval_days })}
                     </Text>
                   )}
                 </View>
@@ -319,14 +317,14 @@ export function MobileSpeakingMistakesView() {
                   <View className="flex-row items-center gap-2">
                     {ex.last_score != null && (
                       <Text className="text-xs text-textSecondary font-semibold">
-                        Lần trước:{' '}
+                        {t('speakingMistakes.lastAttempt')}
                         <Text className={(ex.last_score ?? 0) >= 75 ? 'text-emerald-600' : 'text-amber-600'}>
                           {ex.last_score}/100
                         </Text>
                       </Text>
                     )}
                     <Text className="text-[10px] text-textTertiary">
-                      Lần đúng: {ex.repetitions}
+                      {t('speakingMistakes.repetitions', { count: ex.repetitions })}
                     </Text>
                   </View>
 
@@ -336,7 +334,7 @@ export function MobileSpeakingMistakesView() {
                     activeOpacity={0.8}
                   >
                     <Mic size={12} color="#ffffff" />
-                    <Text className="text-[11px] font-bold text-white">Luyện nói lại</Text>
+                    <Text className="text-[11px] font-bold text-white">{t('speakingMistakes.practiceAgain')}</Text>
                   </TouchableOpacity>
                 </View>
               </View>
@@ -345,13 +343,12 @@ export function MobileSpeakingMistakesView() {
         </View>
       )}
 
-      {/* SUBTAB 2: MISPRONOUNCED WORDS */}
       {activeSubTab === 'WORDS' && (
         <View className="space-y-3">
           <View className="flex-row items-center bg-surface border border-border/80 px-3 py-2 rounded-xl mb-2">
             <Search size={14} color={theme.colors.textTertiary} />
             <TextInput
-              placeholder="Tìm từ phát âm sai..."
+              placeholder={t('speakingMistakes.searchPlaceholder')}
               value={wordSearch}
               onChangeText={setWordSearch}
               className="flex-1 ml-2 text-xs text-textPrimary py-0"
@@ -363,10 +360,10 @@ export function MobileSpeakingMistakesView() {
             <View className="bg-surface p-6 rounded-3xl border border-border/80 items-center justify-center my-2">
               <CheckCircle2 size={36} color={theme.colors.warning} />
               <Text className="text-sm font-bold text-textPrimary mt-2">
-                {wordSearch ? 'Không tìm thấy từ phù hợp' : 'Chưa ghi nhận từ phát âm sai'}
+                {wordSearch ? t('speakingMistakes.notFoundWords') : t('speakingMistakes.noMispronouncedWords')}
               </Text>
               <Text className="text-xs text-textSecondary text-center mt-1 leading-5 max-w-[260px]">
-                Khi bạn nói chưa chuẩn từ trong bài tập, AI sẽ tự động ghi nhận đối chiếu phiên âm tại đây.
+                {t('speakingMistakes.mispronouncedDesc')}
               </Text>
             </View>
           ) : (
@@ -381,7 +378,7 @@ export function MobileSpeakingMistakesView() {
                   </Text>
                   <View className="bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
                     <Text className="text-[10px] font-extrabold text-amber-700">
-                      Sai {item.count} lần
+                      {t('speakingMistakes.wrongCount', { count: item.count })}
                     </Text>
                   </View>
                 </View>
@@ -389,7 +386,7 @@ export function MobileSpeakingMistakesView() {
                 <View className="bg-surfaceSubtle p-2.5 rounded-xl border border-border/60 space-y-1">
                   {item.phonetic_expected ? (
                     <View className="flex-row items-center gap-1.5">
-                      <Text className="text-[11px] text-textTertiary font-medium">Chuẩn:</Text>
+                      <Text className="text-[11px] text-textTertiary font-medium">{t('speakingMistakes.standard')}</Text>
                       <Text className="text-xs font-mono font-bold text-emerald-600">
                         {item.phonetic_expected}
                       </Text>
@@ -398,7 +395,7 @@ export function MobileSpeakingMistakesView() {
 
                   {item.phonetic_actual ? (
                     <View className="flex-row items-center gap-1.5">
-                      <Text className="text-[11px] text-textTertiary font-medium">Bạn đọc:</Text>
+                      <Text className="text-[11px] text-textTertiary font-medium">{t('speakingMistakes.youRead')}</Text>
                       <Text className="text-xs font-mono font-bold text-rose-500 line-through">
                         {item.phonetic_actual}
                       </Text>
@@ -409,7 +406,7 @@ export function MobileSpeakingMistakesView() {
                 <View className="flex-row items-center justify-between pt-1">
                   {item.last_exercise_title ? (
                     <Text className="text-[10px] text-textTertiary truncate flex-1 mr-2" numberOfLines={1}>
-                      Bài: {item.last_exercise_title}
+                      {t('speakingMistakes.lessonLabel', { title: item.last_exercise_title })}
                     </Text>
                   ) : <View />}
 
@@ -418,7 +415,7 @@ export function MobileSpeakingMistakesView() {
                     className="flex-row items-center gap-1"
                     activeOpacity={0.7}
                   >
-                    <Text className="text-[11px] font-bold text-emerald-600">Luyện trong Bảng IPA</Text>
+                    <Text className="text-[11px] font-bold text-emerald-600">{t('speakingMistakes.practiceInIpa')}</Text>
                     <ExternalLink size={10} color="#059669" />
                   </TouchableOpacity>
                 </View>
@@ -428,18 +425,17 @@ export function MobileSpeakingMistakesView() {
         </View>
       )}
 
-      {/* SUBTAB 3: PHONEMES */}
       {activeSubTab === 'PHONEMES' && (
         <View className="space-y-3">
           <View className="flex-row items-center justify-between mb-1">
             <Text className="text-[11px] text-textTertiary font-medium">
-              Âm vị IPA học viên hay bị lệch âm
+              {t('speakingMistakes.phonemeSubtitle')}
             </Text>
             <TouchableOpacity
               onPress={() => router.push('/vocabulary/ipa')}
               activeOpacity={0.7}
             >
-              <Text className="text-[11px] font-bold text-purple-600">Mở Bảng 44 âm</Text>
+              <Text className="text-[11px] font-bold text-purple-600">{t('speakingMistakes.openIpaChart')}</Text>
             </TouchableOpacity>
           </View>
 
@@ -447,10 +443,10 @@ export function MobileSpeakingMistakesView() {
             <View className="bg-surface p-6 rounded-3xl border border-border/80 items-center justify-center my-2">
               <CheckCircle2 size={36} color={theme.colors.primary} />
               <Text className="text-sm font-bold text-textPrimary mt-2">
-                Không phát hiện lỗi âm vị cố hữu
+                {t('speakingMistakes.noChronicErrors')}
               </Text>
               <Text className="text-xs text-textSecondary text-center mt-1 leading-5 max-w-[260px]">
-                Năng lực phát âm các nguyên âm và phụ âm IPA của bạn đang duy trì ở mức tốt.
+                {t('speakingMistakes.chronicErrorsGood')}
               </Text>
             </View>
           ) : (
@@ -465,9 +461,9 @@ export function MobileSpeakingMistakesView() {
                       <Text className="text-base font-mono font-black text-purple-600">{pe.phoneme}</Text>
                     </View>
                     <View>
-                      <Text className="text-xs font-bold text-textPrimary">Âm vị {pe.phoneme}</Text>
+                      <Text className="text-xs font-bold text-textPrimary">{t('speakingMistakes.phonemeTitle', { phoneme: pe.phoneme })}</Text>
                       <Text className="text-[10px] text-textTertiary font-medium">
-                        Lỗi phát âm: {pe.speaking_error_count} lần
+                        {t('speakingMistakes.phonemeErrorCount', { count: pe.speaking_error_count })}
                       </Text>
                     </View>
                   </View>
@@ -480,7 +476,7 @@ export function MobileSpeakingMistakesView() {
                     <Text className={`text-[10px] font-extrabold ${
                       pe.status === 'CRITICAL' ? 'text-rose-600' : 'text-amber-700'
                     }`}>
-                      {pe.status === 'CRITICAL' ? 'Báo động' : 'Cần rèn'}
+                      {pe.status === 'CRITICAL' ? t('speakingMistakes.badgeCritical') : t('speakingMistakes.badgeNeedWork')}
                     </Text>
                   </View>
                 </View>
@@ -489,7 +485,7 @@ export function MobileSpeakingMistakesView() {
                   <View className="bg-surfaceSubtle p-2.5 rounded-xl border border-border/60 flex-row items-center gap-1.5">
                     <AlertTriangle size={12} color={theme.colors.warning} />
                     <Text className="text-[11px] text-textSecondary font-medium">
-                      Hay bị đọc nhầm thành: <Text className="font-mono font-bold text-textPrimary">{pe.top_substitution}</Text>
+                      {t('speakingMistakes.confusedWith')}<Text className="font-mono font-bold text-textPrimary">{pe.top_substitution}</Text>
                     </Text>
                   </View>
                 ) : null}
@@ -499,7 +495,7 @@ export function MobileSpeakingMistakesView() {
                   className="flex-row items-center justify-center gap-1 bg-surfaceSubtle border border-border/80 py-2 rounded-xl mt-1"
                   activeOpacity={0.75}
                 >
-                  <Text className="text-xs font-bold text-purple-600">Luyện âm {pe.phoneme} trong Bảng IPA</Text>
+                  <Text className="text-xs font-bold text-purple-600">{t('speakingMistakes.practicePhonemeInIpa', { phoneme: pe.phoneme })}</Text>
                   <ArrowRight size={12} color="#9333ea" />
                 </TouchableOpacity>
               </View>
@@ -508,21 +504,20 @@ export function MobileSpeakingMistakesView() {
         </View>
       )}
 
-      {/* SUBTAB 4: SPOKEN GRAMMAR */}
       {activeSubTab === 'GRAMMAR' && (
         <View className="space-y-3">
           <Text className="text-[11px] text-textTertiary font-medium mb-1">
-            Lỗi ngữ pháp trong lời nói tự nhiên kèm câu sửa chuẩn
+            {t('speakingMistakes.grammarHeader')}
           </Text>
 
           {grammarErrors.length === 0 ? (
             <View className="bg-surface p-6 rounded-3xl border border-border/80 items-center justify-center my-2">
               <CheckCircle2 size={36} color={theme.colors.primary} />
               <Text className="text-sm font-bold text-textPrimary mt-2">
-                Không có lỗi ngữ pháp nói nghiêm trọng!
+                {t('speakingMistakes.noGrammarErrors')}
               </Text>
               <Text className="text-xs text-textSecondary text-center mt-1 leading-5 max-w-[260px]">
-                Cấu trúc câu và ngữ pháp trong các bài nói gần đây của bạn được áp dụng tự nhiên và chính xác.
+                {t('speakingMistakes.grammarGood')}
               </Text>
             </View>
           ) : (
@@ -543,7 +538,7 @@ export function MobileSpeakingMistakesView() {
                 </View>
 
                 <View className="bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20">
-                  <Text className="text-[9px] font-bold uppercase text-rose-600">Câu bạn nói (Cần sửa):</Text>
+                  <Text className="text-[9px] font-bold uppercase text-rose-600">{t('speakingMistakes.youSaid')}</Text>
                   <Text className="text-xs font-semibold text-rose-700 mt-0.5 leading-4">
                     &ldquo;{ge.original_phrase}&rdquo;
                   </Text>
@@ -552,7 +547,7 @@ export function MobileSpeakingMistakesView() {
                 <View className="bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20">
                   <View className="flex-row items-center gap-1">
                     <Sparkles size={10} color="#059669" />
-                    <Text className="text-[9px] font-bold uppercase text-emerald-700">Câu sửa mẫu chuẩn:</Text>
+                    <Text className="text-[9px] font-bold uppercase text-emerald-700">{t('speakingMistakes.modelSentence')}</Text>
                   </View>
                   <Text className="text-xs font-semibold text-emerald-800 mt-0.5 leading-4">
                     &ldquo;{ge.corrected_phrase}&rdquo;
@@ -562,7 +557,7 @@ export function MobileSpeakingMistakesView() {
                 {ge.rule_violated_vi ? (
                   <View className="bg-surfaceSubtle p-2 rounded-xl border border-border/60">
                     <Text className="text-[10px] text-textSecondary leading-4">
-                      <Text className="font-bold text-textPrimary">Quy tắc: </Text>
+                      <Text className="font-bold text-textPrimary">{t('speakingMistakes.rule')}</Text>
                       {ge.rule_violated_vi}
                     </Text>
                   </View>
@@ -573,11 +568,10 @@ export function MobileSpeakingMistakesView() {
         </View>
       )}
 
-      {/* SUBTAB 5: CONTEXT */}
       {activeSubTab === 'CONTEXT' && (
         <View className="space-y-3">
           <Text className="text-[11px] text-textTertiary font-medium mb-1">
-            Ngữ cảnh giao tiếp có điểm phản xạ dưới 75
+            {t('speakingMistakes.contextHeader')}
           </Text>
 
           {contextImprovements.map((ci) => (
@@ -593,7 +587,7 @@ export function MobileSpeakingMistakesView() {
               </View>
 
               <Text className="text-xs text-textSecondary leading-4">
-                Đã thực hành {ci.attempts} lượt. Cần rèn luyện thêm từ vựng theo tình huống này.
+                {t('speakingMistakes.contextPracticeNote', { count: ci.attempts })}
               </Text>
 
               <TouchableOpacity
@@ -601,7 +595,7 @@ export function MobileSpeakingMistakesView() {
                 className="flex-row items-center justify-center gap-1 bg-teal-600 py-2 rounded-xl mt-1"
                 activeOpacity={0.8}
               >
-                <Text className="text-xs font-bold text-white">Luyện chủ đề này</Text>
+                <Text className="text-xs font-bold text-white">{t('speakingMistakes.practiceThisTopic')}</Text>
                 <ArrowRight size={12} color="#ffffff" />
               </TouchableOpacity>
             </View>
@@ -611,4 +605,4 @@ export function MobileSpeakingMistakesView() {
     </View>
   )
 }
-
+

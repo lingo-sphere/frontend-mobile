@@ -28,8 +28,7 @@ import {
 import { theme } from '@/styles/theme'
 
 export default function PracticeScreen() {
-  const { t, i18n } = useTranslation()
-  const isVietnamese = i18n.language === 'vi'
+  const { t } = useTranslation()
 
   const coreModules = useMemo(() => [
     {
@@ -60,8 +59,8 @@ export default function PracticeScreen() {
     },
     {
       id: 'reading',
-      title: t('practice.readingTitle', { defaultValue: 'Luyện Đọc Đa Dạng' }),
-      desc: t('practice.readingDesc', { defaultValue: 'TOEIC Part 6, Part 7, nhiệm vụ thực tế và ghép thông tin' }),
+      title: t('practice.readingTitle'),
+      desc: t('practice.readingDesc'),
       icon: BookOpen,
       color: '#2563eb',
       bgColor: 'bg-blue-500/10',
@@ -69,7 +68,7 @@ export default function PracticeScreen() {
       tag: 'READING • TOEIC & TASKS',
       tagBg: 'bg-blue-100/90',
       tagText: 'text-blue-900',
-      highlight: t('practice.readingHighlight', { defaultValue: 'Luyện đọc 4 định dạng với phân tích 8 kỹ năng' }),
+      highlight: t('practice.readingHighlight'),
     },
     {
       id: 'writing',
@@ -170,7 +169,6 @@ export default function PracticeScreen() {
           </View>
         </View>
 
-        {/* Practice Analytics Shortcut Banner */}
         <TouchableOpacity
           onPress={() => router.push('/progress')}
           className="bg-primary/10 border border-primary/20 rounded-3xl p-4 mb-6 flex-row items-center justify-between shadow-xs"
@@ -186,16 +184,14 @@ export default function PracticeScreen() {
                   <Text className="text-[9px] font-black text-white uppercase">ANALYTICS</Text>
                 </View>
                 <Text className="text-[11px] font-bold text-primary">
-                  {isVietnamese ? 'Radar & Tiến độ' : 'Radar & Progress'}
+                  {t('practice.radarAndProgress')}
                 </Text>
               </View>
               <Text className="text-sm font-black text-textPrimary leading-snug">
-                {isVietnamese ? 'Báo cáo năng lực & Biểu đồ kỹ năng' : 'Skill Competency & Analytics'}
+                {t('practice.skillCompetencyAndAnalytics')}
               </Text>
               <Text className="text-[10px] text-textTertiary mt-0.5">
-                {isVietnamese
-                  ? 'Theo dõi 6 kỹ năng, nhịp độ học tập & điểm mù'
-                  : 'Track 6 skills, learning rhythm & blind spots'}
+                {t('practice.trackSkillsDesc')}
               </Text>
             </View>
           </View>

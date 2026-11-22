@@ -305,13 +305,13 @@ export default function ExamAttemptDetailScreen() {
                       <View className="flex-row items-center gap-1.5">
                         <MessageCircle size={15} color={theme.colors.primary} />
                         <Text className="text-xs font-bold text-primary">
-                          Nhận xét từ giáo viên / người chấm
+                          {t('toeicExam.teacherFeedbackTitle')}
                         </Text>
                       </View>
                       {isScoreManuallyEdited && (
                         <View className="bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
                           <Text className="text-[10px] font-bold text-primary">
-                            Điểm đã hiệu chỉnh
+                            {t('toeicExam.scoreManuallyAdjusted')}
                           </Text>
                         </View>
                       )}
