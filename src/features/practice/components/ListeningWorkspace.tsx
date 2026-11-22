@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { Image, Text, TextInput, View } from 'react-native'
 import { useListeningLifecycle } from '../hooks/use.listening.lifecycle'
 import { useWritingImage } from '../hooks/useWritingImage'
@@ -17,6 +17,42 @@ import {
   failureText,
 } from './PracticeUi'
 import { ListeningAudio } from './ListeningAudio'
+
+function DictationInput({ sessionId, blank, value, disabled, checked, inputRef, onChange, onNext }: {
+  sessionId: string
+  blank: { key: string; label: string; inputLength?: number }
+  value: string
+  disabled: boolean
+  checked?: { user_answer: string; correct_answer: string; is_correct: boolean }
+  inputRef: (node: ComponentRef<typeof TextInput> | null) => void
+  onChange: (value: string) => void
+  onNext: () => void
+}) {
+  const [feedback, setFeedback] = useState<{ answer: string; correct: boolean } | null>(null)
+  const [error, setError] = useState(false)
+  const normalized = value.normalize('NFC')
+  useEffect(() => {
+    if (disabled || !blank.inputLength || normalized.length !== blank.inputLength) return
+    let active = true
+    const timer = setTimeout(() => {
+      void service.checkBlank(sessionId, blank.key, normalized).then(result => {
+        if (active) { setFeedback({ answer: normalized, correct: result.is_correct }); setError(false) }
+      }).catch(() => { if (active) setError(true) })
+    }, 350)
+    return () => { active = false; clearTimeout(timer) }
+  }, [sessionId, blank.key, blank.inputLength, normalized, disabled])
+  const current = checked ? checked.is_correct : feedback?.answer === normalized ? feedback.correct : undefined
+  return <View className="gap-1.5">
+    <TextInput ref={inputRef} accessibilityLabel={`Ô ${blank.label}`} autoCapitalize="none" autoCorrect={false}
+      value={checked ? checked.user_answer : value} editable={!disabled} returnKeyType="next" onSubmitEditing={onNext}
+      onChangeText={text => { const next = text.normalize('NFC'); const trimmed = blank.inputLength ? next.slice(0, blank.inputLength) : next; setError(false); onChange(trimmed); if (blank.inputLength && trimmed.length === blank.inputLength && normalized.length < blank.inputLength) onNext() }}
+      className={`min-h-12 border rounded-xl p-3 text-textPrimary ${current === true ? 'border-success' : current === false ? 'border-error' : 'border-border'}`}
+      style={checked && !checked.is_correct && checked.user_answer ? { textDecorationLine: 'line-through' } : undefined}
+    />
+    {checked && !checked.is_correct && <Text className="text-success font-semibold">{checked.correct_answer}</Text>}
+    {error && !checked && <Text className="text-textSecondary text-xs">Chưa kiểm tra được, hãy thử sửa lại.</Text>}
+  </View>
+}
 
 export function ListeningSavedResult({ result }: { result: ListeningResult }) {
   return (
@@ -98,12 +134,14 @@ export function ListeningWorkspace({
     [hintBusy, setHintBusy] = useState(''),
     [confirm, setConfirm] = useState(false),
     lock = useRef(false),
-    completed = useRef(false)
+    completed = useRef(false),
+    blankInputs = useRef<Record<string, ComponentRef<typeof TextInput> | null>>({})
   const group = state.session?.groups[state.draft.current_index],
     image = useWritingImage(
       group?.image,
       !!group && (group.showImageBefore || group.hasListened || !!state.result),
     )
+  const expired = Boolean(group && !group.untimed && state.remaining <= 0)
   useEffect(() => {
     if (state.result && !completed.current) {
       completed.current = true
@@ -147,12 +185,6 @@ export function ListeningWorkspace({
       title={state.session?.title || 'Chuẩn bị bài nghe'}
       description="Luyện nghe với phiên được lưu trên hệ thống."
     >
-      <Action
-        label={state.result ? 'Về danh sách' : 'Lưu và về danh sách'}
-        secondary
-        disabled={state.busy}
-        onPress={() => void leave()}
-      />
       {!!state.error && (
         <Notice
           error={state.error}
@@ -180,6 +212,7 @@ export function ListeningWorkspace({
             <Action label="Tải lại phiên" onPress={() => state.reload()} />
           ) : (
             <>
+              {kind !== 'dictation' && <>
               <Text className="font-semibold text-textPrimary">
                 Thời gian trả lời
               </Text>
@@ -192,6 +225,7 @@ export function ListeningWorkspace({
                   { key: 'intensive', label: 'Chuyên sâu' },
                 ]}
               />
+              </>}
               {kind === 'dictation' && (
                 <>
                   <Text className="font-semibold text-textPrimary">
@@ -226,8 +260,8 @@ export function ListeningWorkspace({
               · {group.title}
             </Text>
             <Text className="text-textSecondary">
-              {answered}/{total} câu đã trả lời · Còn {state.remaining} giây trả
-              lời
+              {answered}/{total} câu đã trả lời
+              {!group.untimed && ` · Còn ${state.remaining} giây trả lời`}
             </Text>
             <Text className="text-textSecondary text-xs">
               {state.saveStatus === 'saving'
@@ -254,7 +288,7 @@ export function ListeningWorkspace({
               sessionId={state.session.id}
               position={state.draft.audio_position}
               speed={state.draft.playback_speed}
-              disabled={state.busy || !!group.completed}
+              disabled={state.busy || (!group.untimed && !!group.completed)}
               onPosition={state.position}
               onRefresh={state.refreshSession}
             />
@@ -301,7 +335,7 @@ export function ListeningWorkspace({
                       disabled={
                         state.busy ||
                         state.pendingSubmit ||
-                        state.remaining <= 0 ||
+                        expired ||
                         group.completed
                       }
                       onPress={() =>
@@ -316,35 +350,27 @@ export function ListeningWorkspace({
                   ))}
                 </Panel>
               ))}
-              {!!group.preview && (
-                <Panel>
-                  <Text className="text-textPrimary leading-7">
-                    {group.preview}
-                  </Text>
-                </Panel>
-              )}
-              {group.blanks.map((blank) => (
-                <Panel key={blank.key}>
-                  <Text className="text-textPrimary">
-                    {blank.label}
+              {(!!group.preview || group.blanks.length > 0) && <Panel>
+                <Text className="font-bold text-textSecondary text-xs">ĐIỀN NHỮNG GÌ BẠN NGHE ĐƯỢC</Text>
+                {!!group.preview && <Text className="text-textPrimary leading-7">{group.preview}</Text>}
+              {group.blanks.map((blank, index) => (
+                <View key={blank.key} className="gap-2 border-t border-border pt-3">
+                  <Text className="text-textSecondary text-xs font-semibold">
+                    Ô {blank.label}
                     {blank.firstLetter
                       ? ` · Bắt đầu bằng ${blank.firstLetter}`
                       : ''}
                     {blank.length ? ` · ${blank.length} ký tự` : ''}
                   </Text>
-                  <TextInput
-                    accessibilityLabel={blank.label}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    maxLength={3000}
+                  <DictationInput
+                    sessionId={state.session!.id}
+                    blank={blank}
                     value={state.draft.answers[blank.key] || ''}
-                    editable={
-                      !state.busy &&
-                      !state.pendingSubmit &&
-                      state.remaining > 0 &&
-                      !group.completed
-                    }
-                    onChangeText={(answer) =>
+                    disabled={state.busy || state.pendingSubmit || expired || !!group.completed}
+                    checked={group.checkedResult?.answers?.find(a => a.blank_index === Number(blank.key.split('_')[1]))}
+                    inputRef={node => { blankInputs.current[blank.key] = node }}
+                    onNext={() => { const next = group.blanks[index + 1]; if (next) blankInputs.current[next.key]?.focus() }}
+                    onChange={(answer) =>
                       state.update({
                         answers: {
                           ...state.draft.answers,
@@ -352,7 +378,6 @@ export function ListeningWorkspace({
                         },
                       })
                     }
-                    className="min-h-12 border border-border rounded-xl p-3 text-textPrimary"
                   />
                   {!!blank.hint && (
                     <Text className="text-primary">Gợi ý: {blank.hint}</Text>
@@ -364,27 +389,19 @@ export function ListeningWorkspace({
                         secondary
                         label={`Gợi ý (${blank.hintsAvailable})`}
                         disabled={
-                          state.remaining <= 0 || state.busy || !!hintBusy
+                          expired || state.busy || !!hintBusy
                         }
                         onPress={() => void hint(blank.key)}
                       />
                     )}
-                </Panel>
+                </View>
               ))}
+              </Panel>}
               {!!group.checkedResult && (
                 <Panel>
                   <Text className="text-primary font-semibold">
                     Kết quả đoạn: {group.checkedResult.score_percent}%
                   </Text>
-                  {group.checkedResult.answers?.map((a) => (
-                    <Text
-                      key={a.blank_index}
-                      className={a.is_correct ? 'text-success' : 'text-error'}
-                    >
-                      Ô {a.blank_index + 1}: {a.user_answer || 'Bỏ trống'} · Đáp
-                      án: {a.correct_answer}
-                    </Text>
-                  ))}
                 </Panel>
               )}
               {!!group.completed &&
@@ -414,7 +431,7 @@ export function ListeningWorkspace({
               </Text>
             </Panel>
           )}
-          {state.remaining === 0 && (
+          {expired && (
             <Text className="text-error">
               Đã hết thời gian trả lời phần này. Bạn có thể chuyển phần hoặc nộp
               bài.
@@ -461,7 +478,7 @@ export function ListeningWorkspace({
               <Action
                 secondary
                 label="Kiểm tra đoạn"
-                disabled={state.busy || state.remaining <= 0}
+                disabled={state.busy || expired}
                 onPress={() => void state.check()}
               />
             )}

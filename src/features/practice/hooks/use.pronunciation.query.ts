@@ -29,10 +29,10 @@ export function usePronunciationRecommendationsQuery(userId: string, enabled = t
   })
 }
 
-export function usePronunciationAnalyticsQuery(userId: string, enabled = true) {
+export function usePronunciationAnalyticsQuery(userId: string, enabled = true, period = 'all') {
   return useQuery<PronunciationAnalyticsResponse>({
-    queryKey: practiceKeys.pronunciationAnalytics(userId),
-    queryFn: () => pronunciationService.getPhonemeAnalytics(userId),
+    queryKey: [...practiceKeys.pronunciationAnalytics(userId), period],
+    queryFn: () => pronunciationService.getPhonemeAnalytics(userId, period),
     enabled: Boolean(userId && userId !== 'guest') && enabled,
     staleTime: 5 * 60 * 1000,
   })

@@ -9,6 +9,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { ArrowLeft } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import {
   PRACTICE_DIFFICULTIES,
@@ -128,26 +129,25 @@ export function PracticeScreen({
 }) {
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="px-4 py-2 border-b border-border bg-surface">
-        <Action
-          label="Quay lại"
-          secondary
-          onPress={onBack || (() => router.back())}
-        />
+      <View className="px-4 py-2 border-b border-border bg-surface flex-row items-center">
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack || (() => router.back())} className="min-h-11 flex-row items-center gap-2 pr-4">
+          <ArrowLeft size={19} color={theme.colors.textPrimary} />
+          <Text className="text-sm font-semibold text-textPrimary">Quay lại</Text>
+        </TouchableOpacity>
       </View>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 40 }}
       >
-        <View className="rounded-3xl bg-primary p-5 gap-2">
+        <View className="gap-1.5 pb-1">
           <Text
             accessibilityRole="header"
-            className="text-xl font-bold text-white"
+          className="text-xl font-bold text-textPrimary"
           >
             {title}
           </Text>
           {!!description && (
-            <Text className="text-sm leading-5 text-white">{description}</Text>
+            <Text className="text-sm leading-5 text-textSecondary">{description}</Text>
           )}
         </View>
         {children}

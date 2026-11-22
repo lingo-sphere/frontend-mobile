@@ -136,6 +136,7 @@ export function SkillDetailTab({ skill, stats, weaknesses, onPracticePress }: Sk
       </View>
     )
   }
+  const hasMeasurement = skill === 'writing' || skill === 'speaking' ? (stats.graded_attempts ?? 0) > 0 : stats.total_questions + (stats.dictation_words || 0) > 0
 
   return (
     <View className="gap-4">
@@ -158,7 +159,7 @@ export function SkillDetailTab({ skill, stats, weaknesses, onPracticePress }: Sk
                   ? isVietnamese ? 'Đang cải thiện' : 'Improving'
                   : stats.trend === 'DECLINING'
                   ? isVietnamese ? 'Cần chú ý' : 'Needs attention'
-                  : isVietnamese ? 'Ổn định' : 'Stable'}
+                  : stats.trend === 'STABLE' ? (isVietnamese ? 'Ổn định' : 'Stable') : (isVietnamese ? 'Chưa đủ dữ liệu' : 'Not enough data')}
               </Text>
             </View>
           </View>
@@ -167,16 +168,16 @@ export function SkillDetailTab({ skill, stats, weaknesses, onPracticePress }: Sk
         <View className="flex-row gap-2 mb-3">
           <View className="flex-1 bg-surfaceSubtle rounded-2xl p-3 border border-border/60">
             <Text className="text-[10px] text-textTertiary font-bold uppercase">
-              {isVietnamese ? 'Độ chính xác' : 'Accuracy'}
+              {skill === 'writing' || skill === 'speaking' ? (isVietnamese ? 'Điểm trung bình' : 'Average score') : (isVietnamese ? 'Độ chính xác' : 'Accuracy')}
             </Text>
             <Text
               className="text-2xl font-black mt-0.5"
               style={{ color: getAccuracyColor(stats.accuracy) }}
             >
-              {stats.accuracy}%
+              {hasMeasurement ? `${stats.accuracy}${skill === 'writing' || skill === 'speaking' ? '/100' : '%'}` : '--'}
             </Text>
             <Text className="text-[10px] text-textSecondary">
-              {getAccuracyLabel(stats.accuracy)}
+              {hasMeasurement ? getAccuracyLabel(stats.accuracy) : (isVietnamese ? 'Chưa có dữ liệu' : 'No data')}
             </Text>
           </View>
 
@@ -188,7 +189,8 @@ export function SkillDetailTab({ skill, stats, weaknesses, onPracticePress }: Sk
               {stats.total_attempts}
             </Text>
             <Text className="text-[10px] text-textSecondary">
-              {stats.total_questions} {isVietnamese ? 'câu hỏi' : 'questions'}
+              {skill === 'writing' || skill === 'speaking' ? `${stats.graded_attempts ?? 0} ${isVietnamese ? 'bài có điểm' : 'graded'}` : `${stats.total_questions} ${isVietnamese ? 'câu hỏi' : 'questions'}`}
+              {skill === 'listening' ? ` · ${stats.dictation_words || 0} ${isVietnamese ? 'ô chính tả' : 'dictation blanks'}` : ''}
             </Text>
           </View>
         </View>

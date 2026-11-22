@@ -40,6 +40,7 @@ import {
 } from '@/features/practice/types/mistake'
 import { MobileSpeakingMistakesView } from '@/features/practice/components/mobile-speaking-mistakes-view'
 import { WritingSrsView } from '@/features/practice/components/WritingSrsView'
+import { ListeningMistakeReview } from '@/features/practice/components/ListeningMistakeReview'
 
 type MainSection = 'OBJECTIVE' | 'SPEAKING' | 'WRITING'
 
@@ -114,7 +115,9 @@ export default function MistakesScreen() {
   }
 
   const handleReviewAnswer = (item: UserMistakeItem, option: string) => {
-    const isCorrect = option === item.correct_answer
+    const index = item.options.findIndex(value => value === option)
+    const expected = (item.correct_answer || '').trim().toLowerCase()
+    const isCorrect = option.trim().toLowerCase() === expected || (index >= 0 && expected === String.fromCharCode(65 + index).toLowerCase())
     reviewMutation.mutate({
       mistakeId: item._id,
       payload: {
@@ -310,7 +313,7 @@ export default function MistakesScreen() {
 
               <Text className="text-sm font-bold text-textPrimary leading-5 mb-2.5">{item.question_text}</Text>
 
-              <View className="bg-surfaceSubtle p-3 rounded-xl gap-1.5 mb-2.5 border border-border/60">
+              {!item.question_data?.listening_review && <View className="bg-surfaceSubtle p-3 rounded-xl gap-1.5 mb-2.5 border border-border/60">
                 <View className="flex-row items-center gap-1.5">
                   <XCircle size={15} color={theme.colors.error} />
                   <Text className="text-xs text-error font-bold">{t('practice.youSelected')} {item.user_answer}</Text>
@@ -319,7 +322,9 @@ export default function MistakesScreen() {
                   <CheckCircle2 size={15} color={theme.colors.success} />
                   <Text className="text-xs text-success font-bold">{t('practice.correctIs')} {item.correct_answer}</Text>
                 </View>
-              </View>
+              </View>}
+
+              {!!item.question_data?.listening_review && <ListeningMistakeReview item={item} busy={reviewMutation.isPending} onReview={async (is_correct, user_answer) => { await reviewMutation.mutateAsync({ mistakeId: item._id, payload: { is_correct, user_answer } }) }} />}
 
               {item.explanation ? (
                 <View className="flex-row gap-1.5 bg-primarySoft/60 p-3 rounded-xl mb-2.5 border border-primary/20">
@@ -328,7 +333,7 @@ export default function MistakesScreen() {
                 </View>
               ) : null}
 
-              {item.options && item.options.length > 0 && (
+              {!item.question_data?.listening_review && item.options && item.options.length > 0 && (
                 <View className="mb-2.5">
                   <Text className="text-[11px] font-bold text-textTertiary uppercase mb-1.5">{t('practice.quickReview')}</Text>
                   <View className="flex-row flex-wrap gap-2">

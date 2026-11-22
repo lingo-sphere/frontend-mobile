@@ -44,6 +44,7 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { readingPracticeService } from '../services/reading-practice.service'
+import { CircularScoreGauge } from './circular-score-gauge'
 import {
   formatReadingTime,
   type ReadingAttemptResultEnhanced,
@@ -347,17 +348,22 @@ export function ReadingResultModal({
           {/* Executive Hero Card */}
           <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
             <View className="flex-row items-center gap-4">
-              {/* Square Accuracy Badge */}
-              <View
-                className={`w-20 h-20 rounded-2xl border-2 items-center justify-center ${scoreTheme.badgeBg} ${scoreTheme.badgeBorder}`}
-              >
-                <Text className={`text-2xl font-black ${scoreTheme.text}`}>
-                  {result.score_percent}%
-                </Text>
-                <Text className="text-[9px] font-bold text-textTertiary uppercase mt-0.5">
-                  Chính xác
-                </Text>
-              </View>
+              {/* Circular SVG Accuracy Gauge */}
+              <CircularScoreGauge
+                score={`${result.score_percent}%`}
+                sublabel="CHÍNH XÁC"
+                percent={result.score_percent}
+                size={84}
+                strokeWidth={7}
+                strokeColor={
+                  result.score_percent >= 80
+                    ? theme.colors.success
+                    : result.score_percent >= 50
+                    ? theme.colors.warning
+                    : theme.colors.error
+                }
+                trackColor="#e2e8f0"
+              />
 
               {/* Title & Pills */}
               <View className="flex-1">
@@ -400,47 +406,45 @@ export function ReadingResultModal({
               </View>
             </View>
 
-            {/* 3 Metrics Pills */}
-            <View className="flex-row items-center justify-around mt-4 pt-3.5 border-t border-border/60 bg-surfaceSubtle/50 rounded-2xl py-2">
-              <View className="items-center">
-                <View className="flex-row items-center gap-1">
+            {/* 4 Quick Stat Cards */}
+            <View className="flex-row flex-wrap gap-2 mt-4 pt-3 border-t border-border/60">
+              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">Số câu đúng</Text>
                   <CheckCircle2 size={13} color={theme.colors.success} />
-                  <Text className="text-sm font-black text-textPrimary">
-                    {result.correct_count} / {result.total_questions}
-                  </Text>
                 </View>
-                <Text className="text-[10px] font-bold text-textTertiary">Câu đúng</Text>
+                <Text className="text-base font-black text-textPrimary mt-0.5">
+                  {result.correct_count}/{result.total_questions}
+                </Text>
               </View>
 
-              <View className="w-[1px] h-6 bg-border" />
+              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">Chưa đúng</Text>
+                  <AlertTriangle size={13} color={wrongCount > 0 ? theme.colors.error : theme.colors.success} />
+                </View>
+                <Text className={`text-base font-black mt-0.5 ${wrongCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                  {wrongCount} câu
+                </Text>
+              </View>
 
-              <View className="items-center">
-                <View className="flex-row items-center gap-1">
+              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">Thời gian</Text>
                   <Clock size={13} color={theme.colors.primary} />
-                  <Text className="text-sm font-black text-textPrimary">{formattedTime}</Text>
                 </View>
-                <Text className="text-[10px] font-bold text-textTertiary">Thời gian</Text>
+                <Text className="text-base font-black text-textPrimary mt-0.5">
+                  {formattedTime}
+                </Text>
               </View>
 
-              <View className="w-[1px] h-6 bg-border" />
-
-              <View className="items-center">
-                <View className="flex-row items-center gap-1">
-                  {wrongCount > 0 ? (
-                    <AlertTriangle size={13} color={theme.colors.error} />
-                  ) : (
-                    <Sparkles size={13} color={theme.colors.success} />
-                  )}
-                  <Text
-                    className={`text-sm font-black ${
-                      wrongCount > 0 ? 'text-rose-600' : 'text-emerald-600'
-                    }`}
-                  >
-                    {wrongCount > 0 ? `${wrongCount} câu` : '100%'}
-                  </Text>
+              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">Tỷ lệ đạt</Text>
+                  <Trophy size={13} color={result.score_percent >= 80 ? theme.colors.success : theme.colors.warning} />
                 </View>
-                <Text className="text-[10px] font-bold text-textTertiary">
-                  {wrongCount > 0 ? 'Cần ôn' : 'Hoàn hảo'}
+                <Text className={`text-base font-black mt-0.5 ${result.score_percent >= 80 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                  {result.score_percent}%
                 </Text>
               </View>
             </View>
@@ -554,21 +558,18 @@ export function ReadingResultModal({
 
                         {isExpanded && (
                           <View className="border-t border-border/60 bg-surfaceSubtle/40 p-3.5 gap-2.5">
-                            {/* Answer Comparison */}
-                            <View className="bg-surface p-2.5 rounded-xl border border-border/60 gap-1.5">
-                              <View className="flex-row items-center justify-between">
-                                <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                                  Đáp án của bạn:
-                                </Text>
-                                <Text className="text-xs font-bold text-rose-600 line-through">
+                            {/* Answer Comparison - Inline UI matching Web */}
+                            <View className="flex-row flex-wrap items-center gap-1.5 pt-0.5">
+                              <Text className="text-xs text-textSecondary font-medium">Đáp án của bạn:</Text>
+                              <View className="bg-rose-50 px-2 py-0.5 rounded">
+                                <Text className="text-xs text-rose-600 font-medium line-through">
                                   {wrong.user_answer || '(Chưa chọn)'}
                                 </Text>
                               </View>
-                              <View className="flex-row items-center justify-between pt-1 border-t border-border/40">
-                                <Text className="text-[10px] font-bold text-emerald-800 uppercase">
-                                  Đáp án đúng:
-                                </Text>
-                                <Text className="text-xs font-black text-emerald-800">
+                              <Text className="text-xs text-textTertiary">➔</Text>
+                              <Text className="text-xs text-textSecondary font-medium">Đáp án đúng:</Text>
+                              <View className="bg-emerald-50 px-2 py-0.5 rounded">
+                                <Text className="text-xs text-emerald-800 font-bold">
                                   {wrong.correct_answer}
                                 </Text>
                               </View>

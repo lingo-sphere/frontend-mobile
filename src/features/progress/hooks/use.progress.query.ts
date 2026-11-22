@@ -135,10 +135,10 @@ export function useSkillsWeaknessesQuery(limit: number = 10, enabled = true) {
 /**
  * Hook lấy vocabulary intelligence dashboard
  */
-export function useVocabularyDashboardQuery(userId: string, enabled = true) {
+export function useVocabularyDashboardQuery(userId: string, enabled = true, period: TimePeriod = '30d') {
   return useQuery<VocabularyDashboardData | null>({
-    queryKey: progressKeys.vocabDashboard(),
-    queryFn: () => progressService.getVocabularyDashboard(userId),
+    queryKey: [...progressKeys.vocabDashboard(), userId, period],
+    queryFn: () => progressService.getVocabularyDashboard(userId, period),
     enabled: Boolean(userId) && enabled,
     staleTime: 60 * 1000,
   })

@@ -25,11 +25,12 @@ import type { VocabularyDashboardData } from '@/features/progress/types/progress
 
 interface VocabularyIntelligenceTabProps {
   data: VocabularyDashboardData | null
+  period?: '7d' | '30d' | '90d' | 'all'
   isLoading?: boolean
   onRefresh?: () => void
 }
 
-export function VocabularyIntelligenceTab({ data }: VocabularyIntelligenceTabProps) {
+export function VocabularyIntelligenceTab({ data, period = '30d' }: VocabularyIntelligenceTabProps) {
   const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
 
@@ -51,7 +52,8 @@ export function VocabularyIntelligenceTab({ data }: VocabularyIntelligenceTabPro
   }
 
   // Helper: get retention status
-  const getRetentionStatus = (rate: number) => {
+  const getRetentionStatus = (rate: number | null) => {
+    if (rate === null) return { text: isVietnamese ? 'Chưa đủ dữ liệu' : 'Not enough data', color: 'text-textTertiary', bg: 'bg-surfaceSubtle' }
     if (rate >= 85) return { text: isVietnamese ? 'Xuất sắc' : 'Excellent', color: 'text-emerald-500', bg: 'bg-emerald-500/10' }
     if (rate >= 70) return { text: isVietnamese ? 'Ổn định' : 'Good', color: 'text-blue-500', bg: 'bg-blue-500/10' }
     return { text: isVietnamese ? 'Cần củng cố' : 'Needs Focus', color: 'text-amber-500', bg: 'bg-amber-500/10' }
@@ -74,7 +76,9 @@ export function VocabularyIntelligenceTab({ data }: VocabularyIntelligenceTabPro
   }
 
   const { summary, memory_strength, cefr_breakdown, activity_30d, top_weak_words } = data
-  const retentionStatus = getRetentionStatus(summary.retention_rate_30d)
+  const accuracy = data.period_summary?.accuracy ?? (period === '30d' ? summary.retention_rate_30d : null)
+  const activity = data.activity_period || (period === '30d' ? activity_30d : [])
+  const retentionStatus = getRetentionStatus(accuracy)
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingBottom: 20 }}>
@@ -168,12 +172,12 @@ export function VocabularyIntelligenceTab({ data }: VocabularyIntelligenceTabPro
         <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-xs">
           <View className="flex-row items-center justify-between mb-2">
             <Text className="text-[10px] font-bold text-textTertiary uppercase">
-              {isVietnamese ? 'Độ lưu giữ 30 ngày' : '30-Day Retention'}
+              {isVietnamese ? 'Độ chính xác ôn tập' : 'Review accuracy'}
             </Text>
             <Award size={16} color={theme.colors.success} />
           </View>
           <Text className="text-2xl font-black text-textPrimary">
-            {summary.retention_rate_30d}%
+            {accuracy === null ? '--' : `${accuracy}%`}
           </Text>
           <View className={`inline-flex self-start px-2 py-0.5 rounded-full mt-1 ${retentionStatus.bg}`}>
             <Text className={`text-[9px] font-bold ${retentionStatus.color}`}>
@@ -445,18 +449,18 @@ export function VocabularyIntelligenceTab({ data }: VocabularyIntelligenceTabPro
       </View>
 
       {/* 30-Day Activity Timeline */}
-      {activity_30d.length > 0 && (
+      {activity.length > 0 && (
         <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm">
           <View className="flex-row items-center gap-2 mb-3">
             <Activity size={16} color={theme.colors.primary} />
             <Text className="text-sm font-black text-textPrimary">
-              {isVietnamese ? 'Hoạt động 30 ngày' : '30-Day Activity'}
+              {period === 'all' ? (isVietnamese ? 'Hoạt động toàn thời gian' : 'All-time activity') : (isVietnamese ? `Hoạt động ${period.replace('d', '')} ngày` : `${period.replace('d', '')}-day activity`)}
             </Text>
           </View>
 
           <View className="flex-row items-end gap-1 h-16">
-            {activity_30d.slice(-30).map((day, idx) => {
-              const maxCount = Math.max(...activity_30d.map((d) => d.reviews_count), 1)
+            {activity.map((day, idx) => {
+              const maxCount = Math.max(...activity.map((d) => d.reviews_count), 1)
               const heightPercent =
                 day.reviews_count > 0 ? Math.max(8, (day.reviews_count / maxCount) * 100) : 4
 
@@ -477,7 +481,7 @@ export function VocabularyIntelligenceTab({ data }: VocabularyIntelligenceTabPro
 
           <View className="flex-row justify-between mt-2 pt-2 border-t border-border/60">
             <Text className="text-[9px] text-textTertiary">
-              {activity_30d[0]?.date ? formatDate(activity_30d[0].date) : ''}
+              {activity[0]?.date ? formatDate(activity[0].date) : ''}
             </Text>
             <Text className="text-[9px] text-textTertiary">
               {isVietnamese ? 'Hôm nay' : 'Today'}

@@ -109,7 +109,7 @@ export default function SpeakingPracticeScreen() {
               remoteAttempts.length) *
               10
           ) / 10
-        : 75)
+        : 0)
 
     const avgFluency =
       radar?.fluency ??
@@ -119,7 +119,7 @@ export default function SpeakingPracticeScreen() {
               remoteAttempts.length) *
               10
           ) / 10
-        : 70)
+        : 0)
 
     const avgGrammar =
       radar?.grammar ??
@@ -129,7 +129,7 @@ export default function SpeakingPracticeScreen() {
               remoteAttempts.length) *
               10
           ) / 10
-        : avgScore || 70)
+        : 0)
 
     const avgVocab =
       radar?.vocabulary ??
@@ -139,7 +139,7 @@ export default function SpeakingPracticeScreen() {
               remoteAttempts.length) *
               10
           ) / 10
-        : avgScore || 70)
+        : 0)
 
     return {
       total_attempts: total,
@@ -151,15 +151,15 @@ export default function SpeakingPracticeScreen() {
       average_coherence: avgScore,
       average_content: avgScore,
       total_practice_minutes: practiceMinutes,
-      best_streak: total > 0 ? 3 : 1,
+      best_streak: 0,
     }
   }, [userSpeakingProfile, remoteAttempts])
 
   const progress: SpeakingProgress = useMemo(() => {
-    const pron = stats.average_pronunciation || 75
-    const flu = stats.average_fluency || 70
-    const gra = stats.average_grammar || 70
-    const voc = stats.average_vocabulary || 70
+    const pron = stats.average_pronunciation
+    const flu = stats.average_fluency
+    const gra = stats.average_grammar
+    const voc = stats.average_vocabulary
 
     const scores = [
       { area: 'Pronunciation', score: pron },

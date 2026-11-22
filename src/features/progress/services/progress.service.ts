@@ -122,9 +122,9 @@ export const progressService = {
    * Lấy vocabulary intelligence dashboard
    * @param userId - ID người dùng
    */
-  async getVocabularyDashboard(userId: string): Promise<VocabularyDashboardData | null> {
+  async getVocabularyDashboard(_userId: string, period: TimePeriod = '30d'): Promise<VocabularyDashboardData | null> {
     try {
-      return await api.get(API_CONFIG.ENDPOINTS.VOCABULARY.VOCAB_DASHBOARD(userId))
+      return await api.get('/vocabulary/dashboard/overview', { period })
     } catch {
       return null
     }

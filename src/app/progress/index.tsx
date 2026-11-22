@@ -109,20 +109,24 @@ export default function ProgressScreen() {
   const skillsWeaknessesQuery = useSkillsWeaknessesQuery(10, activeTab === 'SKILLS')
   const vocabDashboardQuery = useVocabularyDashboardQuery(
     (user?.user_id || user?.id || '') as string,
-    activeTab === 'SKILLS'
+    activeTab === 'SKILLS',
+    skillsPeriod
   )
 
   const radarData = useMemo(() => {
     const skills = skillsSummaryQuery.data?.skills
     if (!skills) return []
     return [
-      { axis: isVietnamese ? 'Đọc' : 'Reading', value: skills.reading?.accuracy || 0 },
-      { axis: isVietnamese ? 'Nghe' : 'Listening', value: skills.listening?.accuracy || 0 },
-      { axis: isVietnamese ? 'Ngữ pháp' : 'Grammar', value: skills.grammar?.accuracy || 0 },
-      { axis: isVietnamese ? 'Viết' : 'Writing', value: skills.writing?.accuracy || 0 },
-      { axis: isVietnamese ? 'Nói' : 'Speaking', value: skills.speaking?.accuracy || 0 },
-      { axis: isVietnamese ? 'Ngữ âm' : 'Pronunciation', value: skills.pronunciation?.accuracy || 0 },
-    ]
+      { axis: isVietnamese ? 'Đọc' : 'Reading', skill: skills.reading },
+      { axis: isVietnamese ? 'Nghe' : 'Listening', skill: skills.listening },
+      { axis: isVietnamese ? 'Ngữ pháp' : 'Grammar', skill: skills.grammar },
+      { axis: isVietnamese ? 'Viết' : 'Writing', skill: skills.writing, graded: true },
+      { axis: isVietnamese ? 'Nói' : 'Speaking', skill: skills.speaking, graded: true },
+      { axis: isVietnamese ? 'Ngữ âm' : 'Pronunciation', skill: skills.pronunciation },
+    ].filter(({ skill, graded }) => skill && (graded
+      ? (skill.graded_attempts ?? skill.total_questions) > 0
+      : skill.total_questions + (skill.dictation_words ?? 0) > 0))
+      .map(({ axis, skill }) => ({ axis, value: skill?.accuracy ?? 0 }))
   }, [skillsSummaryQuery.data?.skills, isVietnamese])
 
   const isLoading =
@@ -508,6 +512,7 @@ export default function ProgressScreen() {
 
                 {skillsSubTab === 'vocabulary' && (
                   <VocabularyIntelligenceTab
+                    period={skillsPeriod}
                     data={vocabDashboardQuery.data || null}
                     isLoading={vocabDashboardQuery.isLoading}
                     onRefresh={() => vocabDashboardQuery.refetch()}
@@ -516,6 +521,7 @@ export default function ProgressScreen() {
 
                 {skillsSubTab === 'pronunciation' && (
                   <PronunciationDetailTab
+                    period={skillsPeriod}
                     userId={(user?.user_id || (user as any)?.id || '') as string}
                   />
                 )}

@@ -73,14 +73,15 @@ const ALL_44_PHONEMES = [
 
 interface PronunciationDetailTabProps {
   userId: string
+  period?: '7d' | '30d' | '90d' | 'all'
 }
 
-export function PronunciationDetailTab({ userId }: PronunciationDetailTabProps) {
+export function PronunciationDetailTab({ userId, period = 'all' }: PronunciationDetailTabProps) {
   const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
 
   const { data: masteryData, isLoading: isMasteryLoading } = usePhonemeMasteryQuery(userId)
-  const { data: analyticsData, isLoading: isAnalyticsLoading } = usePronunciationAnalyticsQuery(userId)
+  const { data: analyticsData, isLoading: isAnalyticsLoading } = usePronunciationAnalyticsQuery(userId, true, period)
 
   const isLoading = isMasteryLoading || isAnalyticsLoading
 
@@ -143,7 +144,7 @@ export function PronunciationDetailTab({ userId }: PronunciationDetailTabProps) 
     )
   }
 
-  const chronicErrors = analyticsData?.chronic_phonemes || masteryData?.top_chronic_phonemes || []
+  const chronicErrors = analyticsData?.chronic_phonemes || []
 
   return (
     <View className="gap-4">
@@ -235,7 +236,7 @@ export function PronunciationDetailTab({ userId }: PronunciationDetailTabProps) 
             </Text>
           </View>
           <Text className="text-xl font-black text-textPrimary">
-            {metrics.totalAttempts} <Text className="text-xs text-textTertiary font-normal">{isVietnamese ? 'câu' : 'q'}</Text>
+            {analyticsData?.behavior_stats?.total_attempts ?? 0} <Text className="text-xs text-textTertiary font-normal">{isVietnamese ? 'lượt' : 'attempts'}</Text>
           </Text>
           <Text className="text-[10px] text-textTertiary mt-1" numberOfLines={1}>
             {isVietnamese ? 'Bằng chứng thực' : 'Practice proof'}
@@ -447,7 +448,7 @@ export function PronunciationDetailTab({ userId }: PronunciationDetailTabProps) 
                 {isVietnamese ? 'NGHE LẠI TB' : 'AVG REPLAYS'}
               </Text>
               <Text className="text-lg font-black text-primary mt-0.5">
-                {analyticsData.behavior_stats.avg_replays_per_question ?? 1.0} <Text className="text-[10px] font-normal text-textTertiary">lần</Text>
+                {analyticsData.behavior_stats.total_attempts ? analyticsData.behavior_stats.avg_replays_per_question : '--'} <Text className="text-[10px] font-normal text-textTertiary">lần</Text>
               </Text>
             </View>
 
@@ -456,7 +457,7 @@ export function PronunciationDetailTab({ userId }: PronunciationDetailTabProps) 
                 {isVietnamese ? 'TỐC ĐỘ PHẢN XẠ' : 'AVG SPEED'}
               </Text>
               <Text className="text-lg font-black text-amber-500 mt-0.5">
-                {analyticsData.behavior_stats.avg_time_spent_seconds ?? 4} <Text className="text-[10px] font-normal text-textTertiary">giây</Text>
+                {analyticsData.behavior_stats.total_attempts ? analyticsData.behavior_stats.avg_time_spent_seconds : '--'} <Text className="text-[10px] font-normal text-textTertiary">giây</Text>
               </Text>
             </View>
 
@@ -465,7 +466,7 @@ export function PronunciationDetailTab({ userId }: PronunciationDetailTabProps) 
                 {isVietnamese ? 'ĐÚNG LẦN ĐẦU' : 'FIRST-LISTEN'}
               </Text>
               <Text className="text-lg font-black text-emerald-500 mt-0.5">
-                {analyticsData.behavior_stats.first_listen_accuracy ?? 0}%
+                {analyticsData.behavior_stats.total_attempts ? `${analyticsData.behavior_stats.first_listen_accuracy}%` : '--'}
               </Text>
             </View>
           </View>

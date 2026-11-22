@@ -21,6 +21,7 @@ import {
   Info,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { CircularScoreGauge } from './circular-score-gauge'
 import { usePracticeReview } from '../hooks/use.practice.review'
 import { PracticeReviewPanel } from './PracticeReviewPanel'
 import { writingScoreLabel } from '../lib/writing-mobile'
@@ -239,21 +240,31 @@ export function WritingResultModal({
           {/* 1. EXECUTIVE HERO CARD (Thẻ điểm tổng thể) */}
           <View className={`rounded-3xl border ${scoreInfo.border} bg-surface p-4 sm:p-5 shadow-xs`}>
             <View className="flex-row items-center gap-4">
-              {/* Score Block */}
-              <View
-                className={`h-22 w-22 rounded-2xl border ${scoreInfo.border} ${scoreInfo.bg} items-center justify-center`}
-              >
-                <Text className={`text-3xl font-black tracking-tight ${scoreInfo.color}`}>
-                  {reviewState.query.data
+              {/* Circular SVG Accuracy Gauge */}
+              <CircularScoreGauge
+                score={
+                  reviewState.query.data
                     ? reviewState.query.data.grading_standard === 'TOEIC'
                       ? `${reviewState.query.data.raw_score}/${reviewState.query.data.max_score}`
                       : `${reviewState.query.data.overall_score}`
-                    : writingScoreLabel(submission)}
-                </Text>
-                <Text className="text-[10px] font-bold uppercase tracking-wider text-textSecondary mt-0.5">
-                  {toeic ? tr('Điểm TOEIC', 'TOEIC') : tr('Thang 100', 'Scale 100')}
-                </Text>
-              </View>
+                    : writingScoreLabel(submission)
+                }
+                sublabel={toeic ? tr('BAND', 'BAND') : tr('OVERALL', 'OVERALL')}
+                percent={
+                  submission.overall_score ||
+                  (submission.raw_score && submission.raw_score <= 10 ? submission.raw_score * 12.5 : 80)
+                }
+                size={84}
+                strokeWidth={7}
+                strokeColor={
+                  (submission.overall_score || 80) >= 80
+                    ? theme.colors.success
+                    : (submission.overall_score || 80) >= 60
+                    ? theme.colors.primary
+                    : theme.colors.warning
+                }
+                trackColor="#e2e8f0"
+              />
 
               {/* Title & Metadata */}
               <View className="flex-1 min-w-0">
@@ -270,26 +281,52 @@ export function WritingResultModal({
                   </View>
                 </View>
 
-                {/* Quick Chips: Từ & Thời gian */}
-                <View className="flex-row items-center gap-3 mt-1.5 flex-wrap">
-                  <View className="flex-row items-center gap-1">
-                    <Type size={13} color={theme.colors.textSecondary} />
-                    <Text className="text-xs font-semibold text-textSecondary">
-                      <Text className="font-bold text-textPrimary">{submission.word_count || 0}</Text>{' '}
-                      {tr('từ', 'words')}
-                    </Text>
-                  </View>
+                <Text numberOfLines={2} className="text-sm font-black text-textPrimary leading-5">
+                  {vi ? exercise?.title_vi || exercise?.title : exercise?.title}
+                </Text>
+              </View>
+            </View>
 
-                  <View className="flex-row items-center gap-1">
-                    <Clock size={13} color={theme.colors.textSecondary} />
-                    <Text className="text-xs font-semibold text-textSecondary">
-                      <Text className="font-bold text-textPrimary">
-                        {Math.round((submission.writing_time_seconds || 0) / 60)}
-                      </Text>{' '}
-                      {tr('phút', 'min')}
-                    </Text>
-                  </View>
+            {/* 4 Quick Stat Cards */}
+            <View className="flex-row flex-wrap gap-2 mt-4 pt-3 border-t border-border/60">
+              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">{tr('Số từ bài viết', 'Word count')}</Text>
+                  <Type size={13} color={theme.colors.primary} />
                 </View>
+                <Text className="text-base font-black text-textPrimary mt-0.5">
+                  {submission.word_count || 0} <Text className="text-xs font-normal text-textTertiary">{tr('từ', 'words')}</Text>
+                </Text>
+              </View>
+
+              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">{tr('Thời gian viết', 'Writing time')}</Text>
+                  <Clock size={13} color={theme.colors.info} />
+                </View>
+                <Text className="text-base font-black text-textPrimary mt-0.5">
+                  {Math.round((submission.writing_time_seconds || 0) / 60)} <Text className="text-xs font-normal text-textTertiary">{tr('phút', 'min')}</Text>
+                </Text>
+              </View>
+
+              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">{tr('Gợi ý sửa lỗi', 'Corrections')}</Text>
+                  <Sparkles size={13} color={theme.colors.warning} />
+                </View>
+                <Text className="text-base font-black text-textPrimary mt-0.5">
+                  {errors.length} <Text className="text-xs font-normal text-textTertiary">{tr('vị trí', 'pts')}</Text>
+                </Text>
+              </View>
+
+              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">{tr('Đánh giá đạt', 'Level')}</Text>
+                  <Award size={13} color={theme.colors.success} />
+                </View>
+                <Text className={`text-base font-black mt-0.5 ${scoreInfo.color}`}>
+                  {scoreInfo.badge}
+                </Text>
               </View>
             </View>
 

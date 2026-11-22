@@ -10,6 +10,16 @@ export interface UserMistakeItem {
   user_id: string
   question_id: string
   question_text: string
+  question_data?: {
+    listening_review?: {
+      part: number | 'DICTATION'
+      audio_url?: string
+      image_url?: string
+      start_time?: number
+      end_time?: number
+      questions: Array<{ question_text: string; options?: Array<{ key: string; text: string }>; correct_answer: string; was_incorrect?: boolean }>
+    }
+  }
   options: string[]
   user_answer: string
   correct_answer: string

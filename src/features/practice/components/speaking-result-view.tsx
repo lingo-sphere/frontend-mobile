@@ -32,6 +32,7 @@ import {
 } from 'lucide-react-native'
 import { router } from 'expo-router'
 import { theme } from '@/styles/theme'
+import { CircularScoreGauge } from './circular-score-gauge'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { usePracticeReview } from '../hooks/use.practice.review'
 import { PracticeReviewPanel } from './PracticeReviewPanel'
@@ -231,17 +232,22 @@ export function SpeakingResultView({
       {/* 1. EXECUTIVE HERO CARD (Thẻ điểm tổng thể) */}
       <View className={`rounded-3xl border ${scoreBadge.border} bg-surface p-4 sm:p-5 shadow-xs`}>
         <View className="flex-row items-center gap-4">
-          {/* Big Score Block */}
-          <View
-            className={`h-22 w-22 rounded-2xl border ${scoreBadge.border} ${scoreBadge.bg} items-center justify-center`}
-          >
-            <Text className={`text-3xl font-black tracking-tight ${scoreBadge.color}`}>
-              {overallScore ?? '—'}
-            </Text>
-            <Text className="text-[10px] font-bold uppercase tracking-wider text-textSecondary mt-0.5">
-              Thang 100
-            </Text>
-          </View>
+          {/* Circular SVG Score Gauge */}
+          <CircularScoreGauge
+            score={overallScore ?? '—'}
+            sublabel="/ 100"
+            percent={overallScore ?? 75}
+            size={84}
+            strokeWidth={7}
+            strokeColor={
+              (overallScore ?? 0) >= 80
+                ? theme.colors.success
+                : (overallScore ?? 0) >= 60
+                ? theme.colors.primary
+                : theme.colors.warning
+            }
+            trackColor="#e2e8f0"
+          />
 
           {/* Title & Metadata */}
           <View className="flex-1 min-w-0">
@@ -258,7 +264,7 @@ export function SpeakingResultView({
               </View>
             </View>
 
-            <Text numberOfLines={1} className="text-sm font-extrabold text-textPrimary">
+            <Text numberOfLines={2} className="text-sm font-black text-textPrimary leading-5">
               {exercise.title_vi || exercise.title}
             </Text>
             {exercise.toeic_part && (
@@ -266,38 +272,53 @@ export function SpeakingResultView({
                 TOEIC Speaking · Part {exercise.toeic_part}
               </Text>
             )}
-
-            {/* Quick Metrics Chips */}
-            <View className="flex-row items-center gap-3 mt-1.5 flex-wrap">
-              {durationSecs > 0 && (
-                <View className="flex-row items-center gap-1">
-                  <Clock size={12} color={theme.colors.textSecondary} />
-                  <Text className="text-xs font-semibold text-textSecondary">
-                    <Text className="font-bold text-textPrimary">{durationSecs}</Text>s
-                  </Text>
-                </View>
-              )}
-
-              <View className="flex-row items-center gap-1">
-                <Mic size={12} color={theme.colors.textSecondary} />
-                <Text className="text-xs font-semibold text-textSecondary">
-                  <Text className="font-bold text-textPrimary">{subScores.length}</Text> kỹ năng
-                </Text>
-              </View>
-
-              {learningIssues.length > 0 && (
-                <View className="flex-row items-center gap-1">
-                  <Sparkles size={12} color={theme.colors.primary} />
-                  <Text className="text-xs font-semibold text-textSecondary">
-                    <Text className="font-bold text-primary">{learningIssues.length}</Text> góp ý
-                  </Text>
-                </View>
-              )}
-            </View>
           </View>
         </View>
 
-        {/* Compact Sub-score Metrics Strip */}
+        {/* 4 Quick Stat Cards */}
+        <View className="flex-row flex-wrap gap-2 mt-4 pt-3 border-t border-border/60">
+          <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[10px] font-bold text-textTertiary uppercase">Thời lượng</Text>
+              <Clock size={13} color={theme.colors.primary} />
+            </View>
+            <Text className="text-base font-black text-textPrimary mt-0.5">
+              {durationSecs > 0 ? `${durationSecs}s` : '—'}
+            </Text>
+          </View>
+
+          <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[10px] font-bold text-textTertiary uppercase">Tiêu chí</Text>
+              <Mic size={13} color={theme.colors.info} />
+            </View>
+            <Text className="text-base font-black text-textPrimary mt-0.5">
+              {subScores.length} kỹ năng
+            </Text>
+          </View>
+
+          <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[10px] font-bold text-textTertiary uppercase">Phát âm</Text>
+              <Compass size={13} color={theme.colors.warning} />
+            </View>
+            <Text className="text-base font-black text-textPrimary mt-0.5">
+              {pronScore ?? '—'} <Text className="text-xs font-normal text-textTertiary">/ 100</Text>
+            </Text>
+          </View>
+
+          <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[10px] font-bold text-textTertiary uppercase">Góp ý</Text>
+              <Sparkles size={13} color={theme.colors.success} />
+            </View>
+            <Text className="text-base font-black text-primary mt-0.5">
+              {learningIssues.length} lưu ý
+            </Text>
+          </View>
+        </View>
+
+        {/* Compact Sub-score Metrics Strip with Progress Bars */}
         {subScores.length > 0 && (
           <View className="mt-3.5 pt-3 border-t border-border/60">
             <View className="flex-row gap-2">
@@ -312,6 +333,12 @@ export function SpeakingResultView({
                   <Text className={`text-sm font-bold ${item.color}`}>
                     {item.score ?? '—'}
                   </Text>
+                  <View className="w-full h-1 bg-border/60 rounded-full mt-1 overflow-hidden">
+                    <View
+                      style={{ width: `${Math.min(100, Math.max(0, item.score ?? 0))}%` }}
+                      className={`h-full rounded-full ${item.barColor}`}
+                    />
+                  </View>
                 </View>
               ))}
             </View>

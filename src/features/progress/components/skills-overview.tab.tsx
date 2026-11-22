@@ -132,7 +132,7 @@ export function SkillsOverviewTab({
         <SkillRadarChart
           data={radarData}
           title={isVietnamese ? 'Biểu đồ năng lực kỹ năng' : 'Skills Competency Radar'}
-          subtitle={isVietnamese ? 'Năng lực tổng hợp 6 kỹ năng cốt lõi' : 'Competency across 6 core skills'}
+          subtitle={isVietnamese ? 'Các kỹ năng đã có dữ liệu' : 'Skills with recorded results'}
           accentColor={theme.colors.primary}
         />
       )}
@@ -160,7 +160,7 @@ export function SkillsOverviewTab({
               {isVietnamese ? 'Gần đây' : 'Recent'}
             </Text>
             <Text className="text-xl font-black text-textPrimary mt-0.5">
-              {rollingPerformance?.recent_accuracy ?? '—'}%
+              {rollingPerformance && rollingPerformance.questions_in_window > 0 ? `${rollingPerformance.recent_accuracy}%` : '—'}
             </Text>
             <Text className="text-[10px] text-textTertiary">
               {rollingPerformance?.questions_in_window ?? 0} {isVietnamese ? 'câu' : 'questions'}
@@ -172,7 +172,7 @@ export function SkillsOverviewTab({
               {isVietnamese ? 'Toàn thời gian' : 'Lifetime'}
             </Text>
             <Text className="text-xl font-black text-textPrimary mt-0.5">
-              {rollingPerformance?.lifetime_accuracy ?? '—'}%
+              {rollingPerformance ? `${rollingPerformance.lifetime_accuracy}%` : '—'}
             </Text>
             <Text className="text-[10px] text-textTertiary">
               {isVietnamese ? 'Trung bình' : 'Average'}
@@ -184,7 +184,7 @@ export function SkillsOverviewTab({
               Momentum
             </Text>
             <Text className={`text-xl font-black mt-0.5 ${getTrendColor(rollingPerformance?.momentum_status || 'STABLE')}`}>
-              {rollingPerformance?.momentum_delta ? (rollingPerformance.momentum_delta > 0 ? '+' : '') + rollingPerformance.momentum_delta : '—'}%
+              {rollingPerformance && rollingPerformance.questions_in_window > 0 ? `${rollingPerformance.momentum_delta > 0 ? '+' : ''}${rollingPerformance.momentum_delta}%` : '—'}
             </Text>
             <Text className="text-[10px] text-textTertiary">
               {isVietnamese ? 'Thay đổi' : 'Delta'}
@@ -564,7 +564,7 @@ export function SkillsOverviewTab({
                   <Text className="text-xs font-black text-textPrimary">
                     {(advancedInsights.behavioral_metrics.listening?.avg_replays ?? 0) > 0
                       ? `${advancedInsights.behavioral_metrics.listening?.avg_replays} ${isVietnamese ? 'lần/câu' : 'times/q'}`
-                      : '1.0 lần'}
+                      : '—'}
                   </Text>
                 </View>
               </View>

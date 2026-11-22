@@ -19,8 +19,10 @@ import {
   RotateCw,
   Check,
   BookOpen,
+  AlertTriangle,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { CircularScoreGauge } from './circular-score-gauge'
 import type { ListeningAttempt } from '@/features/practice/types/listening-practice'
 
 interface ListeningResultModalProps {
@@ -136,13 +138,23 @@ export function ListeningResultModal({
             <View>
               {/* Score Hero Card */}
               <View className="bg-surface rounded-3xl p-6 border border-border/80 shadow-sm items-center mb-4">
-                <View
-                  className={`w-28 h-28 rounded-full border-4 items-center justify-center mb-3.5 ${scoreBadgeBg}`}
-                >
-                  <Text className={`text-4xl font-black ${scoreTextColor}`}>
-                    {accuracy}%
-                  </Text>
-                  <Text className="text-[10px] font-bold text-textTertiary uppercase">Độ chính xác</Text>
+                {/* Circular SVG Accuracy Gauge */}
+                <View className="mb-3.5">
+                  <CircularScoreGauge
+                    score={`${accuracy}%`}
+                    sublabel="CHÍNH XÁC"
+                    percent={accuracy}
+                    size={96}
+                    strokeWidth={8}
+                    strokeColor={
+                      isHigh
+                        ? theme.colors.success
+                        : isMedium
+                        ? theme.colors.warning
+                        : theme.colors.error
+                    }
+                    trackColor="#e2e8f0"
+                  />
                 </View>
 
                 <Text className="text-base font-black text-textPrimary text-center mb-1">
@@ -156,40 +168,46 @@ export function ListeningResultModal({
                   Đã hoàn thành {attempt.segmentAnswers.length} phân đoạn luyện tập
                 </Text>
 
-                {/* 3 Metric Pills */}
-                <View className="flex-row items-center justify-between w-full mt-5 pt-5 border-t border-border/60">
-                  <View className="items-center flex-1">
-                    <View className="flex-row items-center gap-1 mb-1">
-                      <Clock size={14} color={theme.colors.primary} />
-                      <Text className="text-xs font-black text-textPrimary">
-                        {formatSeconds(attempt.totalTimeSeconds)}
-                      </Text>
+                {/* 4 Quick Stat Cards */}
+                <View className="flex-row flex-wrap gap-2 w-full mt-4 pt-4 border-t border-border/60">
+                  <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">Thời gian</Text>
+                      <Clock size={13} color={theme.colors.primary} />
                     </View>
-                    <Text className="text-[10px] font-bold text-textTertiary">Thời gian</Text>
+                    <Text className="text-base font-black text-textPrimary mt-0.5">
+                      {formatSeconds(attempt.totalTimeSeconds)}
+                    </Text>
                   </View>
 
-                  <View className="w-[1px] h-7 bg-border" />
-
-                  <View className="items-center flex-1">
-                    <View className="flex-row items-center gap-1 mb-1">
-                      <Lightbulb size={14} color={theme.colors.warning} />
-                      <Text className="text-xs font-black text-textPrimary">
-                        {attempt.totalHintsUsed}
-                      </Text>
+                  <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">Lỗi sai</Text>
+                      <AlertTriangle size={13} color={mistakesCount > 0 ? theme.colors.error : theme.colors.success} />
                     </View>
-                    <Text className="text-[10px] font-bold text-textTertiary">Gợi ý đã dùng</Text>
+                    <Text className={`text-base font-black mt-0.5 ${mistakesCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
+                      {mistakesCount} câu
+                    </Text>
                   </View>
 
-                  <View className="w-[1px] h-7 bg-border" />
-
-                  <View className="items-center flex-1">
-                    <View className="flex-row items-center gap-1 mb-1">
-                      <RotateCcw size={14} color={theme.colors.textSecondary} />
-                      <Text className="text-xs font-black text-textPrimary">
-                        {attempt.totalReplays}
-                      </Text>
+                  <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">Gợi ý đã dùng</Text>
+                      <Lightbulb size={13} color={theme.colors.warning} />
                     </View>
-                    <Text className="text-[10px] font-bold text-textTertiary">Lần nghe lại</Text>
+                    <Text className="text-base font-black text-textPrimary mt-0.5">
+                      {attempt.totalHintsUsed}
+                    </Text>
+                  </View>
+
+                  <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[10px] font-bold text-textTertiary uppercase">Nghe lại</Text>
+                      <RotateCcw size={13} color={theme.colors.textSecondary} />
+                    </View>
+                    <Text className="text-base font-black text-textPrimary mt-0.5">
+                      {attempt.totalReplays}
+                    </Text>
                   </View>
                 </View>
               </View>

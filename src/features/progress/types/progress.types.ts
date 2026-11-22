@@ -7,7 +7,7 @@
 export type TimePeriod = '7d' | '30d' | '90d' | 'all'
 export type SkillType = 'grammar' | 'reading' | 'listening' | 'speaking' | 'writing' | 'pronunciation'
 export type EvidenceLevel = 'LOW' | 'MEDIUM' | 'HIGH'
-export type TrendDirection = 'IMPROVING' | 'STABLE' | 'DECLINING'
+export type TrendDirection = 'IMPROVING' | 'STABLE' | 'DECLINING' | 'INSUFFICIENT_DATA'
 
 export interface EvidenceWeight {
   total_attempts: number
@@ -21,6 +21,8 @@ export interface EvidenceWeight {
 }
 
 export interface SkillStats {
+  dictation_words?: number
+  graded_attempts?: number
   skill: SkillType
   accuracy: number
   total_attempts: number
@@ -173,12 +175,14 @@ export interface MemoryStrengthTier {
 }
 
 export interface VocabularyDashboardData {
+  period_summary?: { attempts: number; tested: number; correct: number; accuracy: number | null }
+  activity_period?: Array<{ date: string; reviews_count: number; accuracy: number | null }>
   summary: {
     total_words: number
     net_retained_words: number
     mastered_count: number
     learning_count: number
-    retention_rate_30d: number
+    retention_rate_30d: number | null
     net_mastered_growth_30d: number
     active_weak_count: number
     recovered_weak_count: number
@@ -198,7 +202,7 @@ export interface VocabularyDashboardData {
   activity_30d: Array<{
     date: string
     reviews_count: number
-    accuracy: number
+    accuracy: number | null
   }>
   top_weak_words: Array<{
     lexical_item_id: string

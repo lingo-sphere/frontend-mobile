@@ -17,7 +17,6 @@ import {
   AlertCircle,
   Play,
   Layers,
-  Flame,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type {
@@ -81,12 +80,6 @@ export function SpeakingHome({
               AI Speech Coach
             </Text>
           </View>
-          <View className="flex-row items-center gap-1 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
-            <Flame size={13} color="#f59e0b" />
-            <Text className="text-[11px] font-bold text-amber-600">
-              {stats.best_streak} ngày liên tiếp
-            </Text>
-          </View>
         </View>
 
         <Text className="text-xl font-black text-textPrimary leading-7 mb-1.5">
@@ -125,7 +118,7 @@ export function SpeakingHome({
               <TrendingUp size={16} color="#10b981" />
             </View>
             <Text className="text-2xl font-black text-emerald-600">
-              {stats.average_score > 0 ? stats.average_score.toFixed(1) : '--'}
+              {stats.total_attempts > 0 ? stats.average_score.toFixed(1) : '--'}
             </Text>
             <Text className="text-[11px] font-semibold text-textTertiary mt-0.5">Điểm trung bình</Text>
           </View>
@@ -145,7 +138,7 @@ export function SpeakingHome({
               <AlertCircle size={16} color="#f43f5e" />
             </View>
             <Text className="text-base font-black text-rose-600 numberOfLines={1}">
-              {getWeakestAreaName(progress.weakest_area)}
+              {stats.total_attempts > 0 ? getWeakestAreaName(progress.weakest_area) : 'Chưa có dữ liệu'}
             </Text>
             <Text className="text-[11px] font-semibold text-textTertiary mt-0.5">Cần chú ý nhất</Text>
           </View>
