@@ -26,6 +26,7 @@ import {
   Sparkles,
   BookOpen,
   User,
+  Ticket,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { cartService } from '@/features/cart/services/cart.service'
@@ -37,6 +38,8 @@ import {
 } from '@/features/upgrade/services/subscription.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { CoursePlacementPromptModal } from '@/features/courses/components/course.placement.prompt.modal'
+import { VoucherSelectorModal } from '@/features/vouchers/components/voucher.selector.modal'
+import type { UserVoucher } from '@/features/vouchers/types/voucher'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
@@ -49,6 +52,9 @@ export default function CartScreen() {
   const [order, setOrder] = useState<PaymentOrderResponse | null>(null)
   const [isPaid, setIsPaid] = useState(false)
   const [showPlacementPromptModal, setShowPlacementPromptModal] = useState(false)
+  const [selectedVoucher, setSelectedVoucher] = useState<UserVoucher | null>(null)
+  const [discountAmount, setDiscountAmount] = useState<number>(0)
+  const [showVoucherModal, setShowVoucherModal] = useState(false)
   const [copiedField, setCopiedField] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -143,11 +149,13 @@ export default function CartScreen() {
     try {
       setIsProcessing(true)
       const courseIds = cart.items.map((i) => i.course_id)
+      const finalAmount = Math.max(0, cart.total_amount - discountAmount)
       const newOrder = await subscriptionService.createPaymentOrder({
         order_type: 'COURSE',
         course_ids: courseIds,
-        amount: cart.total_amount,
+        amount: finalAmount,
         billing_cycle: 'ONCE',
+        voucher_code: selectedVoucher?.code,
       })
       setOrder(newOrder)
     } catch {
@@ -188,6 +196,7 @@ export default function CartScreen() {
 
   const items = cart?.items || []
   const totalAmount = cart?.total_amount || 0
+  const finalAmount = Math.max(0, totalAmount - discountAmount)
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
@@ -331,6 +340,24 @@ export default function CartScreen() {
                   {t('dashboard.overview')}
                 </Text>
 
+                <TouchableOpacity
+                  onPress={() => setShowVoucherModal(true)}
+                  activeOpacity={0.7}
+                  className="flex-row items-center justify-between p-3 rounded-2xl bg-surfaceSubtle border border-dashed border-primary/50 mb-1"
+                >
+                  <View className="flex-row items-center gap-2 flex-1 mr-2">
+                    <Ticket size={16} color={theme.colors.primary} />
+                    <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>
+                      {selectedVoucher
+                        ? `Ưu đãi: ${selectedVoucher.code} (-${selectedVoucher.discount_percent}%)`
+                        : 'Chọn hoặc nhập thẻ ưu đãi (Voucher)'}
+                    </Text>
+                  </View>
+                  <Text className="text-xs font-bold text-primary">
+                    {selectedVoucher ? 'Đổi thẻ' : 'Chọn thẻ'}
+                  </Text>
+                </TouchableOpacity>
+
                 <View className="flex-row justify-between items-center">
                   <Text className="text-xs font-semibold text-slate-500">{t('cart.subtotal')}</Text>
                   <Text className="text-xs font-black text-slate-800">
@@ -340,8 +367,10 @@ export default function CartScreen() {
 
                 <View className="flex-row justify-between items-center">
                   <Text className="text-xs font-semibold text-slate-500">{t('cart.discount')}</Text>
-                  <Text className="text-xs font-bold text-emerald-600">
-                    0 {t('common.currency')}
+                  <Text className={`text-xs font-bold ${discountAmount > 0 ? 'text-rose-500' : 'text-slate-400'}`}>
+                    {discountAmount > 0
+                      ? `-${discountAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} ${t('common.currency')}`
+                      : `0 ${t('common.currency')}`}
                   </Text>
                 </View>
 
@@ -350,7 +379,7 @@ export default function CartScreen() {
                 <View className="flex-row justify-between items-center">
                   <Text className="text-sm font-black text-slate-900">{t('cart.totalPayment')}</Text>
                   <Text className="text-base font-black text-emerald-600">
-                    {totalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
+                    {finalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
                   </Text>
                 </View>
               </View>
@@ -361,7 +390,7 @@ export default function CartScreen() {
             <View className="flex-row items-center justify-between mb-2.5">
               <Text className="text-xs font-bold text-slate-500">{t('cart.totalPayment')}</Text>
               <Text className="text-lg font-black text-emerald-600">
-                {totalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
+                {finalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
               </Text>
             </View>
 
@@ -470,6 +499,18 @@ export default function CartScreen() {
         onProceedPurchase={() => {
           setShowPlacementPromptModal(false)
           proceedToCheckout()
+        }}
+      />
+
+      <VoucherSelectorModal
+        open={showVoucherModal}
+        onClose={() => setShowVoucherModal(false)}
+        orderType="COURSE"
+        totalAmount={totalAmount}
+        selectedVoucher={selectedVoucher}
+        onApplyVoucher={(voucher, disc) => {
+          setSelectedVoucher(voucher)
+          setDiscountAmount(disc)
         }}
       />
     </SafeAreaView>

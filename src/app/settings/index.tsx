@@ -25,11 +25,13 @@ import {
   Sparkles,
   Moon,
   Globe,
+  Trash2,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { authService } from '@/features/auth/services/auth.service'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
-import { showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showAlert, showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
 import { triggerManualUpdateCheck } from '@/components/ui/feedback/app.update.modal'
 import { changeLanguage } from '@/i18n/i18n.config'
@@ -64,6 +66,35 @@ export default function SettingsScreen() {
       onConfirm: async () => {
         await logout()
         router.replace('/(auth)/login')
+      },
+    })
+  }
+
+  const handleDeleteAccount = () => {
+    showConfirm({
+      title: isEnglish ? 'Delete Account' : 'Xóa vĩnh viễn tài khoản',
+      message: isEnglish
+        ? 'Are you sure you want to delete your account? All your study progress, exams history, streak and certificates will be permanently erased. This action cannot be undone.'
+        : 'Bạn có chắc chắn muốn xóa tài khoản này không? Toàn bộ tiến độ học tập, lịch sử thi thử, chuỗi streak và chứng chỉ của bạn sẽ bị xóa vĩnh viễn và không thể khôi phục.',
+      confirmText: isEnglish ? 'Delete Permanently' : 'Xóa vĩnh viễn',
+      cancelText: t('common.cancel'),
+      variant: 'destructive',
+      onConfirm: async () => {
+        try {
+          await authService.deleteAccount()
+          await logout()
+          showToast({
+            type: 'success',
+            message: isEnglish ? 'Your account has been deleted.' : 'Tài khoản của bạn đã được xóa thành công.',
+          })
+          router.replace('/(auth)/login')
+        } catch {
+          showAlert({
+            type: 'error',
+            title: t('common.error'),
+            message: isEnglish ? 'Failed to delete account. Please try again later.' : 'Không thể xóa tài khoản. Vui lòng thử lại sau.',
+          })
+        }
       },
     })
   }
@@ -283,6 +314,17 @@ export default function SettingsScreen() {
         >
           <LogOut size={16} color={colors.error} style={{ marginRight: 8 }} />
           <Text className="text-xs font-black text-rose-600 dark:text-rose-400">{t('profile.logoutButton')}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          className="flex-row items-center justify-center bg-surfaceSubtle border border-rose-300/40 dark:border-rose-800/30 py-3 rounded-2xl active:bg-rose-50/40 dark:active:bg-rose-950/20"
+          onPress={handleDeleteAccount}
+          activeOpacity={0.8}
+        >
+          <Trash2 size={15} color={colors.error} style={{ marginRight: 8 }} />
+          <Text className="text-xs font-bold text-rose-500 dark:text-rose-400">
+            {isEnglish ? 'Delete Account' : 'Xóa tài khoản'}
+          </Text>
         </TouchableOpacity>
 
         <View className="flex-row items-center justify-center gap-1.5 py-4">

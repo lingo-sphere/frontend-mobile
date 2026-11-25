@@ -378,7 +378,7 @@ export default function DashboardScreen() {
             {!user?.placement_test_score && (
               <TouchableOpacity
                 className="bg-slate-900 rounded-3xl p-5 mb-5 shadow-sm border border-emerald-500/30"
-                onPress={() => router.push('/toeic')}
+                onPress={() => router.push('/placement-test' as never)}
                 activeOpacity={0.9}
               >
                 <View className="flex-row items-center justify-between mb-2.5">

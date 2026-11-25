@@ -363,5 +363,33 @@ export const vocabularyService = {
   }> {
     return api.post(API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_COMPLETE(sessionId), {})
   },
+
+  async getWrongWords(params?: { status?: string; page?: number; limit?: number; search?: string }): Promise<{
+    items: Array<{
+      _id: string
+      user_id: string
+      lexical_item_id: string
+      word: string
+      ipa?: string
+      meaning_vi: string
+      part_of_speech?: string
+      audio_url?: string
+      error_count: number
+      recovery_streak: number
+      is_recovered: boolean
+      error_type?: string
+      last_error_at?: string
+    }>
+    pagination: {
+      page: number
+      limit: number
+      total: number
+      total_pages: number
+      quota_used: number
+      max_quota: number
+    }
+  }> {
+    return api.get('/vocabulary/wrong-words', params as Record<string, unknown>)
+  },
 }
 

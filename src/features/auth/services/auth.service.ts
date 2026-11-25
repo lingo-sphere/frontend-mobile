@@ -107,6 +107,19 @@ export const authService = {
     return api.get<User>(API_CONFIG.ENDPOINTS.AUTH.ME, undefined, UserSchema)
   },
 
+  async deleteAccount(): Promise<{ success: boolean; message: string }> {
+    const res = await api.delete<{ success: boolean; message: string }>(API_CONFIG.ENDPOINTS.AUTH.DELETE_ACCOUNT)
+    await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+    await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+    await storage.remove(STORAGE_KEYS.USER)
+    await storage.remove(STORAGE_KEYS.PLACEMENT_SCORE)
+    await storage.remove(STORAGE_KEYS.PROFILE_STATS)
+    await storage.remove(STORAGE_KEYS.USER_NOTES)
+    await storage.remove(STORAGE_KEYS.WISHLIST)
+    await storage.remove(STORAGE_KEYS.PENDING_ORDER)
+    return res
+  },
+
   async logout(): Promise<void> {
     try {
       const refreshToken = await storage.secure.get(STORAGE_KEYS.REFRESH_TOKEN)

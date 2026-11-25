@@ -52,7 +52,7 @@ export function useToeicExamHistoryQuery(enabled = true) {
 
 export function useActivePlacementExamsQuery(enabled = true) {
   return useQuery<BackendToeicExam[]>({
-    queryKey: ['toeic-placements'],
+    queryKey: ['toeic-placement-exams'],
     queryFn: () => examService.getActivePlacementExams(),
     enabled,
     staleTime: 60 * 1000,

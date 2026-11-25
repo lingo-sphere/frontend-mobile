@@ -20,6 +20,9 @@ import {
   Zap,
   BookOpen,
   Headphones,
+  Ticket,
+  Tag,
+  RefreshCw,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -29,12 +32,14 @@ import {
 } from '@/features/upgrade/services/subscription.service'
 import { useSubscriptionPlansQuery } from '@/features/upgrade/hooks/use.subscription.query'
 import type { SubscriptionPlanDto } from '@/features/upgrade/schemas/subscription.schema'
+import { VoucherSelectorModal } from '@/features/vouchers/components/voucher.selector.modal'
+import type { UserVoucher } from '@/features/vouchers/types/voucher'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export interface DisplayPlan {
   slug: string
-  billing_cycle: 'MONTHLY' | 'YEARLY' | 'LIFETIME'
+  billing_cycle: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'LIFETIME' | string
   title: string
   price: number
   priceLabel: string
@@ -48,43 +53,12 @@ export default function UpgradeVipScreen() {
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
 
-  const { data: remotePlans = [] } = useSubscriptionPlansQuery()
-
-  const defaultPlans = useMemo<DisplayPlan[]>(
-    () => [
-      {
-        slug: 'vip-monthly',
-        billing_cycle: 'MONTHLY' as const,
-        title: t('upgrade.monthlyPlan'),
-        price: 199000,
-        priceLabel: `199.000 ${t('common.currency')}`,
-        period: t('upgrade.perMonth'),
-        badge: null,
-        isPopular: false,
-      },
-      {
-        slug: 'vip-yearly',
-        billing_cycle: 'YEARLY' as const,
-        title: t('upgrade.yearlyPlan'),
-        price: 1490000,
-        priceLabel: `1.490.000 ${t('common.currency')}`,
-        period: t('upgrade.perYear'),
-        badge: t('upgrade.save38'),
-        isPopular: true,
-      },
-      {
-        slug: 'vip-lifetime',
-        billing_cycle: 'LIFETIME' as const,
-        title: t('upgrade.lifetimePlan'),
-        price: 2990000,
-        priceLabel: `2.990.000 ${t('common.currency')}`,
-        period: t('upgrade.lifetime'),
-        badge: t('upgrade.hugeDiscount'),
-        isPopular: false,
-      },
-    ],
-    [t, i18n.language],
-  )
+  const {
+    data: remotePlans = [],
+    isLoading: isLoadingPlans,
+    isError: isPlansError,
+    refetch: refetchPlans,
+  } = useSubscriptionPlansQuery()
 
   const perks = useMemo(
     () => [
@@ -113,15 +87,17 @@ export default function UpgradeVipScreen() {
   )
 
   const plans = useMemo<DisplayPlan[]>(() => {
-    if (remotePlans && remotePlans.length > 0) {
-      return remotePlans.map((p: SubscriptionPlanDto) => {
+    if (!remotePlans || remotePlans.length === 0) return []
+    return remotePlans
+      .filter((p: SubscriptionPlanDto) => p.is_active !== false && p.price > 0)
+      .map((p: SubscriptionPlanDto) => {
         const effectivePrice =
           typeof p.discount_price === 'number' && p.discount_price > 0 && p.discount_price < p.price
             ? p.discount_price
             : p.price
         return {
           slug: p.slug,
-          billing_cycle: (p.billing_cycle || 'MONTHLY') as 'MONTHLY' | 'YEARLY' | 'LIFETIME',
+          billing_cycle: p.billing_cycle || 'MONTHLY',
           title:
             (i18n.language === 'en'
               ? (p.name || p.name_vi)
@@ -130,7 +106,9 @@ export default function UpgradeVipScreen() {
               ? t('upgrade.yearlyPlan')
               : p.billing_cycle === 'LIFETIME'
                 ? t('upgrade.lifetimePlan')
-                : t('upgrade.monthlyPlan')),
+                : p.billing_cycle === 'QUARTERLY'
+                  ? 'Gói 3 Tháng'
+                  : t('upgrade.monthlyPlan')),
           price: effectivePrice,
           priceLabel: `${effectivePrice.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} ${t('common.currency')}`,
           period:
@@ -138,19 +116,31 @@ export default function UpgradeVipScreen() {
               ? t('upgrade.perYear')
               : p.billing_cycle === 'LIFETIME'
                 ? t('upgrade.lifetime')
-                : t('upgrade.perMonth'),
+                : p.billing_cycle === 'QUARTERLY'
+                  ? '/ 3 tháng'
+                  : t('upgrade.perMonth'),
           badge: p.badge || (p.is_popular ? t('upgrade.save38') : null),
           isPopular: Boolean(p.is_popular),
         }
       })
-    }
-    return defaultPlans
-  }, [remotePlans, defaultPlans, t, i18n.language])
+  }, [remotePlans, t, i18n.language])
 
-  const [selectedPlanSlug, setSelectedPlanSlug] = useState<string>('vip-yearly')
-  const selectedPlan = useMemo<DisplayPlan>(() => {
-    return plans.find((p: DisplayPlan) => p.slug === selectedPlanSlug) || plans[1] || plans[0]
+  const [selectedPlanSlug, setSelectedPlanSlug] = useState<string>('')
+  useEffect(() => {
+    if (plans.length > 0 && !selectedPlanSlug) {
+      const popular = plans.find((p) => p.isPopular) || plans[0]
+      if (popular) setSelectedPlanSlug(popular.slug)
+    }
   }, [plans, selectedPlanSlug])
+
+  const selectedPlan = useMemo<DisplayPlan | null>(() => {
+    return plans.find((p: DisplayPlan) => p.slug === selectedPlanSlug) || plans[0] || null
+  }, [plans, selectedPlanSlug])
+
+  const [selectedVoucher, setSelectedVoucher] = useState<UserVoucher | null>(null)
+  const [discountAmount, setDiscountAmount] = useState<number>(0)
+  const [showVoucherModal, setShowVoucherModal] = useState<boolean>(false)
+  const finalAmount = Math.max(0, (selectedPlan?.price || 0) - discountAmount)
   const [isProcessing, setIsProcessing] = useState(false)
   const [order, setOrder] = useState<PaymentOrderResponse | null>(null)
   const [isPaid, setIsPaid] = useState(false)
@@ -178,13 +168,15 @@ export default function UpgradeVipScreen() {
   }, [order, isPaid, user, setUser])
 
   const handleCreateOrder = async () => {
+    if (!selectedPlan) return
     try {
       setIsProcessing(true)
       const res = await subscriptionService.createPaymentOrder({
         plan_slug: selectedPlan.slug,
         billing_cycle: selectedPlan.billing_cycle,
         order_type: 'SUBSCRIPTION',
-        amount: selectedPlan.price,
+        amount: finalAmount,
+        voucher_code: selectedVoucher?.code,
       })
       setOrder(res)
     } catch {
@@ -331,50 +323,121 @@ export default function UpgradeVipScreen() {
 
         <View className="gap-3">
           <Text className="text-base font-bold text-textPrimary">{t('upgrade.choosePlanTitle')}</Text>
-          <View className="gap-3">
-            {plans.map((plan: DisplayPlan) => {
-              const isSelected = selectedPlan.slug === plan.slug
 
-              return (
-                <TouchableOpacity
-                  key={plan.slug}
-                  className={`bg-surface rounded-2xl p-4 border-2 relative shadow-sm ${
-                    isSelected
-                      ? 'border-primary bg-primarySoft/40'
-                      : plan.isPopular
-                        ? 'border-warning/50'
-                        : 'border-primary/10'
-                  }`}
-                  onPress={() => setSelectedPlanSlug(plan.slug)}
-                  activeOpacity={0.8}
-                >
-                  {plan.badge ? (
-                    <View className="absolute -top-2.5 right-4 bg-warning px-2.5 py-0.5 rounded-full shadow-sm">
-                      <Text className="text-[10px] font-black text-white">{plan.badge}</Text>
+          {isLoadingPlans ? (
+            <View className="py-10 items-center justify-center bg-surface rounded-2xl border border-border">
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+              <Text className="text-xs text-textSecondary mt-2.5 font-bold">Đang tải danh sách gói VIP...</Text>
+            </View>
+          ) : isPlansError || plans.length === 0 ? (
+            <View className="py-8 px-4 items-center justify-center bg-surface rounded-2xl border border-border">
+              <Text className="text-xs text-textSecondary font-bold text-center">Không thể tải thông tin gói VIP từ hệ thống.</Text>
+              <TouchableOpacity
+                onPress={() => refetchPlans()}
+                activeOpacity={0.7}
+                className="mt-3 px-4 py-2 rounded-xl bg-primary flex-row items-center gap-1.5"
+              >
+                <RefreshCw size={14} color="#ffffff" />
+                <Text className="text-xs font-bold text-white">Thử lại</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View className="gap-3">
+              {plans.map((plan: DisplayPlan) => {
+                const isSelected = selectedPlan?.slug === plan.slug
+
+                return (
+                  <TouchableOpacity
+                    key={plan.slug}
+                    className={`bg-surface rounded-2xl p-4 border-2 relative shadow-sm ${
+                      isSelected
+                        ? 'border-primary bg-primarySoft/40'
+                        : plan.isPopular
+                          ? 'border-warning/50'
+                          : 'border-primary/10'
+                    }`}
+                    onPress={() => {
+                      setSelectedPlanSlug(plan.slug)
+                      setSelectedVoucher(null)
+                      setDiscountAmount(0)
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    {plan.badge ? (
+                      <View className="absolute -top-2.5 right-4 bg-warning px-2.5 py-0.5 rounded-full shadow-sm">
+                        <Text className="text-[10px] font-black text-white">{plan.badge}</Text>
+                      </View>
+                    ) : null}
+
+                    <View className="flex-row justify-between items-center">
+                      <Text className="text-base font-bold text-textPrimary">{plan.title}</Text>
+                      <View className={`w-5 h-5 rounded-full border-2 items-center justify-center ${isSelected ? 'border-primary' : 'border-primary/20'}`}>
+                        {isSelected ? <View className="w-2.5 h-2.5 rounded-full bg-primary" /> : null}
+                      </View>
                     </View>
-                  ) : null}
 
-                  <View className="flex-row justify-between items-center">
-                    <Text className="text-base font-bold text-textPrimary">{plan.title}</Text>
-                    <View className={`w-5 h-5 rounded-full border-2 items-center justify-center ${isSelected ? 'border-primary' : 'border-primary/20'}`}>
-                      {isSelected ? <View className="w-2.5 h-2.5 rounded-full bg-primary" /> : null}
+                    <View className="flex-row items-baseline mt-2">
+                      <Text className="text-2xl font-black text-primary">{plan.priceLabel}</Text>
+                      <Text className="text-xs text-textSecondary font-medium"> {plan.period}</Text>
                     </View>
-                  </View>
-
-                  <View className="flex-row items-baseline mt-2">
-                    <Text className="text-2xl font-black text-primary">{plan.priceLabel}</Text>
-                    <Text className="text-xs text-textSecondary font-medium"> {plan.period}</Text>
-                  </View>
-                </TouchableOpacity>
-              )
-            })}
-          </View>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
+          )}
         </View>
 
+        {selectedPlan && (
+          <View className="bg-surface rounded-2xl p-4 border border-border gap-3 shadow-xs">
+            <TouchableOpacity
+              onPress={() => setShowVoucherModal(true)}
+              activeOpacity={0.7}
+              className="flex-row items-center justify-between p-3 rounded-xl bg-surfaceSubtle border border-dashed border-primary/50"
+            >
+              <View className="flex-row items-center gap-2 flex-1 mr-2">
+                <Ticket size={16} color={theme.colors.primary} />
+                <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>
+                  {selectedVoucher
+                    ? `Ưu đãi: ${selectedVoucher.code} (-${selectedVoucher.discount_percent}%)`
+                    : 'Chọn hoặc nhập thẻ ưu đãi (Voucher)'}
+                </Text>
+              </View>
+              <Text className="text-xs font-bold text-primary">
+                {selectedVoucher ? 'Đổi thẻ' : 'Chọn thẻ'}
+              </Text>
+            </TouchableOpacity>
+
+            <View className="flex-row justify-between items-center">
+              <Text className="text-xs font-semibold text-textSecondary">Giá gói VIP</Text>
+              <Text className="text-xs font-bold text-textPrimary">{selectedPlan.priceLabel}</Text>
+            </View>
+
+            {discountAmount > 0 && (
+              <View className="flex-row justify-between items-center">
+                <Text className="text-xs font-semibold text-textSecondary">Giảm giá ưu đãi</Text>
+                <Text className="text-xs font-bold text-rose-500">
+                  -{discountAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
+                </Text>
+              </View>
+            )}
+
+            <View className="h-px bg-border my-0.5" />
+
+            <View className="flex-row justify-between items-center">
+              <Text className="text-sm font-black text-textPrimary">Tổng thanh toán</Text>
+              <Text className="text-base font-black text-primary">
+                {finalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
+              </Text>
+            </View>
+          </View>
+        )}
+
         <TouchableOpacity
-          className={`flex-row items-center justify-center bg-primary py-4 rounded-2xl shadow-md ${isProcessing ? 'opacity-60' : ''}`}
+          className={`flex-row items-center justify-center bg-primary py-4 rounded-2xl shadow-md ${
+            isProcessing || !selectedPlan ? 'opacity-60' : ''
+          }`}
           onPress={handleCreateOrder}
-          disabled={isProcessing}
+          disabled={isProcessing || !selectedPlan}
           activeOpacity={0.8}
         >
           {isProcessing ? (
@@ -383,7 +446,7 @@ export default function UpgradeVipScreen() {
             <View className="flex-row items-center gap-2">
               <QrCode size={20} color={theme.colors.white} />
               <Text className="text-white text-base font-bold">
-                {t('upgrade.upgradeWithQr', { price: selectedPlan.priceLabel })}
+                Thanh toán VietQR ({finalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')})
               </Text>
             </View>
           )}
@@ -466,6 +529,20 @@ export default function UpgradeVipScreen() {
           )}
         </AppModal>
       ) : null}
+
+      {selectedPlan && (
+        <VoucherSelectorModal
+          open={showVoucherModal}
+          onClose={() => setShowVoucherModal(false)}
+          orderType="SUBSCRIPTION"
+          totalAmount={selectedPlan.price}
+          selectedVoucher={selectedVoucher}
+          onApplyVoucher={(voucher, disc) => {
+            setSelectedVoucher(voucher)
+            setDiscountAmount(disc)
+          }}
+        />
+      )}
     </SafeAreaView>
   )
 }

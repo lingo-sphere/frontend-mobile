@@ -179,7 +179,7 @@ export default function ProfileScreen() {
             </View>
 
             <TouchableOpacity
-              onPress={() => router.push('/toeic')}
+              onPress={() => router.push('/placement-test' as never)}
               className="bg-primary px-3.5 py-1.5 rounded-xl shadow-xs"
               activeOpacity={0.8}
             >

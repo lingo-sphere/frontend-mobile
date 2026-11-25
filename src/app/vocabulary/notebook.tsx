@@ -22,6 +22,7 @@ import {
   Layers,
   Check,
   X,
+  AlertTriangle,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -342,13 +343,23 @@ export default function VocabularyNotebookScreen() {
             {t('vocabExtra.savedWordsCount', { count: totalItems })}
           </Text>
         </View>
-        <TouchableOpacity
-          onPress={() => router.push('/vocabulary/lookup')}
-          className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center border border-primary/20"
-          activeOpacity={0.7}
-        >
-          <Search size={18} color={theme.colors.primary} />
-        </TouchableOpacity>
+        <View className="flex-row items-center gap-2">
+          <TouchableOpacity
+            onPress={() => router.push('/vocabulary/wrong-words' as never)}
+            className="w-9 h-9 rounded-xl bg-rose-500/10 items-center justify-center border border-rose-500/20"
+            activeOpacity={0.7}
+            accessibilityLabel="Từ hay sai"
+          >
+            <AlertTriangle size={17} color="#f43f5e" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => router.push('/vocabulary/lookup')}
+            className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center border border-primary/20"
+            activeOpacity={0.7}
+          >
+            <Search size={18} color={theme.colors.primary} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View className="px-4 py-3 bg-surface border-b border-border/60">

@@ -32,6 +32,7 @@ export const API_CONFIG = {
       FORGOT_PASSWORD: '/auth/forgot-password',
       RESET_PASSWORD: '/auth/reset-password',
       SOCIAL_LOGIN: '/auth/social-login',
+      DELETE_ACCOUNT: '/auth/account',
     },
 
     USERS: {
@@ -46,6 +47,11 @@ export const API_CONFIG = {
       STREAK_FREEZE: '/users/gamification/streak/freeze',
       ACHIEVEMENTS: '/users/achievements',
       MY_SUBSCRIPTION: '/users/subscriptions/my',
+    },
+
+    VOUCHERS: {
+      MY: '/users/vouchers/my',
+      VALIDATE: '/users/vouchers/validate',
     },
 
     SUBSCRIPTION: {
