@@ -14,18 +14,6 @@ export default function TabLayout() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const isHydrated = useAuthStore((state) => state.isHydrated)
 
-  if (!isHydrated) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    )
-  }
-
-  if (!isAuthenticated) {
-    return <Redirect href="/(auth)/login" />
-  }
-
   const screenOptions = useMemo(
     () => ({
       headerShown: false,
@@ -54,6 +42,18 @@ export default function TabLayout() {
     }),
     [colors.primary, colors.textMuted, colors.surface, colors.border, isDark]
   )
+
+  if (!isHydrated) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return <Redirect href="/(auth)/login" />
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>

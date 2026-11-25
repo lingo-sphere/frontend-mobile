@@ -1,11 +1,12 @@
-// Nút bấm thêm khóa học vào giỏ hàng hỗ trợ hiệu ứng đàn hồi và chuyển đổi biểu tượng thành công
+// Nút bấm biểu tượng giỏ hàng hỗ trợ trạng thái đã thêm vào giỏ và hiệu ứng đàn hồi
 import { useRef, useState } from 'react'
-import { TouchableOpacity, Animated, Text, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
-import { ShoppingBag, Check } from 'lucide-react-native'
+import { TouchableOpacity, Animated, Text, View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
+import { ShoppingCart, Check } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 interface AnimatedCartButtonProps {
   onPress: () => unknown | Promise<unknown>
+  isInCart?: boolean
   variant?: 'icon' | 'pill'
   size?: number
   label?: string
@@ -28,6 +29,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.06,
     shadowRadius: 2,
     elevation: 1,
+    position: 'relative',
   },
   pillButton: {
     flexDirection: 'row',
@@ -47,12 +49,26 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
+  badge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#047857',
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 })
 
 export function AnimatedCartButton({
   onPress,
+  isInCart = false,
   variant = 'icon',
-  size = 18,
+  size = 17,
   label = '',
   successLabel = '',
   style,
@@ -99,6 +115,8 @@ export function AnimatedCartButton({
     }
   }
 
+  const isHighlighted = isInCart || isSuccess
+
   if (variant === 'pill') {
     return (
       <TouchableOpacity
@@ -108,28 +126,24 @@ export function AnimatedCartButton({
         style={[
           styles.pillButton,
           {
-            backgroundColor: isSuccess ? '#059669' : '#ecfdf5',
-            borderColor: isSuccess ? '#059669' : '#a7f3d0',
+            backgroundColor: isHighlighted ? '#059669' : '#ecfdf5',
+            borderColor: isHighlighted ? '#047857' : '#a7f3d0',
           },
           style,
         ]}
       >
         <Animated.View style={[styles.pillContent, { transform: [{ scale: scaleAnim }] }]}>
-          {isSuccess ? (
-            <Check size={size} color="#ffffff" />
-          ) : (
-            <ShoppingBag size={size} color="#059669" />
-          )}
-          {label ? (
-            <Text
-              style={[
-                styles.pillText,
-                { color: isSuccess ? '#ffffff' : '#047857' },
-              ]}
-            >
-              {isSuccess ? (successLabel || t('courses.enrolled', { defaultValue: 'Đã thêm' })) : label}
-            </Text>
-          ) : null}
+          <ShoppingCart size={size} color={isHighlighted ? '#ffffff' : '#059669'} />
+          <Text
+            style={[
+              styles.pillText,
+              { color: isHighlighted ? '#ffffff' : '#047857' },
+            ]}
+          >
+            {isHighlighted
+              ? successLabel || t('courses.inCart', { defaultValue: 'Đã trong giỏ' })
+              : label || t('courses.addToCart', { defaultValue: 'Thêm vào giỏ' })}
+          </Text>
         </Animated.View>
       </TouchableOpacity>
     )
@@ -143,19 +157,20 @@ export function AnimatedCartButton({
       style={[
         styles.iconButton,
         {
-          backgroundColor: isSuccess ? '#059669' : '#ecfdf5',
-          borderColor: isSuccess ? '#059669' : '#a7f3d0',
+          backgroundColor: isHighlighted ? '#059669' : '#ecfdf5',
+          borderColor: isHighlighted ? '#047857' : '#a7f3d0',
         },
         style,
       ]}
     >
       <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-        {isSuccess ? (
-          <Check size={size} color="#ffffff" />
-        ) : (
-          <ShoppingBag size={size} color="#059669" />
-        )}
+        <ShoppingCart size={size} color={isHighlighted ? '#ffffff' : '#059669'} />
       </Animated.View>
+      {isInCart ? (
+        <View style={styles.badge}>
+          <Check size={8} color="#ffffff" strokeWidth={3} />
+        </View>
+      ) : null}
     </TouchableOpacity>
   )
 }

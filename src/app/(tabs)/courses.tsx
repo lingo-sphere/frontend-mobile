@@ -34,7 +34,10 @@ import {
 } from 'lucide-react-native'
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg'
 import { useAllCoursesQuery, useUserEnrollments } from '@/features/courses/hooks/use.courses.query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
+import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
+import { cartKeys } from '@/features/cart/keys/cart.keys'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { cartService } from '@/features/cart/services/cart.service'
 import type { Course } from '@/types/api.types'
@@ -51,8 +54,15 @@ export default function CoursesScreen() {
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchFocused, setIsSearchFocused] = useState(false)
+  const queryClient = useQueryClient()
   const { totalItems: wishlistCount, isInWishlist, toggleWishlist } = useWishlist(Boolean(user))
   const { isEnrolled } = useUserEnrollments(Boolean(user))
+  const { data: cartData } = useCartQuery(Boolean(user))
+
+  const cartCourseIds = useMemo(
+    () => new Set((cartData?.items || []).map((item) => item.course_id)),
+    [cartData],
+  )
 
   const categories = useMemo(() => [
     { id: 'all', label: t('courses.catAll'), icon: Sparkles },
@@ -72,7 +82,7 @@ export default function CoursesScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true)
-    await refetch()
+    await Promise.all([refetch(), queryClient.invalidateQueries({ queryKey: cartKeys.all })])
     setRefreshing(false)
   }
 
@@ -82,17 +92,41 @@ export default function CoursesScreen() {
       return
     }
     if (!courseId) return
+
+    if (cartCourseIds.has(courseId)) {
+      showToast({
+        type: 'info',
+        message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
+      })
+      return
+    }
+
     try {
       await cartService.addToCart(courseId)
+      await queryClient.invalidateQueries({ queryKey: cartKeys.all })
       showToast({
         type: 'success',
         message: t('courses.addedToCartMessage'),
       })
-    } catch {
-      showToast({
-        type: 'error',
-        message: t('courses.addCartError'),
-      })
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : ''
+      const isAlreadyInCart =
+        msg.toLowerCase().includes('đã có trong giỏ') ||
+        msg.toLowerCase().includes('already in cart') ||
+        msg.toLowerCase().includes('conflict')
+
+      if (isAlreadyInCart) {
+        await queryClient.invalidateQueries({ queryKey: cartKeys.all })
+        showToast({
+          type: 'info',
+          message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
+        })
+      } else {
+        showToast({
+          type: 'error',
+          message: msg || t('courses.addCartError'),
+        })
+      }
     }
   }
 
@@ -117,6 +151,7 @@ export default function CoursesScreen() {
     const courseId = item._id
     const isWishlisted = courseId ? isInWishlist(courseId) : false
     const isOwned = Boolean(courseId && isEnrolled(courseId)) || Boolean(item.slug && isEnrolled(item.slug))
+    const isInCart = Boolean(courseId && cartCourseIds.has(courseId))
 
     const handleNavigate = () => {
       if (courseId) {
@@ -289,6 +324,7 @@ export default function CoursesScreen() {
           <View className="flex-row items-center gap-1.5">
             {!isOwned && !isFree ? (
               <AnimatedCartButton
+                isInCart={isInCart}
                 onPress={() => handleQuickAddToCart(courseId)}
                 variant="icon"
                 size={16}
@@ -352,10 +388,15 @@ export default function CoursesScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.push(user ? '/cart' : '/(auth)/login')}
-              className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-slate-100 shadow-xs"
+              className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-slate-100 shadow-xs relative"
               activeOpacity={0.7}
             >
               <ShoppingCart size={18} color={theme.colors.textSecondary} />
+              {(cartData?.total_items || 0) > 0 ? (
+                <View className="absolute -top-1 -right-1 bg-emerald-600 min-w-[16px] h-4 rounded-full items-center justify-center px-1 shadow-xs">
+                  <Text className="text-[9px] font-black text-white">{cartData?.total_items}</Text>
+                </View>
+              ) : null}
             </TouchableOpacity>
           </View>
         </View>

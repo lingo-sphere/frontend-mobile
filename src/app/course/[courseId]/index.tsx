@@ -28,7 +28,7 @@ import {
   Zap,
   Calendar,
   ChevronRight,
-  ShoppingBag,
+  ShoppingCart,
   ArrowRight,
   User,
   Sparkles,
@@ -53,6 +53,9 @@ import {
   type PaymentOrderResponse,
 } from '@/features/upgrade/services/subscription.service'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
+import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
+import { cartKeys } from '@/features/cart/keys/cart.keys'
+import { useQueryClient } from '@tanstack/react-query'
 import { cartService } from '@/features/cart/services/cart.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { Lesson, CourseModule } from '@/types/api.types'
@@ -73,7 +76,10 @@ export default function CourseDetailScreen() {
   const user = useAuthStore((s) => s.user)
   const [showPlacementPromptModal, setShowPlacementPromptModal] = useState(false)
 
+  const queryClient = useQueryClient()
   const { data: course, isLoading, isError, refetch } = useCourseDetailQuery(courseId)
+  const { data: cartData } = useCartQuery(Boolean(isAuthenticated))
+  const isInCart = Boolean(courseId && cartData?.items?.some((item) => item.course_id === courseId))
   const { isInWishlist, toggleWishlist } = useWishlist()
   const isWishlisted = isInWishlist(courseId)
 
@@ -274,8 +280,25 @@ export default function CourseDetailScreen() {
   }
 
   const handleAddToCart = async () => {
+    if (!isAuthenticated) {
+      router.push('/(auth)/login')
+      return
+    }
+
+    if (isInCart) {
+      showConfirm({
+        title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
+        message: t('courseDetail.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn. Bạn có muốn xem giỏ hàng ngay không?' }),
+        confirmText: t('courseDetail.viewCart'),
+        cancelText: t('courseDetail.stay'),
+        onConfirm: () => router.push('/cart'),
+      })
+      return
+    }
+
     try {
       await cartService.addToCart(courseId)
+      await queryClient.invalidateQueries({ queryKey: cartKeys.all })
       showConfirm({
         title: t('common.success'),
         message: t('courseDetail.addedToCart'),
@@ -283,12 +306,29 @@ export default function CourseDetailScreen() {
         cancelText: t('courseDetail.stay'),
         onConfirm: () => router.push('/cart'),
       })
-    } catch {
-      showAlert({
-        title: t('common.error'),
-        message: t('courseDetail.cannotAddToCart'),
-        type: 'error',
-      })
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : ''
+      const isAlreadyInCart =
+        msg.toLowerCase().includes('đã có trong giỏ') ||
+        msg.toLowerCase().includes('already in cart') ||
+        msg.toLowerCase().includes('conflict')
+
+      if (isAlreadyInCart) {
+        await queryClient.invalidateQueries({ queryKey: cartKeys.all })
+        showConfirm({
+          title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
+          message: t('courseDetail.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn. Bạn có muốn xem giỏ hàng ngay không?' }),
+          confirmText: t('courseDetail.viewCart'),
+          cancelText: t('courseDetail.stay'),
+          onConfirm: () => router.push('/cart'),
+        })
+      } else {
+        showAlert({
+          title: t('common.error'),
+          message: msg || t('courseDetail.cannotAddToCart'),
+          type: 'error',
+        })
+      }
     }
   }
 
@@ -834,11 +874,16 @@ export default function CourseDetailScreen() {
           )}
           {!isFree && !isEnrolled && (
             <TouchableOpacity
-              className="bg-surfaceSubtle px-3.5 py-2.5 rounded-2xl border border-border flex-row items-center gap-1 shadow-xs"
+              className={`${
+                isInCart ? 'bg-emerald-600 border-emerald-700' : 'bg-surfaceSubtle border-border'
+              } px-3.5 py-2.5 rounded-2xl border flex-row items-center gap-1.5 shadow-xs`}
               onPress={handleAddToCart}
               activeOpacity={0.8}
             >
-              <ShoppingBag size={15} color={theme.colors.textSecondary} />
+              <ShoppingCart size={15} color={isInCart ? '#ffffff' : theme.colors.textSecondary} />
+              {isInCart ? (
+                <Text className="text-white text-xs font-bold">{t('courses.inCart', { defaultValue: 'Đã trong giỏ' })}</Text>
+              ) : null}
             </TouchableOpacity>
           )}
           <TouchableOpacity

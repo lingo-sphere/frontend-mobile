@@ -1,5 +1,5 @@
 // Màn hình quản lý danh sách khóa học yêu thích với giao diện cao cấp và hiệu ứng tương tác mượt mà
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import {
   View,
   Text,
@@ -26,6 +26,9 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
+import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
+import { cartKeys } from '@/features/cart/keys/cart.keys'
+import { useQueryClient } from '@tanstack/react-query'
 import { useUserEnrollments } from '@/features/courses/hooks/use.courses.query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { cartService } from '@/features/cart/services/cart.service'
@@ -35,17 +38,24 @@ import { AnimatedCartButton } from '@/components/ui/animated.cart.button'
 
 export default function WishlistScreen() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { t, i18n } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const { isEnrolled } = useUserEnrollments(Boolean(user))
   const { items, isLoading, isError, refetch, removeFromWishlist, isRemoving } = useWishlist()
+  const { data: cartData } = useCartQuery(Boolean(user))
+
+  const cartCourseIds = useMemo(
+    () => new Set((cartData?.items || []).map((item) => item.course_id)),
+    [cartData],
+  )
   const [isAddingAll, setIsAddingAll] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
   const onRefresh = async () => {
     setRefreshing(true)
     try {
-      await refetch()
+      await Promise.all([refetch(), queryClient.invalidateQueries({ queryKey: cartKeys.all })])
     } finally {
       setRefreshing(false)
     }
@@ -64,18 +74,43 @@ export default function WishlistScreen() {
   }, 0)
 
   const handleAddToCart = async (courseId: string) => {
+    if (cartCourseIds.has(courseId)) {
+      showToast({
+        type: 'info',
+        title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
+        message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
+      })
+      return
+    }
+
     try {
       await cartService.addToCart(courseId)
+      await queryClient.invalidateQueries({ queryKey: cartKeys.all })
       showToast({
         type: 'success',
         title: t('wishlist.addedToCartTitle'),
         message: t('courses.addedToCartMessage'),
       })
-    } catch {
-      showToast({
-        type: 'error',
-        message: t('wishlist.addToCartError'),
-      })
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : ''
+      const isAlreadyInCart =
+        msg.toLowerCase().includes('đã có trong giỏ') ||
+        msg.toLowerCase().includes('already in cart') ||
+        msg.toLowerCase().includes('conflict')
+
+      if (isAlreadyInCart) {
+        await queryClient.invalidateQueries({ queryKey: cartKeys.all })
+        showToast({
+          type: 'info',
+          title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
+          message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
+        })
+      } else {
+        showToast({
+          type: 'error',
+          message: msg || t('wishlist.addToCartError'),
+        })
+      }
     }
   }
 
@@ -336,6 +371,7 @@ export default function WishlistScreen() {
                         </TouchableOpacity>
                       ) : (
                         <AnimatedCartButton
+                          isInCart={cartCourseIds.has(item.course_id)}
                           onPress={() => handleAddToCart(item.course_id)}
                           size={15}
                         />
