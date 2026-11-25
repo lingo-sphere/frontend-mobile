@@ -44,7 +44,6 @@ export function StreakCelebrationModal() {
     try {
       const isPendingLogin = (await storage.get<string>('lingo_streak_pending_login')) === 'true'
       if (isPendingLogin) {
-        await storage.remove('lingo_streak_pending_login')
         let streakCount = user?.streak_count ?? 0
         let freezesLeft: number | undefined = undefined
 
@@ -141,6 +140,7 @@ export function StreakCelebrationModal() {
   if (!isOpen) return null
 
   const handleDismiss = () => {
+    storage.remove('lingo_streak_pending_login').catch(() => {})
     if (notificationId) {
       notificationService.markAsRead(notificationId).catch(() => {})
     }
