@@ -289,13 +289,7 @@ export default function SettingsScreen() {
 
             <TouchableOpacity
               className="flex-row justify-between items-center px-4 py-3.5"
-              onPress={() =>
-                showAlert({
-                  title: t('settings.helpCenter'),
-                  message: t('settings.helpCenterDesc'),
-                  type: 'info',
-                })
-              }
+              onPress={() => router.push('/support')}
               activeOpacity={0.7}
             >
               <View className="flex-row items-center gap-2.5">

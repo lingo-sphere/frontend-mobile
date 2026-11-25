@@ -443,13 +443,7 @@ export default function ProfileScreen() {
 
           <TouchableOpacity
             className="flex-row items-center justify-between p-3.5 active:bg-slate-50"
-            onPress={() =>
-              showAlert({
-                title: t('profile.helpAndSupport'),
-                message: t('settings.helpCenterDesc'),
-                type: 'info',
-              })
-            }
+            onPress={() => router.push('/support')}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">
