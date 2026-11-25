@@ -126,37 +126,37 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        <View className="bg-surface rounded-3xl p-4 border border-border/60 shadow-xs mb-5 flex-row items-center justify-between">
+        <View className="bg-white rounded-3xl p-4 border border-slate-100 shadow-xs mb-5 flex-row items-center justify-between">
           <View className="flex-1 flex-row items-center justify-center gap-2 py-1">
-            <View className="w-9 h-9 rounded-2xl bg-orange-500/10 border border-orange-500/20 items-center justify-center">
+            <View className="w-9 h-9 rounded-2xl bg-orange-50 border border-orange-100 items-center justify-center">
               <Flame size={18} color="#ea580c" />
             </View>
             <View>
-              <Text className="text-base font-black text-textPrimary leading-snug">{user?.streak_count || 0}</Text>
-              <Text className="text-[10px] font-bold text-textTertiary">{t('profile.streakTitle')}</Text>
+              <Text className="text-base font-black text-slate-800 leading-snug">{user?.streak_count || 0}</Text>
+              <Text className="text-[10px] font-bold text-slate-400">{t('profile.streakTitle')}</Text>
             </View>
           </View>
 
-          <View className="w-[1px] h-7 bg-border" />
+          <View className="w-[1px] h-7 bg-slate-100" />
 
           <View className="flex-1 flex-row items-center justify-center gap-2 py-1">
-            <View className="w-9 h-9 rounded-2xl bg-amber-500/10 border border-amber-500/20 items-center justify-center">
+            <View className="w-9 h-9 rounded-2xl bg-amber-50 border border-amber-100 items-center justify-center">
               <Zap size={18} color="#f59e0b" />
             </View>
             <View>
-              <Text className="text-base font-black text-textPrimary leading-snug">{user?.xp || 0}</Text>
-              <Text className="text-[10px] font-bold text-textTertiary">{t('profile.xpTitle')}</Text>
+              <Text className="text-base font-black text-slate-800 leading-snug">{user?.xp || 0}</Text>
+              <Text className="text-[10px] font-bold text-slate-400">{t('profile.xpTitle')}</Text>
             </View>
           </View>
 
-          <View className="w-[1px] h-7 bg-border" />
+          <View className="w-[1px] h-7 bg-slate-100" />
 
           <TouchableOpacity
             className="flex-1 flex-row items-center justify-center gap-2 py-1"
             onPress={() => setShowScoreModal(true)}
             activeOpacity={0.7}
           >
-            <View className="w-9 h-9 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center">
+            <View className="w-9 h-9 rounded-2xl bg-emerald-50 border border-emerald-100 items-center justify-center">
               <Target size={18} color="#059669" />
             </View>
             <View>
@@ -166,15 +166,15 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <View className="bg-surface rounded-3xl p-5 border border-primary/20 mb-5 shadow-xs">
+        <View className="bg-white rounded-3xl p-5 border border-slate-100 mb-5 shadow-xs">
           <View className="flex-row items-center justify-between mb-3.5">
             <View className="flex-row items-center gap-2.5">
-              <View className="w-9 h-9 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center">
+              <View className="w-9 h-9 rounded-2xl bg-emerald-50 border border-emerald-100 items-center justify-center">
                 <Award size={18} color="#059669" />
               </View>
               <View>
-                <Text className="text-sm font-black text-textPrimary leading-snug">{t('profile.diagnosticTestTitle')}</Text>
-                <Text className="text-[10px] text-textTertiary font-semibold">{t('profile.diagnosticTestSubtitle')}</Text>
+                <Text className="text-sm font-black text-slate-800 leading-snug">{t('profile.diagnosticTestTitle')}</Text>
+                <Text className="text-[10px] text-slate-400 font-semibold">{t('profile.diagnosticTestSubtitle')}</Text>
               </View>
             </View>
 
@@ -190,49 +190,49 @@ export default function ProfileScreen() {
           </View>
 
           {user?.placement_test_score ? (
-            <View className="flex-row items-center justify-around bg-surfaceSubtle py-3 px-2 rounded-2xl border border-border/60">
+            <View className="flex-row items-center justify-around bg-slate-50 py-3 px-2 rounded-2xl border border-slate-100">
               <View className="items-center">
                 <Text className="text-lg font-black text-primary">{user.placement_test_score}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary mt-0.5">{t('profile.totalScore')}</Text>
+                <Text className="text-[10px] font-bold text-slate-400 mt-0.5">{t('profile.totalScore')}</Text>
               </View>
-              <View className="w-[1px] h-7 bg-border" />
+              <View className="w-[1px] h-7 bg-slate-200" />
               <View className="items-center">
-                <Text className="text-lg font-black text-textPrimary">{user.placement_listening_score ?? '-'}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary mt-0.5">{t('profile.listeningScore')}</Text>
+                <Text className="text-lg font-black text-slate-800">{user.placement_listening_score ?? '-'}</Text>
+                <Text className="text-[10px] font-bold text-slate-400 mt-0.5">{t('profile.listeningScore')}</Text>
               </View>
-              <View className="w-[1px] h-7 bg-border" />
+              <View className="w-[1px] h-7 bg-slate-200" />
               <View className="items-center">
-                <Text className="text-lg font-black text-textPrimary">{user.placement_reading_score ?? '-'}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary mt-0.5">{t('profile.readingScore')}</Text>
+                <Text className="text-lg font-black text-slate-800">{user.placement_reading_score ?? '-'}</Text>
+                <Text className="text-[10px] font-bold text-slate-400 mt-0.5">{t('profile.readingScore')}</Text>
               </View>
             </View>
           ) : (
-            <Text className="text-xs text-textSecondary leading-5">
+            <Text className="text-xs text-slate-500 leading-5">
               {t('profile.notTakenDiagnostic')}
             </Text>
           )}
         </View>
 
         <TouchableOpacity
-          className="flex-row items-center bg-surface rounded-3xl p-4 border border-amber-500/25 mb-5 shadow-xs"
+          className="flex-row items-center bg-white rounded-3xl p-4 border border-amber-100 mb-5 shadow-xs"
           onPress={() => router.push('/leaderboard')}
           activeOpacity={0.88}
         >
-          <View className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 items-center justify-center mr-3.5">
+          <View className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 items-center justify-center mr-3.5">
             <Award size={22} color="#f59e0b" />
           </View>
           <View className="flex-1 mr-2">
             <View className="flex-row items-center gap-1.5 mb-0.5">
-              <Text className="text-sm font-black text-textPrimary">{t('profile.leaderboardCardTitle')}</Text>
+              <Text className="text-sm font-black text-slate-800">{t('profile.leaderboardCardTitle')}</Text>
               <View className="bg-amber-100 px-1.5 py-0.5 rounded-md">
                 <Text className="text-[9px] font-black text-amber-900">{t('profile.leaderboardCardBadge')}</Text>
               </View>
             </View>
-            <Text className="text-xs text-textTertiary leading-4">
+            <Text className="text-xs text-slate-400 leading-4">
               {t('profile.leaderboardCardDesc')}
             </Text>
           </View>
-          <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60">
+          <View className="w-8 h-8 rounded-xl bg-slate-50 items-center justify-center border border-slate-100">
             <ChevronRight size={16} color={theme.colors.textTertiary} />
           </View>
         </TouchableOpacity>
@@ -251,12 +251,12 @@ export default function ProfileScreen() {
             {achievements.map((ach, idx) => (
               <View
                 key={(ach._id as string) || (ach.id as string) || String(idx)}
-                className="w-28 bg-surface rounded-2xl p-3 items-center border border-border/80 shadow-xs"
+                className="w-28 bg-white rounded-2xl p-3 items-center border border-slate-100 shadow-xs"
               >
-                <View className="w-10 h-10 rounded-2xl items-center justify-center mb-1.5 bg-amber-500/10 border border-amber-500/20">
+                <View className="w-10 h-10 rounded-2xl items-center justify-center mb-1.5 bg-amber-50 border border-amber-100">
                   <Award size={20} color="#f59e0b" />
                 </View>
-                <Text className="text-xs font-black text-textPrimary text-center" numberOfLines={1}>
+                <Text className="text-xs font-black text-slate-800 text-center" numberOfLines={1}>
                   {(ach.title as string) || (ach.name as string) || t('profile.badgeFallback', { defaultValue: 'Badge' })}
                 </Text>
                 <Text className="text-[10px] font-bold text-amber-600 mt-0.5 text-center" numberOfLines={1}>
@@ -308,7 +308,7 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        <View className="bg-white rounded-3xl border border-slate-150/80 mb-5 overflow-hidden shadow-xs">
+        <View className="bg-white rounded-3xl border border-slate-100 mb-5 overflow-hidden shadow-xs">
           <TouchableOpacity
             className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={() => router.push('/progress')}
@@ -421,7 +421,7 @@ export default function ProfileScreen() {
           <Text className="text-xs text-slate-400 font-semibold">{t('profile.xpLogRecent')}</Text>
         </View>
 
-        <View className="bg-white rounded-3xl border border-slate-150/80 p-3.5 mb-5 shadow-xs">
+        <View className="bg-white rounded-3xl border border-slate-100 p-3.5 mb-5 shadow-xs">
           {xpLogs && xpLogs.length > 0 ? (
             xpLogs.slice(0, 5).map((log, idx) => {
               const reason = (log.reason as string) || (log.action as string) || (log.title as string) || t('profile.xpLogDefaultReason')
@@ -469,7 +469,7 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        <View className="bg-white rounded-3xl border border-slate-150/80 mb-6 overflow-hidden shadow-xs">
+        <View className="bg-white rounded-3xl border border-slate-100 mb-6 overflow-hidden shadow-xs">
           <TouchableOpacity
             className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
             onPress={() => router.push('/settings')}
