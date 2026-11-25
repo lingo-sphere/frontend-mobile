@@ -241,7 +241,7 @@ export default function ProfileScreen() {
                   {(ach.title as string) || (ach.name as string) || t('profile.badgeFallback', { defaultValue: 'Badge' })}
                 </Text>
                 <Text className="text-[10px] font-bold text-amber-600 mt-0.5 text-center" numberOfLines={1}>
-                  {ach.reward_xp ? `+${ach.reward_xp} XP` : t('profile.badgeEarned')}
+                  {t('profile.badgeEarned')}
                 </Text>
               </View>
             ))}

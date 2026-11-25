@@ -117,7 +117,7 @@ export function SupportFaqList({ searchQuery, isEnglish }: SupportFaqListProps) 
             return (
               <View
                 key={faq.id}
-                className="bg-surface rounded-2xl border border-border/80 shadow-2xs overflow-hidden"
+                className="bg-surface rounded-2xl border border-slate-100 shadow-2xs overflow-hidden"
               >
                 <TouchableOpacity
                   onPress={() => toggleExpand(faq.id)}

@@ -195,7 +195,7 @@ export default function PracticeScreen() {
               </Text>
             </View>
           </View>
-          <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60">
+          <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-slate-100">
             <ChevronRight size={16} color={theme.colors.primary} />
           </View>
         </TouchableOpacity>
@@ -215,7 +215,7 @@ export default function PracticeScreen() {
             return (
               <TouchableOpacity
                 key={item.id}
-                className="bg-surface p-4 rounded-3xl border border-border/75 shadow-xs"
+                className="bg-surface p-4 rounded-3xl border border-slate-100 shadow-xs"
                 onPress={() => handlePressModule(item.id)}
                 activeOpacity={0.85}
               >
@@ -243,7 +243,7 @@ export default function PracticeScreen() {
                     </View>
                   </View>
 
-                  <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 mt-1">
+                  <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-slate-100 mt-1">
                     <ChevronRight size={16} color={theme.colors.textTertiary} />
                   </View>
                 </View>
@@ -266,7 +266,7 @@ export default function PracticeScreen() {
         </View>
 
         <TouchableOpacity
-          className="bg-surface rounded-3xl p-5 border border-primary/30 shadow-xs mb-3.5"
+          className="bg-surface rounded-3xl p-5 border border-emerald-500/25 shadow-xs mb-3.5"
           onPress={() => handlePressModule('toeic')}
           activeOpacity={0.88}
         >
@@ -289,7 +289,7 @@ export default function PracticeScreen() {
                 </Text>
               </View>
             </View>
-            <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60">
+            <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-slate-100">
               <ChevronRight size={16} color={theme.colors.textTertiary} />
             </View>
           </View>
@@ -298,18 +298,18 @@ export default function PracticeScreen() {
             {t('practice.toeicOnlineRoomDesc')}
           </Text>
 
-          <View className="flex-row items-center gap-2 pt-3 border-t border-border/60">
-            <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-border/70 flex-row items-center justify-center gap-1.5">
+          <View className="flex-row items-center gap-2 pt-3 border-t border-slate-100">
+            <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-slate-100 flex-row items-center justify-center gap-1.5">
               <Clock size={13} color={theme.colors.textSecondary} />
               <Text className="text-[11px] font-bold text-textPrimary">{t('practice.oneTwentyMins')}</Text>
             </View>
 
-            <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-border/70 flex-row items-center justify-center gap-1.5">
+            <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-slate-100 flex-row items-center justify-center gap-1.5">
               <FileText size={13} color={theme.colors.textSecondary} />
               <Text className="text-[11px] font-bold text-textPrimary">{t('practice.twoHundredQuestions')}</Text>
             </View>
 
-            <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-border/70 flex-row items-center justify-center gap-1.5">
+            <View className="flex-1 bg-surfaceSubtle py-2 px-2.5 rounded-xl border border-slate-100 flex-row items-center justify-center gap-1.5">
               <Target size={13} color={theme.colors.textSecondary} />
               <Text className="text-[11px] font-bold text-textPrimary">{t('practice.scale990')}</Text>
             </View>
@@ -317,7 +317,7 @@ export default function PracticeScreen() {
         </TouchableOpacity>
 
         <TouchableOpacity
-          className="bg-surface p-4 rounded-3xl border border-border/75 shadow-xs mb-4"
+          className="bg-surface p-4 rounded-3xl border border-slate-100 shadow-xs mb-4"
           onPress={() => handlePressModule('mistakes')}
           activeOpacity={0.85}
         >
@@ -340,7 +340,7 @@ export default function PracticeScreen() {
                 </Text>
               </View>
             </View>
-            <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60">
+            <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-slate-100">
               <ArrowRight size={14} color="#d97706" />
             </View>
           </View>

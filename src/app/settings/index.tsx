@@ -65,7 +65,6 @@ export default function SettingsScreen() {
       variant: 'destructive',
       onConfirm: async () => {
         await logout()
-        router.replace('/(auth)/login')
       },
     })
   }
@@ -87,7 +86,6 @@ export default function SettingsScreen() {
             type: 'success',
             message: isEnglish ? 'Your account has been deleted.' : 'Tài khoản của bạn đã được xóa thành công.',
           })
-          router.replace('/(auth)/login')
         } catch {
           showAlert({
             type: 'error',
@@ -101,10 +99,10 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
+      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-slate-100">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 mr-2.5"
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-slate-200/80 mr-2.5"
           activeOpacity={0.7}
         >
           <ArrowLeft size={18} color={colors.textPrimary} />
@@ -122,7 +120,7 @@ export default function SettingsScreen() {
             <Moon size={15} color={colors.primary} />
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.appearanceSection')}</Text>
           </View>
-          <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
+          <View className="bg-surface rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
             <View className="flex-row justify-between items-center px-4 py-3.5">
               <View className="flex-1 mr-2.5">
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.themeModeTitle')}</Text>
@@ -135,7 +133,7 @@ export default function SettingsScreen() {
               />
             </View>
 
-            <View className="flex-row justify-between items-center px-4 py-3.5 border-t border-border/60">
+            <View className="flex-row justify-between items-center px-4 py-3.5 border-t border-slate-100">
               <View className="flex-1 mr-2.5">
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.languageTitle')}</Text>
                 <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.languageDesc')}</Text>
@@ -143,7 +141,7 @@ export default function SettingsScreen() {
               <TouchableOpacity
                 onPress={handleToggleLanguage}
                 activeOpacity={0.7}
-                className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-surfaceSubtle border border-border/80"
+                className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-surfaceSubtle border border-slate-200/80"
               >
                 <Globe size={14} color={colors.primary} />
                 <Text className="text-xs font-bold text-textPrimary">
@@ -164,7 +162,7 @@ export default function SettingsScreen() {
               <TouchableOpacity
                 key={mins}
                 className={`flex-1 py-2.5 rounded-2xl border items-center shadow-sm ${
-                  dailyGoal === mins ? 'bg-primary border-primary' : 'bg-surface border-border/80'
+                  dailyGoal === mins ? 'bg-primary border-primary' : 'bg-surface border-slate-200/80'
                 }`}
                 onPress={() => setDailyGoal(mins)}
                 activeOpacity={0.7}
@@ -186,8 +184,8 @@ export default function SettingsScreen() {
             <Bell size={15} color={colors.primary} />
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.notificationSection')}</Text>
           </View>
-          <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
-            <View className="flex-row justify-between items-center px-4 py-3.5 border-b border-border/60">
+          <View className="bg-surface rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+            <View className="flex-row justify-between items-center px-4 py-3.5 border-b border-slate-100">
               <View className="flex-1 mr-2.5">
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.dailyReminderTitle')}</Text>
                 <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.dailyReminderDesc')}</Text>
@@ -218,8 +216,8 @@ export default function SettingsScreen() {
             <Volume2 size={15} color={colors.primary} />
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.audioSection')}</Text>
           </View>
-          <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
-            <View className="flex-row justify-between items-center px-4 py-3.5 border-b border-border/60">
+          <View className="bg-surface rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+            <View className="flex-row justify-between items-center px-4 py-3.5 border-b border-slate-100">
               <View className="flex-1 mr-2.5">
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.autoPlayAudioTitle')}</Text>
                 <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.autoPlayAudioDesc')}</Text>
@@ -250,9 +248,9 @@ export default function SettingsScreen() {
             <Shield size={15} color={colors.primary} />
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.accountSection')}</Text>
           </View>
-          <View className="bg-surface rounded-3xl border border-border/80 shadow-sm overflow-hidden">
+          <View className="bg-surface rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
             <TouchableOpacity
-              className="flex-row justify-between items-center px-4 py-3.5 border-b border-border/60"
+              className="flex-row justify-between items-center px-4 py-3.5 border-b border-slate-100"
               onPress={() => setShowEditProfileModal(true)}
               activeOpacity={0.7}
             >
@@ -264,7 +262,7 @@ export default function SettingsScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              className="flex-row justify-between items-center px-4 py-3.5 border-b border-border/60"
+              className="flex-row justify-between items-center px-4 py-3.5 border-b border-slate-100"
               onPress={() => setShowPasswordModal(true)}
               activeOpacity={0.7}
             >
@@ -276,7 +274,7 @@ export default function SettingsScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              className="flex-row justify-between items-center px-4 py-3.5 border-b border-border/40"
+              className="flex-row justify-between items-center px-4 py-3.5 border-b border-slate-100"
               onPress={() => triggerManualUpdateCheck()}
               activeOpacity={0.7}
             >

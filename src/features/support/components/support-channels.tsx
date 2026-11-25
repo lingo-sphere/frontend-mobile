@@ -48,7 +48,7 @@ export function SupportChannels({ onOpenTicket, isEnglish }: SupportChannelsProp
 
       <TouchableOpacity
         onPress={() => router.push('/ai/chat')}
-        className="bg-surface rounded-3xl p-4 border border-border/80 shadow-2xs active:bg-slate-50"
+        className="bg-surface rounded-3xl p-4 border border-slate-100 shadow-2xs active:bg-slate-50"
         activeOpacity={0.7}
       >
         <View className="flex-row items-center justify-between">
@@ -77,7 +77,7 @@ export function SupportChannels({ onOpenTicket, isEnglish }: SupportChannelsProp
       <View className="flex-row gap-3">
         <TouchableOpacity
           onPress={onOpenTicket}
-          className="flex-1 bg-surface rounded-3xl p-3.5 border border-border/80 shadow-2xs active:bg-slate-50"
+          className="flex-1 bg-surface rounded-3xl p-3.5 border border-slate-100 shadow-2xs active:bg-slate-50"
           activeOpacity={0.7}
         >
           <View className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 items-center justify-center mb-2.5">
@@ -93,7 +93,7 @@ export function SupportChannels({ onOpenTicket, isEnglish }: SupportChannelsProp
 
         <TouchableOpacity
           onPress={handleCallHotline}
-          className="flex-1 bg-surface rounded-3xl p-3.5 border border-border/80 shadow-2xs active:bg-slate-50"
+          className="flex-1 bg-surface rounded-3xl p-3.5 border border-slate-100 shadow-2xs active:bg-slate-50"
           activeOpacity={0.7}
         >
           <View className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 items-center justify-center mb-2.5">
@@ -109,7 +109,7 @@ export function SupportChannels({ onOpenTicket, isEnglish }: SupportChannelsProp
 
         <TouchableOpacity
           onPress={handleOpenEmail}
-          className="flex-1 bg-surface rounded-3xl p-3.5 border border-border/80 shadow-2xs active:bg-slate-50"
+          className="flex-1 bg-surface rounded-3xl p-3.5 border border-slate-100 shadow-2xs active:bg-slate-50"
           activeOpacity={0.7}
         >
           <View className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-100 items-center justify-center mb-2.5">

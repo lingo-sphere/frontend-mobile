@@ -290,10 +290,10 @@ export default function ProgressScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
+      <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-slate-100">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 mr-2.5"
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-slate-200/80 mr-2.5"
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
@@ -304,14 +304,14 @@ export default function ProgressScreen() {
         </View>
         <TouchableOpacity
           onPress={handleRefreshAll}
-          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-slate-200/80"
         >
           <RefreshCw size={16} color={theme.colors.primary} />
         </TouchableOpacity>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="p-4 gap-3.5">
-        <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-sm">
+        <View className="bg-surface rounded-3xl border border-slate-100 p-4 shadow-sm">
           <View className="flex-row items-center mb-3">
             <View className="w-10 h-10 rounded-2xl bg-primarySoft items-center justify-center mr-3 border border-primary/20">
               <Target size={20} color={theme.colors.primary} />
@@ -326,35 +326,30 @@ export default function ProgressScreen() {
               <Text className="text-xs font-black text-primaryForeground">{`${metrics.scorePct}%`}</Text>
             </View>
           </View>
-          <View className="h-2 bg-surfaceSubtle rounded-full overflow-hidden border border-border/40">
+          <View className="h-2 bg-surfaceSubtle rounded-full overflow-hidden border border-slate-100">
             <View className="h-full bg-primary rounded-full" style={{ width: `${metrics.scorePct}%` }} />
           </View>
         </View>
 
         <View className="flex-row gap-2">
-          <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
+          <View className="flex-1 bg-surface rounded-2xl border border-slate-100 p-3 items-center shadow-sm">
             <BookOpen size={16} color={theme.colors.primary} />
             <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.totalCourses}`}</Text>
             <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.coursesLearned')}</Text>
           </View>
-          <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
+          <View className="flex-1 bg-surface rounded-2xl border border-slate-100 p-3 items-center shadow-sm">
             <CheckCircle2 size={16} color={theme.colors.success} />
             <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.completedCourses}`}</Text>
             <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.completedCourses')}</Text>
           </View>
-          <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
+          <View className="flex-1 bg-surface rounded-2xl border border-slate-100 p-3 items-center shadow-sm">
             <Flame size={16} color={theme.colors.streak} />
             <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.streak} ${t('progressScreen.days')}`}</Text>
             <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.streakDays')}</Text>
           </View>
-          <View className="flex-1 bg-surface rounded-2xl border border-border/80 p-3 items-center shadow-sm">
-            <Award size={16} color={theme.colors.warning} />
-            <Text className="text-sm font-black text-textPrimary mt-1.5">{`${metrics.xp}`}</Text>
-            <Text className="text-[10px] text-textTertiary mt-0.5 text-center font-medium">{t('progressScreen.totalXp')}</Text>
-          </View>
         </View>
 
-        <View className="flex-row bg-surface rounded-2xl border border-border/80 p-1 shadow-sm">
+        <View className="flex-row bg-surface rounded-2xl border border-slate-100 p-1 shadow-sm">
           <TouchableOpacity
             onPress={() => setActiveTab('COURSES')}
             className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'COURSES' ? 'bg-primary' : ''}`}
@@ -399,7 +394,7 @@ export default function ProgressScreen() {
             {activeTab === 'COURSES' ? (
               <View className="gap-3">
                 {courseCards.length === 0 ? (
-                  <View className="bg-surface rounded-3xl border border-border/80 p-8 items-center gap-2 shadow-sm">
+                  <View className="bg-surface rounded-3xl border border-slate-100 p-8 items-center gap-2 shadow-sm">
                     <Layers size={36} color={theme.colors.textTertiary} />
                     <Text className="text-sm font-bold text-textPrimary">{t('progressScreen.noCourses')}</Text>
                     <Text className="text-xs text-textSecondary text-center leading-5">
@@ -417,7 +412,7 @@ export default function ProgressScreen() {
                     <TouchableOpacity
                       key={course.courseId}
                       onPress={() => router.push(`/course/${course.courseId}`)}
-                      className="bg-surface rounded-2xl border border-border/80 p-4 shadow-sm"
+                      className="bg-surface rounded-2xl border border-slate-100 p-4 shadow-sm"
                       activeOpacity={0.8}
                     >
                       <View className="flex-row items-center gap-2 mb-2">
@@ -425,7 +420,7 @@ export default function ProgressScreen() {
                           <Text className="text-[10px] font-extrabold text-primary">{course.category}</Text>
                         </View>
                         {course.targetScore ? (
-                          <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/60">
+                          <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-slate-100">
                             <Text className="text-[10px] font-semibold text-textSecondary">{t('progressScreen.targetPlus', { score: course.targetScore })}</Text>
                           </View>
                         ) : null}
@@ -453,7 +448,7 @@ export default function ProgressScreen() {
                         <Text className="text-[11px] font-black text-primary">{course.progressPercent}%</Text>
                       </View>
 
-                      <View className="h-1.5 bg-surfaceSubtle rounded-full overflow-hidden border border-border/40">
+                      <View className="h-1.5 bg-surfaceSubtle rounded-full overflow-hidden border border-slate-100">
                         <View
                           className="h-full bg-primary rounded-full"
                           style={{ width: `${course.progressPercent}%` }}
@@ -479,7 +474,7 @@ export default function ProgressScreen() {
                         className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
                           isActive
                             ? 'bg-primary border-primary'
-                            : 'bg-surface border-border/80'
+                            : 'bg-surface border-slate-100'
                         }`}
                         activeOpacity={0.8}
                       >
@@ -563,7 +558,7 @@ export default function ProgressScreen() {
                   <ChevronRight size={16} color={theme.colors.primary} />
                 </TouchableOpacity>
                 {testAttempts.length === 0 && examHistory.length === 0 ? (
-                  <View className="bg-surface rounded-3xl border border-border/80 p-8 items-center gap-2 shadow-sm">
+                  <View className="bg-surface rounded-3xl border border-slate-100 p-8 items-center gap-2 shadow-sm">
                     <Clock size={36} color={theme.colors.textTertiary} />
                     <Text className="text-sm font-bold text-textPrimary">{t('progressScreen.noTests')}</Text>
                     <Text className="text-xs text-textSecondary text-center leading-5">
@@ -580,7 +575,7 @@ export default function ProgressScreen() {
                       total_questions?: number
                       submitted_at?: string
                     }, index: number) => (
-                      <View key={exam._id || `exam-${index}`} className="bg-surface rounded-2xl border border-border/80 p-3.5 shadow-sm">
+                      <View key={exam._id || `exam-${index}`} className="bg-surface rounded-2xl border border-slate-100 p-3.5 shadow-sm">
                         <View className="flex-row justify-between items-center mb-1">
                           <Text className="text-xs font-bold text-textPrimary">{exam.exam_title}</Text>
                           <View className="bg-primarySoft px-2 py-0.5 rounded-md">
@@ -596,7 +591,7 @@ export default function ProgressScreen() {
                       </View>
                     ))}
                     {testAttempts.slice(0, 5).map((att: TestAttemptItem) => (
-                      <View key={att.attempt_id} className="bg-surface rounded-2xl border border-border/80 p-3.5 shadow-sm">
+                      <View key={att.attempt_id} className="bg-surface rounded-2xl border border-slate-100 p-3.5 shadow-sm">
                         <View className="flex-row justify-between items-center mb-1">
                           <Text className="text-xs font-bold text-textPrimary">
                             {att.test_type === 'final-test' ? t('progressScreen.exitTest') : t('progressScreen.chapterTest', { chapter: att.order_index ?? '' })}
@@ -625,7 +620,7 @@ export default function ProgressScreen() {
 
             {activeTab === 'GROWTH' ? (
               <View className="gap-4">
-                <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-xs">
+                <View className="bg-surface rounded-3xl border border-slate-100 p-4 shadow-xs">
                   <View className="flex-row items-center justify-between mb-2">
                     <View className="flex-row items-center gap-2 flex-1 pr-2">
                       <View className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center">
@@ -642,7 +637,7 @@ export default function ProgressScreen() {
                     </View>
 
                     <TouchableOpacity
-                      className="flex-row items-center gap-1.5 bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-border"
+                      className="flex-row items-center gap-1.5 bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-slate-100"
                       onPress={() => setIsCourse2SkillsFilterModalOpen(true)}
                       activeOpacity={0.7}
                     >
@@ -658,7 +653,7 @@ export default function ProgressScreen() {
                   </View>
 
                   <View className="flex-row gap-2 my-2.5">
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.highestStat')}
                       </Text>
@@ -666,7 +661,7 @@ export default function ProgressScreen() {
                         {growth.chapter2SkillsStats.maxScore}%
                       </Text>
                     </View>
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.averageStat')}
                       </Text>
@@ -674,7 +669,7 @@ export default function ProgressScreen() {
                         {growth.chapter2SkillsStats.avgScore}%
                       </Text>
                     </View>
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.passRateStat')}
                       </Text>
@@ -694,7 +689,7 @@ export default function ProgressScreen() {
                   />
                 </View>
 
-                <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-xs">
+                <View className="bg-surface rounded-3xl border border-slate-100 p-4 shadow-xs">
                   <View className="flex-row items-center justify-between mb-2">
                     <View className="flex-row items-center gap-2 flex-1 pr-2">
                       <View className="w-8 h-8 rounded-xl bg-teal-500/10 items-center justify-center">
@@ -711,7 +706,7 @@ export default function ProgressScreen() {
                     </View>
 
                     <TouchableOpacity
-                      className="flex-row items-center gap-1.5 bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-border"
+                      className="flex-row items-center gap-1.5 bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-slate-100"
                       onPress={() => setIsCourse4SkillsFilterModalOpen(true)}
                       activeOpacity={0.7}
                     >
@@ -727,7 +722,7 @@ export default function ProgressScreen() {
                   </View>
 
                   <View className="flex-row gap-2 my-2.5">
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.highestStat')}
                       </Text>
@@ -735,7 +730,7 @@ export default function ProgressScreen() {
                         {growth.chapter4SkillsStats.maxScore}%
                       </Text>
                     </View>
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.averageStat')}
                       </Text>
@@ -743,7 +738,7 @@ export default function ProgressScreen() {
                         {growth.chapter4SkillsStats.avgScore}%
                       </Text>
                     </View>
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.passRateStat')}
                       </Text>
@@ -763,7 +758,7 @@ export default function ProgressScreen() {
                   />
                 </View>
 
-                <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-xs">
+                <View className="bg-surface rounded-3xl border border-slate-100 p-4 shadow-xs">
                   <View className="flex-row items-center gap-2 mb-1">
                     <View className="w-8 h-8 rounded-xl bg-indigo-500/10 items-center justify-center">
                       <TrendingUp size={17} color="#4f46e5" />
@@ -783,7 +778,7 @@ export default function ProgressScreen() {
                   </Text>
 
                   <View className="flex-row gap-2 mb-2.5">
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.baseline2Skills')}
                       </Text>
@@ -791,7 +786,7 @@ export default function ProgressScreen() {
                         {growth.toeic2SkillsStats.startScore > 0 ? t('progressScreen.pointsUnit', { points: growth.toeic2SkillsStats.startScore }) : '—'}
                       </Text>
                     </View>
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.record')}
                       </Text>
@@ -799,7 +794,7 @@ export default function ProgressScreen() {
                         {growth.toeic2SkillsStats.bestTestScore > 0 ? t('progressScreen.pointsUnit', { points: growth.toeic2SkillsStats.bestTestScore }) : '—'}
                       </Text>
                     </View>
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.growth')}
                       </Text>
@@ -821,7 +816,7 @@ export default function ProgressScreen() {
                     emptyMessage={t('progressScreen.empty2SkillsToeic')}
                   />
 
-                  <View className="flex-row flex-wrap items-center gap-3 pt-3 mt-3 border-t border-border/60">
+                  <View className="flex-row flex-wrap items-center gap-3 pt-3 mt-3 border-t border-slate-100">
                     <View className="flex-row items-center gap-1.5">
                       <View className="w-2.5 h-2.5 rounded-full bg-amber-500" />
                       <Text className="text-[10px] font-medium text-textTertiary">{t('progressScreen.baselineLegend2Skills')}</Text>
@@ -837,7 +832,7 @@ export default function ProgressScreen() {
                   </View>
                 </View>
 
-                <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-xs">
+                <View className="bg-surface rounded-3xl border border-slate-100 p-4 shadow-xs">
                   <View className="flex-row items-center gap-2 mb-1">
                     <View className="w-8 h-8 rounded-xl bg-purple-500/10 items-center justify-center">
                       <TrendingUp size={17} color="#7c3aed" />
@@ -857,7 +852,7 @@ export default function ProgressScreen() {
                   </Text>
 
                   <View className="flex-row gap-2 mb-2.5">
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.baseline4Skills')}
                       </Text>
@@ -865,7 +860,7 @@ export default function ProgressScreen() {
                         {growth.toeic4SkillsStats.startScore > 0 ? t('progressScreen.pointsUnit', { points: growth.toeic4SkillsStats.startScore }) : '—'}
                       </Text>
                     </View>
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.record')}
                       </Text>
@@ -873,7 +868,7 @@ export default function ProgressScreen() {
                         {growth.toeic4SkillsStats.bestTestScore > 0 ? t('progressScreen.pointsUnit', { points: growth.toeic4SkillsStats.bestTestScore }) : '—'}
                       </Text>
                     </View>
-                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-border/60">
+                    <View className="flex-1 bg-surfaceSubtle/70 rounded-2xl p-2.5 border border-slate-100">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
                         {t('progressScreen.growth')}
                       </Text>
@@ -895,7 +890,7 @@ export default function ProgressScreen() {
                     emptyMessage={t('progressScreen.empty4SkillsToeic')}
                   />
 
-                  <View className="flex-row flex-wrap items-center gap-3 pt-3 mt-3 border-t border-border/60">
+                  <View className="flex-row flex-wrap items-center gap-3 pt-3 mt-3 border-t border-slate-100">
                     <View className="flex-row items-center gap-1.5">
                       <View className="w-2.5 h-2.5 rounded-full bg-amber-500" />
                       <Text className="text-[10px] font-medium text-textTertiary">{t('progressScreen.baselineLegend4Skills')}</Text>

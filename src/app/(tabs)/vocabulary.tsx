@@ -187,7 +187,7 @@ export default function VocabularyScreen() {
         </View>
 
         <TouchableOpacity
-          className="flex-row items-center bg-surface rounded-2xl px-3.5 py-3 border border-border/80 shadow-xs mb-4"
+          className="flex-row items-center bg-surface rounded-2xl px-3.5 py-3 border border-slate-100 shadow-xs mb-4"
           onPress={() => router.push('/vocabulary/lookup')}
           activeOpacity={0.85}
         >
@@ -202,7 +202,7 @@ export default function VocabularyScreen() {
 
         <View className="flex-row gap-2.5 mb-5">
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border/75 shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-slate-100 shadow-xs"
             onPress={() => router.push('/vocabulary/notebook')}
             activeOpacity={0.8}
           >
@@ -213,7 +213,7 @@ export default function VocabularyScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border/75 shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-slate-100 shadow-xs"
             onPress={() => router.push('/vocabulary/lookup')}
             activeOpacity={0.8}
           >
@@ -224,7 +224,7 @@ export default function VocabularyScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border/75 shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-slate-100 shadow-xs"
             onPress={() => router.push('/vocabulary/topics')}
             activeOpacity={0.8}
           >
@@ -235,7 +235,7 @@ export default function VocabularyScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border/75 shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-slate-100 shadow-xs"
             onPress={() => router.push('/vocabulary/ipa')}
             activeOpacity={0.8}
           >
@@ -346,7 +346,7 @@ export default function VocabularyScreen() {
               return (
                 <TouchableOpacity
                   key={topic._id || topic.id || String(index)}
-                  className="w-[48.2%] bg-surface p-3.5 rounded-3xl border border-border/75 shadow-xs mb-3"
+                  className="w-[48.2%] bg-surface p-3.5 rounded-3xl border border-slate-100 shadow-xs mb-3"
                   onPress={() =>
                     router.push({
                       pathname: '/vocabulary/topic/[topicId]',
@@ -369,7 +369,7 @@ export default function VocabularyScreen() {
                     >
                       <IconComp size={20} color={themeInfo.color} />
                     </View>
-                    <View className="bg-surfaceSubtle px-2 py-0.5 rounded-lg border border-border/70">
+                    <View className="bg-surfaceSubtle px-2 py-0.5 rounded-lg border border-slate-100">
                       <Text className="text-[10px] font-black text-textTertiary">
                         {topic.cefr_level || 'A1'}
                       </Text>
@@ -383,7 +383,7 @@ export default function VocabularyScreen() {
                     {topicName}
                   </Text>
 
-                  <View className="flex-row items-center justify-between pt-2 border-t border-border/50">
+                  <View className="flex-row items-center justify-between pt-2 border-t border-slate-100">
                     {count > 0 ? (
                       <View className={`px-2 py-0.5 rounded-md ${themeInfo.badgeBg}`}>
                         <Text className={`text-[10px] font-extrabold ${themeInfo.badgeText}`}>
@@ -391,7 +391,7 @@ export default function VocabularyScreen() {
                         </Text>
                       </View>
                     ) : (
-                      <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/50">
+                      <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-slate-100">
                         <Text className="text-[10px] font-medium text-textTertiary">
                           {t('vocabulary.comingSoon')}
                         </Text>
@@ -435,7 +435,7 @@ export default function VocabularyScreen() {
               return (
                 <TouchableOpacity
                   key={currentDeckId}
-                  className="bg-surface p-4 rounded-3xl border border-border/75 shadow-xs"
+                  className="bg-surface p-4 rounded-3xl border border-slate-100 shadow-xs"
                   activeOpacity={0.85}
                   onPress={() =>
                     router.push({
@@ -473,7 +473,7 @@ export default function VocabularyScreen() {
                         </Text>
                       </View>
                     </View>
-                    <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60">
+                    <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-slate-100">
                       <ChevronRight size={16} color={theme.colors.textTertiary} />
                     </View>
                   </View>

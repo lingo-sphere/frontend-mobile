@@ -320,7 +320,7 @@ export default function CoursesScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      <View className="px-5 pt-3 pb-3 bg-surface border-b border-border shadow-xs">
+      <View className="px-5 pt-3 pb-3 bg-surface border-b border-slate-100 shadow-xs">
         <View className="flex-row items-center justify-between mb-1">
           <View>
             <View className="flex-row items-center gap-1.5">
@@ -340,7 +340,7 @@ export default function CoursesScreen() {
           <View className="flex-row items-center gap-2">
             <TouchableOpacity
               onPress={() => router.push(user ? '/wishlist' : '/(auth)/login')}
-              className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-border shadow-xs relative"
+              className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-slate-100 shadow-xs relative"
               activeOpacity={0.7}
             >
               <Heart size={18} color={theme.colors.textSecondary} />
@@ -352,7 +352,7 @@ export default function CoursesScreen() {
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => router.push(user ? '/cart' : '/(auth)/login')}
-              className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-border shadow-xs"
+              className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-slate-100 shadow-xs"
               activeOpacity={0.7}
             >
               <ShoppingCart size={18} color={theme.colors.textSecondary} />
@@ -406,7 +406,7 @@ export default function CoursesScreen() {
                 className={`px-3.5 py-1.5 rounded-2xl border flex-row items-center gap-1.5 ${
                   isSelected
                     ? 'bg-primary border-primary shadow-xs'
-                    : 'bg-surfaceSubtle border-border'
+                    : 'bg-surfaceSubtle border-slate-200/80'
                 }`}
                 onPress={() => setSelectedCategory(cat.id)}
                 activeOpacity={0.8}
@@ -453,7 +453,7 @@ export default function CoursesScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
           }
           ListEmptyComponent={
-            <View className="items-center justify-center py-16 bg-surface rounded-3xl border border-border p-6 mt-4">
+            <View className="items-center justify-center py-16 bg-surface rounded-3xl border border-slate-100 p-6 mt-4">
               <BookOpen size={48} color={theme.colors.border} />
               <Text className="text-sm font-extrabold text-textSecondary mt-3">{t('common.noResults')}</Text>
               <Text className="text-xs text-textTertiary text-center mt-1">{t('common.tryAnotherSearch')}</Text>

@@ -55,7 +55,7 @@ export default function SupportScreen() {
 
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border/60">
+      <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-slate-100">
         <TouchableOpacity
           onPress={() => router.back()}
           className="w-10 h-10 rounded-2xl bg-slate-50 items-center justify-center border border-slate-200/80 active:bg-slate-100"
