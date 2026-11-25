@@ -111,10 +111,10 @@ export default function ToeicExamListScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-5 py-3 bg-surface border-b border-border shadow-xs">
+      <View className="flex-row items-center justify-between px-5 py-3 bg-surface border-b border-slate-100 shadow-xs">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
+          className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-slate-200/80 shadow-xs"
           activeOpacity={0.7}
         >
           <ArrowLeft size={20} color={theme.colors.textPrimary} />
@@ -125,7 +125,7 @@ export default function ToeicExamListScreen() {
         </View>
         <TouchableOpacity
           onPress={() => router.push('/exam-history')}
-          className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
+          className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-slate-200/80 shadow-xs"
           activeOpacity={0.7}
         >
           <History size={18} color={theme.colors.primary} />
@@ -139,7 +139,7 @@ export default function ToeicExamListScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View>
-            <View className="flex-row items-center bg-surface rounded-2xl px-3.5 h-11 border border-border mb-4 shadow-xs">
+            <View className="flex-row items-center bg-surface rounded-2xl px-3.5 h-11 border border-slate-200/80 mb-4 shadow-xs">
               <Search size={18} color={theme.colors.textTertiary} />
               <TextInput
                 className="flex-1 text-xs text-textPrimary font-medium ml-2"
@@ -197,7 +197,7 @@ export default function ToeicExamListScreen() {
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="flex-row gap-2 mb-4">
               <TouchableOpacity
-                className={`px-4 py-2 rounded-full border ${selectedType === 'ALL' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-borderLight'}`}
+                className={`px-4 py-2 rounded-full border ${selectedType === 'ALL' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-slate-200/80'}`}
                 onPress={() => setSelectedType('ALL')}
                 activeOpacity={0.8}
               >
@@ -206,7 +206,7 @@ export default function ToeicExamListScreen() {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                className={`px-4 py-2 rounded-full border ${selectedType === 'PLACEMENT' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-borderLight'}`}
+                className={`px-4 py-2 rounded-full border ${selectedType === 'PLACEMENT' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-slate-200/80'}`}
                 onPress={() => setSelectedType('PLACEMENT')}
                 activeOpacity={0.8}
               >
@@ -215,7 +215,7 @@ export default function ToeicExamListScreen() {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                className={`px-4 py-2 rounded-full border ${selectedType === 'FULL_TEST' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-borderLight'}`}
+                className={`px-4 py-2 rounded-full border ${selectedType === 'FULL_TEST' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-slate-200/80'}`}
                 onPress={() => setSelectedType('FULL_TEST')}
                 activeOpacity={0.8}
               >
@@ -224,7 +224,7 @@ export default function ToeicExamListScreen() {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                className={`px-4 py-2 rounded-full border ${selectedType === 'MINI_TEST' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-borderLight'}`}
+                className={`px-4 py-2 rounded-full border ${selectedType === 'MINI_TEST' ? 'bg-primary border-primary shadow-xs' : 'bg-surface border-slate-200/80'}`}
                 onPress={() => setSelectedType('MINI_TEST')}
                 activeOpacity={0.8}
               >
@@ -246,7 +246,7 @@ export default function ToeicExamListScreen() {
 
           return (
             <TouchableOpacity
-              className="bg-surface rounded-3xl p-5 border border-border mb-4 shadow-sm"
+              className="bg-surface rounded-3xl p-5 border border-slate-100 mb-4 shadow-sm"
               onPress={() => handleStartExam(item)}
               activeOpacity={0.88}
             >
@@ -257,7 +257,7 @@ export default function ToeicExamListScreen() {
                 </View>
                 <View
                   className={`px-2.5 py-1 rounded-lg border ${
-                    ready ? 'bg-warningSoft border-amber-200' : 'bg-surfaceSubtle border-borderLight'
+                    ready ? 'bg-warningSoft border-amber-200' : 'bg-surfaceSubtle border-slate-200/80'
                   }`}
                 >
                   <Text className={`text-[10px] font-black ${ready ? 'text-warning' : 'text-textTertiary'}`}>
@@ -283,7 +283,7 @@ export default function ToeicExamListScreen() {
                     <Clock size={13} color={theme.colors.textTertiary} />
                     <Text className="text-xs text-textSecondary font-medium">{item.duration_minutes} {t('toeic.minutesUnit')}</Text>
                   </View>
-                  <Text className="text-xs text-border">•</Text>
+                  <Text className="text-xs text-slate-300">•</Text>
                   <View className="flex-row items-center gap-1">
                     <Award size={13} color={theme.colors.streak} />
                     <Text className="text-xs text-textSecondary font-medium">{item.attempts_count ?? 0} {t('toeic.attemptsUnit')}</Text>
@@ -292,7 +292,7 @@ export default function ToeicExamListScreen() {
 
                 <View
                   className={`flex-row items-center gap-1 px-3.5 py-2 rounded-xl shadow-xs ${
-                    ready ? 'bg-primary' : 'bg-surfaceSubtle border border-borderLight'
+                    ready ? 'bg-primary' : 'bg-surfaceSubtle border border-slate-200/80'
                   }`}
                 >
                   <Text className={`text-xs font-bold ${ready ? 'text-white' : 'text-textTertiary'}`}>
@@ -305,7 +305,7 @@ export default function ToeicExamListScreen() {
           )
         }}
         ListEmptyComponent={
-          <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border mt-4">
+          <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-slate-100 mt-4">
             <HelpCircle size={44} color={theme.colors.border} />
             <Text className="text-sm font-bold text-textPrimary mt-3">{t('toeic.emptyTitle')}</Text>
             <Text className="text-xs text-textTertiary text-center mt-1 leading-5">
