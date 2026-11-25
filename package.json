@@ -65,7 +65,7 @@
     "lint": "expo lint",
     "test:writing-srs": "node --test tests/writing-srs.test.cjs",
     "test:writing-srs:browser": "node --test tests/writing-srs.browser.test.cjs",
-    "postinstall": "node scripts/fix-ws.js"
+    "postinstall": "node -e \"if (require('fs').existsSync('scripts/fix-ws.js')) require('./scripts/fix-ws.js')\""
   },
   "private": true
 }
