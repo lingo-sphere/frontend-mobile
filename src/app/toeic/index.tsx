@@ -10,7 +10,7 @@ import {
   ScrollView,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
@@ -33,6 +33,7 @@ import type { BackendToeicExam } from '@/features/toeic/schemas/exam.schema'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
 
 export default function ToeicExamListScreen() {
+  const router = useRouter()
   const { t } = useTranslation()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedType, setSelectedType] = useState<string>('ALL')
@@ -137,6 +138,8 @@ export default function ToeicExamListScreen() {
         keyExtractor={(item) => item._id}
         contentContainerClassName="p-5 pb-12"
         showsVerticalScrollIndicator={false}
+        refreshing={isLoading}
+        onRefresh={refetch}
         ListHeaderComponent={
           <View>
             <View className="flex-row items-center bg-surface rounded-2xl px-3.5 h-11 border border-slate-200/80 mb-4 shadow-xs">

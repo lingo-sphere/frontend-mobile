@@ -8,7 +8,7 @@ import {
   Switch,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
@@ -37,6 +37,7 @@ import { triggerManualUpdateCheck } from '@/components/ui/feedback/app.update.mo
 import { changeLanguage } from '@/i18n/i18n.config'
 
 export default function SettingsScreen() {
+  const router = useRouter()
   const { t, i18n } = useTranslation()
   const { colors, isDark, toggleTheme } = useTheme()
   const user = useAuthStore((state) => state.user)

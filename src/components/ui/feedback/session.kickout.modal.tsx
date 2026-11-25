@@ -11,7 +11,6 @@ import {
 } from 'react-native'
 import { LogOut } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { router } from 'expo-router'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
 
@@ -72,7 +71,6 @@ export function SessionKickoutModal() {
       }),
     ]).start(() => {
       clearKickout()
-      router.replace('/(auth)/login')
     })
   }
 

@@ -41,7 +41,10 @@ export default function SrsReviewScreen() {
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
       showToast({ type: 'error', message: t('vocabExtra.loginToReviewSrs') })
-      router.replace('/(auth)/login')
+      const timer = setTimeout(() => {
+        router.replace('/(auth)/login')
+      }, 0)
+      return () => clearTimeout(timer)
     }
   }, [isAuthLoading, isAuthenticated, router, t])
 

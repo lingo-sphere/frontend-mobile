@@ -3,7 +3,7 @@
 import '@/global.css'
 import { useEffect, useMemo, useState } from 'react'
 import { Platform, View, ActivityIndicator } from 'react-native'
-import { Stack, router, useSegments } from 'expo-router'
+import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { QueryClientProvider } from '@tanstack/react-query'
 import * as WebBrowser from 'expo-web-browser'
@@ -32,12 +32,15 @@ if (Platform.OS === 'web') {
 const queryClient = getQueryClient()
 
 function NavigationWatcher() {
+  const router = useRouter()
   const segments = useSegments()
+  const rootNavigationState = useRootNavigationState()
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const isHydrated = useAuthStore((state) => state.isHydrated)
   const kickoutMessage = useAuthStore((state) => state.kickoutMessage)
 
   useEffect(() => {
+    if (!rootNavigationState?.key) return
     if (!isHydrated || !segments || !segments[0]) return
     if (kickoutMessage) return
 
@@ -48,18 +51,26 @@ function NavigationWatcher() {
     const currentUser = useAuthStore.getState().user
     if (currentUser?.role === 'ADMIN') {
       useAuthStore.getState().logout()
-      router.replace('/(auth)/login')
-      return
+      const timer = setTimeout(() => {
+        router.replace('/(auth)/login')
+      }, 0)
+      return () => clearTimeout(timer)
     }
 
     const inAuthGroup = segments[0] === '(auth)'
 
     if (!isAuthenticated && !inAuthGroup) {
-      router.replace('/(auth)/login')
+      const timer = setTimeout(() => {
+        router.replace('/(auth)/login')
+      }, 0)
+      return () => clearTimeout(timer)
     } else if (isAuthenticated && inAuthGroup) {
-      router.replace('/(tabs)')
+      const timer = setTimeout(() => {
+        router.replace('/(tabs)')
+      }, 0)
+      return () => clearTimeout(timer)
     }
-  }, [isAuthenticated, isHydrated, kickoutMessage, segments, router])
+  }, [isAuthenticated, isHydrated, kickoutMessage, segments, router, rootNavigationState?.key])
 
   return null
 }

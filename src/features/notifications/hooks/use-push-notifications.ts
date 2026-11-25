@@ -114,11 +114,13 @@ export function usePushNotifications() {
     responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data as Record<string, unknown> | undefined
       const actionUrl = data?.action_url
-      if (typeof actionUrl === 'string' && actionUrl.trim().length > 0) {
-        router.push(actionUrl as never)
-      } else {
-        router.push('/notifications' as never)
-      }
+      setTimeout(() => {
+        if (typeof actionUrl === 'string' && actionUrl.trim().length > 0) {
+          router.push(actionUrl as never)
+        } else {
+          router.push('/notifications' as never)
+        }
+      }, 150)
     })
 
     return () => {

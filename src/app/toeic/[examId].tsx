@@ -11,7 +11,7 @@ import {
 } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useLocalSearchParams, router, usePreventRemove } from 'expo-router'
+import { useLocalSearchParams, useRouter, usePreventRemove } from 'expo-router'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import {
   ArrowLeft,
@@ -57,6 +57,7 @@ interface FlatQuestion {
 
 export default function ToeicExamRoomScreen() {
   const { t } = useTranslation()
+  const router = useRouter()
   const { examId } = useLocalSearchParams<{ examId: string }>()
   const { data: exam, isLoading, isError, refetch } = useToeicExamDetailQuery(examId || '')
 
@@ -82,9 +83,12 @@ export default function ToeicExamRoomScreen() {
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
       showToast({ type: 'error', message: t('toeic.loginToTakeExam') })
-      router.replace('/(auth)/login')
+      const timer = setTimeout(() => {
+        router.replace('/(auth)/login')
+      }, 0)
+      return () => clearTimeout(timer)
     }
-  }, [isAuthLoading, isAuthenticated])
+  }, [isAuthLoading, isAuthenticated, router, t])
 
   const flatQuestions: FlatQuestion[] = useMemo(() => {
     if (!exam) return []
