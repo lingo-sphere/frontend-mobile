@@ -1,12 +1,66 @@
-// Service quản lý kết nối luồng thời gian thực kiểm soát phiên đăng nhập trên thiết bị di động
+// Service quản lý kết nối luồng thời gian thực và kiểm soát trạng thái phiên đăng nhập trên thiết bị di động
+import { AppState, type AppStateStatus } from 'react-native'
 import { API_CONFIG } from '@/config/api.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
-import { emitSessionTerminated } from '@/services/api.client'
+import { apiClient, emitSessionTerminated } from '@/services/api.client'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 
 let activeXhr: XMLHttpRequest | null = null
 let activeEventSource: EventSource | null = null
 let reconnectTimeout: ReturnType<typeof setTimeout> | null = null
+let heartbeatInterval: ReturnType<typeof setInterval> | null = null
+let appStateSubscription: { remove: () => void } | null = null
 let isExplicitlyClosed = false
+let isCheckingStatus = false
+
+const checkSessionStatus = async (): Promise<void> => {
+  if (isExplicitlyClosed || isCheckingStatus) return
+  const isAuth = useAuthStore.getState().isAuthenticated
+  const kickoutMessage = useAuthStore.getState().kickoutMessage
+  if (!isAuth || kickoutMessage) return
+
+  isCheckingStatus = true
+  try {
+    await apiClient.get(API_CONFIG.ENDPOINTS.AUTH.SESSION_STATUS)
+  } catch {
+  } finally {
+    isCheckingStatus = false
+  }
+}
+
+const startHeartbeat = (): void => {
+  if (heartbeatInterval) {
+    clearInterval(heartbeatInterval)
+    heartbeatInterval = null
+  }
+  if (appStateSubscription) {
+    appStateSubscription.remove()
+    appStateSubscription = null
+  }
+
+  heartbeatInterval = setInterval(() => {
+    if (AppState.currentState === 'active' && !isExplicitlyClosed) {
+      void checkSessionStatus()
+    }
+  }, 3000)
+
+  appStateSubscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
+    if (nextState === 'active' && !isExplicitlyClosed) {
+      void checkSessionStatus()
+    }
+  })
+}
+
+const stopHeartbeat = (): void => {
+  if (heartbeatInterval) {
+    clearInterval(heartbeatInterval)
+    heartbeatInterval = null
+  }
+  if (appStateSubscription) {
+    appStateSubscription.remove()
+    appStateSubscription = null
+  }
+}
 
 const scheduleReconnect = () => {
   if (reconnectTimeout || isExplicitlyClosed) return
@@ -26,7 +80,10 @@ export const startSessionStream = async (): Promise<void> => {
   const token = await storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN)
   if (!token) return
 
-  const sseUrl = `${API_CONFIG.BASE_URL}/auth/session-stream?token=${encodeURIComponent(token)}`
+  startHeartbeat()
+  void checkSessionStatus()
+
+  const sseUrl = `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.AUTH.SESSION_STREAM}?token=${encodeURIComponent(token)}`
 
   if (typeof EventSource !== 'undefined') {
     try {
@@ -105,6 +162,7 @@ export const startSessionStream = async (): Promise<void> => {
 
 export const stopSessionStream = (): void => {
   isExplicitlyClosed = true
+  stopHeartbeat()
   if (reconnectTimeout) {
     clearTimeout(reconnectTimeout)
     reconnectTimeout = null
