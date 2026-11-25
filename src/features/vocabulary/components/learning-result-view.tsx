@@ -219,11 +219,6 @@ export function LearningResultView({
               <Text className="text-xs font-black text-amber-900">
                 {recoveredCount} {isEn ? 'recovered' : 'đã phục hồi'}
               </Text>
-              {recoveryBonusXp > 0 && (
-                <Text className="text-[10px] font-extrabold text-amber-700">
-                  (+{recoveryBonusXp} XP)
-                </Text>
-              )}
             </View>
           )}
 
@@ -263,21 +258,6 @@ export function LearningResultView({
                 : 'Hãy dành thêm thời gian luyện lại các từ yếu và thử sức với dạng bài chính tả hoặc ngữ cảnh để nhớ lâu hơn.'}
           </Text>
         </View>
-
-        {/* XP Total Banner */}
-        {xpEarned > 0 && (
-          <View className="flex-row items-center justify-between mt-3 bg-amber-500/10 px-3.5 py-2.5 rounded-2xl border border-amber-500/20">
-            <View className="flex-row items-center gap-2">
-              <Sparkles size={16} color="#d97706" />
-              <Text className="text-xs font-bold text-amber-950">
-                {isEn ? 'Session Reward' : 'Thưởng hoàn thành phiên:'}
-              </Text>
-            </View>
-            <Text className="text-xs font-black text-amber-800">
-              +{xpEarned} XP
-            </Text>
-          </View>
-        )}
       </View>
 
       {/* Grit & Recovery Bonus Box (nếu có từ phục hồi) */}
@@ -291,8 +271,8 @@ export function LearningResultView({
               </Text>
               <Text className="text-xs text-amber-900 leading-4 mt-1 font-medium">
                 {isEn
-                  ? `You successfully recovered ${recoveredCount} words through active recall after an initial mistake (+${recoveryBonusXp} bonus XP).`
-                  : `Bạn đã phục hồi thành công ${recoveredCount} từ vựng thông qua bài tập kiểm tra đảo (Active Recall) và nhận thêm +${recoveryBonusXp} XP thưởng!`}
+                  ? `You successfully recovered ${recoveredCount} words through active recall after an initial mistake.`
+                  : `Bạn đã phục hồi thành công ${recoveredCount} từ vựng thông qua bài tập kiểm tra đảo (Active Recall)!`}
               </Text>
             </View>
           </View>

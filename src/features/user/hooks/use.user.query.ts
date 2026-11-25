@@ -29,15 +29,6 @@ export function useMyDailyActivitiesQuery(enabled = true) {
   })
 }
 
-export function useMyXpLogsQuery(enabled = true) {
-  return useQuery<Array<Record<string, unknown>>>({
-    queryKey: ['user', 'xp-logs'],
-    queryFn: () => userService.getMyXpLogs(),
-    enabled,
-    staleTime: 30 * 1000,
-  })
-}
-
 export function useMyAchievementsQuery(enabled = true) {
   return useQuery<Array<Record<string, unknown>>>({
     queryKey: ['user', 'achievements'],

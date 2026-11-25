@@ -42,8 +42,6 @@ export const API_CONFIG = {
       PROFILE_BY_ID: (userId: string) => `/users/profile/${userId}`,
       SETTINGS: '/users/settings',
       GAMIFICATION: '/users/gamification',
-      LEADERBOARD: '/users/gamification/leaderboard',
-      XP_LOGS: '/users/gamification/xp-logs',
       DAILY_ACTIVITIES: '/users/gamification/daily-activities',
       DAILY_GOALS: '/users/gamification/daily-goals',
       STREAK_FREEZE: '/users/gamification/streak/freeze',

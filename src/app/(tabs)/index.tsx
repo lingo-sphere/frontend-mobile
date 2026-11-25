@@ -38,7 +38,6 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAllCoursesQuery, useEnrolledCoursesQuery } from '@/features/courses/hooks/use.courses.query'
-import { useLeaderboardQuery } from '@/features/leaderboard/hooks/use.leaderboard.query'
 import { userService } from '@/features/user/services/user.service'
 import { useTheme } from '@/contexts/theme.context'
 
@@ -50,7 +49,6 @@ export default function DashboardScreen() {
 
   const { data: courses = [], isLoading: coursesLoading, refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
   const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
-  const { data: leaderboard = [], isLoading: lbLoading, refetch: refetchLb } = useLeaderboardQuery('weekly')
 
   const [refreshing, setRefreshing] = useState(false)
   const [freezeLoading, setFreezeLoading] = useState(false)
@@ -63,7 +61,7 @@ export default function DashboardScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true)
-    await Promise.all([checkAuth(), refetchCourses(), refetchEnrolled(), refetchLb()])
+    await Promise.all([checkAuth(), refetchCourses(), refetchEnrolled()])
     setRefreshing(false)
   }
 
@@ -349,15 +347,6 @@ export default function DashboardScreen() {
                       </View>
                     ) : null}
                   </View>
-
-                  <TouchableOpacity
-                    onPress={() => router.push('/leaderboard')}
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#94A3B8' }}>{t('dashboard.viewAllLeaderboard')}</Text>
-                    <ChevronRight size={14} color="#94A3B8" />
-                  </TouchableOpacity>
                 </View>
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -1245,121 +1234,6 @@ export default function DashboardScreen() {
             ) : (
               <Text style={{ fontSize: 12, color: colors.textDisabled, textAlign: 'center', marginVertical: 12 }}>
                 {t('dashboard.noCourses')}
-              </Text>
-            )}
-
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, marginBottom: 12 }}>
-              <Text style={{ fontSize: 15, fontWeight: '900', color: colors.textPrimary, letterSpacing: -0.2 }}>
-                {t('dashboard.weeklyLeaderboardTitle')}
-              </Text>
-              <TouchableOpacity onPress={() => router.push('/leaderboard')}>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>{t('common.viewAll')}</Text>
-              </TouchableOpacity>
-            </View>
-
-            {lbLoading ? (
-              <ActivityIndicator color={colors.primary} style={{ marginVertical: 20 }} />
-            ) : leaderboard.length > 0 ? (
-              <View
-                style={{
-                  backgroundColor: colors.surface,
-                  borderRadius: 20,
-                  borderWidth: 1,
-                  borderColor: colors.borderLight,
-                  padding: 8,
-                  marginBottom: 16,
-                  elevation: 2,
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: isDark ? 0.2 : 0.04,
-                  shadowRadius: 6,
-                }}
-              >
-                {leaderboard.slice(0, 3).map((entry, idx) => (
-                  <TouchableOpacity
-                    key={entry.user_id}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      padding: 12,
-                      borderRadius: 14,
-                      borderTopWidth: idx !== 0 ? 1 : 0,
-                      borderTopColor: colors.borderLight,
-                    }}
-                    activeOpacity={0.8}
-                    onPress={() => router.push('/leaderboard')}
-                  >
-                    <View
-                      style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: 10,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        marginRight: 12,
-                        backgroundColor:
-                          idx === 0
-                            ? 'rgba(245, 158, 11, 0.2)'
-                            : idx === 1
-                              ? colors.surfaceSubtle
-                              : idx === 2
-                                ? 'rgba(249, 115, 22, 0.2)'
-                                : colors.surfaceSubtle,
-                        borderWidth: 1,
-                        borderColor:
-                          idx === 0
-                            ? '#F59E0B'
-                            : idx === 1
-                              ? colors.border
-                              : idx === 2
-                                ? '#FB923C'
-                                : 'transparent',
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontSize: 12,
-                          fontWeight: '900',
-                          color:
-                            idx === 0
-                              ? '#B45309'
-                              : idx === 1
-                                ? colors.textPrimary
-                                : idx === 2
-                                  ? '#C2410C'
-                                  : colors.textSecondary,
-                        }}
-                      >
-                        {idx + 1}
-                      </Text>
-                    </View>
-                    <Text style={{ flex: 1, fontSize: 13, fontWeight: '800', color: colors.textPrimary }} numberOfLines={1}>
-                      {entry.full_name}
-                    </Text>
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
-                        paddingHorizontal: 10,
-                        paddingVertical: 4,
-                        borderRadius: 9999,
-                        borderWidth: 1,
-                        borderColor: 'rgba(249, 115, 22, 0.25)',
-                      }}
-                    >
-                      <Flame size={12} color="#EA580C" />
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#EA580C' }}>
-                        {entry.current_streak ?? entry.streak_days ?? 1} {t('common.streakDays')}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            ) : (
-              <Text style={{ fontSize: 12, color: colors.textDisabled, textAlign: 'center', marginVertical: 12 }}>
-                {t('dashboard.noLeaderboardData')}
               </Text>
             )}
           </View>

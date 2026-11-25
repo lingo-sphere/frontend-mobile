@@ -343,10 +343,10 @@ export function IpaPracticeModal({
 
                   <View className="flex-1 bg-surfaceSubtle rounded-2xl p-3 border border-border/70 items-center">
                     <Text className="text-[10px] font-bold text-textTertiary">
-                      {isVietnamese ? 'KINH NGHIỆM' : 'XP EARNED'}
+                      {isVietnamese ? 'SỐ CÂU ĐÚNG' : 'CORRECT'}
                     </Text>
-                    <Text className="text-xl font-black text-amber-500 mt-0.5">
-                      +{correctCount * 10} XP
+                    <Text className="text-xl font-black text-emerald-600 mt-0.5">
+                      {correctCount}/{exercises.length}
                     </Text>
                   </View>
                 </View>

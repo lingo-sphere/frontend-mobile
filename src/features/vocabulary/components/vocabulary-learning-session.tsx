@@ -276,8 +276,8 @@ export function VocabularyLearningSession({
         type: 'success',
         title: isEn ? 'Session Completed!' : 'Hoàn thành phiên học! 🎉',
         message: isEn
-          ? `You achieved ${accuracy}% accuracy (+${summary.xp_earned} XP).`
-          : `Bạn đạt ${accuracy}% độ chính xác (+${summary.xp_earned} XP).`,
+          ? `You achieved ${accuracy}% accuracy.`
+          : `Bạn đạt ${accuracy}% độ chính xác.`,
       })
 
       onComplete(result)
@@ -1024,8 +1024,8 @@ export function VocabularyLearningSession({
                         : 'Sẽ ôn lại thẻ này ở cuối phiên! 🔁'
                       : feedback.is_recovered
                       ? isEn
-                        ? `🎉 Recovered! (+${feedback.bonus_xp || 3} XP Grit bonus)`
-                        : `🎉 Phục hồi thành công (+${feedback.bonus_xp || 3} XP Grit)!`
+                        ? '🎉 Recovered!'
+                        : '🎉 Phục hồi thành công!'
                       : feedback.result === 'CORRECT'
                       ? isEn
                         ? 'Correct! Excellent 🎉'

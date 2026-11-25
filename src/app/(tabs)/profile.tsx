@@ -199,25 +199,6 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        <TouchableOpacity
-          className="flex-row items-center bg-white rounded-3xl p-4 border border-amber-100 mb-5 shadow-xs"
-          onPress={() => router.push('/leaderboard')}
-          activeOpacity={0.88}
-        >
-          <View className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-100 items-center justify-center mr-3.5">
-            <Award size={22} color="#f59e0b" />
-          </View>
-          <View className="flex-1 mr-2">
-            <Text className="text-sm font-black text-slate-800 mb-0.5">{t('profile.leaderboardCardTitle')}</Text>
-            <Text className="text-xs text-slate-400 leading-4">
-              {t('profile.leaderboardCardDesc')}
-            </Text>
-          </View>
-          <View className="w-8 h-8 rounded-xl bg-slate-50 items-center justify-center border border-slate-100">
-            <ChevronRight size={16} color={theme.colors.textTertiary} />
-          </View>
-        </TouchableOpacity>
-
         <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
           <View className="flex-row items-center gap-2">
             <View className="w-1.5 h-3.5 bg-amber-500 rounded-full" />
