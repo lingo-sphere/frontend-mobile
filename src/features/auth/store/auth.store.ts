@@ -127,6 +127,9 @@ export const useAuthStore = create<AuthState>((set) => ({
         if (profileRes) {
           if (profileRes.is_premium) isPremium = true
           if (profileRes.profile) profileUser = profileRes.profile
+          if (profileRes.gamification) {
+            profileUser.streak_count = profileRes.gamification.current_streak ?? profileUser.streak_count
+          }
         }
       } catch {}
       const finalUser = { ...res.user, ...profileUser, is_premium: isPremium }
@@ -165,6 +168,9 @@ export const useAuthStore = create<AuthState>((set) => ({
         if (profileRes) {
           if (profileRes.is_premium) isPremium = true
           if (profileRes.profile) profileUser = profileRes.profile
+          if (profileRes.gamification) {
+            profileUser.streak_count = profileRes.gamification.current_streak ?? profileUser.streak_count
+          }
         }
       } catch {}
       const finalUser = { ...res.user, ...profileUser, is_premium: isPremium }
@@ -330,6 +336,9 @@ export const useAuthStore = create<AuthState>((set) => ({
           if (profileRes) {
             if (profileRes.is_premium) isPremium = true
             if (profileRes.profile) profileUser = profileRes.profile
+            if (profileRes.gamification) {
+              profileUser.streak_count = profileRes.gamification.current_streak ?? profileUser.streak_count
+            }
           }
         } catch {}
         const finalUser = { ...user, ...profileUser, is_premium: isPremium }

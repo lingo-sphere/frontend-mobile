@@ -1,4 +1,4 @@
-// Màn hình tổng quan trang chủ hiển thị chuỗi streak, điểm XP và tiến độ học tập của học viên
+// Màn hình tổng quan trang chủ hiển thị chuỗi streak, trình độ và tiến độ học tập của học viên
 import { useState, useMemo } from 'react'
 import {
   View,
@@ -13,7 +13,6 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { Image as ExpoImage } from 'expo-image'
 import {
   Flame,
-  Zap,
   Award,
   Sparkles,
   BookOpen,
@@ -81,7 +80,6 @@ export default function DashboardScreen() {
   }
 
   const streakCount = user?.streak_count ?? 0
-  const xpCount = user?.xp ?? 0
   const isPremium = Boolean(user?.is_premium)
 
   const continueCourseData = useMemo(() => {
@@ -199,16 +197,6 @@ export default function DashboardScreen() {
                   </View>
                   <Text className="text-xl font-black text-slate-900 tracking-tight">{streakCount}</Text>
                   <Text className="text-[11px] font-bold text-orange-600 mt-0.5">{t('dashboard.dayStreakTitle')}</Text>
-                </View>
-
-                <View className="w-[1px] h-10 bg-slate-100" />
-
-                <View className="flex-1 items-center">
-                  <View className="w-11 h-11 rounded-2xl bg-amber-500/10 items-center justify-center mb-1.5 border border-amber-500/15">
-                    <Zap size={22} color="#d97706" />
-                  </View>
-                  <Text className="text-xl font-black text-slate-900 tracking-tight">{xpCount.toLocaleString('vi-VN')}</Text>
-                  <Text className="text-[11px] font-bold text-amber-600 mt-0.5">{t('dashboard.xpTitle')}</Text>
                 </View>
 
                 <View className="w-[1px] h-10 bg-slate-100" />
@@ -653,9 +641,9 @@ export default function DashboardScreen() {
                     <Text className="flex-1 text-xs font-black text-slate-900" numberOfLines={1}>
                       {entry.full_name}
                     </Text>
-                    <View className="flex-row items-center gap-1 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-100">
-                      <Zap size={12} color="#d97706" />
-                      <Text className="text-xs font-black text-amber-700">{entry.xp} XP</Text>
+                    <View className="flex-row items-center gap-1 bg-orange-50 px-2.5 py-1 rounded-full border border-orange-100">
+                      <Flame size={12} color="#ea580c" />
+                      <Text className="text-xs font-black text-orange-700">{entry.current_streak ?? entry.streak_days ?? 1} {t('common.streakDays')}</Text>
                     </View>
                   </TouchableOpacity>
                 ))}

@@ -14,7 +14,6 @@ import {
   User as UserIcon,
   Crown,
   Flame,
-  Zap,
   Target,
   Globe,
   ChevronRight,
@@ -40,7 +39,7 @@ import { UserEditModal } from '@/features/user/components/user.edit.modal'
 import { UserScoreEditModal } from '@/features/user/components/user.score.edit.modal'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
-import { useMyXpLogsQuery, useMyAchievementsQuery } from '@/features/user/hooks/use.user.query'
+import { useMyAchievementsQuery } from '@/features/user/hooks/use.user.query'
 
 export default function ProfileScreen() {
   const router = useRouter()
@@ -50,7 +49,6 @@ export default function ProfileScreen() {
   const [showScoreModal, setShowScoreModal] = useState(false)
   const [showPasswordModal, setShowPasswordModal] = useState(false)
 
-  const { data: xpLogs } = useMyXpLogsQuery()
   const { data: achievements } = useMyAchievementsQuery()
 
   const handleToggleLanguage = async () => {
@@ -139,18 +137,6 @@ export default function ProfileScreen() {
 
           <View className="w-[1px] h-7 bg-slate-100" />
 
-          <View className="flex-1 flex-row items-center justify-center gap-2 py-1">
-            <View className="w-9 h-9 rounded-2xl bg-amber-50 border border-amber-100 items-center justify-center">
-              <Zap size={18} color="#f59e0b" />
-            </View>
-            <View>
-              <Text className="text-base font-black text-slate-800 leading-snug">{user?.xp || 0}</Text>
-              <Text className="text-[10px] font-bold text-slate-400">{t('profile.xpTitle')}</Text>
-            </View>
-          </View>
-
-          <View className="w-[1px] h-7 bg-slate-100" />
-
           <TouchableOpacity
             className="flex-1 flex-row items-center justify-center gap-2 py-1"
             onPress={() => setShowScoreModal(true)}
@@ -222,12 +208,7 @@ export default function ProfileScreen() {
             <Award size={22} color="#f59e0b" />
           </View>
           <View className="flex-1 mr-2">
-            <View className="flex-row items-center gap-1.5 mb-0.5">
-              <Text className="text-sm font-black text-slate-800">{t('profile.leaderboardCardTitle')}</Text>
-              <View className="bg-amber-100 px-1.5 py-0.5 rounded-md">
-                <Text className="text-[9px] font-black text-amber-900">{t('profile.leaderboardCardBadge')}</Text>
-              </View>
-            </View>
+            <Text className="text-sm font-black text-slate-800 mb-0.5">{t('profile.leaderboardCardTitle')}</Text>
             <Text className="text-xs text-slate-400 leading-4">
               {t('profile.leaderboardCardDesc')}
             </Text>
@@ -267,7 +248,7 @@ export default function ProfileScreen() {
           </ScrollView>
         ) : (
           <View className="flex-row justify-between mb-5">
-            <View className="w-[31.5%] bg-white rounded-3xl py-4 px-2 items-center border border-orange-100 shadow-xs">
+            <View className="w-[48.5%] bg-white rounded-3xl py-4 px-2 items-center border border-orange-100 shadow-xs">
               <View className="w-11 h-11 rounded-2xl items-center justify-center mb-2 bg-orange-50 border border-orange-200/70 shadow-2xs">
                 <Flame size={20} color="#ea580c" />
               </View>
@@ -277,17 +258,7 @@ export default function ProfileScreen() {
               </View>
             </View>
 
-            <View className="w-[31.5%] bg-white rounded-3xl py-4 px-2 items-center border border-amber-100 shadow-xs">
-              <View className="w-11 h-11 rounded-2xl items-center justify-center mb-2 bg-amber-50 border border-amber-200/70 shadow-2xs">
-                <Zap size={20} color="#d97706" />
-              </View>
-              <Text className="text-xs font-extrabold text-slate-800 text-center">{t('profile.badgeActive')}</Text>
-              <View className="bg-amber-50 px-2.5 py-0.5 rounded-full mt-1.5 border border-amber-200/60">
-                <Text className="text-[10px] font-black text-amber-800">{user?.xp || 0} {t('profile.badgeXpUnit')}</Text>
-              </View>
-            </View>
-
-            <View className="w-[31.5%] bg-white rounded-3xl py-4 px-2 items-center border border-emerald-100 shadow-xs">
+            <View className="w-[48.5%] bg-white rounded-3xl py-4 px-2 items-center border border-emerald-100 shadow-xs">
               <View className="w-11 h-11 rounded-2xl items-center justify-center mb-2 bg-emerald-50 border border-emerald-200/70 shadow-2xs">
                 <Target size={20} color="#059669" />
               </View>
@@ -409,55 +380,6 @@ export default function ProfileScreen() {
               <ArrowRight size={11} color="#78350f" />
             </View>
           </TouchableOpacity>
-        </View>
-
-        <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
-          <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-3.5 bg-sky-500 rounded-full" />
-            <Text className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
-              {t('profile.xpLogSectionTitle')}
-            </Text>
-          </View>
-          <Text className="text-xs text-slate-400 font-semibold">{t('profile.xpLogRecent')}</Text>
-        </View>
-
-        <View className="bg-white rounded-3xl border border-slate-100 p-3.5 mb-5 shadow-xs">
-          {xpLogs && xpLogs.length > 0 ? (
-            xpLogs.slice(0, 5).map((log, idx) => {
-              const reason = (log.reason as string) || (log.action as string) || (log.title as string) || t('profile.xpLogDefaultReason')
-              const amount = Number(log.xp_amount || log.amount || log.xp || 10)
-              const createdAt = log.created_at ? new Date(log.created_at as string).toLocaleDateString(i18n.language.startsWith('en') ? 'en-US' : 'vi-VN') : t('profile.xpLogToday')
-              return (
-                <View
-                  key={(log.id as string) || (log._id as string) || String(idx)}
-                  className={`flex-row items-center justify-between py-2.5 px-1 ${idx !== 0 ? 'border-t border-slate-100' : ''}`}
-                >
-                  <View className="flex-row items-center flex-1 mr-2">
-                    <View className="w-8 h-8 rounded-xl bg-amber-50 border border-amber-100 items-center justify-center mr-3 shadow-2xs">
-                      <Zap size={14} color="#d97706" />
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-xs font-bold text-slate-800 leading-snug" numberOfLines={1}>
-                        {reason}
-                      </Text>
-                      <Text className="text-[10px] text-slate-400 mt-0.5">
-                        {createdAt}
-                      </Text>
-                    </View>
-                  </View>
-                  <View className="bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100">
-                    <Text className="text-xs font-black text-emerald-600">
-                      +{amount} XP
-                    </Text>
-                  </View>
-                </View>
-              )
-            })
-          ) : (
-            <Text className="text-xs text-slate-400 text-center py-2">
-              {t('profile.xpLogNoData')}
-            </Text>
-          )}
         </View>
 
         <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
