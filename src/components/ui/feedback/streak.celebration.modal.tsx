@@ -14,11 +14,14 @@ import { useTranslation } from 'react-i18next'
 import { useSegments } from 'expo-router'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { notificationService } from '@/features/notifications/services/notification.service'
+import { userService } from '@/features/user/services/user.service'
+import { storage } from '@/lib/storage'
 import { theme } from '@/styles/theme'
 
 export function StreakCelebrationModal() {
   const { t } = useTranslation()
   const segments = useSegments()
+  const user = useAuthStore((s) => s.user)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const isAuthLoading = useAuthStore((s) => s.isLoading)
 
@@ -34,34 +37,69 @@ export function StreakCelebrationModal() {
   const pulseAnim = useRef(new Animated.Value(1)).current
 
   const isInAuthFlow = segments[0] === '(auth)'
+  const userId = user?.user_id
 
   const checkStreakNotification = useCallback(async () => {
     if (!isAuthenticated || isAuthLoading || isInAuthFlow) return
+
+    const today = new Date().toISOString().split('T')[0]
+    const dailyKey = userId ? `lingo_streak_daily_${userId}` : ''
 
     try {
       const list = await notificationService.getMyNotifications({
         is_read: false,
         category: 'GAMIFICATION',
       })
-      if (!Array.isArray(list) || list.length === 0) return
 
-      const notif = list.find((n) => n.notification_type === 'STREAK_UPDATED' && !n.is_read)
-      if (!notif) return
+      let foundEventNotif = false
+      if (Array.isArray(list) && list.length > 0) {
+        const notif = list.find((n) => n.notification_type === 'STREAK_UPDATED' && !n.is_read)
+        if (notif) {
+          const notifData = (notif.data || {}) as Record<string, unknown>
+          const currentStreak = Number(notifData.current_streak) || user?.streak_count || 1
+          const record = !!notifData.is_new_record
+          const freezes = notifData.streak_freezes_left !== undefined ? Number(notifData.streak_freezes_left) : undefined
 
-      const notifData = (notif.data || {}) as Record<string, unknown>
-      const currentStreak = Number(notifData.current_streak) || 1
-      const record = !!notifData.is_new_record
-      const freezes = notifData.streak_freezes_left !== undefined ? Number(notifData.streak_freezes_left) : undefined
+          setStreak(currentStreak)
+          setIsNewRecord(record)
+          setStreakFreezesLeft(freezes)
+          setNotificationId(notif._id || notif.id || null)
+          setIsOpen(true)
+          foundEventNotif = true
+          if (dailyKey) {
+            await storage.set(dailyKey, today)
+          }
+        }
+      }
 
-      setStreak(currentStreak)
-      setIsNewRecord(record)
-      setStreakFreezesLeft(freezes)
-      setNotificationId(notif._id || notif.id || null)
-      setIsOpen(true)
+      if (foundEventNotif) return
+
+      let streakCount = user?.streak_count ?? 0
+      let freezesLeft: number | undefined = undefined
+
+      if (streakCount < 1) {
+        const gamification = await userService.getGamificationProfile().catch(() => null)
+        if (gamification) {
+          streakCount = gamification.current_streak ?? 0
+          freezesLeft = gamification.streak_freezes_left
+        }
+      }
+
+      if (streakCount >= 1 && dailyKey) {
+        const lastCelebrated = await storage.get<string>(dailyKey)
+        if (lastCelebrated !== today) {
+          setStreak(streakCount)
+          setIsNewRecord(false)
+          setStreakFreezesLeft(freezesLeft)
+          setNotificationId(null)
+          setIsOpen(true)
+          await storage.set(dailyKey, today)
+        }
+      }
     } catch {
       return
     }
-  }, [isAuthenticated, isAuthLoading, isInAuthFlow])
+  }, [isAuthenticated, isAuthLoading, isInAuthFlow, userId, user?.streak_count])
 
   useEffect(() => {
     checkStreakNotification()
@@ -118,6 +156,10 @@ export function StreakCelebrationModal() {
   const handleDismiss = () => {
     if (notificationId) {
       notificationService.markAsRead(notificationId).catch(() => {})
+    }
+    if (userId) {
+      const today = new Date().toISOString().split('T')[0]
+      storage.set(`lingo_streak_daily_${userId}`, today).catch(() => {})
     }
 
     Animated.parallel([
