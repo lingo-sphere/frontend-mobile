@@ -163,7 +163,7 @@ export default function CoursesScreen() {
     }
 
     return (
-      <View className="bg-white rounded-3xl overflow-hidden border border-slate-200/90 mb-4 shadow-sm">
+      <View className="bg-white rounded-[26px] overflow-hidden border border-slate-100 mb-5 shadow-sm">
         <TouchableOpacity
           activeOpacity={0.92}
           onPress={handleNavigate}
@@ -176,8 +176,8 @@ export default function CoursesScreen() {
                 resizeMode="cover"
               />
             ) : (
-              <View className="w-full h-full bg-emerald-950 items-center justify-center">
-                <BookOpen size={42} color="#34d399" opacity={0.7} />
+              <View className="w-full h-full bg-[#1E1B4B] items-center justify-center">
+                <BookOpen size={42} color="#818CF8" opacity={0.7} />
               </View>
             )}
 
@@ -223,67 +223,67 @@ export default function CoursesScreen() {
                   }
                   if (courseId) toggleWishlist(courseId)
                 }}
-                size={15}
-                activeColor={theme.colors.error}
+                size={16}
+                activeColor="#FF3B5C"
                 inactiveColor="#ffffff"
-                className="w-8 h-8 rounded-full bg-black/45 items-center justify-center border border-white/25 shadow-xs z-20"
+                className="w-9 h-9 rounded-full bg-black/40 items-center justify-center border border-white/25 shadow-xs z-20"
               />
             </View>
 
-            <View className="absolute bottom-2.5 left-3 right-3 flex-row items-center justify-between z-20">
+            <View className="absolute bottom-3 left-3 right-3 flex-row items-center justify-between z-20">
               {item.target_score ? (
-                <View className="flex-row items-center gap-1 bg-black/60 px-2.5 py-1 rounded-xl border border-white/20">
-                  <Award size={11} color="#fbbf24" />
+                <View className="flex-row items-center gap-1.5 bg-black/65 px-3 py-1 rounded-xl border border-white/20">
+                  <Award size={12} color="#FBBF24" />
                   <Text className="text-[11px] font-black text-white">
                     Target {item.target_score}+ TOEIC
                   </Text>
                 </View>
               ) : <View />}
 
-              <View className="bg-emerald-950/85 px-2 py-0.5 rounded-lg border border-emerald-400/30">
-                <Text className="text-[9.5px] font-black text-emerald-300 uppercase tracking-wider">
+              <View className="bg-black/65 px-2.5 py-1 rounded-xl border border-white/20">
+                <Text className="text-[10px] font-black text-white uppercase tracking-wider">
                   {item.category === 'TOEIC_4_SKILLS' ? t('courses.cat4Skills') : t('courses.cat2Skills')}
                 </Text>
               </View>
             </View>
           </View>
 
-          <View className="p-3.5 pb-2">
+          <View className="p-4 pb-2">
             {item.skills && item.skills.length > 0 ? (
-              <View className="flex-row flex-wrap items-center gap-1.5 mb-1.5">
-                <View className="bg-slate-100 px-2 py-0.5 rounded">
-                  <Text className="text-[9.5px] font-bold text-slate-600 tracking-wider uppercase">
+              <View className="flex-row flex-wrap items-center gap-1.5 mb-2">
+                <View className="bg-slate-100 px-2.5 py-0.5 rounded-md">
+                  <Text className="text-[10px] font-bold text-slate-600 tracking-wider uppercase">
                     {item.skills.join(' • ')}
                   </Text>
                 </View>
               </View>
             ) : null}
 
-            <Text className="text-[15.5px] font-black text-slate-900 leading-[21px] mb-1" numberOfLines={2}>
+            <Text className="text-[16px] font-black text-slate-900 leading-[22px] mb-1.5" numberOfLines={2}>
               {item.title}
             </Text>
 
-            <Text className="text-xs text-slate-500 leading-relaxed mb-2.5" numberOfLines={2}>
+            <Text className="text-xs text-slate-500 leading-relaxed mb-3" numberOfLines={2}>
               {item.description || t('courses.screenSubtitle')}
             </Text>
 
             <View className="flex-row items-center gap-2 mb-1 flex-wrap">
-              <View className="flex-row items-center gap-1 bg-amber-50 border border-amber-200/80 px-2 py-0.5 rounded-lg">
-                <Star size={11} color="#f59e0b" fill="#f59e0b" />
-                <Text className="text-[10.5px] font-black text-amber-900">{item.rating_avg || 5}</Text>
-                <Text className="text-[9.5px] text-amber-700">({item.rating_count || 0})</Text>
+              <View className="flex-row items-center gap-1 bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-xl">
+                <Star size={12} color="#F59E0B" fill="#F59E0B" />
+                <Text className="text-[11px] font-black text-amber-900">{item.rating_avg || 5}</Text>
+                <Text className="text-[10px] text-amber-700">({item.rating_count || 0})</Text>
               </View>
 
-              <View className="flex-row items-center gap-1 bg-slate-100 px-2 py-0.5 rounded-lg">
-                <BookOpen size={11} color="#64748b" />
-                <Text className="text-[10px] font-bold text-slate-600">
+              <View className="flex-row items-center gap-1.5 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-xl">
+                <BookOpen size={12} color="#64748B" />
+                <Text className="text-[11px] font-bold text-slate-700">
                   {t('courses.lessonsCount', { count: item.total_lessons })}
                 </Text>
               </View>
 
-              <View className="flex-row items-center gap-1 bg-slate-100 px-2 py-0.5 rounded-lg">
-                <Users size={11} color="#64748b" />
-                <Text className="text-[10px] font-medium text-slate-600">
+              <View className="flex-row items-center gap-1.5 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-xl">
+                <Users size={12} color="#64748B" />
+                <Text className="text-[11px] font-semibold text-slate-700">
                   {t('courses.studentsCount', { count: item.students_count || 0 })}
                 </Text>
               </View>
@@ -291,10 +291,10 @@ export default function CoursesScreen() {
           </View>
         </TouchableOpacity>
 
-        <View className="flex-row items-center justify-between px-3.5 py-3 border-t border-slate-100">
+        <View className="flex-row items-center justify-between px-4 py-3.5 border-t border-slate-100">
           {isOwned ? (
-            <View className="flex-row items-center gap-1.5 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200">
-              <CheckCircle2 size={13} color="#059669" />
+            <View className="flex-row items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
+              <CheckCircle2 size={14} color="#059669" />
               <Text className="text-[11px] font-black text-emerald-700 uppercase tracking-wider">
                 {t('courses.enrolled')}
               </Text>
@@ -302,40 +302,39 @@ export default function CoursesScreen() {
           ) : (
             <View>
               {formattedDiscount ? (
-                <View className="flex-row items-center gap-1 mb-0.5">
-                  <Text className="text-[11px] text-slate-400 line-through font-semibold">
+                <View className="flex-row items-center gap-1.5 mb-0.5">
+                  <Text className="text-xs text-slate-400 line-through font-semibold">
                     {formattedPrice}
                   </Text>
                   {discountPercent > 0 ? (
-                    <View className="bg-rose-50 border border-rose-200/80 px-1 py-0.2 rounded">
-                      <Text className="text-[9px] font-black text-rose-600">
+                    <View className="bg-rose-50 border border-rose-200/80 px-1.5 py-0.2 rounded-md">
+                      <Text className="text-[9.5px] font-black text-rose-600">
                         -{discountPercent}%
                       </Text>
                     </View>
                   ) : null}
                 </View>
               ) : null}
-              <Text className={`text-[15px] font-black ${isFree ? 'text-emerald-600' : 'text-slate-900'}`}>
+              <Text className={`text-base font-black ${isFree ? 'text-emerald-600' : 'text-slate-900'}`}>
                 {formattedDiscount || formattedPrice}
               </Text>
             </View>
           )}
 
-          <View className="flex-row items-center gap-1.5">
+          <View className="flex-row items-center gap-2">
             {!isOwned && !isFree ? (
               <AnimatedCartButton
                 isInCart={isInCart}
                 onPress={() => handleQuickAddToCart(courseId)}
                 variant="icon"
-                size={16}
-                className="w-9 h-9 rounded-xl"
+                size={18}
               />
             ) : null}
 
             <TouchableOpacity
               className={`${
                 isOwned ? 'bg-emerald-600 active:bg-emerald-700' : 'bg-primary active:bg-primaryHover'
-              } px-3.5 py-2 rounded-xl flex-row items-center gap-1.5 shadow-xs`}
+              } px-4 py-2.5 rounded-2xl flex-row items-center gap-1.5 shadow-xs`}
               activeOpacity={0.88}
               onPress={handleNavigate}
             >
@@ -343,9 +342,9 @@ export default function CoursesScreen() {
                 {isOwned ? t('courses.studyNow') : isFree ? t('courses.enrollNow') : t('courses.exploreNow')}
               </Text>
               {isOwned ? (
-                <Play size={11} color="#ffffff" fill="#ffffff" />
+                <Play size={12} color="#ffffff" fill="#ffffff" />
               ) : (
-                <ArrowRight size={12} color="#ffffff" />
+                <ArrowRight size={13} color="#ffffff" />
               )}
             </TouchableOpacity>
           </View>

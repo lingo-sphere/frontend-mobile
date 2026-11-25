@@ -1,7 +1,7 @@
-// Nút bấm biểu tượng giỏ hàng hỗ trợ trạng thái đã thêm vào giỏ và hiệu ứng đàn hồi
+// Nút bấm biểu tượng giỏ hàng hỗ trợ trạng thái đã thêm vào giỏ và hiệu ứng đàn hồi chuẩn FinPay
 import { useRef, useState } from 'react'
 import { TouchableOpacity, Animated, Text, View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
-import { ShoppingCart, Check } from 'lucide-react-native'
+import { ShoppingCart, Check, Plus } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 
 interface AnimatedCartButtonProps {
@@ -18,17 +18,17 @@ interface AnimatedCartButtonProps {
 
 const styles = StyleSheet.create({
   iconButton: {
-    width: 36,
-    height: 36,
+    width: 40,
+    height: 40,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+    borderWidth: 1.5,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 2,
-    elevation: 1,
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
     position: 'relative',
   },
   pillButton: {
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   pillContent: {
     flexDirection: 'row',
@@ -49,18 +49,33 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  badge: {
+  badgeSuccess: {
     position: 'absolute',
-    top: -3,
-    right: -3,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: '#047857',
-    borderWidth: 1.5,
+    top: -4,
+    right: -4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#10B981',
+    borderWidth: 2,
     borderColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
+    elevation: 3,
+  },
+  badgeAdd: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#2B35CE',
+    borderWidth: 2,
+    borderColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
   },
 })
 
@@ -68,7 +83,7 @@ export function AnimatedCartButton({
   onPress,
   isInCart = false,
   variant = 'icon',
-  size = 17,
+  size = 18,
   label = '',
   successLabel = '',
   style,
@@ -90,7 +105,7 @@ export function AnimatedCartButton({
         useNativeDriver: true,
       }),
       Animated.spring(scaleAnim, {
-        toValue: 1.18,
+        toValue: 1.15,
         friction: 3,
         tension: 140,
         useNativeDriver: true,
@@ -126,18 +141,18 @@ export function AnimatedCartButton({
         style={[
           styles.pillButton,
           {
-            backgroundColor: isHighlighted ? '#059669' : '#ecfdf5',
-            borderColor: isHighlighted ? '#047857' : '#a7f3d0',
+            backgroundColor: isHighlighted ? '#EEF2FF' : '#F8FAFC',
+            borderColor: isHighlighted ? '#2B35CE' : '#E2E8F0',
           },
           style,
         ]}
       >
         <Animated.View style={[styles.pillContent, { transform: [{ scale: scaleAnim }] }]}>
-          <ShoppingCart size={size} color={isHighlighted ? '#ffffff' : '#059669'} />
+          <ShoppingCart size={size} color={isHighlighted ? '#2B35CE' : '#64748B'} strokeWidth={2.2} />
           <Text
             style={[
               styles.pillText,
-              { color: isHighlighted ? '#ffffff' : '#047857' },
+              { color: isHighlighted ? '#2B35CE' : '#475569' },
             ]}
           >
             {isHighlighted
@@ -157,20 +172,28 @@ export function AnimatedCartButton({
       style={[
         styles.iconButton,
         {
-          backgroundColor: isHighlighted ? '#059669' : '#ecfdf5',
-          borderColor: isHighlighted ? '#047857' : '#a7f3d0',
+          backgroundColor: isHighlighted ? '#EEF2FF' : '#ffffff',
+          borderColor: isHighlighted ? '#2B35CE' : '#CBD5E1',
         },
         style,
       ]}
     >
       <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-        <ShoppingCart size={size} color={isHighlighted ? '#ffffff' : '#059669'} />
+        <ShoppingCart
+          size={size}
+          color={isHighlighted ? '#2B35CE' : '#334155'}
+          strokeWidth={2.2}
+        />
       </Animated.View>
       {isInCart ? (
-        <View style={styles.badge}>
-          <Check size={8} color="#ffffff" strokeWidth={3} />
+        <View style={styles.badgeSuccess}>
+          <Check size={8} color="#ffffff" strokeWidth={3.5} />
         </View>
-      ) : null}
+      ) : (
+        <View style={styles.badgeAdd}>
+          <Plus size={8} color="#ffffff" strokeWidth={3.5} />
+        </View>
+      )}
     </TouchableOpacity>
   )
 }
