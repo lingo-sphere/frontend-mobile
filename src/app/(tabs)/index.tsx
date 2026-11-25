@@ -35,13 +35,11 @@ import {
   Star,
   Clock,
   Headphones,
-  Check,
 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAllCoursesQuery, useEnrolledCoursesQuery } from '@/features/courses/hooks/use.courses.query'
 import { useLeaderboardQuery } from '@/features/leaderboard/hooks/use.leaderboard.query'
-import { useMyDailyActivitiesQuery } from '@/features/user/hooks/use.user.query'
 import { userService } from '@/features/user/services/user.service'
 import { theme } from '@/styles/theme'
 
@@ -52,7 +50,6 @@ export default function DashboardScreen() {
 
   const { data: courses = [], isLoading: coursesLoading, refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
   const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
-  const { data: dailyActivities = [], refetch: refetchActivities } = useMyDailyActivitiesQuery(isAuthenticated)
   const { data: leaderboard = [], isLoading: lbLoading, refetch: refetchLb } = useLeaderboardQuery('weekly')
 
   const [refreshing, setRefreshing] = useState(false)
@@ -66,7 +63,7 @@ export default function DashboardScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true)
-    await Promise.all([checkAuth(), refetchCourses(), refetchEnrolled(), refetchActivities(), refetchLb()])
+    await Promise.all([checkAuth(), refetchCourses(), refetchEnrolled(), refetchLb()])
     setRefreshing(false)
   }
 
@@ -110,53 +107,6 @@ export default function DashboardScreen() {
     }
     return null
   }, [enrolledCourses, courses, t])
-
-  const calendarData = useMemo(() => {
-    const now = new Date()
-    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-    const currentDayOfWeek = (now.getDay() + 6) % 7
-    const currentWeekMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - currentDayOfWeek)
-    const startDate = new Date(currentWeekMonday.getFullYear(), currentWeekMonday.getMonth(), currentWeekMonday.getDate() - 28)
-
-    const days = []
-    let activeDaysCount = 0
-
-    for (let i = 0; i < 35; i++) {
-      const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i)
-      const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-      const isToday = dateStr === todayStr
-      const isFuture = d.getTime() > now.getTime() && !isToday
-
-      const hasAct = dailyActivities.some((a) => {
-        const aDate = (a.activity_date || a.date || a.created_at || '') as string
-        return aDate.startsWith(dateStr)
-      })
-
-      const daysDiffFromToday = Math.round((new Date(todayStr).getTime() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24))
-      const isStreakDay = streakCount > 0 && daysDiffFromToday >= 0 && daysDiffFromToday < streakCount
-      const active = !isFuture && (hasAct || isStreakDay)
-      if (active) activeDaysCount++
-
-      days.push({
-        date: dateStr,
-        dayNum: d.getDate(),
-        isToday,
-        isFuture,
-        active,
-      })
-    }
-
-    const elapsedDays = Math.max(1, 35 - (6 - currentDayOfWeek))
-    const completionRate = Math.min(100, Math.round((activeDaysCount / elapsedDays) * 100))
-    const todayStudied = Boolean(days.find((d) => d.isToday)?.active)
-
-    return {
-      days,
-      activeDaysCount,
-      completionRate,
-      todayStudied,
-    }
-  }, [dailyActivities, streakCount])
 
   const completedGoalsCount = Object.values(completedTasks).filter(Boolean).length
 
@@ -602,175 +552,6 @@ export default function DashboardScreen() {
                 <Text className="text-sm font-black text-slate-900 mb-1" numberOfLines={1}>{t('dashboard.toeicRoomTitle')}</Text>
                 <Text className="text-[11px] text-slate-500 leading-4" numberOfLines={2}>{t('dashboard.toeicRoomDesc')}</Text>
               </TouchableOpacity>
-            </View>
-
-            <View className="bg-surface rounded-3xl p-5 border border-slate-100 mb-5 shadow-sm">
-              <View className="flex-row items-center justify-between mb-4">
-                <View className="flex-row items-center gap-2.5">
-                  <View className="w-11 h-11 rounded-2xl bg-orange-500/10 items-center justify-center border border-orange-500/20">
-                    <Flame size={22} color="#ea580c" />
-                  </View>
-                  <View>
-                    <Text className="text-base font-black text-slate-900">{t('dashboard.studyCalendarTitle')}</Text>
-                    <Text className="text-[11px] text-slate-500">{t('dashboard.studyCalendarDesc')}</Text>
-                  </View>
-                </View>
-                <View className="flex-row items-center gap-1.5 bg-orange-500/10 px-3 py-1.5 rounded-full border border-orange-500/20">
-                  <Flame size={14} color="#ea580c" />
-                  <Text className="text-xs font-black text-orange-700">{streakCount} {t('common.streakDays')}</Text>
-                </View>
-              </View>
-
-              <View className="flex-row gap-2.5 mb-4">
-                <View className="flex-1 bg-emerald-500/10 border border-emerald-500/15 rounded-2xl p-2.5 items-center">
-                  <Text className="text-[10px] font-extrabold text-emerald-800 uppercase tracking-wider">{t('dashboard.calendarStudied')}</Text>
-                  <Text className="text-sm font-black text-emerald-950 mt-0.5">{calendarData.activeDaysCount} {t('common.streakDays')}</Text>
-                </View>
-                <View className="flex-1 bg-sky-500/10 border border-sky-500/15 rounded-2xl p-2.5 items-center">
-                  <Text className="text-[10px] font-extrabold text-sky-800 uppercase tracking-wider">{t('dashboard.calendarDiligence')}</Text>
-                  <Text className="text-sm font-black text-sky-950 mt-0.5">{calendarData.completionRate}%</Text>
-                </View>
-                <View className={`flex-1 ${calendarData.todayStudied ? 'bg-emerald-500/10 border-emerald-500/15' : 'bg-orange-500/10 border-orange-500/15'} border rounded-2xl p-2.5 items-center`}>
-                  <Text className="text-[10px] font-extrabold text-slate-600 uppercase tracking-wider">{t('dashboard.calendarToday')}</Text>
-                  <Text
-                    className={`text-sm font-black mt-0.5 ${
-                      calendarData.todayStudied ? 'text-emerald-700' : 'text-orange-700'
-                    }`}
-                  >
-                    {calendarData.todayStudied ? t('dashboard.calendarStudied') : t('dashboard.calendarNotStudied')}
-                  </Text>
-                </View>
-              </View>
-
-              <View className="flex-row justify-between mb-2.5 px-1 items-center">
-                {(i18n.language === 'en' ? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] : ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']).map((label, idx) => {
-                  const isTodayCol = (new Date().getDay() + 6) % 7 === idx
-                  return (
-                    <View key={label} className="w-[12%] items-center justify-center">
-                      {isTodayCol ? (
-                        <View className="bg-emerald-500/10 px-1.5 py-0.5 rounded-md">
-                          <Text className="text-[11px] font-black text-primary">{label}</Text>
-                        </View>
-                      ) : (
-                        <Text className="text-[11px] font-bold text-slate-400">{label}</Text>
-                      )}
-                    </View>
-                  )
-                })}
-              </View>
-
-              <View className="gap-1.5">
-                {[0, 1, 2, 3, 4].map((weekIdx) => (
-                  <View key={weekIdx} className="flex-row justify-between">
-                    {calendarData.days.slice(weekIdx * 7, weekIdx * 7 + 7).map((item) => (
-                      <View
-                        key={item.date}
-                        className={`w-[12%] aspect-square rounded-xl items-center justify-center ${
-                          item.isToday
-                            ? item.active
-                              ? 'bg-emerald-600 border-2 border-emerald-300 shadow-sm'
-                              : 'bg-orange-50 border-2 border-orange-500 shadow-xs'
-                            : item.active
-                              ? 'bg-emerald-500 border border-emerald-600/30 shadow-xs'
-                              : item.isFuture
-                                ? 'bg-surface border border-dashed border-slate-200/80 opacity-40'
-                                : 'bg-slate-50 border border-slate-200/50'
-                        }`}
-                      >
-                        <Text
-                          className={`text-xs ${
-                            item.isToday
-                              ? item.active
-                                ? 'font-black text-white'
-                                : 'font-black text-orange-600'
-                              : item.active
-                                ? 'font-bold text-white'
-                                : item.isFuture
-                                  ? 'font-medium text-slate-400'
-                                  : 'font-semibold text-slate-500'
-                          }`}
-                        >
-                          {item.dayNum}
-                        </Text>
-                        {item.active && (
-                          <View className="mt-0.5">
-                            <Check size={8} color="#ffffff" strokeWidth={3.5} />
-                          </View>
-                        )}
-                        {item.isToday && !item.active && (
-                          <View className="mt-0.5">
-                            <Flame size={10} color="#ea580c" />
-                          </View>
-                        )}
-                      </View>
-                    ))}
-                  </View>
-                ))}
-              </View>
-
-              <View className="flex-row items-center justify-between mt-4 pt-3 border-t border-slate-100 flex-wrap gap-y-2 px-1">
-                <View className="flex-row items-center gap-1.5">
-                  <View className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-                  <Text className="text-[10px] font-bold text-slate-500">{t('dashboard.calendarStudied')}</Text>
-                </View>
-                <View className="flex-row items-center gap-1.5">
-                  <View className="w-2.5 h-2.5 rounded-full bg-orange-50 border border-orange-500" />
-                  <Text className="text-[10px] font-bold text-slate-500">{t('dashboard.calendarToday')}</Text>
-                </View>
-                <View className="flex-row items-center gap-1.5">
-                  <View className="w-2.5 h-2.5 rounded-full bg-slate-100 border border-slate-300" />
-                  <Text className="text-[10px] font-bold text-slate-500">{t('dashboard.calendarNotStudied')}</Text>
-                </View>
-                <View className="flex-row items-center gap-1.5">
-                  <View className="w-2.5 h-2.5 rounded-full border border-dashed border-slate-300" />
-                  <Text className="text-[10px] font-bold text-slate-500">{t('dashboard.calendarUpcoming')}</Text>
-                </View>
-              </View>
-
-              <View className="mt-4 pt-3.5 border-t border-slate-100 flex-row items-center justify-between">
-                {calendarData.todayStudied ? (
-                  <>
-                    <View className="flex-row items-center gap-2.5 flex-1 mr-2">
-                      <View className="w-8 h-8 rounded-full bg-emerald-500/15 items-center justify-center">
-                        <CheckCircle2 size={16} color="#059669" />
-                      </View>
-                      <Text className="text-xs font-black text-emerald-800 flex-1" numberOfLines={1}>
-                        {t('dashboard.todayCompletedMsg')}
-                      </Text>
-                    </View>
-                    <View className="bg-emerald-500/15 px-3 py-1.5 rounded-xl border border-emerald-500/20">
-                      <Text className="text-[11px] font-black text-emerald-800">{t('dashboard.litUp')}</Text>
-                    </View>
-                  </>
-                ) : (
-                  <>
-                    <View className="flex-row items-center gap-2.5 flex-1 mr-2">
-                      <View className="w-8 h-8 rounded-full bg-orange-500/15 items-center justify-center">
-                        <Flame size={16} color="#ea580c" />
-                      </View>
-                      <Text className="text-xs font-black text-orange-800 flex-1" numberOfLines={1}>
-                        {t('dashboard.keepStreakMsg')}
-                      </Text>
-                    </View>
-                    <TouchableOpacity
-                      className="bg-primary px-4 py-2.5 rounded-xl shadow-xs"
-                      onPress={() => {
-                        if (continueCourseData?.id) {
-                          router.push({
-                            pathname: '/course/[courseId]',
-                            params: { courseId: continueCourseData.id },
-                          })
-                        } else {
-                          router.push('/(tabs)/courses')
-                        }
-                      }}
-                      activeOpacity={0.8}
-                    >
-                      <Text className="text-xs font-black text-white">{t('dashboard.studyNow')}</Text>
-                    </TouchableOpacity>
-                  </>
-                )}
-              </View>
             </View>
 
             <View className="flex-row justify-between items-center mb-3">
