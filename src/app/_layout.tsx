@@ -105,6 +105,14 @@ function RootLayoutContent() {
     }
   }, [isAuthenticated])
 
+  const screenOptions = useMemo(
+    () => ({
+      headerShown: false,
+      contentStyle: { backgroundColor: colors.background },
+    }),
+    [colors.background]
+  )
+
   if (!isHydrated || !isI18nReady) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
@@ -113,14 +121,6 @@ function RootLayoutContent() {
       </View>
     )
   }
-
-  const screenOptions = useMemo(
-    () => ({
-      headerShown: false,
-      contentStyle: { backgroundColor: colors.background },
-    }),
-    [colors.background]
-  )
 
   const content = (
     <I18nextProvider i18n={i18n}>
