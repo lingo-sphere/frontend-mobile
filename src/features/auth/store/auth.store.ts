@@ -132,6 +132,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const finalUser = { ...res.user, ...profileUser, is_premium: isPremium }
       await storage.set(STORAGE_KEYS.USER, finalUser)
       Analytics.userLoggedIn({ method: 'credentials' })
+      await storage.set('lingo_streak_pending_login', 'true')
       set({
         user: finalUser,
         isAuthenticated: true,
@@ -169,6 +170,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const finalUser = { ...res.user, ...profileUser, is_premium: isPremium }
       await storage.set(STORAGE_KEYS.USER, finalUser)
       Analytics.userLoggedIn({ method: 'google' })
+      await storage.set('lingo_streak_pending_login', 'true')
       set({
         user: finalUser,
         isAuthenticated: true,
