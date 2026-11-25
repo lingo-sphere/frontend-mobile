@@ -13,22 +13,12 @@
       "channel": "preview",
       "android": {
         "buildType": "apk"
-      },
-      "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://api.lingosphere.online",
-        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
-        "EXPO_PUBLIC_POSTHOG_KEY": "phc_u8K3wQneXWQ2FpgSqtjARwgVoyoaFtsu8VWW7VxZG3CT"
       }
     },
     "production": {
       "channel": "production",
       "android": {
         "buildType": "app-bundle"
-      },
-      "env": {
-        "EXPO_PUBLIC_API_BASE_URL": "https://api.lingosphere.online",
-        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
-        "EXPO_PUBLIC_POSTHOG_KEY": "phc_u8K3wQneXWQ2FpgSqtjARwgVoyoaFtsu8VWW7VxZG3CT"
       }
     }
   },
