@@ -1,5 +1,6 @@
 // Quản lý kiểm tra và kích hoạt nạp cập nhật Over-The-Air thông qua Expo Updates
 import { useEffect, useRef } from 'react'
+import { AppState, type AppStateStatus } from 'react-native'
 import * as Updates from 'expo-updates'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
 import i18n from '@/i18n/i18n.config'
@@ -35,6 +36,39 @@ export async function checkOtaUpdateManual(): Promise<boolean> {
 export function OtaUpdateChecker() {
   const { isUpdatePending, isUpdateAvailable, downloadedUpdate, currentlyRunning } = Updates.useUpdates()
   const notifiedUpdateIdRef = useRef<string | null>(null)
+  const isFetchingRef = useRef(false)
+
+  const triggerUpdateCheck = async () => {
+    if (__DEV__ || !Updates.isEnabled || isFetchingRef.current) return
+    try {
+      isFetchingRef.current = true
+      const result = await Updates.checkForUpdateAsync()
+      if (result.isAvailable) {
+        await Updates.fetchUpdateAsync()
+      }
+    } catch {
+      return
+    } finally {
+      isFetchingRef.current = false
+    }
+  }
+
+  useEffect(() => {
+    if (__DEV__ || !Updates.isEnabled) return
+
+    triggerUpdateCheck()
+
+    const handleAppStateChange = (nextAppState: AppStateStatus) => {
+      if (nextAppState === 'active') {
+        triggerUpdateCheck()
+      }
+    }
+
+    const subscription = AppState.addEventListener('change', handleAppStateChange)
+    return () => {
+      subscription.remove()
+    }
+  }, [])
 
   useEffect(() => {
     if (__DEV__ || !Updates.isEnabled) return
