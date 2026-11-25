@@ -56,8 +56,10 @@
     "typescript": "6.0.3"
   },
   "scripts": {
-    "dev": "expo start -c",
-    "dev:tunnel": "expo start --tunnel -c",
+    "dev": "expo start --tunnel",
+    "dev:lan": "expo start",
+    "dev:clean": "expo start --tunnel -c",
+    "dev:tunnel": "expo start --tunnel",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
