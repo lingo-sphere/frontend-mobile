@@ -1,6 +1,8 @@
-// Component phần đầu trung tâm trợ giúp gồm ô tìm kiếm và các từ khóa gợi ý phổ biến.
-import { View, Text, TextInput, TouchableOpacity } from 'react-native'
+// Component phần đầu trung tâm trợ giúp gồm ô tìm kiếm và các từ khóa gợi ý chuẩn phong cách FinPay
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native'
 import { Search, X, Sparkles } from 'lucide-react-native'
+import Svg, { Defs, LinearGradient, Stop, Rect, Circle } from 'react-native-svg'
+import { theme } from '@/styles/theme'
 
 interface SupportHeroProps {
   searchQuery: string
@@ -24,55 +26,128 @@ export function SupportHero({
   isEnglish,
 }: SupportHeroProps) {
   return (
-    <View className="mb-5 space-y-3">
-      <View className="relative bg-gradient-to-br from-emerald-600 via-teal-700 to-emerald-800 rounded-3xl p-5 shadow-sm overflow-hidden">
-        <View className="flex-row items-center gap-2 mb-2">
-          <View className="w-7 h-7 rounded-full bg-white/20 items-center justify-center">
-            <Sparkles size={14} color="#fef08a" />
+    <View style={{ marginBottom: 20 }}>
+      <View
+        style={{
+          borderRadius: 24,
+          padding: 20,
+          overflow: 'hidden',
+          backgroundColor: '#2B35CE',
+          position: 'relative',
+          elevation: 6,
+          shadowColor: '#2B35CE',
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.25,
+          shadowRadius: 12,
+        }}
+      >
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <Stop offset="0%" stopColor="#1E25B8" stopOpacity="1" />
+                <Stop offset="60%" stopColor="#2B35CE" stopOpacity="1" />
+                <Stop offset="100%" stopColor="#4338CA" stopOpacity="1" />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#heroGrad)" />
+            <Circle cx="90%" cy="15%" r="100" fill="#ffffff" fillOpacity="0.08" />
+            <Circle cx="10%" cy="95%" r="70" fill="#ffffff" fillOpacity="0.06" />
+          </Svg>
+        </View>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+          <View
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 14,
+              backgroundColor: 'rgba(255, 255, 255, 0.2)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Sparkles size={14} color="#FDE047" />
           </View>
-          <Text className="text-xs font-black uppercase tracking-wider text-emerald-100">
+          <Text
+            style={{
+              fontSize: 11,
+              fontWeight: '900',
+              textTransform: 'uppercase',
+              letterSpacing: 0.5,
+              color: 'rgba(255, 255, 255, 0.9)',
+            }}
+          >
             {isEnglish ? 'LingoSphere Help Desk' : 'Trung tâm hỗ trợ học viên'}
           </Text>
         </View>
 
-        <Text className="text-xl font-black text-white tracking-tight mb-1">
+        <Text style={{ fontSize: 21, fontWeight: '900', color: '#ffffff', letterSpacing: -0.4, marginBottom: 6 }}>
           {isEnglish ? 'How can we help you today?' : 'Chúng tôi có thể giúp gì cho bạn?'}
         </Text>
-        <Text className="text-xs font-medium text-emerald-100/90 mb-4 leading-relaxed">
+        <Text style={{ fontSize: 12, color: 'rgba(255, 255, 255, 0.85)', lineHeight: 18, marginBottom: 16 }}>
           {isEnglish
             ? 'Search frequently asked questions or connect with our support team 24/7.'
             : 'Tìm kiếm nhanh lời giải đáp hoặc kết nối trực tiếp với đội ngũ hỗ trợ 24/7.'}
         </Text>
 
-        <View className="flex-row items-center bg-white rounded-2xl px-3.5 py-2.5 shadow-sm border border-emerald-100">
-          <Search size={18} color="#059669" />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: '#ffffff',
+            borderRadius: 16,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            shadowColor: '#000000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.08,
+            shadowRadius: 6,
+            elevation: 2,
+          }}
+        >
+          <Search size={18} color="#2B35CE" />
           <TextInput
             value={searchQuery}
             onChangeText={onSearchChange}
             placeholder={isEnglish ? 'Search questions, issues, topics...' : 'Tìm câu hỏi, sự cố, hướng dẫn...'}
-            placeholderTextColor="#94a3b8"
-            className="flex-1 ml-2 text-xs font-semibold text-slate-800 py-1"
+            placeholderTextColor="#94A3B8"
+            style={{
+              flex: 1,
+              marginLeft: 10,
+              fontSize: 13,
+              fontWeight: '600',
+              color: '#0F172A',
+              paddingVertical: 0,
+            }}
           />
           {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => onSearchChange('')} className="p-1">
-              <X size={16} color="#94a3b8" />
+            <TouchableOpacity onPress={() => onSearchChange('')} style={{ padding: 4 }}>
+              <X size={16} color="#94A3B8" />
             </TouchableOpacity>
           )}
         </View>
       </View>
 
-      <View className="flex-row items-center flex-wrap gap-2 px-1">
-        <Text className="text-[11px] font-bold text-slate-400 mr-1">
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 14, paddingHorizontal: 4 }}>
+        <Text style={{ fontSize: 11, fontWeight: '700', color: '#94A3B8', marginRight: 4 }}>
           {isEnglish ? 'Popular:' : 'Gợi ý:'}
         </Text>
         {QUICK_TAGS.map((tag) => (
           <TouchableOpacity
             key={tag.id}
             onPress={() => onTagSelect(isEnglish ? tag.labelEn : tag.labelVi)}
-            className="bg-surface px-3 py-1.5 rounded-full border border-slate-200/80 active:bg-slate-100 shadow-2xs"
+            style={{
+              backgroundColor: '#ffffff',
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: 9999,
+              borderWidth: 1,
+              borderColor: '#E2E8F0',
+            }}
             activeOpacity={0.7}
           >
-            <Text className="text-[11px] font-bold text-slate-700">
+            <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569' }}>
               {isEnglish ? tag.labelEn : tag.labelVi}
             </Text>
           </TouchableOpacity>

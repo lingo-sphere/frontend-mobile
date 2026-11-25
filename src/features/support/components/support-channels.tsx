@@ -1,7 +1,7 @@
-// Component hiển thị các kênh liên hệ và hỗ trợ trực tiếp của LingoSphere.
+// Component hiển thị các kênh liên hệ và hỗ trợ trực tiếp của LingoSphere phong cách FinPay
 import { View, Text, TouchableOpacity, Linking } from 'react-native'
 import { router } from 'expo-router'
-import { Bot, PhoneCall, Mail, MessageSquare, ChevronRight, ShieldCheck } from 'lucide-react-native'
+import { Bot, PhoneCall, Mail, MessageSquare, ChevronRight } from 'lucide-react-native'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 
 interface SupportChannelsProps {
@@ -33,14 +33,14 @@ export function SupportChannels({ onOpenTicket, isEnglish }: SupportChannelsProp
   }
 
   return (
-    <View className="mb-6 space-y-3">
-      <View className="flex-row items-center justify-between px-1">
-        <Text className="text-xs font-black uppercase tracking-wider text-slate-500">
+    <View style={{ marginBottom: 24 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, marginBottom: 12 }}>
+        <Text style={{ fontSize: 13, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 0.5, color: '#0F172A' }}>
           {isEnglish ? 'Direct Support Channels' : 'Kênh hỗ trợ trực tiếp'}
         </Text>
-        <View className="flex-row items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-          <View className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          <Text className="text-[10px] font-bold text-emerald-700">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(16, 185, 129, 0.12)', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 9999 }}>
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#10B981' }} />
+          <Text style={{ fontSize: 11, fontWeight: '800', color: '#059669' }}>
             {isEnglish ? 'Online' : 'Trực tuyến'}
           </Text>
         </View>
@@ -48,77 +48,165 @@ export function SupportChannels({ onOpenTicket, isEnglish }: SupportChannelsProp
 
       <TouchableOpacity
         onPress={() => router.push('/ai/chat')}
-        className="bg-surface rounded-3xl p-4 border border-slate-100 shadow-2xs active:bg-slate-50"
+        style={{
+          backgroundColor: '#ffffff',
+          borderRadius: 20,
+          padding: 16,
+          borderWidth: 1,
+          borderColor: '#F1F5F9',
+          elevation: 2,
+          shadowColor: '#000000',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.04,
+          shadowRadius: 6,
+          marginBottom: 12,
+        }}
         activeOpacity={0.7}
       >
-        <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center flex-1 mr-3">
-            <View className="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100 items-center justify-center mr-3 shadow-2xs">
-              <Bot size={22} color="#4f46e5" />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 12 }}>
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 16,
+                backgroundColor: '#EEF2FF',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginRight: 12,
+              }}
+            >
+              <Bot size={22} color="#2B35CE" />
             </View>
-            <View className="flex-1">
-              <View className="flex-row items-center gap-1.5">
-                <Text className="text-sm font-black text-slate-800">
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={{ fontSize: 14, fontWeight: '900', color: '#0F172A' }}>
                   {isEnglish ? 'AI Tutor LingoBot' : 'Trợ lý AI LingoBot (24/7)'}
                 </Text>
-                <View className="bg-indigo-100 px-1.5 py-0.5 rounded-md">
-                  <Text className="text-[9px] font-extrabold text-indigo-700">AI SMART</Text>
+                <View style={{ backgroundColor: '#EEF2FF', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                  <Text style={{ fontSize: 9, fontWeight: '900', color: '#2B35CE' }}>AI SMART</Text>
                 </View>
               </View>
-              <Text className="text-[11px] text-slate-500 mt-0.5" numberOfLines={1}>
+              <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }} numberOfLines={1}>
                 {isEnglish ? 'Instant answers for grammar, vocabulary & app usage' : 'Giải đáp ngay lập tức ngữ pháp, từ vựng và bài tập'}
               </Text>
             </View>
           </View>
-          <ChevronRight size={18} color="#94a3b8" />
+          <ChevronRight size={18} color="#94A3B8" />
         </View>
       </TouchableOpacity>
 
-      <View className="flex-row gap-3">
+      <View style={{ flexDirection: 'row', gap: 10 }}>
         <TouchableOpacity
           onPress={onOpenTicket}
-          className="flex-1 bg-surface rounded-3xl p-3.5 border border-slate-100 shadow-2xs active:bg-slate-50"
+          style={{
+            flex: 1,
+            backgroundColor: '#ffffff',
+            borderRadius: 20,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: '#F1F5F9',
+            elevation: 2,
+            shadowColor: '#000000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.04,
+            shadowRadius: 6,
+          }}
           activeOpacity={0.7}
         >
-          <View className="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-100 items-center justify-center mb-2.5">
-            <MessageSquare size={18} color="#059669" />
+          <View
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 14,
+              backgroundColor: '#EEF2FF',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 10,
+            }}
+          >
+            <MessageSquare size={18} color="#2B35CE" />
           </View>
-          <Text className="text-xs font-black text-slate-800">
+          <Text style={{ fontSize: 12, fontWeight: '900', color: '#0F172A' }}>
             {isEnglish ? 'Submit Ticket' : 'Gửi yêu cầu'}
           </Text>
-          <Text className="text-[10px] font-medium text-slate-400 mt-0.5">
+          <Text style={{ fontSize: 10, color: '#94A3B8', marginTop: 2 }}>
             {isEnglish ? 'Response within 2h' : 'Phản hồi trong 2 giờ'}
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={handleCallHotline}
-          className="flex-1 bg-surface rounded-3xl p-3.5 border border-slate-100 shadow-2xs active:bg-slate-50"
+          style={{
+            flex: 1,
+            backgroundColor: '#ffffff',
+            borderRadius: 20,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: '#F1F5F9',
+            elevation: 2,
+            shadowColor: '#000000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.04,
+            shadowRadius: 6,
+          }}
           activeOpacity={0.7}
         >
-          <View className="w-9 h-9 rounded-xl bg-sky-50 border border-sky-100 items-center justify-center mb-2.5">
-            <PhoneCall size={18} color="#0284c7" />
+          <View
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 14,
+              backgroundColor: 'rgba(2, 132, 199, 0.12)',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 10,
+            }}
+          >
+            <PhoneCall size={18} color="#0284C7" />
           </View>
-          <Text className="text-xs font-black text-slate-800">
+          <Text style={{ fontSize: 12, fontWeight: '900', color: '#0F172A' }}>
             {isEnglish ? 'Call Hotline' : 'Tổng đài'}
           </Text>
-          <Text className="text-[10px] font-bold text-sky-600 mt-0.5">
+          <Text style={{ fontSize: 10, fontWeight: '800', color: '#0284C7', marginTop: 2 }}>
             1900 6868
           </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
           onPress={handleOpenEmail}
-          className="flex-1 bg-surface rounded-3xl p-3.5 border border-slate-100 shadow-2xs active:bg-slate-50"
+          style={{
+            flex: 1,
+            backgroundColor: '#ffffff',
+            borderRadius: 20,
+            padding: 14,
+            borderWidth: 1,
+            borderColor: '#F1F5F9',
+            elevation: 2,
+            shadowColor: '#000000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.04,
+            shadowRadius: 6,
+          }}
           activeOpacity={0.7}
         >
-          <View className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-100 items-center justify-center mb-2.5">
-            <Mail size={18} color="#d97706" />
+          <View
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 14,
+              backgroundColor: 'rgba(245, 158, 11, 0.12)',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: 10,
+            }}
+          >
+            <Mail size={18} color="#F59E0B" />
           </View>
-          <Text className="text-xs font-black text-slate-800">
+          <Text style={{ fontSize: 12, fontWeight: '900', color: '#0F172A' }}>
             {isEnglish ? 'Send Email' : 'Email'}
           </Text>
-          <Text className="text-[10px] font-medium text-slate-400 mt-0.5" numberOfLines={1}>
+          <Text style={{ fontSize: 10, color: '#94A3B8', marginTop: 2 }} numberOfLines={1}>
             support@...
           </Text>
         </TouchableOpacity>

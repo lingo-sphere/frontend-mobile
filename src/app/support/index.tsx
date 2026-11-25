@@ -1,4 +1,4 @@
-// Màn hình Trung tâm trợ giúp và hỗ trợ kỹ thuật học viên LingoSphere giao diện hiện đại đa kênh.
+// Màn hình Trung tâm trợ giúp và hỗ trợ kỹ thuật học viên LingoSphere chuẩn phong cách FinPay
 import { useState } from 'react'
 import {
   View,
@@ -6,20 +6,21 @@ import {
   TouchableOpacity,
   ScrollView,
   RefreshControl,
-  Linking,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Headphones, ShieldCheck, ExternalLink } from 'lucide-react-native'
+import { ArrowLeft, Headphones } from 'lucide-react-native'
 import { SupportHero } from '@/features/support/components/support-hero'
 import { SupportChannels } from '@/features/support/components/support-channels'
 import { SupportFaqList } from '@/features/support/components/support-faq-list'
 import { SupportTicketModal } from '@/features/support/components/support-ticket-modal'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
+import { useTheme } from '@/contexts/theme.context'
 
 export default function SupportScreen() {
   const { i18n } = useTranslation()
+  const { colors } = useTheme()
   const isEnglish = Boolean(i18n.language && i18n.language.startsWith('en'))
 
   const [searchQuery, setSearchQuery] = useState<string>('')
@@ -54,38 +55,67 @@ export default function SupportScreen() {
   }
 
   return (
-    <SafeAreaView edges={['top']} className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-slate-100">
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingHorizontal: 16,
+          paddingVertical: 12,
+          backgroundColor: colors.surface,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.borderLight,
+        }}
+      >
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-2xl bg-slate-50 items-center justify-center border border-slate-200/80 active:bg-slate-100"
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 16,
+            backgroundColor: colors.surfaceSubtle,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderWidth: 1,
+            borderColor: colors.borderLight,
+          }}
           activeOpacity={0.7}
         >
-          <ArrowLeft size={18} color="#334155" />
+          <ArrowLeft size={18} color={colors.textPrimary} />
         </TouchableOpacity>
 
-        <View className="items-center">
-          <Text className="text-base font-black text-slate-900 tracking-tight">
+        <View style={{ alignItems: 'center' }}>
+          <Text style={{ fontSize: 16, fontWeight: '900', color: colors.textPrimary, letterSpacing: -0.3 }}>
             {isEnglish ? 'Help & Support' : 'Trợ giúp & Hỗ trợ'}
           </Text>
-          <Text className="text-[10px] font-semibold text-slate-400">
+          <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textTertiary, marginTop: 1 }}>
             {isEnglish ? 'Customer Care Center' : 'Trung tâm chăm sóc học viên'}
           </Text>
         </View>
 
         <TouchableOpacity
           onPress={() => setTicketModalVisible(true)}
-          className="w-10 h-10 rounded-2xl bg-emerald-50 items-center justify-center border border-emerald-100 active:bg-emerald-100"
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 16,
+            backgroundColor: colors.primarySoft,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderWidth: 1,
+            borderColor: 'rgba(43, 53, 206, 0.2)',
+          }}
           activeOpacity={0.7}
         >
-          <Headphones size={18} color="#059669" />
+          <Headphones size={18} color={colors.primary} />
         </TouchableOpacity>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#059669']} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
       >
         <SupportHero
           searchQuery={searchQuery}
@@ -104,29 +134,50 @@ export default function SupportScreen() {
           isEnglish={isEnglish}
         />
 
-        <View className="mt-4 pt-5 border-t border-slate-200/60 items-center space-y-3">
-          <View className="flex-row items-center gap-1.5 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200/80">
-            <View className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <Text className="text-[11px] font-bold text-emerald-800">
+        <View
+          style={{
+            marginTop: 16,
+            paddingTop: 20,
+            borderTopWidth: 1,
+            borderTopColor: colors.borderLight,
+            alignItems: 'center',
+            gap: 12,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              paddingHorizontal: 12,
+              paddingVertical: 5,
+              borderRadius: 9999,
+              borderWidth: 1,
+              borderColor: 'rgba(16, 185, 129, 0.25)',
+            }}
+          >
+            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#10B981' }} />
+            <Text style={{ fontSize: 11, fontWeight: '800', color: '#059669' }}>
               {isEnglish ? 'All systems operational' : 'Tất cả máy chủ hoạt động bình thường'}
             </Text>
           </View>
 
-          <View className="flex-row items-center gap-4">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <TouchableOpacity onPress={() => handleShowTerms('privacy')} activeOpacity={0.7}>
-              <Text className="text-xs font-bold text-emerald-700">
+              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
                 {isEnglish ? 'Privacy Policy' : 'Chính sách bảo mật'}
               </Text>
             </TouchableOpacity>
-            <Text className="text-slate-300">•</Text>
+            <Text style={{ color: colors.textDisabled }}>•</Text>
             <TouchableOpacity onPress={() => handleShowTerms('terms')} activeOpacity={0.7}>
-              <Text className="text-xs font-bold text-emerald-700">
+              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
                 {isEnglish ? 'Terms of Service' : 'Điều khoản sử dụng'}
               </Text>
             </TouchableOpacity>
           </View>
 
-          <Text className="text-[10px] font-medium text-slate-400 text-center">
+          <Text style={{ fontSize: 11, fontWeight: '500', color: colors.textDisabled, textAlign: 'center' }}>
             LingoSphere Mobile • v1.0.1 (Build 58)
           </Text>
         </View>

@@ -68,8 +68,8 @@ export function SupportTicketModal({ visible, onClose, isEnglish }: SupportTicke
         <View className="bg-surface rounded-t-3xl p-5 max-h-[85%] border-t border-slate-200 shadow-xl">
           <View className="flex-row items-center justify-between pb-3 border-b border-slate-100">
             <View className="flex-row items-center gap-2.5">
-              <View className="w-8 h-8 rounded-xl bg-emerald-50 items-center justify-center border border-emerald-100">
-                <MessageSquare size={16} color="#059669" />
+              <View className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center border border-primary/20">
+                <MessageSquare size={16} color="#2B35CE" />
               </View>
               <Text className="text-base font-black text-slate-800">
                 {isEnglish ? 'Submit Support Request' : 'Gửi yêu cầu hỗ trợ'}
@@ -94,7 +94,7 @@ export function SupportTicketModal({ visible, onClose, isEnglish }: SupportTicke
                       onPress={() => setSelectedTopic(topic.id)}
                       className={`px-3 py-1.5 rounded-xl border ${
                         isSelected
-                          ? 'bg-emerald-500 border-emerald-500'
+                          ? 'bg-primary border-primary'
                           : 'bg-surface border-slate-200 active:bg-slate-50'
                       }`}
                       activeOpacity={0.7}
@@ -150,7 +150,7 @@ export function SupportTicketModal({ visible, onClose, isEnglish }: SupportTicke
               onPress={handleSubmit}
               disabled={submitting}
               className={`rounded-2xl py-3.5 flex-row items-center justify-center gap-2 shadow-xs ${
-                submitting ? 'bg-emerald-400' : 'bg-emerald-600 active:bg-emerald-700'
+                submitting ? 'bg-indigo-400' : 'bg-primary active:bg-primaryHover'
               }`}
               activeOpacity={0.8}
             >
