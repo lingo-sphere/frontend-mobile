@@ -128,11 +128,11 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View className="items-center mb-5 mt-2">
-            <View className="w-16 h-16 rounded-[22px] bg-primary items-center justify-center shadow-lg shadow-emerald-500/30 mb-3">
+            <View className="w-16 h-16 rounded-[22px] bg-primary items-center justify-center shadow-lg shadow-indigo-500/30 mb-3">
               <Sparkles size={32} color="#ffffff" />
             </View>
-            <View className="flex-row items-center bg-emerald-50 border border-emerald-200/60 px-3 py-1 rounded-full mb-1.5">
-              <Text className="text-[10px] font-extrabold text-emerald-700 tracking-wider uppercase">
+            <View className="flex-row items-center bg-primarySoft border border-primary/20 px-3 py-1 rounded-full mb-1.5">
+              <Text className="text-[10px] font-extrabold text-primary tracking-wider uppercase">
                 {t('auth.aiPoweredLearning')}
               </Text>
             </View>
@@ -304,7 +304,7 @@ export default function LoginScreen() {
             />
 
             <TouchableOpacity
-              className={`bg-primary rounded-2xl items-center justify-center shadow-md shadow-emerald-500/25 mt-1 ${
+              className={`bg-primary rounded-2xl items-center justify-center shadow-md shadow-indigo-500/25 mt-1 ${
                 isLoading ? 'opacity-70' : ''
               }`}
               style={{ height: 52 }}
@@ -331,11 +331,11 @@ export default function LoginScreen() {
                   setPassword('12345678')
                   setClientError(null)
                 }}
-                className="flex-row items-center justify-center py-2 px-3 rounded-xl bg-emerald-50/80 border border-emerald-200/50 mt-3"
+                className="flex-row items-center justify-center py-2 px-3 rounded-xl bg-primarySoft border border-primary/20 mt-3"
                 activeOpacity={0.7}
               >
                 <Sparkles size={12} color={theme.colors.primary} />
-                <Text className="text-[11px] font-bold text-emerald-700 ml-1.5">
+                <Text className="text-[11px] font-bold text-primary ml-1.5">
                   {t('auth.quickFillTest')}
                 </Text>
               </TouchableOpacity>

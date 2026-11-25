@@ -36,12 +36,12 @@ export default function PracticeScreen() {
       title: t('practice.dictationTitle'),
       desc: t('practice.dictationDesc'),
       icon: Headphones,
-      color: '#059669',
-      bgColor: 'bg-emerald-500/10',
-      borderColor: 'border-emerald-500/25',
+      color: '#2B35CE',
+      bgColor: 'bg-primary/10',
+      borderColor: 'border-primary/25',
       tag: 'LISTENING • ETS',
-      tagBg: 'bg-emerald-100/90',
-      tagText: 'text-emerald-900',
+      tagBg: 'bg-primarySoft',
+      tagText: 'text-primary',
       highlight: t('practice.dictationHighlight'),
     },
     {
@@ -130,13 +130,13 @@ export default function PracticeScreen() {
         </View>
 
         <View className="relative overflow-hidden rounded-3xl bg-[#0f172a] p-5 shadow-sm border border-slate-800 mb-6">
-          <View className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-emerald-500/15 pointer-events-none" />
-          <View className="absolute -left-10 -bottom-10 w-36 h-36 rounded-full bg-indigo-500/15 pointer-events-none" />
+          <View className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-primary/25 pointer-events-none" />
+          <View className="absolute -left-10 -bottom-10 w-36 h-36 rounded-full bg-indigo-500/20 pointer-events-none" />
 
           <View className="flex-row items-center justify-between mb-3">
-            <View className="bg-emerald-500/20 px-2.5 py-1 rounded-xl border border-emerald-500/30 flex-row items-center gap-1.5">
-              <Sparkles size={12} color="#6ee7b7" />
-              <Text className="text-[10px] font-black text-emerald-300 tracking-wider uppercase">
+            <View className="bg-indigo-500/20 px-2.5 py-1 rounded-xl border border-indigo-500/30 flex-row items-center gap-1.5">
+              <Sparkles size={12} color="#a5b4fc" />
+              <Text className="text-[10px] font-black text-indigo-300 tracking-wider uppercase">
                 AI Practice Hub
               </Text>
             </View>
@@ -156,7 +156,7 @@ export default function PracticeScreen() {
           <View className="flex-row items-center gap-2 pt-3 border-t border-slate-800">
             <View className="flex-1 bg-slate-900/80 rounded-2xl p-2.5 items-center border border-slate-800">
               <Text className="text-xs font-black text-white">{t('practice.fourSkills')}</Text>
-              <Text className="text-[10px] font-bold text-emerald-400 mt-0.5">{t('practice.fourSkillsDesc')}</Text>
+              <Text className="text-[10px] font-bold text-indigo-400 mt-0.5">{t('practice.fourSkillsDesc')}</Text>
             </View>
             <View className="flex-1 bg-slate-900/80 rounded-2xl p-2.5 items-center border border-slate-800">
               <Text className="text-xs font-black text-white">AI Gemini</Text>

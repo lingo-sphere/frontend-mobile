@@ -334,7 +334,7 @@ export default function CoursesScreen() {
 
             <TouchableOpacity
               className={`${
-                isOwned ? 'bg-emerald-600 active:bg-emerald-700' : 'bg-slate-900 active:bg-slate-800'
+                isOwned ? 'bg-emerald-600 active:bg-emerald-700' : 'bg-primary active:bg-primaryHover'
               } px-3.5 py-2 rounded-xl flex-row items-center gap-1.5 shadow-xs`}
               activeOpacity={0.88}
               onPress={handleNavigate}
@@ -363,8 +363,8 @@ export default function CoursesScreen() {
               <Text className="text-2xl font-black text-textPrimary tracking-tight">
                 {t('courses.screenTitle')}
               </Text>
-              <View className="bg-emerald-100 px-1.5 py-0.2 rounded-md border border-emerald-200">
-                <Text className="text-[9px] font-black text-emerald-800 uppercase tracking-wider">
+              <View className="bg-primarySoft px-1.5 py-0.2 rounded-md border border-primary/20">
+                <Text className="text-[9px] font-black text-primary uppercase tracking-wider">
                   PRO
                 </Text>
               </View>
@@ -393,7 +393,7 @@ export default function CoursesScreen() {
             >
               <ShoppingCart size={18} color={theme.colors.textSecondary} />
               {(cartData?.total_items || 0) > 0 ? (
-                <View className="absolute -top-1 -right-1 bg-emerald-600 min-w-[16px] h-4 rounded-full items-center justify-center px-1 shadow-xs">
+                <View className="absolute -top-1 -right-1 bg-primary min-w-[16px] h-4 rounded-full items-center justify-center px-1 shadow-xs">
                   <Text className="text-[9px] font-black text-white">{cartData?.total_items}</Text>
                 </View>
               ) : null}

@@ -66,12 +66,12 @@ export default function ProfileScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View className="relative overflow-hidden rounded-3xl bg-[#0f172a] p-5 shadow-sm border border-slate-800 mb-5">
-          <View className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-emerald-500/15 pointer-events-none" />
-          <View className="absolute -left-8 -bottom-8 w-28 h-28 rounded-full bg-indigo-500/15 pointer-events-none" />
+          <View className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-primary/25 pointer-events-none" />
+          <View className="absolute -left-8 -bottom-8 w-28 h-28 rounded-full bg-indigo-500/20 pointer-events-none" />
 
           <View className="flex-row items-center justify-between mb-4">
             <View className="flex-row items-center gap-1.5 bg-slate-800/80 px-2.5 py-1 rounded-xl border border-slate-700">
-              <ShieldCheck size={12} color="#10b981" />
+              <ShieldCheck size={12} color="#38bdf8" />
               <Text className="text-[10px] font-black text-slate-300 uppercase tracking-wider">
                 {t('profile.officialLearner')}
               </Text>
@@ -96,11 +96,11 @@ export default function ProfileScreen() {
 
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center flex-1 mr-3">
-              <View className="w-14 h-14 rounded-full bg-slate-800 border-2 border-emerald-500/40 items-center justify-center mr-3.5 overflow-hidden">
+              <View className="w-14 h-14 rounded-full bg-slate-800 border-2 border-primary/40 items-center justify-center mr-3.5 overflow-hidden">
                 {user?.avatar_url ? (
                   <Image source={{ uri: user.avatar_url }} className="w-full h-full" resizeMode="cover" />
                 ) : (
-                  <UserIcon size={26} color="#34d399" />
+                  <UserIcon size={26} color="#818cf8" />
                 )}
               </View>
 
@@ -119,7 +119,7 @@ export default function ProfileScreen() {
               onPress={() => setShowEditModal(true)}
               activeOpacity={0.7}
             >
-              <Edit3 size={16} color="#34d399" />
+              <Edit3 size={16} color="#818cf8" />
             </TouchableOpacity>
           </View>
         </View>
@@ -142,8 +142,8 @@ export default function ProfileScreen() {
             onPress={() => setShowScoreModal(true)}
             activeOpacity={0.7}
           >
-            <View className="w-9 h-9 rounded-2xl bg-emerald-50 border border-emerald-100 items-center justify-center">
-              <Target size={18} color="#059669" />
+            <View className="w-9 h-9 rounded-2xl bg-primarySoft border border-primary/20 items-center justify-center">
+              <Target size={18} color={theme.colors.primary} />
             </View>
             <View>
               <Text className="text-base font-black text-primary leading-snug">{targetScore}+</Text>
@@ -155,8 +155,8 @@ export default function ProfileScreen() {
         <View className="bg-white rounded-3xl p-5 border border-slate-100 mb-5 shadow-xs">
           <View className="flex-row items-center justify-between mb-3.5">
             <View className="flex-row items-center gap-2.5">
-              <View className="w-9 h-9 rounded-2xl bg-emerald-50 border border-emerald-100 items-center justify-center">
-                <Award size={18} color="#059669" />
+              <View className="w-9 h-9 rounded-2xl bg-primarySoft border border-primary/20 items-center justify-center">
+                <Award size={18} color={theme.colors.primary} />
               </View>
               <View>
                 <Text className="text-sm font-black text-slate-800 leading-snug">{t('profile.diagnosticTestTitle')}</Text>
@@ -272,7 +272,7 @@ export default function ProfileScreen() {
 
         <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
           <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-3.5 bg-emerald-500 rounded-full" />
+            <View className="w-1.5 h-3.5 bg-primary rounded-full" />
             <Text className="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
               {t('profile.progressSectionTitle')}
             </Text>

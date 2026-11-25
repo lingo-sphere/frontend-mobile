@@ -1,4 +1,4 @@
-// Cấu hình thanh điều hướng đáy Bottom Tabs cho 5 phân hệ cốt lõi của ứng dụng di động
+// Cấu hình thanh điều hướng đáy Bottom Tabs phong cách FinPay cho 5 phân hệ cốt lõi của LingoSphere
 import { useMemo } from 'react'
 import { Tabs, Redirect } from 'expo-router'
 import { View, Text, TouchableOpacity, Platform, ActivityIndicator } from 'react-native'
@@ -19,18 +19,19 @@ export default function TabLayout() {
       headerShown: false,
       tabBarActiveTintColor: colors.primary,
       tabBarInactiveTintColor: colors.textMuted,
+      tabBarShowLabel: true,
       tabBarStyle: {
         backgroundColor: colors.surface,
-        borderTopColor: colors.border,
+        borderTopColor: colors.borderLight,
         borderTopWidth: 1,
-        height: Platform.OS === 'ios' ? 80 : 66,
-        paddingBottom: Platform.OS === 'ios' ? 22 : 10,
-        paddingTop: 6,
+        height: Platform.OS === 'ios' ? 84 : 68,
+        paddingBottom: Platform.OS === 'ios' ? 24 : 10,
+        paddingTop: 8,
         overflow: 'visible' as const,
         elevation: 10,
         shadowColor: isDark ? '#000000' : '#0f172a',
         shadowOffset: { width: 0, height: -3 },
-        shadowOpacity: isDark ? 0.25 : 0.04,
+        shadowOpacity: isDark ? 0.25 : 0.05,
         shadowRadius: 8,
       },
       tabBarLabelStyle: {
@@ -40,7 +41,7 @@ export default function TabLayout() {
         marginTop: 2,
       },
     }),
-    [colors.primary, colors.textMuted, colors.surface, colors.border, isDark]
+    [colors.primary, colors.textMuted, colors.surface, colors.borderLight, isDark]
   )
 
   if (!isHydrated) {
@@ -64,10 +65,16 @@ export default function TabLayout() {
             title: t('nav.dashboard'),
             tabBarIcon: ({ color, focused }) => (
               <View
-                style={focused ? { backgroundColor: colors.primarySoft } : undefined}
-                className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full' : 'w-10 h-7'}`}
+                style={{
+                  width: 44,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: focused ? colors.primarySoft : 'transparent',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
-                <Home size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
+                <Home size={20} color={color} strokeWidth={focused ? 2.5 : 1.8} />
               </View>
             ),
           }}
@@ -78,10 +85,16 @@ export default function TabLayout() {
             title: t('nav.courses'),
             tabBarIcon: ({ color, focused }) => (
               <View
-                style={focused ? { backgroundColor: colors.primarySoft } : undefined}
-                className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full' : 'w-10 h-7'}`}
+                style={{
+                  width: 44,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: focused ? colors.primarySoft : 'transparent',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
-                <BookOpen size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
+                <BookOpen size={20} color={color} strokeWidth={focused ? 2.5 : 1.8} />
               </View>
             ),
           }}
@@ -148,10 +161,16 @@ export default function TabLayout() {
             title: t('nav.practice'),
             tabBarIcon: ({ color, focused }) => (
               <View
-                style={focused ? { backgroundColor: colors.primarySoft } : undefined}
-                className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full' : 'w-10 h-7'}`}
+                style={{
+                  width: 44,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: focused ? colors.primarySoft : 'transparent',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
-                <Dumbbell size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
+                <Dumbbell size={20} color={color} strokeWidth={focused ? 2.5 : 1.8} />
               </View>
             ),
           }}
@@ -162,10 +181,16 @@ export default function TabLayout() {
             title: t('nav.profile'),
             tabBarIcon: ({ color, focused }) => (
               <View
-                style={focused ? { backgroundColor: colors.primarySoft } : undefined}
-                className={`items-center justify-center ${focused ? 'w-10 h-7 rounded-full' : 'w-10 h-7'}`}
+                style={{
+                  width: 44,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: focused ? colors.primarySoft : 'transparent',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
-                <User size={20} color={color} strokeWidth={focused ? 2.4 : 1.8} />
+                <User size={20} color={color} strokeWidth={focused ? 2.5 : 1.8} />
               </View>
             ),
           }}

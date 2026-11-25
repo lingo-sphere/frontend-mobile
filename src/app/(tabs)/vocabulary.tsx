@@ -206,8 +206,8 @@ export default function VocabularyScreen() {
             onPress={() => router.push('/vocabulary/notebook')}
             activeOpacity={0.8}
           >
-            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-emerald-500/10 border border-emerald-500/20">
-              <Bookmark size={20} color="#059669" />
+            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-primary/10 border border-primary/20">
+              <Bookmark size={20} color={theme.colors.primary} />
             </View>
             <Text className="text-xs font-black text-textPrimary">{t('vocabulary.notebook')}</Text>
           </TouchableOpacity>

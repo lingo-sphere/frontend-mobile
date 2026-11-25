@@ -160,14 +160,14 @@ export default function ToeicExamListScreen() {
 
             {primaryPlacement && (
               <TouchableOpacity
-                className="bg-slate-900 p-5 rounded-3xl mb-5 shadow-sm border border-emerald-500/30"
+                className="bg-slate-900 p-5 rounded-3xl mb-5 shadow-sm border border-indigo-500/30"
                 onPress={() => handleStartExam(primaryPlacement)}
                 activeOpacity={0.9}
               >
                 <View className="flex-row items-center justify-between mb-2">
-                  <View className="flex-row items-center gap-1.5 bg-emerald-500/20 px-2.5 py-1 rounded-full border border-emerald-500/30">
-                    <Sparkles size={12} color="#34d399" />
-                    <Text className="text-[10px] font-extrabold text-emerald-300 tracking-wider">
+                  <View className="flex-row items-center gap-1.5 bg-indigo-500/20 px-2.5 py-1 rounded-full border border-indigo-500/30">
+                    <Sparkles size={12} color="#818cf8" />
+                    <Text className="text-[10px] font-extrabold text-indigo-300 tracking-wider">
                       {t('toeic.placementRecommendation')}
                     </Text>
                   </View>
@@ -185,7 +185,7 @@ export default function ToeicExamListScreen() {
                   {t('toeic.placementDesc')}
                 </Text>
                 <View className="flex-row items-center justify-between pt-3 border-t border-slate-800">
-                  <Text className="text-xs font-bold text-emerald-400">
+                  <Text className="text-xs font-bold text-indigo-400">
                     {t('toeic.placementFeatures')}
                   </Text>
                   <View className="flex-row items-center gap-1 bg-primary px-3.5 py-2 rounded-xl shadow-xs">
