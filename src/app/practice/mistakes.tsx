@@ -8,7 +8,10 @@ import {
   FlatList,
   ActivityIndicator,
   ScrollView,
+  Image,
 } from 'react-native'
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
+import { useWritingImage } from '@/features/practice/hooks/useWritingImage'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import {
@@ -43,6 +46,42 @@ import { WritingSrsView } from '@/features/practice/components/WritingSrsView'
 import { ListeningMistakeReview } from '@/features/practice/components/ListeningMistakeReview'
 
 type MainSection = 'OBJECTIVE' | 'SPEAKING' | 'WRITING'
+
+function CourseReviewMedia({ imageUrl, audioUrl }: { imageUrl?: string; audioUrl?: string }) {
+  const image = useWritingImage(imageUrl, Boolean(imageUrl))
+  const audio = useWritingImage(audioUrl, Boolean(audioUrl))
+  const player = useAudioPlayer(audio.data ? { uri: audio.data } : null, { updateInterval: 250 })
+  const status = useAudioPlayerStatus(player)
+
+  useEffect(() => () => { player.pause() }, [player])
+
+  if (!imageUrl && !audioUrl) return null
+
+  return (
+    <View className="gap-2 mb-2.5">
+      {image.data ? (
+        <Image
+          accessibilityLabel="Hình minh họa câu hỏi"
+          source={{ uri: image.data }}
+          resizeMode="contain"
+          style={{ width: '100%', height: 170, borderRadius: 12 }}
+        />
+      ) : null}
+      {audioUrl ? (
+        <TouchableOpacity
+          disabled={!status.isLoaded}
+          onPress={() => (status.playing ? player.pause() : player.play())}
+          className="bg-primarySoft border border-primary/25 rounded-xl py-2.5 px-3 items-center"
+          activeOpacity={0.8}
+        >
+          <Text className="text-xs font-bold text-primary">
+            {!status.isLoaded ? 'Đang tải audio...' : status.playing ? 'Tạm dừng đoạn nghe' : 'Nghe lại audio câu hỏi'}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  )
+}
 
 export default function MistakesScreen() {
   const { t, i18n } = useTranslation()
@@ -311,6 +350,11 @@ export default function MistakesScreen() {
 
               <Text className="text-sm font-bold text-textPrimary leading-5 mb-2.5">{item.question_text}</Text>
 
+              <CourseReviewMedia
+                imageUrl={item.question_data?.course_review?.image_url}
+                audioUrl={item.question_data?.course_review?.audio_url}
+              />
+
               {!item.question_data?.listening_review && <View className="bg-surfaceSubtle p-3 rounded-xl gap-1.5 mb-2.5 border border-border/60">
                 <View className="flex-row items-center gap-1.5">
                   <XCircle size={15} color={theme.colors.error} />
@@ -349,12 +393,47 @@ export default function MistakesScreen() {
                 </View>
               )}
 
-              <View className="flex-row items-center gap-1 mt-1 pt-2 border-t border-border/60">
-                <Clock size={11} color={theme.colors.textTertiary} />
-                <Text className="text-[10px] text-textTertiary font-medium">
-                  {t('practice.nextDue')}: {new Date(item.next_due_at).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} • {t('practice.consecutiveCorrect')}
-                  {item.consecutive_correct}
-                </Text>
+              <View className="flex-row items-center justify-between gap-2 mt-1 pt-2 border-t border-border/60">
+                <View className="flex-row items-center gap-1 flex-1">
+                  <Clock size={11} color={theme.colors.textTertiary} />
+                  <Text className="text-[10px] text-textTertiary font-medium">
+                    {t('practice.nextDue')}: {new Date(item.next_due_at).toLocaleDateString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} • {t('practice.consecutiveCorrect')}
+                    {item.consecutive_correct}
+                  </Text>
+                </View>
+                {(item.classification_snapshot?.context_id ||
+                  (item.classification_snapshot?.domain?.toUpperCase() === 'GRAMMAR' &&
+                    item.classification_snapshot?.grammar_knowledge_id)) ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      const snap = item.classification_snapshot!
+                      const domain = (snap.domain || 'LISTENING').toUpperCase()
+                      const routes: Record<string, string> = {
+                        READING: '/practice/reading',
+                        LISTENING: '/practice/listening',
+                        GRAMMAR: '/practice/grammar',
+                        SPEAKING: '/practice/speaking',
+                        WRITING: '/practice/writing',
+                        VOCABULARY: '/(tabs)/vocabulary',
+                      }
+                      const pathname = routes[domain] || '/practice/listening'
+                      router.push({
+                        pathname: pathname as any,
+                        params: {
+                          ...(snap.context_id ? { context_id: snap.context_id } : {}),
+                          ...(snap.grammar_knowledge_id ? { grammar_knowledge_id: snap.grammar_knowledge_id } : {}),
+                          ...(snap.exercise_type ? { exercise_type: snap.exercise_type } : {}),
+                        },
+                      })
+                    }}
+                    className="bg-primarySoft border border-primary/25 px-2.5 py-1 rounded-lg"
+                    activeOpacity={0.8}
+                  >
+                    <Text className="text-[10px] font-bold text-primary">
+                      {i18n.language === 'en' ? 'Practice skill' : 'Luyện kỹ năng'}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
             </View>
           )}

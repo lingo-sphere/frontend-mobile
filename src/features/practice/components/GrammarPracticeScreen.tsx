@@ -30,7 +30,9 @@ import { GrammarLibrary } from './GrammarLibrary'
 export default function GrammarPracticeScreen() {
   const owner = useAuthStore((s) => s.user?.user_id || s.user?.id),
     client = useQueryClient(),
-    params = useLocalSearchParams<{ session?: string; theory?: string }>()
+    params = useLocalSearchParams<{ session?: string; theory?: string; grammar_knowledge_id?: string; context_id?: string }>()
+  const targetGrammarId = typeof params.grammar_knowledge_id === 'string' ? params.grammar_knowledge_id : ''
+  const targetContextId = typeof params.context_id === 'string' ? params.context_id : ''
   const [tab, setTab] = useState('practice'),
     [level, setLevel] = useState<CEFRLevel>('A1'),
     [page, setPage] = useState(1),
@@ -48,6 +50,16 @@ export default function GrammarPracticeScreen() {
     enabled: tab === 'practice' && !params.session,
     queryFn: () => service.getTopics(level, owner),
   })
+  const targetedTopics = useQuery({
+    queryKey: ['grammar-topics-all', owner, targetGrammarId],
+    enabled: tab === 'practice' && !params.session && !!targetGrammarId,
+    queryFn: () => service.getTopics(undefined, owner),
+  })
+  const recommendedTopic =
+    (targetGrammarId
+      ? topics.data?.find((t) => t._id === targetGrammarId) || targetedTopics.data?.find((t) => t._id === targetGrammarId)
+      : undefined) ||
+    (targetContextId ? topics.data?.find((t) => (t as { context_id?: string }).context_id === targetContextId) : undefined)
   const pending = useQuery({
     queryKey: ['grammar-sessions', owner, 'pending'],
     enabled: !!owner && tab === 'practice' && !params.session,
@@ -163,6 +175,28 @@ export default function GrammarPracticeScreen() {
         ]}
       />
       {error ? <Notice error={error} /> : null}
+      {tab === 'practice' && recommendedTopic ? (
+        <Panel>
+          <Text className="text-xs font-extrabold uppercase text-primary">Gợi ý luyện tập từ câu sai</Text>
+          <Text className="text-sm font-bold text-textPrimary mt-1">
+            {recommendedTopic.name_vi || recommendedTopic.name_en} ({recommendedTopic.cefr_level})
+          </Text>
+          <Action
+            label={
+              !recommendedTopic.is_unlocked
+                ? `Cấp độ ${recommendedTopic.cefr_level} chưa mở khóa`
+                : recommendedTopic.total_questions < 6
+                  ? 'Chủ điểm chưa đủ câu hỏi'
+                  : starting === recommendedTopic._id
+                    ? 'Đang mở...'
+                    : 'Luyện chủ điểm này ngay'
+            }
+            busy={starting === recommendedTopic._id}
+            disabled={!recommendedTopic.is_unlocked || recommendedTopic.total_questions < 6}
+            onPress={() => void start(recommendedTopic)}
+          />
+        </Panel>
+      ) : null}
       {tab === 'handbook' ? (
         <GrammarLibrary />
       ) : tab === 'history' ? (

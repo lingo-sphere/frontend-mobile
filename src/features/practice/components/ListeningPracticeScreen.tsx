@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Text } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -42,15 +42,22 @@ export default function ListeningPracticeScreen() {
       kind?: string
       exercise?: string
       setup?: string
+      context_id?: string
     }>()
   const [tab, setTab] = useState('practice'),
     [kind, setKind] = useState<ListeningKind>('part1'),
     [difficulty, setDifficulty] = useState<PracticeDifficulty | 'all'>('all'),
     [cefr, setCefr] = useState('all'),
     [subtype, setSubtype] = useState('all'),
-    [context, setContext] = useState(''),
+    [context, setContext] = useState(typeof params.context_id === 'string' ? params.context_id : ''),
     [page, setPage] = useState(1),
     [historyPage, setHistoryPage] = useState(1)
+  useEffect(() => {
+    if (typeof params.context_id === 'string' && params.context_id) {
+      setContext(params.context_id)
+      setPage(1)
+    }
+  }, [params.context_id])
   const activeKind = KINDS.some((k) => k.key === params.kind)
     ? (params.kind as ListeningKind)
     : kind

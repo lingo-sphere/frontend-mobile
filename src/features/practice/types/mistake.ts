@@ -19,6 +19,18 @@ export interface UserMistakeItem {
       end_time?: number
       questions: Array<{ question_text: string; options?: Array<{ key: string; text: string }>; correct_answer: string; was_incorrect?: boolean }>
     }
+    course_review?: {
+      media_url?: string
+      audio_url?: string
+      image_url?: string
+      part_number?: number
+    }
+  }
+  classification_snapshot?: {
+    domain?: string
+    context_id?: string
+    grammar_knowledge_id?: string
+    exercise_type?: string
   }
   options: string[]
   user_answer: string

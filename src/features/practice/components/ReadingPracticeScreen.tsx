@@ -1,5 +1,5 @@
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Text } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { randomUUID } from 'expo-crypto'
@@ -39,12 +39,18 @@ const kinds = [
 export default function ReadingPracticeScreen() {
   const owner = useAuthStore((s) => s.user?.user_id || s.user?.id),
     client = useQueryClient()
-  const params = useLocalSearchParams<{ session?: string; attempt?: string }>()
+  const params = useLocalSearchParams<{ session?: string; attempt?: string; context_id?: string }>()
   const [tab, setTab] = useState('list'),
     [kind, setKind] = useState<ReadingType>('PART_7'),
     [page, setPage] = useState(1),
-    [context, setContext] = useState(''),
+    [context, setContext] = useState(typeof params.context_id === 'string' ? params.context_id : ''),
     [difficulty, setDifficulty] = useState<PracticeDifficulty | 'all'>('all')
+  useEffect(() => {
+    if (typeof params.context_id === 'string' && params.context_id) {
+      setContext(params.context_id)
+      setPage(1)
+    }
+  }, [params.context_id])
   const [pending, setPending] = useState<ReadingPassage | null>(null),
     [result, setResult] = useState<ReadingAttemptResultEnhanced | null>(null),
     [starting, setStarting] = useState(false),
