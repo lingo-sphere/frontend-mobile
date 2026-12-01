@@ -4,7 +4,7 @@
 // SKILLS ANALYTICS TYPES
 // ============================================================================
 
-export type TimePeriod = '7d' | '30d' | '90d' | 'all'
+export type TimePeriod = 'today' | '7d' | '30d' | '90d' | 'all'
 export type SkillType = 'grammar' | 'reading' | 'listening' | 'speaking' | 'writing' | 'pronunciation'
 export type EvidenceLevel = 'LOW' | 'MEDIUM' | 'HIGH'
 export type TrendDirection = 'IMPROVING' | 'STABLE' | 'DECLINING' | 'INSUFFICIENT_DATA'
@@ -50,13 +50,19 @@ export interface WeaknessAnalysis {
   skill: SkillType
   dimension_id: string
   dimension_name: string
+  topic_name?: string
+  weakness_type?: string
+  target_id?: string
   accuracy: number
+  accuracy_rate?: number
   attempts: number
+  total_attempts?: number
   questions: number
   evidence_level: EvidenceLevel
   trend: TrendDirection
   trend_score: number
   weakness_score: number
+  root_cause?: string
   recommended_actions: string[]
   grammar_knowledge?: {
     code: string
@@ -100,10 +106,31 @@ export interface RollingPerformance {
 export interface DayActivity {
   date: string
   questions_count: number
+  questions_attempted?: number
+  attempts?: number
+  exercises_count?: number
   correct_count: number
   accuracy: number
   time_spent_minutes?: number
+  time_spent_seconds?: number
+  time_spent_formatted?: string
   skills_practiced: SkillType[]
+}
+
+export interface ContextPerformanceItem {
+  context_id: string
+  context_name: string
+  total_questions: number
+  correct_count: number
+  accuracy: number
+}
+
+export interface GrammarByContextEntry {
+  context_name: string
+  grammar_topics?: string[]
+  total: number
+  correct: number
+  accuracy: number
 }
 
 export interface ActivityOverview {
@@ -151,9 +178,17 @@ export interface PracticeDashboardData {
       study_velocity: number
       overall_delta_accuracy: number
       daily_breakdown_7d: DayActivity[]
+      daily_breakdown_30d?: DayActivity[]
     }
     activity_overview: ActivityOverview
     advanced_insights?: AdvancedInsights
+    context_performance?: ContextPerformanceItem[]
+  }
+  analytics?: {
+    weaknesses?: WeaknessAnalysis[]
+    grammar_context?: {
+      by_context?: Record<string, GrammarByContextEntry>
+    }
   }
   top_weaknesses: WeaknessAnalysis[]
   recent_history: Array<{

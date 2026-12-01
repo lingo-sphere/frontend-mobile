@@ -21,11 +21,11 @@ import {
   Zap,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
-import type { VocabularyDashboardData } from '@/features/progress/types/progress.types'
+import type { VocabularyDashboardData, TimePeriod } from '@/features/progress/types/progress.types'
 
 interface VocabularyIntelligenceTabProps {
   data: VocabularyDashboardData | null
-  period?: '7d' | '30d' | '90d' | 'all'
+  period?: TimePeriod
   isLoading?: boolean
   onRefresh?: () => void
 }

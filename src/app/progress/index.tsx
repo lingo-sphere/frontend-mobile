@@ -51,6 +51,7 @@ import { SkillsOverviewTab } from '@/features/progress/components/skills-overvie
 import { SkillDetailTab } from '@/features/progress/components/skill-detail.tab'
 import { VocabularyIntelligenceTab } from '@/features/progress/components/vocabulary-intelligence.tab'
 import { PronunciationDetailTab } from '@/features/progress/components/pronunciation-detail.tab'
+import { resolveSkillPracticeRoute } from '@/features/progress/utils/progress-sync.utils'
 import { useMyEnrollmentsQuery, useAllCoursesQuery } from '@/features/courses/hooks/use.courses.query'
 import type {
   UserCourseProgressItem,
@@ -492,15 +493,24 @@ export default function ProgressScreen() {
                   <SkillsOverviewTab
                     rollingPerformance={practiceDashboardQuery.data?.growth_analytics?.rolling_performance || null}
                     activityOverview={practiceDashboardQuery.data?.growth_analytics?.activity_overview || null}
-                    dailyBreakdown={practiceDashboardQuery.data?.growth_analytics?.time_growth?.daily_breakdown_7d || []}
-                    topWeaknesses={skillsWeaknessesQuery.data || []}
+                    dailyBreakdown={
+                      practiceDashboardQuery.data?.growth_analytics?.time_growth?.daily_breakdown_30d ||
+                      practiceDashboardQuery.data?.growth_analytics?.time_growth?.daily_breakdown_7d ||
+                      []
+                    }
+                    topWeaknesses={[
+                      ...(practiceDashboardQuery.data?.top_weaknesses || []),
+                      ...(practiceDashboardQuery.data?.analytics?.weaknesses || []),
+                      ...(skillsWeaknessesQuery.data || []),
+                    ]}
+                    contextPerformance={practiceDashboardQuery.data?.growth_analytics?.context_performance || []}
+                    grammarByContext={practiceDashboardQuery.data?.analytics?.grammar_context?.by_context}
                     period={skillsPeriod}
                     radarData={radarData}
                     advancedInsights={practiceDashboardQuery.data?.growth_analytics?.advanced_insights || null}
                     onPeriodChange={setSkillsPeriod}
-                    onWeaknessPress={() => {
-                      // Navigate to practice for this weakness
-                      router.push('/practice')
+                    onWeaknessPress={(weakness) => {
+                      router.push(resolveSkillPracticeRoute(String(weakness.skill || '')) as never)
                     }}
                   />
                 )}

@@ -1,6 +1,7 @@
 // Service xử lý API các bài tập luyện nghe nói viết và nhật ký tiếng Anh
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
+import { waitForPracticeGrade } from '../lib/wait-for-practice-grade'
 import {
   BackendListeningExerciseSchema,
   BackendListeningExerciseListSchema,
@@ -79,7 +80,16 @@ export const practiceService = {
   },
 
   async submitSpeakingAttempt(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
-    return api.post(API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING_SUBMIT, payload)
+    const saved = await api.post<Record<string, unknown>>(API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING_SUBMIT, {
+      ...payload,
+      async_grading: true,
+    })
+    if (!saved.request_id) return saved
+    return waitForPracticeGrade(saved, () =>
+      api.get<Record<string, unknown>>(
+        `/practice/speaking/grading/${encodeURIComponent(String(saved.request_id))}`
+      )
+    )
   },
 
   async getWritingExercises(): Promise<BackendWritingExercise[]> {
@@ -110,7 +120,16 @@ export const practiceService = {
   },
 
   async submitWritingSubmission(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
-    return api.post(API_CONFIG.ENDPOINTS.PRACTICE.WRITING_SUBMIT, payload)
+    const saved = await api.post<Record<string, unknown>>(API_CONFIG.ENDPOINTS.PRACTICE.WRITING_SUBMIT, {
+      ...payload,
+      async_grading: true,
+    })
+    if (!saved.request_id) return saved
+    return waitForPracticeGrade(saved, () =>
+      api.get<Record<string, unknown>>(
+        `/practice/writing/grading/${encodeURIComponent(String(saved.request_id))}`
+      )
+    )
   },
 
   async getUserPracticeProfile(): Promise<Record<string, unknown>> {

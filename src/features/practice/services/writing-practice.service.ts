@@ -6,6 +6,7 @@
 import { api } from '@/services/api.client'
 import i18n from '@/i18n/i18n.config'
 import { API_CONFIG } from '@/config/api.config'
+import { waitForPracticeGrade } from '../lib/wait-for-practice-grade'
 import {
   mapBackendToWritingExercise,
   mapBackendToSubmission,
@@ -86,10 +87,16 @@ export const writingPracticeService = {
   ): Promise<WritingSubmission> {
     const response: any = await api.post(
       API_CONFIG.ENDPOINTS.PRACTICE.WRITING_SUBMIT,
-      payload as unknown as Record<string, unknown>,
+      { ...payload, async_grading: true } as unknown as Record<string, unknown>,
     )
     const subData = response?.data || response
-    return completedWritingSubmission(subData)
+    if (!subData?.request_id) return completedWritingSubmission(subData)
+    const finalResult = await waitForPracticeGrade(subData, () =>
+      api.get<Record<string, unknown>>(
+        `/practice/writing/grading/${encodeURIComponent(String(subData.request_id))}`,
+      ),
+    )
+    return completedWritingSubmission(finalResult)
   },
 
   /**

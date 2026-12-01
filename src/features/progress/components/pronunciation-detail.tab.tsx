@@ -71,9 +71,11 @@ const ALL_44_PHONEMES = [
   { symbol: 'j', type: 'CONSONANT' },
 ]
 
+import type { TimePeriod } from '@/features/progress/types/progress.types'
+
 interface PronunciationDetailTabProps {
   userId: string
-  period?: '7d' | '30d' | '90d' | 'all'
+  period?: TimePeriod
 }
 
 export function PronunciationDetailTab({ userId, period = 'all' }: PronunciationDetailTabProps) {

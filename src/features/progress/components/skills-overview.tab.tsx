@@ -1,6 +1,8 @@
-// Component hiển thị tab tổng quan kỹ năng - Rolling Performance & Growth Velocity
-import { View, Text, TouchableOpacity } from 'react-native'
+// Component hiển thị tab tổng quan kỹ năng - Rolling Performance, Lỗi sai 6 kỹ năng & Chủ đề còn yếu
+import { useState, useMemo } from 'react'
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { router } from 'expo-router'
 import {
   TrendingUp,
   TrendingDown,
@@ -15,9 +17,19 @@ import {
   Headphones,
   Mic,
   PenTool,
+  ChevronRight,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { SkillRadarChart, type RadarDataPoint } from './skill-radar-chart'
+import {
+  PERIOD_OPTIONS,
+  SKILL_FILTER_OPTIONS,
+  formatSkillLabel,
+  resolveSkillPracticeRoute,
+  getWeaknessMetrics,
+  getWeaknessTitle,
+  sortWeaknessesByWrongCount,
+} from '@/features/progress/utils/progress-sync.utils'
 import type {
   RollingPerformance,
   DayActivity,
@@ -25,6 +37,8 @@ import type {
   WeaknessAnalysis,
   TimePeriod,
   AdvancedInsights,
+  ContextPerformanceItem,
+  GrammarByContextEntry,
 } from '@/features/progress/types/progress.types'
 
 interface SkillsOverviewTabProps {
@@ -32,6 +46,8 @@ interface SkillsOverviewTabProps {
   activityOverview: ActivityOverview | null
   dailyBreakdown: DayActivity[]
   topWeaknesses: WeaknessAnalysis[]
+  contextPerformance?: ContextPerformanceItem[]
+  grammarByContext?: Record<string, GrammarByContextEntry>
   period: TimePeriod
   radarData?: RadarDataPoint[]
   advancedInsights?: AdvancedInsights | null
@@ -39,18 +55,13 @@ interface SkillsOverviewTabProps {
   onWeaknessPress?: (weakness: WeaknessAnalysis) => void
 }
 
-// Mảng các period options
-const PERIOD_OPTIONS: { value: TimePeriod; label: string; labelEn: string }[] = [
-  { value: '7d', label: '7 ngày', labelEn: '7 days' },
-  { value: '30d', label: '30 ngày', labelEn: '30 days' },
-  { value: '90d', label: '90 ngày', labelEn: '90 days' },
-]
-
 export function SkillsOverviewTab({
   rollingPerformance,
   activityOverview,
   dailyBreakdown,
   topWeaknesses,
+  contextPerformance = [],
+  grammarByContext,
   period,
   radarData,
   advancedInsights,
@@ -59,6 +70,32 @@ export function SkillsOverviewTab({
 }: SkillsOverviewTabProps) {
   const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
+  const [skillFilter, setSkillFilter] = useState<'all' | 'grammar' | 'reading' | 'listening' | 'writing' | 'speaking' | 'pronunciation'>('all')
+  const [showAllWeaknesses, setShowAllWeaknesses] = useState(false)
+
+  const sortedWeaknesses = useMemo(() => {
+    const filtered = skillFilter === 'all'
+      ? topWeaknesses
+      : topWeaknesses.filter((w) => String(w.skill || w.weakness_type || '').toLowerCase() === skillFilter)
+    return sortWeaknessesByWrongCount(filtered)
+  }, [topWeaknesses, skillFilter])
+
+  const sortedContexts = useMemo(() => {
+    return [...contextPerformance]
+      .filter((c) => c.total_questions > 0)
+      .sort((a, b) => {
+        const wrongA = Math.max(0, a.total_questions - a.correct_count)
+        const wrongB = Math.max(0, b.total_questions - b.correct_count)
+        return wrongB !== wrongA ? wrongB - wrongA : a.accuracy - b.accuracy
+      })
+  }, [contextPerformance])
+
+  const grammarByContextEntries = useMemo(() => {
+    return Object.entries(grammarByContext || {})
+      .map(([id, val]) => ({ id, ...val, wrongCount: Math.max(0, val.total - val.correct) }))
+      .filter((v) => v.total > 0)
+      .sort((a, b) => (b.wrongCount !== a.wrongCount ? b.wrongCount - a.wrongCount : a.accuracy - b.accuracy))
+  }, [grammarByContext])
 
   // Helper: render trend icon
   const renderTrendIcon = (status: string) => {
@@ -103,13 +140,13 @@ export function SkillsOverviewTab({
 
   return (
     <View className="gap-4">
-      {/* Period Filter */}
-      <View className="flex-row gap-2">
+      {/* Period Filter (đồng bộ với Web: Hôm nay / 7 ngày / 30 ngày / 90 ngày / Tất cả) */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
         {PERIOD_OPTIONS.map((opt) => (
           <TouchableOpacity
             key={opt.value}
             onPress={() => onPeriodChange(opt.value)}
-            className={`px-4 py-2 rounded-xl border ${
+            className={`px-3.5 py-2 rounded-xl border ${
               period === opt.value
                 ? 'bg-primary border-primary'
                 : 'bg-surface border-border/80'
@@ -121,11 +158,11 @@ export function SkillsOverviewTab({
                 period === opt.value ? 'text-white' : 'text-textSecondary'
               }`}
             >
-              {isVietnamese ? opt.label : opt.labelEn}
+              {isVietnamese ? opt.labelVi : opt.labelEn}
             </Text>
           </TouchableOpacity>
         ))}
-      </View>
+      </ScrollView>
 
       {/* Skill Radar Chart */}
       {radarData && radarData.length >= 3 && (
@@ -284,80 +321,218 @@ export function SkillsOverviewTab({
         )}
       </View>
 
-      {/* Top Weaknesses Card */}
+      {/* Lỗi sai cần ôn tập theo 6 kỹ năng (đồng bộ với Web) */}
       {topWeaknesses.length > 0 && (
         <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm">
-          <View className="flex-row items-center gap-2 mb-3">
-            <AlertTriangle size={16} color={theme.colors.warning} />
-            <Text className="text-sm font-black text-textPrimary">
-              {isVietnamese ? 'Điểm cần củng cố' : 'Areas to Focus'}
-            </Text>
-            <View className="ml-auto bg-warningSoft px-2 py-0.5 rounded-md">
+          <View className="flex-row items-center justify-between mb-3">
+            <View className="flex-row items-center gap-2">
+              <AlertTriangle size={16} color={theme.colors.warning} />
+              <View>
+                <Text className="text-sm font-black text-textPrimary">
+                  {isVietnamese ? 'Lỗi sai cần ôn tập' : 'Mistakes to Review'}
+                </Text>
+                <Text className="text-[11px] text-textTertiary">
+                  {isVietnamese ? 'Xếp theo số câu sai thực tế giảm dần' : 'Sorted by actual mistake count'}
+                </Text>
+              </View>
+            </View>
+            <View className="bg-warningSoft px-2 py-0.5 rounded-md">
               <Text className="text-[10px] font-bold text-warning">
-                {topWeaknesses.length} {isVietnamese ? 'điểm' : 'items'}
+                {sortedWeaknesses.length} {isVietnamese ? 'điểm' : 'items'}
               </Text>
             </View>
           </View>
 
-          <View className="gap-2">
-            {topWeaknesses.slice(0, 5).map((weakness, idx) => (
-              <TouchableOpacity
-                key={idx}
-                onPress={() => onWeaknessPress?.(weakness)}
-                className="flex-row items-center bg-surfaceSubtle rounded-xl p-3 border border-border/60"
-                activeOpacity={0.8}
-              >
-                <View className="flex-1">
-                  <View className="flex-row items-center gap-1.5 mb-1">
-                    <View className="bg-primary/10 px-1.5 py-0.5 rounded">
-                      <Text className="text-[9px] font-black text-primary uppercase">
-                        {weakness.skill}
-                      </Text>
-                    </View>
-                    <Text className="text-xs font-bold text-textSecondary" numberOfLines={1}>
-                      {weakness.dimension_name}
-                    </Text>
-                  </View>
-                  <View className="flex-row items-center gap-2">
-                    <View className="flex-row items-center gap-1">
-                      <Target size={10} color={theme.colors.textTertiary} />
-                      <Text className="text-[10px] text-textTertiary">
-                        {weakness.accuracy}% {isVietnamese ? 'đúng' : 'accuracy'}
-                      </Text>
-                    </View>
-                    <View className="flex-row items-center gap-1">
-                      <Clock size={10} color={theme.colors.textTertiary} />
-                      <Text className="text-[10px] text-textTertiary">
-                        {weakness.attempts} {isVietnamese ? 'lượt' : 'attempts'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-                <View
-                  className="w-8 h-8 rounded-full items-center justify-center"
-                  style={{
-                    backgroundColor: weakness.accuracy >= 60 ? theme.colors.warning + '20' : theme.colors.error + '20',
-                  }}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 12 }}>
+            {SKILL_FILTER_OPTIONS.map((opt) => {
+              const active = skillFilter === opt.key
+              return (
+                <TouchableOpacity
+                  key={opt.key}
+                  onPress={() => setSkillFilter(opt.key)}
+                  className={`px-3 py-1.5 rounded-lg border ${
+                    active ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/60'
+                  }`}
+                  activeOpacity={0.8}
                 >
-                  <Text
-                    className="text-xs font-black"
-                    style={{
-                      color: weakness.accuracy >= 60 ? theme.colors.warning : theme.colors.error,
-                    }}
-                  >
-                    {weakness.weakness_score}
+                  <Text className={`text-[11px] font-bold ${active ? 'text-white' : 'text-textSecondary'}`}>
+                    {isVietnamese ? opt.labelVi : opt.labelEn}
                   </Text>
-                </View>
-              </TouchableOpacity>
-            ))}
-          </View>
+                </TouchableOpacity>
+              )
+            })}
+          </ScrollView>
 
-          {topWeaknesses.length > 5 && (
-            <TouchableOpacity className="mt-3 py-2 items-center border-t border-border/60">
+          {sortedWeaknesses.length === 0 ? (
+            <Text className="text-xs text-textTertiary text-center py-4">
+              {isVietnamese ? 'Không có lỗi sai nào ở kỹ năng này.' : 'No mistakes recorded for this skill.'}
+            </Text>
+          ) : (
+            <View className="gap-2">
+              {(showAllWeaknesses ? sortedWeaknesses : sortedWeaknesses.slice(0, 6)).map((weakness, idx) => {
+                const { acc, total, wrongCount } = getWeaknessMetrics(weakness)
+                const title = getWeaknessTitle(weakness, isVietnamese)
+                const skillName = formatSkillLabel(String(weakness.skill || weakness.weakness_type || ''), isVietnamese)
+                return (
+                  <TouchableOpacity
+                    key={`${weakness.dimension_id || idx}-${idx}`}
+                    onPress={() => {
+                      if (onWeaknessPress) {
+                        onWeaknessPress(weakness)
+                      } else {
+                        router.push(resolveSkillPracticeRoute(String(weakness.skill || '')) as never)
+                      }
+                    }}
+                    className="flex-row items-center bg-surfaceSubtle rounded-xl p-3 border border-border/60"
+                    activeOpacity={0.8}
+                  >
+                    <View className="flex-1 pr-2">
+                      <View className="flex-row items-center gap-1.5 mb-1">
+                        <View className="bg-primary/10 px-1.5 py-0.5 rounded">
+                          <Text className="text-[9px] font-black text-primary uppercase">
+                            {skillName}
+                          </Text>
+                        </View>
+                        <Text className="text-xs font-bold text-textPrimary flex-1" numberOfLines={1}>
+                          {title}
+                        </Text>
+                      </View>
+                      <View className="flex-row items-center gap-3">
+                        <View className="flex-row items-center gap-1">
+                          <Target size={10} color={theme.colors.textTertiary} />
+                          <Text className="text-[10px] text-textTertiary">
+                            {acc}% {isVietnamese ? 'đúng' : 'accuracy'}
+                          </Text>
+                        </View>
+                        <View className="flex-row items-center gap-1">
+                          <Clock size={10} color={theme.colors.textTertiary} />
+                          <Text className="text-[10px] text-textTertiary">
+                            {total > 0
+                              ? (isVietnamese ? `Sai ${wrongCount}/${total} câu` : `${wrongCount}/${total} wrong`)
+                              : `${weakness.attempts} ${isVietnamese ? 'lượt' : 'attempts'}`}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+                    <View className="flex-row items-center gap-1.5">
+                      <View
+                        className="px-2 py-1 rounded-lg"
+                        style={{
+                          backgroundColor: acc >= 60 ? theme.colors.warning + '20' : theme.colors.error + '20',
+                        }}
+                      >
+                        <Text
+                          className="text-xs font-black"
+                          style={{
+                            color: acc >= 60 ? theme.colors.warning : theme.colors.error,
+                          }}
+                        >
+                          {acc}%
+                        </Text>
+                      </View>
+                      <ChevronRight size={14} color={theme.colors.textTertiary} />
+                    </View>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
+          )}
+
+          {sortedWeaknesses.length > 6 && (
+            <TouchableOpacity
+              onPress={() => setShowAllWeaknesses((prev) => !prev)}
+              className="mt-3 py-2 items-center border-t border-border/60"
+            >
               <Text className="text-xs font-bold text-primary">
-                {isVietnamese ? 'Xem tất cả' : 'View all'} ({topWeaknesses.length})
+                {showAllWeaknesses
+                  ? (isVietnamese ? 'Thu gọn' : 'Show less')
+                  : `${isVietnamese ? 'Xem tất cả' : 'View all'} (${sortedWeaknesses.length})`}
               </Text>
             </TouchableOpacity>
+          )}
+        </View>
+      )}
+
+      {/* Chủ đề còn yếu (Tất cả kỹ năng) & Điểm ngữ pháp hay sai trong từng chủ đề */}
+      {(sortedContexts.length > 0 || grammarByContextEntries.length > 0) && (
+        <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm gap-3">
+          <View className="flex-row items-center justify-between">
+            <View className="flex-1 pr-2">
+              <Text className="text-sm font-black text-textPrimary">
+                {isVietnamese ? 'Chủ đề còn yếu (Tất cả kỹ năng)' : 'Weak Topics (All Skills)'}
+              </Text>
+              <Text className="text-[11px] text-textTertiary mt-0.5">
+                {isVietnamese
+                  ? 'Tổng hợp tỷ lệ sai theo chủ đề trên toàn bộ kỹ năng, xếp theo số câu sai thực tế giảm dần'
+                  : 'Aggregated topic accuracy across all skills, sorted by actual mistake count'}
+              </Text>
+            </View>
+            <Text className="text-xs font-semibold text-textTertiary">
+              {sortedContexts.length} {isVietnamese ? 'chủ đề' : 'topics'}
+            </Text>
+          </View>
+
+          {sortedContexts.length > 0 && (
+            <View className="gap-2">
+              {sortedContexts.slice(0, 6).map((ctx) => {
+                const wrongCount = Math.max(0, ctx.total_questions - ctx.correct_count)
+                const errRate = Math.max(0, 100 - Math.round(ctx.accuracy))
+                return (
+                  <View key={ctx.context_id} className="p-3 rounded-xl border border-border/60 bg-surfaceSubtle gap-1.5">
+                    <View className="flex-row items-center justify-between gap-2">
+                      <Text className="text-xs font-bold text-textPrimary flex-1" numberOfLines={1}>
+                        {ctx.context_name}
+                      </Text>
+                      <Text className={`text-xs font-black ${errRate >= 40 ? 'text-error' : 'text-textPrimary'}`}>
+                        {ctx.accuracy}%
+                      </Text>
+                    </View>
+                    <View className="w-full h-1.5 bg-border/50 rounded-full overflow-hidden">
+                      <View
+                        className="h-full bg-primary rounded-full"
+                        style={{ width: `${Math.min(ctx.accuracy, 100)}%` }}
+                      />
+                    </View>
+                    <View className="flex-row items-center justify-between">
+                      <Text className="text-[10px] text-textTertiary">
+                        {isVietnamese ? 'Đúng' : 'Correct'} {ctx.correct_count}/{ctx.total_questions}
+                      </Text>
+                      <Text className="text-[10px] font-semibold text-textTertiary">
+                        {isVietnamese ? `Sai ${wrongCount} câu` : `${wrongCount} wrong`}
+                      </Text>
+                    </View>
+                  </View>
+                )
+              })}
+            </View>
+          )}
+
+          {grammarByContextEntries.length > 0 && (
+            <View className="pt-3 border-t border-border/60 gap-2">
+              <Text className="text-xs font-bold text-textSecondary">
+                {isVietnamese ? 'Điểm ngữ pháp hay sai trong từng chủ đề' : 'Grammar Points Missed by Topic'}
+              </Text>
+              {grammarByContextEntries.slice(0, 4).map((gc) => {
+                const grammarLabel = gc.grammar_topics?.length
+                  ? gc.grammar_topics.slice(0, 2).join(', ')
+                  : (isVietnamese ? 'Tổng hợp ngữ pháp' : 'General grammar')
+                return (
+                  <View key={gc.id} className="p-3 rounded-xl border border-border/60 bg-surfaceSubtle flex-row items-center justify-between gap-2">
+                    <View className="flex-1">
+                      <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>
+                        {grammarLabel}
+                      </Text>
+                      <Text className="text-[10px] text-textTertiary mt-0.5" numberOfLines={1}>
+                        {isVietnamese ? `Chủ đề: ${gc.context_name}` : `Topic: ${gc.context_name}`}
+                      </Text>
+                    </View>
+                    <Text className="text-xs font-black text-error">
+                      {isVietnamese ? `Sai ${gc.wrongCount}/${gc.total} câu` : `${gc.wrongCount}/${gc.total} wrong`}
+                    </Text>
+                  </View>
+                )
+              })}
+            </View>
           )}
         </View>
       )}

@@ -38,6 +38,9 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAllCoursesQuery, useEnrolledCoursesQuery } from '@/features/courses/hooks/use.courses.query'
+import { usePracticeDashboardQuery, useSkillsWeaknessesQuery } from '@/features/progress/hooks/use.progress.query'
+import { HomePracticeMistakesCard } from '@/features/progress/components/home-practice-mistakes.card'
+import type { TimePeriod } from '@/features/progress/types/progress.types'
 import { userService } from '@/features/user/services/user.service'
 import { useTheme } from '@/contexts/theme.context'
 
@@ -47,8 +50,11 @@ export default function DashboardScreen() {
   const { colors, isDark } = useTheme()
   const { user, isAuthenticated, checkAuth } = useAuthStore()
 
+  const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>('7d')
   const { data: courses = [], isLoading: coursesLoading, refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
   const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
+  const { data: practiceDashboard, refetch: refetchPracticeDashboard } = usePracticeDashboardQuery(selectedPeriod, isAuthenticated)
+  const { data: allWeaknesses = [], refetch: refetchWeaknesses } = useSkillsWeaknessesQuery(12, isAuthenticated)
 
   const [refreshing, setRefreshing] = useState(false)
   const [freezeLoading, setFreezeLoading] = useState(false)
@@ -61,7 +67,13 @@ export default function DashboardScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true)
-    await Promise.all([checkAuth(), refetchCourses(), refetchEnrolled()])
+    await Promise.all([
+      checkAuth(),
+      refetchCourses(),
+      refetchEnrolled(),
+      refetchPracticeDashboard(),
+      refetchWeaknesses(),
+    ])
     setRefreshing(false)
   }
 
@@ -988,6 +1000,22 @@ export default function DashboardScreen() {
                 })}
               </View>
             </View>
+
+            <HomePracticeMistakesCard
+              selectedPeriod={selectedPeriod}
+              onPeriodChange={setSelectedPeriod}
+              dailyBreakdown={
+                practiceDashboard?.growth_analytics?.time_growth?.daily_breakdown_30d ||
+                practiceDashboard?.growth_analytics?.time_growth?.daily_breakdown_7d ||
+                []
+              }
+              weaknesses={[
+                ...(practiceDashboard?.top_weaknesses || []),
+                ...(practiceDashboard?.analytics?.weaknesses || []),
+                ...allWeaknesses,
+              ]}
+              contextPerformance={practiceDashboard?.growth_analytics?.context_performance || []}
+            />
 
             <View style={{ marginBottom: 12 }}>
               <Text style={{ fontSize: 15, fontWeight: '900', color: colors.textPrimary, letterSpacing: -0.2 }}>

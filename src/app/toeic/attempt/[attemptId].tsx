@@ -323,6 +323,28 @@ export default function ExamAttemptDetailScreen() {
                 ) : null}
               </View>
 
+              {(incorrectCount > 0 || skippedCount > 0) &&
+                result?.attempt_type !== 'PLACEMENT' &&
+                result?.exam_type !== 'DIAGNOSTIC_TEST' && (
+                  <TouchableOpacity
+                    onPress={() => router.push('/practice/mistakes')}
+                    className="mb-3 bg-primary/10 border border-primary/25 rounded-2xl px-4 py-3 flex-row items-center justify-between"
+                    activeOpacity={0.8}
+                  >
+                    <View className="flex-1 mr-2">
+                      <Text className="text-xs font-black text-primary">
+                        {t('toeicExam.reviewMistakesSrsTitle', { defaultValue: 'Ôn câu sai với Sổ tay lỗi sai (SRS)' })}
+                      </Text>
+                      <Text className="text-[11px] text-textSecondary mt-0.5">
+                        {t('toeicExam.reviewMistakesSrsDesc', { defaultValue: 'Các câu sai từ bài thi đã được lưu tự động để ôn tập ngắt quãng.' })}
+                      </Text>
+                    </View>
+                    <Text className="text-xs font-black text-primary">
+                      {t('common.practiceNow', { defaultValue: 'Ôn ngay →' })}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+
               <View className="flex-row flex-wrap gap-2 mb-3">
                 {[
                   { key: 'ALL', label: `${t('toeicExam.all')} (${totalQuestions})` },

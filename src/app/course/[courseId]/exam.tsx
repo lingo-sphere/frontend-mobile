@@ -557,23 +557,35 @@ export default function CourseExamScreen() {
             </View>
 
             {wrongCount > 0 && (
-              <TouchableOpacity
-                className="flex-row items-center justify-center bg-indigo-600 px-5 py-3.5 rounded-2xl w-full mb-3 gap-2 shadow-sm"
-                onPress={handleExplainMistakes}
-                disabled={isLoadingAi}
-                activeOpacity={0.85}
-              >
-                {isLoadingAi ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <>
-                    <Sparkles size={17} color="#ffffff" />
-                    <Text className="text-white text-xs font-bold">
-                      {t('courseExam.aiTutorExplainMistakes', { count: wrongCount })}
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
+              <>
+                <TouchableOpacity
+                  className="flex-row items-center justify-center bg-indigo-600 px-5 py-3.5 rounded-2xl w-full mb-3 gap-2 shadow-sm"
+                  onPress={handleExplainMistakes}
+                  disabled={isLoadingAi}
+                  activeOpacity={0.85}
+                >
+                  {isLoadingAi ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <>
+                      <Sparkles size={17} color="#ffffff" />
+                      <Text className="text-white text-xs font-bold">
+                        {t('courseExam.aiTutorExplainMistakes', { count: wrongCount })}
+                      </Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  className="flex-row items-center justify-center bg-amber-500/15 border border-amber-500/30 px-5 py-3.5 rounded-2xl w-full mb-3 gap-2"
+                  onPress={() => router.push('/practice/mistakes')}
+                  activeOpacity={0.85}
+                >
+                  <Text className="text-amber-700 text-xs font-bold">
+                    {t('courseExam.openMistakeVault', { defaultValue: 'Ôn câu sai trong Sổ tay (SRS)' })}
+                  </Text>
+                </TouchableOpacity>
+              </>
             )}
 
             <TouchableOpacity
