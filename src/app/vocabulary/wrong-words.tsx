@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
   AlertTriangle,
@@ -33,8 +33,7 @@ export default function WrongWordsScreen() {
   const [activeTab, setActiveTab] = useState<'ACTIVE' | 'RECOVERED' | 'ALL'>('ACTIVE')
   const [searchQuery, setSearchQuery] = useState('')
   const [isStartingReview, setIsStartingReview] = useState(false)
-  const [playingAudio, setPlayingAudio] = useState<string | null>(null)
-  const audioPlayer = useAudioPlayer(playingAudio)
+  const { playPronunciation } = useImperativeAudioPlayer()
 
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['vocabulary', 'wrong-words', activeTab, searchQuery],
@@ -50,12 +49,9 @@ export default function WrongWordsScreen() {
   const items = data?.items || []
   const pagination = data?.pagination || { quota_used: 0, max_quota: 100, total: 0 }
 
-  const handlePlayAudio = (url?: string) => {
-    if (!url) return
-    setPlayingAudio(url)
-    try {
-      audioPlayer.play()
-    } catch {}
+  const handlePlayAudio = (word?: string, url?: string) => {
+    if (!word && !url) return
+    void playPronunciation({ word, accent: 'us', audioUrl: url })
   }
 
   const handleStartReview = async () => {
@@ -215,9 +211,9 @@ export default function WrongWordsScreen() {
                   </Text>
                 </View>
 
-                {item.audio_url ? (
+                {item.audio_url || item.word ? (
                   <TouchableOpacity
-                    onPress={() => handlePlayAudio(item.audio_url)}
+                    onPress={() => handlePlayAudio(item.word, item.audio_url)}
                     className="w-8 h-8 rounded-full bg-primarySoft items-center justify-center border border-primary/20"
                   >
                     <Volume2 size={16} color={theme.colors.primary} />

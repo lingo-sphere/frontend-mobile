@@ -14,7 +14,7 @@ import {
 import { Image as ExpoImage } from 'expo-image'
 import { useLocalSearchParams, useRouter, usePreventRemove } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
   Clock,
@@ -168,14 +168,11 @@ export default function CourseExamScreen() {
   } | null>(null)
   const [isAiModalVisible, setIsAiModalVisible] = useState(false)
 
-  const [audioUrl, setAudioUrl] = useState<string | null>(null)
-  const player = useAudioPlayer(audioUrl)
+  const { playUrl } = useImperativeAudioPlayer()
 
   const handlePlayAudio = (url?: string) => {
     if (!url) return
-    setAudioUrl(url)
-    player.replace(url)
-    player.play()
+    void playUrl(url)
   }
 
   const questions: QuestionItem[] = useMemo(() => {

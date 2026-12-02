@@ -6,10 +6,9 @@
 import { useState } from 'react'
 import { View, Text, TouchableOpacity } from 'react-native'
 import { Search, X, Volume2, Bookmark, BookmarkCheck } from 'lucide-react-native'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import { theme } from '@/styles/theme'
-import { resolveMediaUrl } from '@/lib/media.utils'
-import type { TargetVocabularyRef } from '../types/grammar-practice'
+import type { TargetVocabularyRef } from '@/features/practice/types/grammar-practice'
 
 interface GrammarVocabPopoverProps {
   vocabularies?: TargetVocabularyRef[]
@@ -19,19 +18,19 @@ export function GrammarVocabPopover({ vocabularies = [] }: GrammarVocabPopoverPr
   const [selectedWord, setSelectedWord] = useState<TargetVocabularyRef | null>(null)
   const [savedWords, setSavedWords] = useState<Record<string, boolean>>({})
 
-  // Audio source for US audio if available
-  const audioSource = selectedWord?.us_audio ? resolveMediaUrl(selectedWord.us_audio) : null
-  const player = useAudioPlayer(audioSource)
+  const { playPronunciation } = useImperativeAudioPlayer()
 
   if (!vocabularies || vocabularies.length === 0) {
     return null
   }
 
   const handlePlayAudio = () => {
-    if (selectedWord?.us_audio && player) {
-      player.seekTo(0)
-      player.play()
-    }
+    if (!selectedWord) return
+    void playPronunciation({
+      word: selectedWord.word,
+      accent: 'us',
+      audioUrl: selectedWord.us_audio,
+    })
   }
 
   const handleSaveWord = (word: string) => {

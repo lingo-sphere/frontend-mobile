@@ -11,7 +11,7 @@ import {
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
   Search,
@@ -57,14 +57,14 @@ function SavedItemCard({
   onUnsave,
   isUnsaving,
 }: SavedItemCardProps) {
-  const [activeAudio, setActiveAudio] = useState<string | null>(null)
-  const player = useAudioPlayer(activeAudio)
+  const { playPronunciation } = useImperativeAudioPlayer()
 
-  const handlePlay = (url?: string) => {
-    if (!url) return
-    setActiveAudio(url)
-    player.replace(url)
-    player.play()
+  const handlePlay = (accent: 'us' | 'uk', url?: string) => {
+    void playPronunciation({
+      word: item.word,
+      accent,
+      audioUrl: url,
+    })
   }
 
   return (
@@ -147,7 +147,7 @@ function SavedItemCard({
           {item.audio_us ? (
             <TouchableOpacity
               className="flex-row items-center bg-primarySoft px-2.5 py-1 rounded-lg gap-1 border border-primary/20"
-              onPress={() => handlePlay(item.audio_us)}
+              onPress={() => handlePlay('us', item.audio_us)}
               activeOpacity={0.7}
             >
               <Volume2 size={13} color={theme.colors.primary} />
@@ -157,7 +157,7 @@ function SavedItemCard({
           {item.audio_uk ? (
             <TouchableOpacity
               className="flex-row items-center bg-primarySoft px-2.5 py-1 rounded-lg gap-1 border border-primary/20"
-              onPress={() => handlePlay(item.audio_uk)}
+              onPress={() => handlePlay('uk', item.audio_uk)}
               activeOpacity={0.7}
             >
               <Volume2 size={13} color={theme.colors.primary} />

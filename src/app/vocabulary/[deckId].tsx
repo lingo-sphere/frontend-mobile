@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, TextInput } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
   Play,
@@ -41,13 +41,14 @@ export default function DeckDetailScreen() {
   const { data: deck, isLoading, isError, refetch } = useDeckDetailQuery(deckId)
   const { data: myDecks = [], refetch: refetchEnrollments } = useMyEnrollmentsQuery(Boolean(userId))
 
-  const [activeAudio, setActiveAudio] = useState<string | null>(null)
   const [activeWord, setActiveWord] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [savedWordIds, setSavedWordIds] = useState<Set<string>>(new Set())
   const [savingWordId, setSavingWordId] = useState<string | null>(null)
   const [isEnrolling, setIsEnrolling] = useState(false)
-  const player = useAudioPlayer(activeAudio)
+  const { playPronunciation } = useImperativeAudioPlayer({
+    onFinish: () => setActiveWord(null),
+  })
 
   const isEnrolled = useMemo(() => {
     return myDecks.some((d) => (d._id || d.id) === deckId)
@@ -92,13 +93,14 @@ export default function DeckDetailScreen() {
     })
   }, [cards, searchQuery])
 
-  const handlePlayWord = (word?: string) => {
-    if (!word) return
-    setActiveWord(word)
-    const audioUrl = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=2`
-    setActiveAudio(audioUrl)
-    player.replace(audioUrl)
-    player.play()
+  const handlePlayWord = (word?: string, audioUrl?: string) => {
+    if (!word && !audioUrl) return
+    setActiveWord(word || null)
+    void playPronunciation({
+      word,
+      accent: 'us',
+      audioUrl,
+    })
   }
 
   const handleToggleSaveWord = async (item: LexicalItem) => {
@@ -259,7 +261,7 @@ export default function DeckDetailScreen() {
             className={`w-9 h-9 rounded-2xl items-center justify-center border ${
               isPlaying ? 'bg-primary border-primary' : 'bg-primarySoft/80 border-primary/20'
             }`}
-            onPress={() => handlePlayWord(cardInfo.word)}
+            onPress={() => handlePlayWord(cardInfo.word, cardInfo.audioUrl)}
             activeOpacity={0.7}
           >
             <Volume2 size={16} color={isPlaying ? '#ffffff' : theme.colors.primary} />

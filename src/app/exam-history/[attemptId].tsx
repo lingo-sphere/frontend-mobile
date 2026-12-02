@@ -12,7 +12,7 @@ import { Image as ExpoImage } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -65,14 +65,11 @@ export default function ExamAttemptDetailScreen() {
   const attemptId = params.attemptId || ''
   const isCourseTest = params.sourceType === 'COURSE' || attemptId.startsWith('att')
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'CORRECT' | 'INCORRECT'>('ALL')
-  const [audioUrl, setAudioUrl] = useState<string | null>(null)
-  const player = useAudioPlayer(audioUrl)
+  const { playUrl } = useImperativeAudioPlayer()
 
   const handlePlayAudio = (url?: string) => {
     if (!url) return
-    setAudioUrl(url)
-    player.replace(url)
-    player.play()
+    void playUrl(url)
   }
 
   const toeicQuery = useExamAttemptResultQuery(attemptId, Boolean(!isCourseTest && attemptId))

@@ -7,7 +7,7 @@ import {
   ScrollView,
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   Award,
   TrendingUp,
@@ -87,8 +87,7 @@ export function LearningResultView({
   const { i18n } = useTranslation()
   const isEn = i18n.language === 'en'
 
-  const [activeAudio, setActiveAudio] = useState<string | null>(null)
-  const player = useAudioPlayer(activeAudio)
+  const { playPronunciation } = useImperativeAudioPlayer()
 
   const {
     totalWords,
@@ -111,10 +110,7 @@ export function LearningResultView({
 
   const handlePlayWord = (word?: string) => {
     if (!word) return
-    const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=2`
-    setActiveAudio(url)
-    player.replace(url)
-    player.play()
+    void playPronunciation({ word, accent: 'us' })
   }
 
   const getAccuracyMessage = (acc: number) => {

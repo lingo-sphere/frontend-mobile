@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
   Volume2,
@@ -178,7 +178,6 @@ export default function IpaScreen() {
 
   const [selectedAccent, setSelectedAccent] = useState<'us' | 'uk'>('us')
   const [playingKey, setPlayingKey] = useState<string | null>(null)
-  const [audioUrl, setAudioUrl] = useState<string | null>(null)
 
   const [detailModalVisible, setDetailModalVisible] = useState(false)
   const [selectedPhonemeItem, setSelectedPhonemeItem] = useState<BackendIpaSymbol | null>(null)
@@ -187,7 +186,7 @@ export default function IpaScreen() {
   const [practiceMode, setPracticeMode] = useState<'TARGETED' | 'FREE_PRACTICE'>('FREE_PRACTICE')
 
   const searchParams = useLocalSearchParams<{ phoneme?: string; action?: string }>()
-  const player = useAudioPlayer(audioUrl)
+  const { playUrl } = useImperativeAudioPlayer()
 
   const { data: ipaSymbols = [], isLoading } = useIpaSymbolsQuery()
   const { data: masteryData, refetch: refetchMastery } = usePhonemeMasteryQuery(userId)
@@ -219,13 +218,7 @@ export default function IpaScreen() {
       if (rawUrl) {
         const resolved = resolveAudioUrl(rawUrl)
         if (resolved) {
-          setAudioUrl(resolved)
-          try {
-            player.replace(resolved)
-            player.play()
-          } catch (e) {
-            console.warn('Audio play error:', e)
-          }
+          void playUrl(resolved)
         }
       }
 
@@ -233,7 +226,7 @@ export default function IpaScreen() {
         setPlayingKey((curr) => (curr === playKey ? null : curr))
       }, 1000)
     },
-    [selectedAccent, player]
+    [selectedAccent, playUrl]
   )
 
   const handlePlayExampleSound = useCallback(
@@ -250,13 +243,7 @@ export default function IpaScreen() {
       if (rawUrl) {
         const resolved = resolveAudioUrl(rawUrl)
         if (resolved) {
-          setAudioUrl(resolved)
-          try {
-            player.replace(resolved)
-            player.play()
-          } catch (e) {
-            console.warn('Audio play error:', e)
-          }
+          void playUrl(resolved)
         }
       }
 
@@ -264,7 +251,7 @@ export default function IpaScreen() {
         setPlayingKey((curr) => (curr === playKey ? null : curr))
       }, 1000)
     },
-    [selectedAccent, player]
+    [selectedAccent, playUrl]
   )
 
   const handleStartTargetedPractice = (phoneme: string) => {

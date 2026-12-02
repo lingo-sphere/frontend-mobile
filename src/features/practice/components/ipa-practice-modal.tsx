@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   X,
@@ -60,12 +60,10 @@ export function IpaPracticeModal({
   const [correctCount, setCorrectCount] = useState(0)
   const [isCompleted, setIsCompleted] = useState(false)
   const [audioReplaysCount, setAudioReplaysCount] = useState(1)
-  const [currentPlayUrl, setCurrentPlayUrl] = useState<string | null>(null)
 
   const questionStartTimeRef = useRef<number>(Date.now())
-  const player = useAudioPlayer(currentPlayUrl)
+  const { playUrl } = useImperativeAudioPlayer()
 
-  // Phát âm thanh
   const playAudio = useCallback(
     (rawUrl?: string, isUserClick: boolean = false) => {
       if (!rawUrl) return
@@ -74,16 +72,10 @@ export function IpaPracticeModal({
       }
       const resolved = resolveAudioUrl(rawUrl)
       if (resolved) {
-        setCurrentPlayUrl(resolved)
-        try {
-          player.replace(resolved)
-          player.play()
-        } catch (e) {
-          console.warn('Audio play error:', e)
-        }
+        void playUrl(resolved)
       }
     },
-    [player]
+    [playUrl]
   )
 
   // Tải phiên bài tập mới

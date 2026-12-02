@@ -11,7 +11,7 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
   Sparkles,
@@ -46,9 +46,8 @@ export default function AiTranslationScreen() {
   const [sourceText, setSourceText] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [result, setResult] = useState<TranslationResponse | null>(null)
-  const [audioUrl, setAudioUrl] = useState<string | null>(null)
 
-  const player = useAudioPlayer(audioUrl)
+  const { playPronunciation } = useImperativeAudioPlayer()
 
   const handleSwapLanguages = () => {
     const temp = sourceLang
@@ -88,11 +87,10 @@ export default function AiTranslationScreen() {
 
   const handlePlayAudio = (text: string) => {
     if (!text) return
-    const langType = targetLang === 'en' ? '2' : '1'
-    const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=${langType}`
-    setAudioUrl(url)
-    player.replace(url)
-    player.play()
+    void playPronunciation({
+      word: text,
+      accent: targetLang === 'en' ? 'us' : 'uk',
+    })
   }
 
   return (

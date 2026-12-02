@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { router } from 'expo-router'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   Brain,
   Layers,
@@ -34,15 +34,11 @@ export function VocabularyIntelligenceTab({ data, period = '30d' }: VocabularyIn
   const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
 
-  const [activeAudio, setActiveAudio] = useState<string | null>(null)
-  const player = useAudioPlayer(activeAudio)
+  const { playPronunciation } = useImperativeAudioPlayer()
 
   const handlePlayWord = (word?: string) => {
     if (!word) return
-    const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=2`
-    setActiveAudio(url)
-    player.replace(url)
-    player.play()
+    void playPronunciation({ word, accent: 'us' })
   }
 
   // Helper: format date

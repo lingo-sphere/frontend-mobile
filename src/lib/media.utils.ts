@@ -8,6 +8,7 @@ const EXTERNAL_TRUSTED_HOSTS = [
   'avatars.githubusercontent.com',
   'res.cloudinary.com',
   'r2.dev',
+  'dict.youdao.com',
 ]
 
 export function isExternalStorageUrl(urlOrPath?: string | null): boolean {
@@ -77,3 +78,10 @@ export function resolveMediaUrl(urlOrPath?: string | null): string {
 }
 
 export const resolveAudioUrl = resolveMediaUrl
+
+export function buildPronunciationAudioUrl(word: string, accent: 'us' | 'uk' = 'us'): string {
+  const cleanWord = word.trim()
+  if (!cleanWord) return ''
+  const voiceType = accent === 'uk' ? 1 : 2
+  return `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(cleanWord)}&type=${voiceType}`
+}

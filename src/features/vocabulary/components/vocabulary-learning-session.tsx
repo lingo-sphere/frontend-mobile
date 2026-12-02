@@ -12,7 +12,7 @@ import {
   Platform,
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   X,
   ChevronDown,
@@ -103,9 +103,7 @@ export function VocabularyLearningSession({
   const [isSaved, setIsSaved] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
-  // Audio Player
-  const [activeAudio, setActiveAudio] = useState<string | null>(null)
-  const player = useAudioPlayer(activeAudio)
+  const { playPronunciation } = useImperativeAudioPlayer()
 
   // Timer & Flip Animations
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
@@ -128,17 +126,14 @@ export function VocabularyLearningSession({
   const handlePlayAudio = (accent: 'us' | 'uk' | 'word') => {
     if (!currentQuestion) return
     const p = currentQuestion.prompt
-    let url = accent === 'uk' ? p.audio_url_uk : p.audio_url_us || p.audio_url
-    if (!url && p.word) {
-      url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(p.word)}&type=${
-        accent === 'uk' ? 1 : 2
-      }`
-    }
-    if (url) {
-      setActiveAudio(url)
-      player.replace(url)
-      player.play()
-    }
+    const normalizedAccent = accent === 'uk' ? 'uk' : 'us'
+    const audioUrl =
+      normalizedAccent === 'uk' ? p.audio_url_uk || p.audio_url : p.audio_url_us || p.audio_url
+    void playPronunciation({
+      word: p.word,
+      accent: normalizedAccent,
+      audioUrl,
+    })
   }
 
   const flipCard = () => {
@@ -220,15 +215,12 @@ export function VocabularyLearningSession({
           }
         }
 
-        // Tự động phát âm khi mở câu hỏi nếu có từ
-        if (q.prompt?.word) {
-          const autoUrl =
-            q.prompt.audio_url_us ||
-            q.prompt.audio_url ||
-            `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(q.prompt.word)}&type=2`
-          setActiveAudio(autoUrl)
-          player.replace(autoUrl)
-          player.play()
+        if (q.prompt?.word || q.prompt?.audio_url_us || q.prompt?.audio_url) {
+          void playPronunciation({
+            word: q.prompt?.word,
+            accent: 'us',
+            audioUrl: q.prompt?.audio_url_us || q.prompt?.audio_url,
+          })
         }
       } catch (err) {
         console.error('Lỗi khi tải câu hỏi kế tiếp:', err)
@@ -241,7 +233,7 @@ export function VocabularyLearningSession({
         setIsLoading(false)
       }
     },
-    [isEn, player, selectedMode],
+    [isEn, playPronunciation, selectedMode],
   )
 
   const handleFinishSession = async (activeSessionId: string) => {
@@ -624,11 +616,13 @@ export function VocabularyLearningSession({
                       <Text className="text-sm font-mono text-textTertiary">/{prompt.ipa}/</Text>
                     ) : null}
 
-                    {/* Audio buttons */}
                     <View className="flex-row gap-2 mt-2">
                       <TouchableOpacity
                         className="flex-row items-center bg-primary px-3 py-1.5 rounded-xl gap-1.5 shadow-2xs"
-                        onPress={() => handlePlayAudio('us')}
+                        onPress={(e) => {
+                          e.stopPropagation()
+                          handlePlayAudio('us')
+                        }}
                         activeOpacity={0.8}
                       >
                         <Volume2 size={14} color="#ffffff" />
@@ -636,7 +630,10 @@ export function VocabularyLearningSession({
                       </TouchableOpacity>
                       <TouchableOpacity
                         className="flex-row items-center bg-surface border border-primary/30 px-3 py-1.5 rounded-xl gap-1.5"
-                        onPress={() => handlePlayAudio('uk')}
+                        onPress={(e) => {
+                          e.stopPropagation()
+                          handlePlayAudio('uk')
+                        }}
                         activeOpacity={0.7}
                       >
                         <Volume2 size={14} color={theme.colors.primary} />

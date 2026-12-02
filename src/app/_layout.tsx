@@ -18,6 +18,7 @@ import { startSessionStream, stopSessionStream } from '@/services/session.stream
 import { AppFeedbackProvider } from '@/components/ui/feedback/app.feedback.provider'
 import { usePushNotifications } from '@/features/notifications/hooks/use-push-notifications'
 import { posthog, identifyUser, resetUser, trackScreen } from '@/lib/posthog'
+import { ensurePlaybackAudioMode } from '@/lib/audio.playback'
 import { ThemeProvider, useTheme } from '@/contexts/theme.context'
 
 configureReanimatedLogger({
@@ -90,6 +91,7 @@ function RootLayoutContent() {
 
   useEffect(() => {
     async function init() {
+      void ensurePlaybackAudioMode()
       await initMobileLanguage()
       setIsI18nReady(true)
       await checkAuth()

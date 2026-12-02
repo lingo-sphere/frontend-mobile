@@ -11,7 +11,7 @@ import {
 import { Image as ExpoImage } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, router } from 'expo-router'
-import { useAudioPlayer } from 'expo-audio'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
   CheckCircle2,
@@ -170,14 +170,11 @@ export default function ExamAttemptDetailScreen() {
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>()
   const { data: result, isLoading } = useExamAttemptResultQuery(attemptId || '')
   const [filter, setFilter] = useState<'ALL' | 'CORRECT' | 'INCORRECT' | 'SKIPPED'>('ALL')
-  const [audioUrl, setAudioUrl] = useState<string | null>(null)
-  const player = useAudioPlayer(audioUrl)
+  const { playUrl } = useImperativeAudioPlayer()
 
   const handlePlayAudio = (url?: string) => {
     if (!url) return
-    setAudioUrl(url)
-    player.replace(url)
-    player.play()
+    void playUrl(url)
   }
 
   const rawAnswers = (result as Record<string, unknown>)?.answers || []
