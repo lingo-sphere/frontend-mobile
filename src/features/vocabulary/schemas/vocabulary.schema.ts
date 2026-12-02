@@ -176,12 +176,15 @@ export const DeckSchema = z.object({
   is_public: z.boolean().nullable().optional(),
   creator_id: z.string().nullable().optional(),
   creator_type: z.string().nullable().optional(),
+  creator_name: z.string().nullable().optional(),
   topic_id: z.string().nullable().optional(),
   is_premium: z.boolean().nullable().optional().default(false),
   cards: z.array(DeckCardSchema).nullable().optional(),
   tags: z.array(z.string()).nullable().optional(),
   category: z.string().nullable().optional(),
   total_users: z.number().nullable().optional(),
+  save_count: z.number().nullable().optional(),
+  settings: z.record(z.string(), z.unknown()).nullable().optional(),
 }).passthrough()
 
 export const DeckListSchema = z.array(DeckSchema)

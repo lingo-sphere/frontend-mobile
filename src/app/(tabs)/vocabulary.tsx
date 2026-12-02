@@ -1,5 +1,5 @@
 // Màn hình sổ từ vựng, bộ thẻ flashcard SRS và các chủ đề từ vựng tiếng Anh trên ứng dụng di động
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   View,
   Text,
@@ -26,27 +26,93 @@ import {
   Shirt,
   Play,
   Brain,
+  Globe,
 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { usePublicDecksQuery, useTopicsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  usePublicDecksQuery,
+  useTopicsQuery,
+  useMyEnrollmentsQuery,
+} from '@/features/vocabulary/hooks/use.vocabulary.query'
+import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
+import { vocabularyKeys } from '@/features/vocabulary/keys/vocabulary.keys'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
-import type { BackendTopic } from '@/features/vocabulary/schemas/vocabulary.schema'
+import type { BackendTopic, Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
+import { CommunityDeckCard } from '@/features/vocabulary/components/community.deck.card'
+import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
 import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 
 export default function VocabularyScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
+  const isVi = i18n.language !== 'en'
+  const queryClient = useQueryClient()
+  const user = useAuthStore((state) => state.user)
+  const userId = user?.user_id
+
   const { data: decks = [], isLoading: decksLoading, refetch: refetchDecks } = usePublicDecksQuery()
   const { data: topics = [], isLoading: topicsLoading, refetch: refetchTopics } = useTopicsQuery()
+  const { data: myEnrolledDecks = [], refetch: refetchEnrollments } = useMyEnrollmentsQuery(Boolean(userId))
 
   const [refreshing, setRefreshing] = useState(false)
+  const [savingDeckId, setSavingDeckId] = useState<string | null>(null)
+
+  const communityDecks = useMemo(
+    () => decks.filter((d) => d.creator_type === 'USER'),
+    [decks],
+  )
+  const systemDecks = useMemo(
+    () => decks.filter((d) => d.creator_type !== 'USER'),
+    [decks],
+  )
+  const enrolledDeckIds = useMemo(
+    () => new Set(myEnrolledDecks.map((d) => String(d._id || d.id || '')).filter(Boolean)),
+    [myEnrolledDecks],
+  )
 
   const onRefresh = async () => {
     setRefreshing(true)
     useFloatingActionsStore.getState().restoreAll()
-    await Promise.all([refetchDecks(), refetchTopics()])
+    await Promise.all([
+      refetchDecks(),
+      refetchTopics(),
+      userId ? refetchEnrollments() : Promise.resolve(),
+    ])
     setRefreshing(false)
+  }
+
+  const handleSaveCommunityDeck = async (deck: Deck) => {
+    const deckId = deck._id || deck.id
+    if (!deckId) return
+    if (!userId) {
+      showAlert({
+        title: t('auth.login'),
+        message: isVi ? 'Vui lòng đăng nhập để lưu bộ thẻ cộng đồng.' : 'Please sign in to save community decks.',
+        type: 'info',
+      })
+      return
+    }
+    try {
+      setSavingDeckId(deckId)
+      await vocabularyService.enrollDeck(deckId)
+      await queryClient.invalidateQueries({ queryKey: vocabularyKeys.all })
+      showToast({
+        type: 'success',
+        message: isVi
+          ? `Đã lưu bộ thẻ "${deck.name_vi || deck.name}" vào danh sách của bạn`
+          : `Saved "${deck.name}" to your decks`,
+      })
+    } catch {
+      showToast({
+        type: 'error',
+        message: isVi ? 'Không thể lưu bộ thẻ. Vui lòng thử lại.' : 'Failed to save deck.',
+      })
+    } finally {
+      setSavingDeckId(null)
+    }
   }
 
   const getTopicTheme = (topic: BackendTopic, index: number) => {
@@ -409,6 +475,125 @@ export default function VocabularyScreen() {
           <Text className="text-xs text-textTertiary text-center my-4">{t('vocabulary.noTopics')}</Text>
         )}
 
+        {myEnrolledDecks.length > 0 ? (
+          <View className="mb-6">
+            <View className="flex-row justify-between items-center mb-3 px-0.5">
+              <View className="flex-row items-center gap-2">
+                <View className="w-1.5 h-4 bg-primary rounded-full" />
+                <Text className="text-sm font-black text-textPrimary tracking-wide">
+                  {isVi ? 'BỘ THẺ CỦA TÔI' : 'MY DECKS'}
+                </Text>
+                <View className="bg-primarySoft px-2 py-0.5 rounded-full border border-primary/20">
+                  <Text className="text-[10px] font-black text-primary">
+                    {myEnrolledDecks.length}
+                  </Text>
+                </View>
+              </View>
+              <TouchableOpacity
+                onPress={() =>
+                  router.push({
+                    pathname: '/vocabulary/public-decks',
+                    params: { tab: 'SAVED' },
+                  })
+                }
+              >
+                <Text className="text-xs font-bold text-primary">{t('common.viewAll')}</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View className="gap-3">
+              {myEnrolledDecks.slice(0, 4).map((deck, idx) => {
+                const deckId = String(deck._id || deck.id || idx)
+                const isOwner = Boolean(
+                  userId && deck.creator_id && String(deck.creator_id) === userId,
+                )
+                return (
+                  <CommunityDeckCard
+                    key={`my-${deckId}`}
+                    deck={deck}
+                    isEnrolled={true}
+                    isOwner={isOwner}
+                    onPress={(id) =>
+                      router.push({
+                        pathname: '/vocabulary/[deckId]',
+                        params: { deckId: id },
+                      })
+                    }
+                  />
+                )
+              })}
+            </View>
+          </View>
+        ) : null}
+
+        <View className="flex-row justify-between items-center mb-3 px-0.5">
+          <View className="flex-row items-center gap-2">
+            <View className="w-1.5 h-4 bg-primary rounded-full" />
+            <Text className="text-sm font-black text-textPrimary tracking-wide">
+              {isVi ? 'BỘ THẺ CỘNG ĐỒNG' : 'COMMUNITY DECKS'}
+            </Text>
+            {communityDecks.length > 0 ? (
+              <View className="bg-primarySoft px-2 py-0.5 rounded-full border border-primary/20">
+                <Text className="text-[10px] font-black text-primary">{communityDecks.length}</Text>
+              </View>
+            ) : null}
+          </View>
+          <TouchableOpacity onPress={() => router.push('/vocabulary/public-decks')}>
+            <Text className="text-xs font-bold text-primary">{t('common.viewAll')}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {decksLoading ? (
+          <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 16 }} />
+        ) : communityDecks.length > 0 ? (
+          <View className="gap-3 mb-6">
+            {communityDecks.slice(0, 3).map((deck, idx) => {
+              const deckId = String(deck._id || deck.id || idx)
+              const isOwner = Boolean(userId && deck.creator_id && String(deck.creator_id) === userId)
+              const isEnrolled = enrolledDeckIds.has(deckId)
+              return (
+                <CommunityDeckCard
+                  key={deckId}
+                  deck={deck}
+                  isEnrolled={isEnrolled}
+                  isOwner={isOwner}
+                  isSaving={savingDeckId === deckId}
+                  onPress={(id) =>
+                    router.push({
+                      pathname: '/vocabulary/[deckId]',
+                      params: { deckId: id },
+                    })
+                  }
+                  onSave={handleSaveCommunityDeck}
+                />
+              )
+            })}
+          </View>
+        ) : (
+          <TouchableOpacity
+            className="flex-row items-center justify-between bg-surface p-4 rounded-3xl border border-primary/20 mb-6 shadow-xs"
+            onPress={() => router.push('/vocabulary/public-decks')}
+            activeOpacity={0.85}
+          >
+            <View className="flex-row items-center gap-3 flex-1 mr-2">
+              <View className="w-11 h-11 rounded-2xl bg-primarySoft border border-primary/20 items-center justify-center">
+                <Globe size={20} color={theme.colors.primary} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-black text-textPrimary">
+                  {isVi ? 'Khám phá bộ thẻ cộng đồng' : 'Explore Community Decks'}
+                </Text>
+                <Text className="text-xs text-textSecondary mt-0.5 leading-4">
+                  {isVi
+                    ? 'Xem các bộ flashcard công khai và bộ thẻ bạn đã lưu'
+                    : 'Browse shared learner decks and your saved decks'}
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={16} color={theme.colors.primary} />
+          </TouchableOpacity>
+        )}
+
         <View className="flex-row justify-between items-center mb-3 px-0.5">
           <View className="flex-row items-center gap-2">
             <View className="w-1.5 h-4 bg-streak rounded-full" />
@@ -420,9 +605,9 @@ export default function VocabularyScreen() {
 
         {decksLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 20 }} />
-        ) : decks.length > 0 ? (
+        ) : systemDecks.length > 0 ? (
           <View className="gap-3 mb-6">
-            {decks.slice(0, 5).map((deck, idx) => {
+            {systemDecks.slice(0, 5).map((deck, idx) => {
               const currentDeckId = deck._id || deck.id || String(idx)
               const cardCount = deck.card_count || deck.total_cards || 0
               const rawName = deck.name || deck.name_vi || t('vocabulary.title')

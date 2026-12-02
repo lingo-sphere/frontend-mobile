@@ -2,6 +2,7 @@
 import { useQuery, queryOptions } from '@tanstack/react-query'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import { vocabularyKeys } from '@/features/vocabulary/keys/vocabulary.keys'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 
 export const vocabularyQueries = {
   publicDecks: (params?: { topic_id?: string; cefr_level?: string; search?: string }, enabled = true) =>
@@ -9,21 +10,21 @@ export const vocabularyQueries = {
       queryKey: vocabularyKeys.publicDecks(params),
       queryFn: () => vocabularyService.getPublicDecks(params),
       enabled,
-      staleTime: 60 * 1000,
+      staleTime: 15 * 1000,
     }),
-  deck: (deckId: string, enabled = true) =>
+  deck: (deckId: string, enabled = true, userId?: string) =>
     queryOptions({
-      queryKey: vocabularyKeys.deck(deckId),
+      queryKey: [...vocabularyKeys.deck(deckId), userId || 'anonymous'],
       queryFn: () => vocabularyService.getDeckById(deckId),
       enabled: Boolean(deckId) && enabled,
-      staleTime: 60 * 1000,
+      staleTime: 15 * 1000,
     }),
-  myEnrollments: (enabled = true) =>
+  myEnrollments: (enabled = true, userId?: string) =>
     queryOptions({
-      queryKey: vocabularyKeys.myEnrollments(),
+      queryKey: [...vocabularyKeys.myEnrollments(), userId || 'anonymous'],
       queryFn: () => vocabularyService.getMyEnrollments(),
-      enabled,
-      staleTime: 60 * 1000,
+      enabled: enabled && Boolean(userId),
+      staleTime: 15 * 1000,
     }),
   topics: (params?: { cefr_level?: string }, enabled = true) =>
     queryOptions({
@@ -102,11 +103,13 @@ export function useTopicDetailQuery(topicId: string, enabled = true) {
 }
 
 export function useDeckDetailQuery(deckId: string, enabled = true) {
-  return useQuery(vocabularyQueries.deck(deckId, enabled))
+  const userId = useAuthStore((state) => state.user?.user_id)
+  return useQuery(vocabularyQueries.deck(deckId, enabled, userId))
 }
 
 export function useMyEnrollmentsQuery(enabled = true) {
-  return useQuery(vocabularyQueries.myEnrollments(enabled))
+  const userId = useAuthStore((state) => state.user?.user_id)
+  return useQuery(vocabularyQueries.myEnrollments(enabled, userId))
 }
 
 export function useTopicsQuery(params?: { cefr_level?: string }, enabled = true) {
