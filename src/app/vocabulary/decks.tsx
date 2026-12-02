@@ -1,4 +1,4 @@
-// Màn hình Danh sách bộ thẻ từ vựng hệ thống có tìm kiếm và lọc theo mục tiêu Band, Chủ đề và Dạng bài thi trên di động
+// Màn hình Danh sách bộ thẻ từ vựng hệ thống có tìm kiếm và lọc đầy đủ theo Band, Chủ đề và Dạng bài thi đồng bộ Web trên di động
 import { useMemo, useState } from 'react'
 import {
   View,
@@ -6,7 +6,6 @@ import {
   TextInput,
   TouchableOpacity,
   FlatList,
-  ScrollView,
   ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -21,23 +20,7 @@ import {
   useTopicsQuery,
 } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { SystemDeckCard } from '@/features/vocabulary/components/system.deck.card'
-
-const BAND_OPTIONS = [
-  { value: 'ALL', labelVi: 'Tất cả Band', labelEn: 'All Bands' },
-  { value: '350-500', labelVi: 'Band 350-500', labelEn: 'Band 350-500' },
-  { value: '500-650', labelVi: 'Band 500-650', labelEn: 'Band 500-650' },
-  { value: '650-800', labelVi: 'Band 650-800', labelEn: 'Band 650-800' },
-  { value: '800-990', labelVi: 'Band 800-990', labelEn: 'Band 800-990' },
-] as const
-
-const EXAM_PART_OPTIONS = [
-  { value: 'ALL', labelVi: 'Tất cả Part', labelEn: 'All Parts' },
-  { value: 'PART_1', labelVi: 'Part 1 (Tranh ảnh)', labelEn: 'Part 1 (Photos)' },
-  { value: 'PART_2', labelVi: 'Part 2 (Hỏi đáp)', labelEn: 'Part 2 (Q&A)' },
-  { value: 'PART_3_4', labelVi: 'Part 3-4 (Hội thoại)', labelEn: 'Part 3-4 (Talks)' },
-  { value: 'PART_5_6', labelVi: 'Part 5-6 (Ngữ pháp)', labelEn: 'Part 5-6 (Grammar)' },
-  { value: 'PART_7', labelVi: 'Part 7 (Đọc hiểu)', labelEn: 'Part 7 (Reading)' },
-] as const
+import { SystemDeckFilterPanel } from '@/features/vocabulary/components/system.deck.filter.panel'
 
 export default function SystemDecksScreen() {
   const router = useRouter()
@@ -167,7 +150,7 @@ export default function SystemDecksScreen() {
         )}
       </View>
 
-      <View className="px-4 pt-3.5 pb-2 gap-2.5">
+      <View className="px-4 pt-3.5 pb-2">
         <View className="flex-row items-center bg-surface rounded-2xl px-3.5 h-11 border border-border/80">
           <Search size={16} color={theme.colors.textTertiary} />
           <TextInput
@@ -185,110 +168,6 @@ export default function SystemDecksScreen() {
             </TouchableOpacity>
           ) : null}
         </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerClassName="flex-row gap-2"
-        >
-          {BAND_OPTIONS.map((option) => {
-            const active = selectedBand === option.value
-            return (
-              <TouchableOpacity
-                key={option.value}
-                onPress={() => setSelectedBand(option.value)}
-                activeOpacity={0.8}
-                className={`px-3.5 py-1.5 rounded-full border ${
-                  active ? 'bg-primary border-primary' : 'bg-surface border-border/80'
-                }`}
-              >
-                <Text
-                  className={`text-[11px] font-extrabold ${
-                    active ? 'text-white' : 'text-textSecondary'
-                  }`}
-                >
-                  {isVi ? option.labelVi : option.labelEn}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </ScrollView>
-
-        {availableTopics.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerClassName="flex-row gap-2"
-          >
-            <TouchableOpacity
-              onPress={() => setSelectedTopic('ALL')}
-              activeOpacity={0.8}
-              className={`px-3 py-1.5 rounded-full border ${
-                selectedTopic === 'ALL' ? 'bg-slate-900 border-slate-900' : 'bg-surface border-border/80'
-              }`}
-            >
-              <Text
-                className={`text-[11px] font-extrabold ${
-                  selectedTopic === 'ALL' ? 'text-white' : 'text-textSecondary'
-                }`}
-              >
-                {isVi ? 'Tất cả chủ đề' : 'All Topics'}
-              </Text>
-            </TouchableOpacity>
-
-            {availableTopics.map((topic) => {
-              const id = String(topic._id || topic.id || '')
-              const active = selectedTopic === id
-              const label = isVi ? topic.name_vi || topic.name_en : topic.name_en || topic.name_vi
-              return (
-                <TouchableOpacity
-                  key={id}
-                  onPress={() => setSelectedTopic(id)}
-                  activeOpacity={0.8}
-                  className={`px-3 py-1.5 rounded-full border ${
-                    active ? 'bg-slate-900 border-slate-900' : 'bg-surface border-border/80'
-                  }`}
-                >
-                  <Text
-                    className={`text-[11px] font-extrabold ${
-                      active ? 'text-white' : 'text-textSecondary'
-                    }`}
-                  >
-                    {label}
-                  </Text>
-                </TouchableOpacity>
-              )
-            })}
-          </ScrollView>
-        ) : null}
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerClassName="flex-row gap-2 pb-0.5"
-        >
-          {EXAM_PART_OPTIONS.map((option) => {
-            const active = selectedExamPart === option.value
-            return (
-              <TouchableOpacity
-                key={option.value}
-                onPress={() => setSelectedExamPart(option.value)}
-                activeOpacity={0.8}
-                className={`px-3 py-1.5 rounded-full border ${
-                  active ? 'bg-sky-600 border-sky-600' : 'bg-surface border-border/80'
-                }`}
-              >
-                <Text
-                  className={`text-[11px] font-extrabold ${
-                    active ? 'text-white' : 'text-textSecondary'
-                  }`}
-                >
-                  {isVi ? option.labelVi : option.labelEn}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </ScrollView>
       </View>
 
       {isLoading ? (
@@ -302,10 +181,24 @@ export default function SystemDecksScreen() {
         <FlatList
           data={filteredDecks}
           keyExtractor={(item, idx) => String(item._id || item.id || idx)}
-          contentContainerClassName="px-4 pt-2 pb-12 gap-3"
+          contentContainerClassName="px-4 pt-1 pb-12 gap-3"
           showsVerticalScrollIndicator={false}
           refreshing={refreshing}
           onRefresh={handleRefresh}
+          ListHeaderComponent={
+            <SystemDeckFilterPanel
+              selectedBand={selectedBand}
+              onSelectBand={setSelectedBand}
+              selectedTopic={selectedTopic}
+              onSelectTopic={setSelectedTopic}
+              selectedExamPart={selectedExamPart}
+              onSelectExamPart={setSelectedExamPart}
+              availableTopics={availableTopics}
+              hasActiveFilter={hasActiveFilter}
+              onResetFilters={resetFilters}
+              isVietnamese={isVi}
+            />
+          }
           renderItem={({ item }) => {
             const deckId = String(item._id || item.id || '')
             return (
@@ -322,7 +215,7 @@ export default function SystemDecksScreen() {
             )
           }}
           ListEmptyComponent={
-            <View className="mt-8 p-8 items-center justify-center bg-surface rounded-3xl border border-border/80">
+            <View className="mt-4 p-8 items-center justify-center bg-surface rounded-3xl border border-border/80">
               <Layers size={28} color={theme.colors.textTertiary} />
               <Text className="text-sm font-black text-textPrimary mt-3 text-center">
                 {isVi ? 'Không tìm thấy bộ thẻ phù hợp' : 'No matching decks found'}

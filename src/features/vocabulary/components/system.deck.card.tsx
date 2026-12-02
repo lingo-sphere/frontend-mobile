@@ -29,7 +29,11 @@ export function SystemDeckCard({ deck, isEnrolled = false, onPress }: SystemDeck
   const remainder = unitMatch ? unitMatch[2] : rawName
 
   const partMatch = remainder.match(/^(Part\s*[\d\-]+)\s*[\-–]\s*(.*)$/i)
-  const partLabel = partMatch ? partMatch[1] : null
+  const rawExamPart =
+    typeof deck.settings?.exam_part === 'string'
+      ? deck.settings.exam_part.replace(/^PART_/i, 'Part ').replace('_', '-')
+      : null
+  const partLabel = partMatch ? partMatch[1] : rawExamPart
   const displayTitle = partMatch ? partMatch[2] : remainder
 
   const targetBand =
