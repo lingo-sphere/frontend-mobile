@@ -1,5 +1,5 @@
 // Màn hình phòng chat cộng đồng học tập trực tuyến thời gian thực trên ứng dụng di động
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -141,14 +141,13 @@ export default function CommunityScreen() {
   } = useCommunityChat()
 
   const myUserId = currentUser?.user_id
+  const invertedMessages = useMemo(() => [...messages].reverse(), [messages])
 
-  useEffect(() => {
-    if (messages.length > 0) {
-      setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true })
-      }, 100)
+  const scrollToLatest = (animated = true) => {
+    if (invertedMessages.length > 0) {
+      flatListRef.current?.scrollToOffset({ offset: 0, animated })
     }
-  }, [messages.length])
+  }
 
   useEffect(() => {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
@@ -157,8 +156,8 @@ export default function CommunityScreen() {
     const showSub = Keyboard.addListener(showEvent, () => {
       setIsKeyboardVisible(true)
       setTimeout(() => {
-        flatListRef.current?.scrollToEnd({ animated: true })
-      }, 100)
+        flatListRef.current?.scrollToOffset({ offset: 0, animated: true })
+      }, 80)
     })
     const hideSub = Keyboard.addListener(hideEvent, () => {
       setIsKeyboardVisible(false)
@@ -178,8 +177,8 @@ export default function CommunityScreen() {
     setInputText('')
     sendTyping(false)
     setTimeout(() => {
-      flatListRef.current?.scrollToEnd({ animated: true })
-    }, 100)
+      scrollToLatest(true)
+    }, 80)
   }
 
   const handleSendPhotosFromPicker = async (photos: SelectedPhoto[]) => {
@@ -199,8 +198,8 @@ export default function CommunityScreen() {
         setInputText('')
         sendTyping(false)
         setTimeout(() => {
-          flatListRef.current?.scrollToEnd({ animated: true })
-        }, 100)
+          scrollToLatest(true)
+        }, 80)
       } else {
         showToast({
           type: 'error',
@@ -310,9 +309,9 @@ export default function CommunityScreen() {
 
   const renderMessageItem = ({ item, index }: { item: ChatMessage; index: number }) => {
     const isMe = item.sender_id === myUserId
-    const prevItem = index > 0 ? messages[index - 1] : null
+    const olderItem = index < invertedMessages.length - 1 ? invertedMessages[index + 1] : null
     const showDateSeparator =
-      !prevItem || formatMessageDate(item.created_at, t, locale) !== formatMessageDate(prevItem.created_at, t, locale)
+      !olderItem || formatMessageDate(item.created_at, t, locale) !== formatMessageDate(olderItem.created_at, t, locale)
 
     const avatarInitial = item.sender_name ? item.sender_name.charAt(0).toUpperCase() : 'U'
     const avatarColor = getAvatarColor(item.sender_id || item.sender_name)
@@ -658,38 +657,41 @@ export default function CommunityScreen() {
           className="flex-1"
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <FlatList
-            ref={flatListRef}
-            data={messages}
-            keyExtractor={(item) => item._id}
-            renderItem={renderMessageItem}
-            contentContainerClassName="p-4"
-            onStartReached={loadMoreMessages}
-            onStartReachedThreshold={0.1}
-            onScrollBeginDrag={() => {
-              if (activeReaction) setActiveReaction(null)
-            }}
-            ListHeaderComponent={
-              isLoadingMore ? (
-                <View className="py-2 items-center">
-                  <ActivityIndicator size="small" color={theme.colors.primary} />
-                </View>
-              ) : undefined
-            }
-            ListEmptyComponent={
-              <View className="items-center justify-center py-20">
-                <View className="w-16 h-16 rounded-full bg-emerald-500/10 items-center justify-center mb-3 border border-emerald-500/20">
-                  <Smile size={32} color={theme.colors.primary} />
-                </View>
-                <Text className="text-base font-bold text-textPrimary">
-                  {t('communityExtra.welcomeCommunity')}
-                </Text>
-                <Text className="text-xs text-textSecondary text-center mt-1 px-8 leading-relaxed">
-                  {t('communityExtra.welcomeCommunityDesc')}
-                </Text>
+          {invertedMessages.length === 0 ? (
+            <View className="flex-1 items-center justify-center py-20">
+              <View className="w-16 h-16 rounded-full bg-emerald-500/10 items-center justify-center mb-3 border border-emerald-500/20">
+                <Smile size={32} color={theme.colors.primary} />
               </View>
-            }
-          />
+              <Text className="text-base font-bold text-textPrimary">
+                {t('communityExtra.welcomeCommunity')}
+              </Text>
+              <Text className="text-xs text-textSecondary text-center mt-1 px-8 leading-relaxed">
+                {t('communityExtra.welcomeCommunityDesc')}
+              </Text>
+            </View>
+          ) : (
+            <FlatList
+              ref={flatListRef}
+              data={invertedMessages}
+              inverted
+              keyExtractor={(item) => item._id}
+              renderItem={renderMessageItem}
+              contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16 }}
+              onEndReached={loadMoreMessages}
+              onEndReachedThreshold={0.2}
+              keyboardShouldPersistTaps="handled"
+              onScrollBeginDrag={() => {
+                if (activeReaction) setActiveReaction(null)
+              }}
+              ListFooterComponent={
+                isLoadingMore ? (
+                  <View className="py-2 items-center">
+                    <ActivityIndicator size="small" color={theme.colors.primary} />
+                  </View>
+                ) : undefined
+              }
+            />
+          )}
 
           {typingUsers.length > 0 && (
             <View className="px-4 py-1">
@@ -742,8 +744,8 @@ export default function CommunityScreen() {
               onChangeText={handleTextChange}
               onFocus={() => {
                 setTimeout(() => {
-                  flatListRef.current?.scrollToEnd({ animated: true })
-                }, 100)
+                  scrollToLatest(true)
+                }, 80)
               }}
               multiline
               maxLength={1000}

@@ -5,7 +5,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Image,
   ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -33,6 +32,7 @@ import {
 import { useSubscriptionPlansQuery } from '@/features/upgrade/hooks/use.subscription.query'
 import type { SubscriptionPlanDto } from '@/features/upgrade/schemas/subscription.schema'
 import { VoucherSelectorModal } from '@/features/vouchers/components/voucher.selector.modal'
+import { VietQrPaymentContent } from '@/features/upgrade/components/vietqr.payment.content'
 import type { UserVoucher } from '@/features/vouchers/types/voucher'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
@@ -144,10 +144,11 @@ export default function UpgradeVipScreen() {
   const [isProcessing, setIsProcessing] = useState(false)
   const [order, setOrder] = useState<PaymentOrderResponse | null>(null)
   const [isPaid, setIsPaid] = useState(false)
+  const [isOrderExpired, setIsOrderExpired] = useState(false)
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
-    if (order && !isPaid) {
+    if (order && !isPaid && !isOrderExpired) {
       pollIntervalRef.current = setInterval(async () => {
         try {
           const statusRes = await subscriptionService.getPaymentOrderStatus(order.order_code)
@@ -157,6 +158,9 @@ export default function UpgradeVipScreen() {
             if (user) {
               setUser({ ...user, is_premium: true })
             }
+          } else if (statusRes.status === 'EXPIRED' || statusRes.status === 'CANCELLED') {
+            setIsOrderExpired(true)
+            if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
           }
         } catch {}
       }, 3000)
@@ -165,12 +169,13 @@ export default function UpgradeVipScreen() {
     return () => {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
     }
-  }, [order, isPaid, user, setUser])
+  }, [order, isPaid, isOrderExpired, user, setUser])
 
   const handleCreateOrder = async () => {
     if (!selectedPlan) return
     try {
       setIsProcessing(true)
+      setIsOrderExpired(false)
       const res = await subscriptionService.createPaymentOrder({
         plan_slug: selectedPlan.slug,
         billing_cycle: selectedPlan.billing_cycle,
@@ -228,6 +233,7 @@ export default function UpgradeVipScreen() {
     if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
     setOrder(null)
     setIsPaid(false)
+    setIsOrderExpired(false)
   }
 
   return (
@@ -481,51 +487,15 @@ export default function UpgradeVipScreen() {
               </TouchableOpacity>
             </View>
           ) : (
-            <View className="items-center gap-3.5">
-              <Text className="text-xs text-textSecondary text-center leading-relaxed">
-                {t('upgrade.scanQrPrompt')}
-              </Text>
-
-              {order.qr_url ? (
-                <View className="p-2 bg-white rounded-2xl border border-primary/10 shadow-sm">
-                  <Image source={{ uri: order.qr_url }} className="w-[210px] h-[210px] rounded-xl" />
-                </View>
-              ) : (
-                <ActivityIndicator size="large" color={theme.colors.primary} />
-              )}
-
-              <View className="w-full bg-surfaceSubtle rounded-2xl p-3.5 gap-2 border border-primary/10">
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">{t('upgrade.bankLabel')}</Text>
-                  <Text className="text-xs font-bold text-textPrimary">{order.bank_info?.bank_name}</Text>
-                </View>
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">{t('upgrade.accountNumberLabel')}</Text>
-                  <Text className="text-sm font-black text-textPrimary font-mono">{order.bank_info?.account_number}</Text>
-                </View>
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">{t('upgrade.accountNameLabel')}</Text>
-                  <Text className="text-xs font-bold text-textPrimary">{order.bank_info?.account_name}</Text>
-                </View>
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">{t('upgrade.amountLabel')}</Text>
-                  <Text className="text-sm font-black text-primary">
-                    {order.amount?.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
-                  </Text>
-                </View>
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-xs text-textSecondary">{t('upgrade.memoLabel')}</Text>
-                  <Text className="text-sm font-black text-streak font-mono">{order.order_code}</Text>
-                </View>
-              </View>
-
-              <View className="flex-row items-center gap-2 mt-1">
-                <ActivityIndicator size="small" color={theme.colors.primary} />
-                <Text className="text-xs text-textSecondary flex-1">
-                  {t('upgrade.autoActivating')}
-                </Text>
-              </View>
-            </View>
+            <VietQrPaymentContent
+              order={order}
+              instructionText={t('upgrade.scanQrPrompt')}
+              waitingText={t('upgrade.autoActivating')}
+              isExpiredFromServer={isOrderExpired}
+              isRecreating={isProcessing}
+              onRecreateOrder={handleCreateOrder}
+              onExpired={() => setIsOrderExpired(true)}
+            />
           )}
         </AppModal>
       ) : null}

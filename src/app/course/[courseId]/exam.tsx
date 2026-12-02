@@ -665,6 +665,42 @@ export default function CourseExamScreen() {
   const answeredCount = Object.keys(answers).length
   const progressPercent = Math.round((answeredCount / questions.length) * 100)
 
+  const handleConfirmSubmit = () => {
+    if (questions.length === 0 || !hasAccess || isSubmitting || !sessionId) return
+    if (
+      timeLeft > 0 &&
+      !awaitingGrading &&
+      (skillPrompts.speaking || skillPrompts.writing) &&
+      ['SPEAKING', 'WRITING'].some((skill) => !skillSubmissions.some((item) => item.skill === skill))
+    ) {
+      showToast({ type: 'info', message: t('courseExam.submitSpeakingWritingFirst') })
+      return
+    }
+    showConfirm({
+      title: t('toeicExam.submitExamTitle'),
+      message: t('toeicExam.submitExamMsg', {
+        answered: answeredCount,
+        total: questions.length,
+        time: formatTimer(timeLeft),
+      }),
+      confirmText: t('toeicExam.submitExamConfirm'),
+      cancelText: t('toeicExam.continueExam'),
+      variant: 'primary',
+      onConfirm: handleSubmit,
+    })
+  }
+
+  const handleConfirmRestart = () => {
+    showConfirm({
+      title: t('courseExam.restartConfirmTitle'),
+      message: t('courseExam.restartConfirmMsg'),
+      confirmText: t('courseExam.restartAttempt'),
+      cancelText: t('courseExam.startCancelBtn'),
+      variant: 'primary',
+      onConfirm: restartAssessment,
+    })
+  }
+
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
@@ -684,16 +720,7 @@ export default function CourseExamScreen() {
 
         <TouchableOpacity
           className="bg-primary px-3 py-1.5 rounded-xl shadow-sm"
-          onPress={() => {
-            showConfirm({
-              title: t('toeicExam.submitExamTitle'),
-              message: t('toeicExam.submitExamMsg'),
-              confirmText: t('toeicExam.submitExamConfirm'),
-              cancelText: t('toeicExam.continueExam'),
-              variant: 'primary',
-              onConfirm: handleSubmit,
-            })
-          }}
+          onPress={handleConfirmSubmit}
           disabled={isSubmitting}
           activeOpacity={0.85}
         >
@@ -714,7 +741,7 @@ export default function CourseExamScreen() {
           <View className="mb-3 rounded-xl border border-warning p-3">
             <Text className="font-bold text-textPrimary">{t('courseExam.submittedAwaitingGrading')}</Text>
             <Text className="text-textSecondary">{t('courseExam.submittedAwaitingGradingDesc')}</Text>
-            <TouchableOpacity disabled={isSubmitting} onPress={restartAssessment} className="mt-2 p-2">
+            <TouchableOpacity disabled={isSubmitting} onPress={handleConfirmRestart} className="mt-2 p-2">
               <Text className="font-bold text-primary">{t('courseExam.restartAttempt')}</Text>
             </TouchableOpacity>
           </View>
@@ -834,7 +861,7 @@ export default function CourseExamScreen() {
         {currentIndex === questions.length - 1 ? (
           <TouchableOpacity
             className="flex-1 flex-row items-center justify-center py-2.5 px-4 rounded-xl bg-primary shadow-sm"
-            onPress={handleSubmit}
+            onPress={handleConfirmSubmit}
             disabled={isSubmitting}
             activeOpacity={0.85}
           >

@@ -22,6 +22,23 @@ export const userService = {
     return api.put<User>(API_CONFIG.ENDPOINTS.USERS.PROFILE, data, UserSchema)
   },
 
+  async uploadAvatar(fileUri: string, mimeType: string = 'image/jpeg'): Promise<string> {
+    const rawName = fileUri.split('/').pop() || 'avatar.jpg'
+    const ext = mimeType.includes('png') ? 'png' : mimeType.includes('webp') ? 'webp' : 'jpg'
+    const filename = rawName.includes('.') ? rawName : `avatar.${ext}`
+    const formData = new FormData()
+    formData.append('file', {
+      uri: fileUri,
+      name: filename,
+      type: mimeType,
+    } as never)
+    formData.append('folder', 'users/avatars')
+    formData.append('source_context', 'USER_AVATAR')
+
+    const res = await api.upload<{ storage_key: string }>('/media/upload', formData)
+    return res.storage_key
+  },
+
   async getGamificationProfile(): Promise<GamificationProfile> {
     return api.get<GamificationProfile>(API_CONFIG.ENDPOINTS.USERS.GAMIFICATION, undefined, GamificationProfileSchema)
   },

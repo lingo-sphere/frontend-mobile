@@ -30,7 +30,7 @@ import {
 import { theme } from '@/styles/theme'
 import { useToeicExamsQuery, useActivePlacementExamsQuery } from '@/features/toeic/hooks/use.toeic.query'
 import type { BackendToeicExam } from '@/features/toeic/schemas/exam.schema'
-import { showAlert } from '@/components/ui/feedback/feedback.service'
+import { showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function ToeicExamListScreen() {
   const router = useRouter()
@@ -81,9 +81,22 @@ export default function ToeicExamListScreen() {
       })
       return
     }
-    router.push({
-      pathname: '/toeic/[examId]',
-      params: { examId: exam._id },
+    showConfirm({
+      title: t('courseExam.startConfirmTitle'),
+      message: t('courseExam.startConfirmWithMetaMsg', {
+        title: exam.title,
+        questions: exam.total_questions,
+        minutes: exam.duration_minutes,
+      }),
+      confirmText: t('courseExam.startConfirmBtn'),
+      cancelText: t('courseExam.startCancelBtn'),
+      variant: 'primary',
+      onConfirm: () => {
+        router.push({
+          pathname: '/toeic/[examId]',
+          params: { examId: exam._id },
+        })
+      },
     })
   }
 

@@ -50,7 +50,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import type { Lesson, CourseModule, LessonQuestion } from '@/types/api.types'
 import { theme } from '@/styles/theme'
-import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
+import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function CourseLearnScreen() {
   const { t } = useTranslation()
@@ -675,12 +675,23 @@ export default function CourseLearnScreen() {
                       })
                       return
                     }
-                    router.push({
-                      pathname: '/course/[courseId]/exam',
-                      params: {
-                        courseId,
-                        moduleId: currentModule._id,
-                        type: 'challenge',
+                    showConfirm({
+                      title: t('courseExam.startConfirmTitle'),
+                      message: t('courseExam.startConfirmMsg', {
+                        title: `${t('courseLearn.chapterChallenge')} - ${currentModule.title}`,
+                      }),
+                      confirmText: t('courseExam.startConfirmBtn'),
+                      cancelText: t('courseExam.startCancelBtn'),
+                      variant: 'primary',
+                      onConfirm: () => {
+                        router.push({
+                          pathname: '/course/[courseId]/exam',
+                          params: {
+                            courseId,
+                            moduleId: currentModule._id,
+                            type: 'challenge',
+                          },
+                        })
                       },
                     })
                   }}
@@ -710,12 +721,23 @@ export default function CourseLearnScreen() {
                       })
                       return
                     }
-                    router.push({
-                      pathname: '/course/[courseId]/exam',
-                      params: {
-                        courseId,
-                        moduleId: currentModule._id,
-                        type: 'post-mini',
+                    showConfirm({
+                      title: t('courseExam.startConfirmTitle'),
+                      message: t('courseExam.startConfirmMsg', {
+                        title: `Post-mini Test - ${currentModule.title}`,
+                      }),
+                      confirmText: t('courseExam.startConfirmBtn'),
+                      cancelText: t('courseExam.startCancelBtn'),
+                      variant: 'primary',
+                      onConfirm: () => {
+                        router.push({
+                          pathname: '/course/[courseId]/exam',
+                          params: {
+                            courseId,
+                            moduleId: currentModule._id,
+                            type: 'post-mini',
+                          },
+                        })
                       },
                     })
                   }}
@@ -812,7 +834,21 @@ export default function CourseLearnScreen() {
 
                 <TouchableOpacity
                   className="bg-primary py-2.5 rounded-xl items-center mt-2 shadow-sm"
-                  onPress={() => setQuizSubmitted(true)}
+                  onPress={() => {
+                    const totalCount = currentLesson.questions?.length ?? 0
+                    const answeredCount = Object.keys(quizAnswers).length
+                    showConfirm({
+                      title: t('courseExam.submitQuizTitle'),
+                      message: t('courseExam.submitQuizMsg', {
+                        answered: answeredCount,
+                        total: totalCount,
+                      }),
+                      confirmText: t('toeicExam.submitExamConfirm'),
+                      cancelText: t('toeicExam.continueExam'),
+                      variant: 'primary',
+                      onConfirm: () => setQuizSubmitted(true),
+                    })
+                  }}
                   disabled={quizSubmitted}
                   activeOpacity={0.85}
                 >

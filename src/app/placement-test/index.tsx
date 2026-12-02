@@ -26,6 +26,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useActivePlacementExamsQuery } from '@/features/toeic/hooks/use.toeic.query'
 import type { BackendToeicExam } from '@/features/toeic/services/exam.service'
 import { UserScoreEditModal } from '@/features/user/components/user.score.edit.modal'
+import { showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function PlacementTestScreen() {
   const { t, i18n } = useTranslation()
@@ -58,10 +59,25 @@ export default function PlacementTestScreen() {
 
   const levelInfo = getLevelInfo(userPlacementScore, hasTested)
 
-  const handleStartExam = (examId: string) => {
-    router.push({
-      pathname: '/toeic/[examId]',
-      params: { examId },
+  const handleStartExam = (exam: BackendToeicExam) => {
+    const totalQ = exam.total_questions
+    const durationMins = exam.duration_minutes
+    showConfirm({
+      title: t('courseExam.startConfirmTitle'),
+      message: t('courseExam.startConfirmWithMetaMsg', {
+        title: exam.title,
+        questions: totalQ,
+        minutes: durationMins,
+      }),
+      confirmText: t('courseExam.startConfirmBtn'),
+      cancelText: t('courseExam.startCancelBtn'),
+      variant: 'primary',
+      onConfirm: () => {
+        router.push({
+          pathname: '/toeic/[examId]',
+          params: { examId: exam._id },
+        })
+      },
     })
   }
 
@@ -154,8 +170,8 @@ export default function PlacementTestScreen() {
         ) : (
           <View className="gap-3">
             {placementExams.map((exam) => {
-              const totalQ = exam.total_questions || 200
-              const durationMins = exam.duration ? Math.round(Number(exam.duration) / 60) : 120
+              const totalQ = exam.total_questions
+              const durationMins = exam.duration_minutes
 
               return (
                 <View
@@ -204,7 +220,7 @@ export default function PlacementTestScreen() {
                   </View>
 
                   <TouchableOpacity
-                    onPress={() => handleStartExam(exam._id)}
+                    onPress={() => handleStartExam(exam)}
                     activeOpacity={0.8}
                     className="mt-3.5 flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl bg-primary shadow-xs"
                   >

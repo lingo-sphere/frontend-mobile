@@ -43,12 +43,15 @@ import { HomePracticeMistakesCard } from '@/features/progress/components/home-pr
 import type { TimePeriod } from '@/features/progress/types/progress.types'
 import { userService } from '@/features/user/services/user.service'
 import { useTheme } from '@/contexts/theme.context'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 export default function DashboardScreen() {
   const router = useRouter()
   const { t } = useTranslation()
   const { colors, isDark } = useTheme()
   const { user, isAuthenticated, checkAuth } = useAuthStore()
+  const avatarUri = resolveMediaUrl(user?.avatar_url)
+  const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null)
 
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>('7d')
   const { data: courses = [], isLoading: coursesLoading, refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
@@ -137,11 +140,12 @@ export default function DashboardScreen() {
                   activeOpacity={0.8}
                   style={{ marginRight: 12, position: 'relative' }}
                 >
-                  {user?.avatar_url ? (
+                  {avatarUri && failedAvatarUri !== avatarUri ? (
                     <ExpoImage
-                      source={{ uri: user.avatar_url }}
+                      source={{ uri: avatarUri }}
                       style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: 'rgba(255, 255, 255, 0.85)' }}
                       contentFit="cover"
+                      onError={() => setFailedAvatarUri(avatarUri)}
                     />
                   ) : (
                     <View

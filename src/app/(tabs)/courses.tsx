@@ -1,4 +1,4 @@
-// Màn hình danh mục khóa học hỗ trợ tìm kiếm, lọc và giao diện tối ưu chuyển đổi cho ứng dụng di động
+// Màn hình danh mục khóa học hỗ trợ tìm kiếm, lọc và giao diện hiện đại cho ứng dụng di động
 import { useState, useMemo } from 'react'
 import {
   View,
@@ -9,7 +9,6 @@ import {
   ActivityIndicator,
   RefreshControl,
   FlatList,
-  Image,
   StyleSheet,
 } from 'react-native'
 import { useRouter } from 'expo-router'
@@ -19,20 +18,13 @@ import {
   Search,
   X,
   BookOpen,
-  Star,
-  Users,
   Award,
   AlertCircle,
   Heart,
   ShoppingCart,
-  ArrowRight,
   Sparkles,
   Headphones,
-  Flame,
-  CheckCircle2,
-  Play,
 } from 'lucide-react-native'
-import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg'
 import { useAllCoursesQuery, useUserEnrollments } from '@/features/courses/hooks/use.courses.query'
 import { useQueryClient } from '@tanstack/react-query'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
@@ -40,16 +32,15 @@ import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
 import { cartKeys } from '@/features/cart/keys/cart.keys'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { cartService } from '@/features/cart/services/cart.service'
+import { CourseCatalogCard } from '@/features/courses/components/course.catalog.card'
 import type { Course } from '@/types/api.types'
-import { theme } from '@/styles/theme'
-import { resolveMediaUrl } from '@/lib/media.utils'
-import { AnimatedHeartButton } from '@/components/ui/animated.heart.button'
-import { AnimatedCartButton } from '@/components/ui/animated.cart.button'
+import { useTheme } from '@/contexts/theme.context'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 
 export default function CoursesScreen() {
   const router = useRouter()
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const { colors, isDark } = useTheme()
   const user = useAuthStore((s) => s.user)
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
@@ -64,11 +55,14 @@ export default function CoursesScreen() {
     [cartData],
   )
 
-  const categories = useMemo(() => [
-    { id: 'all', label: t('courses.catAll'), icon: Sparkles },
-    { id: 'TOEIC_2_SKILLS', label: t('courses.cat2Skills'), icon: Headphones },
-    { id: 'TOEIC_4_SKILLS', label: t('courses.cat4Skills'), icon: Award },
-  ], [t])
+  const categories = useMemo(
+    () => [
+      { id: 'all', label: t('courses.catAll'), icon: Sparkles },
+      { id: 'TOEIC_2_SKILLS', label: t('courses.cat2Skills'), icon: Headphones },
+      { id: 'TOEIC_4_SKILLS', label: t('courses.cat4Skills'), icon: Award },
+    ],
+    [t],
+  )
 
   const queryParams = useMemo(() => {
     return {
@@ -96,7 +90,9 @@ export default function CoursesScreen() {
     if (cartCourseIds.has(courseId)) {
       showToast({
         type: 'info',
-        message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
+        message: t('courses.alreadyInCart', {
+          defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.',
+        }),
       })
       return
     }
@@ -119,7 +115,9 @@ export default function CoursesScreen() {
         await queryClient.invalidateQueries({ queryKey: cartKeys.all })
         showToast({
           type: 'info',
-          message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
+          message: t('courses.alreadyInCart', {
+            defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.',
+          }),
         })
       } else {
         showToast({
@@ -131,269 +129,102 @@ export default function CoursesScreen() {
   }
 
   const renderCourseCard = ({ item }: { item: Course }) => {
-    const isFree = !item.price || item.price === 0
-    const formattedPrice = item.price
-      ? i18n.language === 'en'
-        ? `${(item.price / 25000).toFixed(0)} USD`
-        : `${item.price.toLocaleString('vi-VN')} ${t('common.currency')}`
-      : t('courses.freeCourse')
-    const formattedDiscount = item.discount_price
-      ? i18n.language === 'en'
-        ? `${(item.discount_price / 25000).toFixed(0)} USD`
-        : `${item.discount_price.toLocaleString('vi-VN')} ${t('common.currency')}`
-      : null
-
-    const hasDiscount = Boolean(item.discount_price && item.price && item.discount_price < item.price)
-    const discountPercent = hasDiscount && item.price && item.discount_price
-      ? Math.round(((item.price - item.discount_price) / item.price) * 100)
-      : 0
-
     const courseId = item._id
     const isWishlisted = courseId ? isInWishlist(courseId) : false
-    const isOwned = Boolean(courseId && isEnrolled(courseId)) || Boolean(item.slug && isEnrolled(item.slug))
+    const isOwned =
+      Boolean(courseId && isEnrolled(courseId)) || Boolean(item.slug && isEnrolled(item.slug))
     const isInCart = Boolean(courseId && cartCourseIds.has(courseId))
 
-    const handleNavigate = () => {
-      if (courseId) {
-        router.push({
-          pathname: '/course/[courseId]',
-          params: { courseId },
-        })
-      }
-    }
-
     return (
-      <View className="bg-white rounded-[26px] overflow-hidden border border-slate-100 mb-5 shadow-sm">
-        <TouchableOpacity
-          activeOpacity={0.92}
-          onPress={handleNavigate}
-        >
-          <View className="relative w-full bg-slate-900 overflow-hidden" style={{ aspectRatio: 16 / 9 }}>
-            {item.thumbnail_url ? (
-              <Image
-                source={{ uri: resolveMediaUrl(item.thumbnail_url) }}
-                style={{ width: '100%', height: '100%' }}
-                resizeMode="cover"
-              />
-            ) : (
-              <View className="w-full h-full bg-[#1E1B4B] items-center justify-center">
-                <BookOpen size={42} color="#818CF8" opacity={0.7} />
-              </View>
-            )}
-
-            <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              <Svg width="100%" height="100%">
-                <Defs>
-                  <LinearGradient id={`cardGrad-${item._id}`} x1="0%" y1="0%" x2="0%" y2="100%">
-                    <Stop offset="0%" stopColor="#000000" stopOpacity="0.1" />
-                    <Stop offset="50%" stopColor="#000000" stopOpacity="0.05" />
-                    <Stop offset="100%" stopColor="#000000" stopOpacity="0.8" />
-                  </LinearGradient>
-                </Defs>
-                <Rect width="100%" height="100%" fill={`url(#cardGrad-${item._id})`} />
-              </Svg>
-            </View>
-
-            <View className="absolute top-3 left-3 right-3 flex-row items-center justify-between z-20">
-              <View className="flex-row items-center gap-1.5">
-                {item.is_bestseller ? (
-                  <View className="flex-row items-center gap-1 bg-amber-500 px-2.5 py-1 rounded-full shadow-sm border border-amber-300/40">
-                    <Flame size={11} color="#ffffff" />
-                    <Text className="text-[10px] font-black text-white uppercase tracking-wider">
-                      {t('courses.bestsellerBadge')}
-                    </Text>
-                  </View>
-                ) : null}
-
-                {hasDiscount && discountPercent > 0 ? (
-                  <View className="bg-rose-500 px-2.5 py-1 rounded-full shadow-sm border border-rose-300/40">
-                    <Text className="text-[10px] font-black text-white">
-                      -{discountPercent}%
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-
-              <AnimatedHeartButton
-                isLiked={isWishlisted}
-                onPress={() => {
-                  if (!user) {
-                    router.push('/(auth)/login')
-                    return
-                  }
-                  if (courseId) toggleWishlist(courseId)
-                }}
-                size={16}
-                activeColor="#FF3B5C"
-                inactiveColor="#ffffff"
-                className="w-9 h-9 rounded-full bg-black/40 items-center justify-center border border-white/25 shadow-xs z-20"
-              />
-            </View>
-
-            <View className="absolute bottom-3 left-3 right-3 flex-row items-center justify-between z-20">
-              {item.target_score ? (
-                <View className="flex-row items-center gap-1.5 bg-black/65 px-3 py-1 rounded-xl border border-white/20">
-                  <Award size={12} color="#FBBF24" />
-                  <Text className="text-[11px] font-black text-white">
-                    Target {item.target_score}+ TOEIC
-                  </Text>
-                </View>
-              ) : <View />}
-
-              <View className="bg-black/65 px-2.5 py-1 rounded-xl border border-white/20">
-                <Text className="text-[10px] font-black text-white uppercase tracking-wider">
-                  {item.category === 'TOEIC_4_SKILLS' ? t('courses.cat4Skills') : t('courses.cat2Skills')}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          <View className="p-4 pb-2">
-            {item.skills && item.skills.length > 0 ? (
-              <View className="flex-row flex-wrap items-center gap-1.5 mb-2">
-                <View className="bg-slate-100 px-2.5 py-0.5 rounded-md">
-                  <Text className="text-[10px] font-bold text-slate-600 tracking-wider uppercase">
-                    {item.skills.join(' • ')}
-                  </Text>
-                </View>
-              </View>
-            ) : null}
-
-            <Text className="text-[16px] font-black text-slate-900 leading-[22px] mb-1.5" numberOfLines={2}>
-              {item.title}
-            </Text>
-
-            <Text className="text-xs text-slate-500 leading-relaxed mb-3" numberOfLines={2}>
-              {item.description || t('courses.screenSubtitle')}
-            </Text>
-
-            <View className="flex-row items-center gap-2 mb-1 flex-wrap">
-              <View className="flex-row items-center gap-1 bg-amber-50 border border-amber-200/70 px-2.5 py-1 rounded-xl">
-                <Star size={12} color="#F59E0B" fill="#F59E0B" />
-                <Text className="text-[11px] font-black text-amber-900">{item.rating_avg || 5}</Text>
-                <Text className="text-[10px] text-amber-700">({item.rating_count || 0})</Text>
-              </View>
-
-              <View className="flex-row items-center gap-1.5 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-xl">
-                <BookOpen size={12} color="#64748B" />
-                <Text className="text-[11px] font-bold text-slate-700">
-                  {t('courses.lessonsCount', { count: item.total_lessons })}
-                </Text>
-              </View>
-
-              <View className="flex-row items-center gap-1.5 bg-slate-50 border border-slate-200/70 px-2.5 py-1 rounded-xl">
-                <Users size={12} color="#64748B" />
-                <Text className="text-[11px] font-semibold text-slate-700">
-                  {t('courses.studentsCount', { count: item.students_count || 0 })}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </TouchableOpacity>
-
-        <View className="flex-row items-center justify-between px-4 py-3.5 border-t border-slate-100">
-          {isOwned ? (
-            <View className="flex-row items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
-              <CheckCircle2 size={14} color="#059669" />
-              <Text className="text-[11px] font-black text-emerald-700 uppercase tracking-wider">
-                {t('courses.enrolled')}
-              </Text>
-            </View>
-          ) : (
-            <View>
-              {formattedDiscount ? (
-                <View className="flex-row items-center gap-1.5 mb-0.5">
-                  <Text className="text-xs text-slate-400 line-through font-semibold">
-                    {formattedPrice}
-                  </Text>
-                  {discountPercent > 0 ? (
-                    <View className="bg-rose-50 border border-rose-200/80 px-1.5 py-0.2 rounded-md">
-                      <Text className="text-[9.5px] font-black text-rose-600">
-                        -{discountPercent}%
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              ) : null}
-              <Text className={`text-base font-black ${isFree ? 'text-emerald-600' : 'text-slate-900'}`}>
-                {formattedDiscount || formattedPrice}
-              </Text>
-            </View>
-          )}
-
-          <View className="flex-row items-center gap-2">
-            {!isOwned && !isFree ? (
-              <AnimatedCartButton
-                isInCart={isInCart}
-                onPress={() => handleQuickAddToCart(courseId)}
-                variant="icon"
-                size={18}
-              />
-            ) : null}
-
-            <TouchableOpacity
-              className={`${
-                isOwned ? 'bg-emerald-600 active:bg-emerald-700' : 'bg-primary active:bg-primaryHover'
-              } px-4 py-2.5 rounded-2xl flex-row items-center gap-1.5 shadow-xs`}
-              activeOpacity={0.88}
-              onPress={handleNavigate}
-            >
-              <Text className="text-xs font-black text-white">
-                {isOwned ? t('courses.studyNow') : isFree ? t('courses.enrollNow') : t('courses.exploreNow')}
-              </Text>
-              {isOwned ? (
-                <Play size={12} color="#ffffff" fill="#ffffff" />
-              ) : (
-                <ArrowRight size={13} color="#ffffff" />
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
+      <CourseCatalogCard
+        course={item}
+        isWishlisted={isWishlisted}
+        isOwned={isOwned}
+        isInCart={isInCart}
+        onNavigate={() => {
+          if (courseId) {
+            router.push({
+              pathname: '/course/[courseId]',
+              params: { courseId },
+            })
+          }
+        }}
+        onToggleWishlist={() => {
+          if (!user) {
+            router.push('/(auth)/login')
+            return
+          }
+          if (courseId) toggleWishlist(courseId)
+        }}
+        onQuickAddToCart={() => handleQuickAddToCart(courseId)}
+      />
     )
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
-      <View className="px-5 pt-3 pb-3 bg-surface border-b border-slate-100 shadow-xs">
-        <View className="flex-row items-center justify-between mb-1">
-          <View>
-            <View className="flex-row items-center gap-1.5">
-              <Text className="text-2xl font-black text-textPrimary tracking-tight">
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background }]}
+      edges={['top', 'left', 'right']}
+    >
+      <View
+        style={[
+          styles.header,
+          {
+            backgroundColor: colors.surface,
+            borderBottomColor: isDark ? colors.border : '#EDF2F7',
+          },
+        ]}
+      >
+        <View style={styles.headerTopRow}>
+          <View style={styles.titleBlock}>
+            <View style={styles.titleLine}>
+              <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>
                 {t('courses.screenTitle')}
               </Text>
-              <View className="bg-primarySoft px-1.5 py-0.2 rounded-md border border-primary/20">
-                <Text className="text-[9px] font-black text-primary uppercase tracking-wider">
-                  PRO
-                </Text>
+              <View style={styles.proPill}>
+                <Text style={styles.proPillText}>PRO</Text>
               </View>
             </View>
-            <Text className="text-xs text-textTertiary mt-0.5">
+            <Text style={[styles.screenSubtitle, { color: colors.textTertiary }]}>
               {t('courses.screenSubtitle')}
             </Text>
           </View>
-          <View className="flex-row items-center gap-2">
+
+          <View style={styles.headerActions}>
             <TouchableOpacity
               onPress={() => router.push(user ? '/wishlist' : '/(auth)/login')}
-              className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-slate-100 shadow-xs relative"
-              activeOpacity={0.7}
+              style={[
+                styles.headerIconBtn,
+                {
+                  backgroundColor: isDark ? colors.surfaceSubtle : '#F8FAFC',
+                  borderColor: isDark ? colors.border : '#E2E8F0',
+                },
+              ]}
+              activeOpacity={0.75}
             >
-              <Heart size={18} color={theme.colors.textSecondary} />
+              <Heart size={18} color={colors.textSecondary} strokeWidth={2.1} />
               {wishlistCount > 0 ? (
-                <View className="absolute -top-1 -right-1 bg-rose-500 min-w-[16px] h-4 rounded-full items-center justify-center px-1 shadow-xs">
-                  <Text className="text-[9px] font-black text-white">{wishlistCount}</Text>
+                <View style={[styles.badge, styles.wishlistBadge]}>
+                  <Text style={styles.badgeText}>{wishlistCount}</Text>
                 </View>
               ) : null}
             </TouchableOpacity>
+
             <TouchableOpacity
               onPress={() => router.push(user ? '/cart' : '/(auth)/login')}
-              className="w-10 h-10 rounded-2xl bg-surfaceSubtle items-center justify-center border border-slate-100 shadow-xs relative"
-              activeOpacity={0.7}
+              style={[
+                styles.headerIconBtn,
+                {
+                  backgroundColor: isDark ? colors.surfaceSubtle : '#EEF2FF',
+                  borderColor: isDark ? colors.border : '#C7D2FE',
+                },
+              ]}
+              activeOpacity={0.75}
             >
-              <ShoppingCart size={18} color={theme.colors.textSecondary} />
+              <ShoppingCart size={18} color={colors.primary} strokeWidth={2.2} />
               {(cartData?.total_items || 0) > 0 ? (
-                <View className="absolute -top-1 -right-1 bg-primary min-w-[16px] h-4 rounded-full items-center justify-center px-1 shadow-xs">
-                  <Text className="text-[9px] font-black text-white">{cartData?.total_items}</Text>
+                <View style={[styles.badge, { backgroundColor: colors.primary }]}>
+                  <Text style={styles.badgeText}>{cartData?.total_items}</Text>
                 </View>
               ) : null}
             </TouchableOpacity>
@@ -401,22 +232,33 @@ export default function CoursesScreen() {
         </View>
 
         <View
-          className={`flex-row items-center rounded-2xl px-3.5 h-12 mt-3.5 mb-2.5 ${
-            isSearchFocused
-              ? 'bg-white border-2 border-primary shadow-sm'
-              : 'bg-slate-100/85 border border-slate-200/80 shadow-2xs'
-          }`}
+          style={[
+            styles.searchBar,
+            {
+              backgroundColor: isSearchFocused
+                ? colors.surface
+                : isDark
+                  ? colors.surfaceSubtle
+                  : '#F1F5F9',
+              borderColor: isSearchFocused
+                ? colors.primary
+                : isDark
+                  ? colors.border
+                  : '#E2E8F0',
+              borderWidth: isSearchFocused ? 1.8 : 1,
+            },
+          ]}
         >
           <Search
             size={18}
-            color={isSearchFocused ? theme.colors.primary : '#94a3b8'}
+            color={isSearchFocused ? colors.primary : '#94A3B8'}
             strokeWidth={isSearchFocused ? 2.4 : 2}
-            style={{ marginRight: 10 }}
+            style={styles.searchIcon}
           />
           <TextInput
-            className="flex-1 text-[13.5px] text-textPrimary font-semibold py-0"
+            style={[styles.searchInput, { color: colors.textPrimary }]}
             placeholder={t('courses.searchPlaceholder')}
-            placeholderTextColor="#94a3b8"
+            placeholderTextColor="#94A3B8"
             value={searchQuery}
             onChangeText={setSearchQuery}
             onFocus={() => setIsSearchFocused(true)}
@@ -428,7 +270,7 @@ export default function CoursesScreen() {
           {searchQuery ? (
             <TouchableOpacity
               onPress={() => setSearchQuery('')}
-              className="w-6 h-6 rounded-full bg-slate-200/90 items-center justify-center active:bg-slate-300 ml-1"
+              style={styles.clearBtn}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
               <X size={13} color="#475569" strokeWidth={2.5} />
@@ -436,30 +278,47 @@ export default function CoursesScreen() {
           ) : null}
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="py-1 gap-2">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterScroll}
+        >
           {categories.map((cat) => {
             const isSelected = selectedCategory === cat.id
             const IconComp = cat.icon
             return (
               <TouchableOpacity
                 key={cat.id}
-                className={`px-3.5 py-1.5 rounded-2xl border flex-row items-center gap-1.5 ${
+                style={[
+                  styles.filterChip,
                   isSelected
-                    ? 'bg-primary border-primary shadow-xs'
-                    : 'bg-surfaceSubtle border-slate-200/80'
-                }`}
+                    ? {
+                        backgroundColor: colors.primary,
+                        borderColor: colors.primary,
+                        shadowColor: colors.primary,
+                        shadowOffset: { width: 0, height: 3 },
+                        shadowOpacity: 0.24,
+                        shadowRadius: 6,
+                        elevation: 3,
+                      }
+                    : {
+                        backgroundColor: isDark ? colors.surfaceSubtle : '#F8FAFC',
+                        borderColor: isDark ? colors.border : '#E2E8F0',
+                      },
+                ]}
                 onPress={() => setSelectedCategory(cat.id)}
-                activeOpacity={0.8}
+                activeOpacity={0.82}
               >
                 <IconComp
-                  size={12}
-                  color={isSelected ? '#ffffff' : '#64748b'}
+                  size={13}
+                  color={isSelected ? '#ffffff' : colors.textSecondary}
                   strokeWidth={isSelected ? 2.5 : 2}
                 />
                 <Text
-                  className={`text-xs font-bold ${
-                    isSelected ? 'text-white' : 'text-textSecondary'
-                  }`}
+                  style={[
+                    styles.filterChipText,
+                    { color: isSelected ? '#ffffff' : colors.textSecondary },
+                  ]}
                 >
                   {cat.label}
                 </Text>
@@ -470,16 +329,22 @@ export default function CoursesScreen() {
       </View>
 
       {isLoading ? (
-        <View className="flex-1 items-center justify-center p-8">
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="text-xs font-semibold text-textSecondary mt-3">{t('courses.loadingCourses')}</Text>
+        <View style={styles.stateContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+            {t('courses.loadingCourses')}
+          </Text>
         </View>
       ) : isError ? (
-        <View className="flex-1 items-center justify-center p-8">
-          <AlertCircle size={44} color={theme.colors.error} />
-          <Text className="text-sm font-bold text-error mt-3 mb-3">{t('courses.loadError')}</Text>
-          <TouchableOpacity className="bg-primary px-5 py-2.5 rounded-2xl shadow-xs" onPress={() => refetch()}>
-            <Text className="text-xs font-bold text-white">{t('common.retry')}</Text>
+        <View style={styles.stateContainer}>
+          <AlertCircle size={44} color={colors.error} />
+          <Text style={[styles.errorText, { color: colors.error }]}>{t('courses.loadError')}</Text>
+          <TouchableOpacity
+            style={[styles.retryButton, { backgroundColor: colors.primary }]}
+            onPress={() => refetch()}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.retryButtonText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -487,16 +352,33 @@ export default function CoursesScreen() {
           data={courses}
           renderItem={renderCourseCard}
           keyExtractor={(item) => item._id}
-          contentContainerClassName="p-4 pb-28"
+          contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
+            />
           }
           ListEmptyComponent={
-            <View className="items-center justify-center py-16 bg-surface rounded-3xl border border-slate-100 p-6 mt-4">
-              <BookOpen size={48} color={theme.colors.border} />
-              <Text className="text-sm font-extrabold text-textSecondary mt-3">{t('common.noResults')}</Text>
-              <Text className="text-xs text-textTertiary text-center mt-1">{t('common.tryAnotherSearch')}</Text>
+            <View
+              style={[
+                styles.emptyCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: isDark ? colors.border : '#EDF2F7',
+                },
+              ]}
+            >
+              <BookOpen size={46} color={colors.border} />
+              <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
+                {t('common.noResults')}
+              </Text>
+              <Text style={[styles.emptyDesc, { color: colors.textTertiary }]}>
+                {t('common.tryAnotherSearch')}
+              </Text>
             </View>
           }
         />
@@ -504,3 +386,183 @@ export default function CoursesScreen() {
     </SafeAreaView>
   )
 }
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  titleBlock: {
+    flex: 1,
+  },
+  titleLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  screenTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    letterSpacing: -0.4,
+  },
+  proPill: {
+    backgroundColor: '#EEF2FF',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 7,
+  },
+  proPillText: {
+    fontSize: 9.5,
+    fontWeight: '900',
+    color: '#2B35CE',
+    letterSpacing: 0.6,
+  },
+  screenSubtitle: {
+    fontSize: 12,
+    marginTop: 2,
+    fontWeight: '500',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerIconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    borderWidth: 1.2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  badge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#ffffff',
+  },
+  wishlistBadge: {
+    backgroundColor: '#F43F5E',
+  },
+  badgeText: {
+    fontSize: 9,
+    fontWeight: '900',
+    color: '#ffffff',
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    height: 46,
+    marginTop: 14,
+    marginBottom: 10,
+  },
+  searchIcon: {
+    marginRight: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: '600',
+    paddingVertical: 0,
+  },
+  clearBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 6,
+  },
+  filterScroll: {
+    paddingVertical: 3,
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 14,
+    borderWidth: 1.2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 112,
+  },
+  stateContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+  },
+  loadingText: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 12,
+  },
+  errorText: {
+    fontSize: 14,
+    fontWeight: '700',
+    marginTop: 12,
+    marginBottom: 14,
+  },
+  retryButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 11,
+    borderRadius: 14,
+  },
+  retryButtonText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#ffffff',
+  },
+  emptyCard: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 56,
+    paddingHorizontal: 24,
+    borderRadius: 24,
+    borderWidth: 1,
+    marginTop: 12,
+  },
+  emptyTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    marginTop: 12,
+  },
+  emptyDesc: {
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+})

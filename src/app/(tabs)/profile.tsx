@@ -5,8 +5,8 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
-  Image,
 } from 'react-native'
+import { Image as ExpoImage } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
@@ -26,11 +26,11 @@ import {
   Compass,
   FileEdit,
   History,
-  MessageSquare,
   Heart,
   ArrowRight,
   Sparkles,
   ShieldCheck,
+  Camera,
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { changeLanguage } from '@/i18n/i18n.config'
@@ -40,11 +40,14 @@ import { UserScoreEditModal } from '@/features/user/components/user.score.edit.m
 import { showAlert } from '@/components/ui/feedback/feedback.service'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
 import { useMyAchievementsQuery } from '@/features/user/hooks/use.user.query'
+import { resolveMediaUrl } from '@/lib/media.utils'
 
 export default function ProfileScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
   const user = useAuthStore((s) => s.user)
+  const avatarUri = resolveMediaUrl(user?.avatar_url)
+  const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null)
   const [showEditModal, setShowEditModal] = useState(false)
   const [showScoreModal, setShowScoreModal] = useState(false)
   const [showPasswordModal, setShowPasswordModal] = useState(false)
@@ -96,13 +99,27 @@ export default function ProfileScreen() {
 
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center flex-1 mr-3">
-              <View className="w-14 h-14 rounded-full bg-slate-800 border-2 border-primary/40 items-center justify-center mr-3.5 overflow-hidden">
-                {user?.avatar_url ? (
-                  <Image source={{ uri: user.avatar_url }} className="w-full h-full" resizeMode="cover" />
-                ) : (
-                  <UserIcon size={26} color="#818cf8" />
-                )}
-              </View>
+              <TouchableOpacity
+                onPress={() => setShowEditModal(true)}
+                activeOpacity={0.8}
+                className="relative mr-3.5"
+              >
+                <View className="w-14 h-14 rounded-full bg-slate-800 border-2 border-primary/40 items-center justify-center overflow-hidden">
+                  {avatarUri && failedAvatarUri !== avatarUri ? (
+                    <ExpoImage
+                      source={{ uri: avatarUri }}
+                      style={{ width: '100%', height: '100%' }}
+                      contentFit="cover"
+                      onError={() => setFailedAvatarUri(avatarUri)}
+                    />
+                  ) : (
+                    <UserIcon size={26} color="#818cf8" />
+                  )}
+                </View>
+                <View className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-primary border-2 border-slate-900 items-center justify-center">
+                  <Camera size={11} color="#ffffff" />
+                </View>
+              </TouchableOpacity>
 
               <View className="flex-1">
                 <Text className="text-lg font-black text-white leading-6" numberOfLines={1}>
@@ -313,20 +330,6 @@ export default function ProfileScreen() {
                 <History size={18} color="#9333ea" />
               </View>
               <Text className="text-[13px] font-bold text-slate-800">{t('profile.examHistory')}</Text>
-            </View>
-            <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 border-b border-slate-100 active:bg-slate-50"
-            onPress={() => router.push('/community')}
-            activeOpacity={0.7}
-          >
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-teal-50 border border-teal-100 shadow-2xs">
-                <MessageSquare size={18} color="#0d9488" />
-              </View>
-              <Text className="text-[13px] font-bold text-slate-800">{t('profile.communityChat')}</Text>
             </View>
             <ChevronRight size={16} color="#94a3b8" strokeWidth={2.2} />
           </TouchableOpacity>

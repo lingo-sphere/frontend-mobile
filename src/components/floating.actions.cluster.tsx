@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { MessageCircle, Sparkles, X } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { AiChatBottomSheet } from '@/features/ai-learning/components/ai.chat.bottom.sheet'
 
 const BUTTON_SIZE = 48
@@ -158,6 +158,7 @@ function DraggableItem({
 
 export function FloatingActionsCluster() {
   const { t } = useTranslation()
+  const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const { width: screenWidth, height: screenHeight } = useWindowDimensions()
   const [isAiSheetVisible, setIsAiSheetVisible] = useState(false)
@@ -186,7 +187,7 @@ export function FloatingActionsCluster() {
           minY={minY}
           maxY={maxY}
           screenWidth={screenWidth}
-          backgroundColor="#059669"
+          backgroundColor={colors.primary}
           accessibilityLabel={t('aiScreen.tutorTitle')}
           onPress={() => setIsAiSheetVisible(true)}
           onClose={() => setIsAiVisible(false)}
@@ -202,7 +203,7 @@ export function FloatingActionsCluster() {
           minY={minY}
           maxY={maxY}
           screenWidth={screenWidth}
-          backgroundColor={theme.colors.primary}
+          backgroundColor={colors.primary}
           accessibilityLabel={t('nav.community')}
           onPress={() => router.push('/community')}
           onClose={() => setIsCommunityVisible(false)}

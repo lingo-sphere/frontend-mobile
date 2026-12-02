@@ -31,7 +31,7 @@ export interface UnifiedTestAttempt {
   isBestAttempt?: boolean
 }
 
-export type ExamHistoryTab = 'ALL' | 'PLACEMENT' | 'TOEIC' | 'CHAPTER_TEST' | 'FINAL_TEST'
+export type ExamHistoryTab = 'ALL' | 'PLACEMENT' | 'CHAPTER_TEST' | 'FINAL_TEST'
 
 export function useExamHistory() {
   const { t, i18n } = useTranslation()
@@ -150,8 +150,6 @@ export function useExamHistory() {
 
     if (activeTab === 'PLACEMENT') {
       result = result.filter((i) => i.testType === 'PLACEMENT')
-    } else if (activeTab === 'TOEIC') {
-      result = result.filter((i) => i.sourceType === 'TOEIC' && i.testType !== 'PLACEMENT')
     } else if (activeTab === 'CHAPTER_TEST') {
       result = result.filter(
         (i) => i.sourceType === 'COURSE' && (i.testType === 'challenge' || i.testType === 'post-mini')
@@ -190,7 +188,6 @@ export function useExamHistory() {
   const counts = useMemo(() => ({
     all: unifiedList.length,
     placement: unifiedList.filter((i) => i.testType === 'PLACEMENT').length,
-    toeic: unifiedList.filter((i) => i.sourceType === 'TOEIC' && i.testType !== 'PLACEMENT').length,
     chapterTest: unifiedList.filter((i) => i.sourceType === 'COURSE' && (i.testType === 'challenge' || i.testType === 'post-mini')).length,
     finalTest: unifiedList.filter((i) => i.sourceType === 'COURSE' && i.testType === 'final-test').length,
   }), [unifiedList])

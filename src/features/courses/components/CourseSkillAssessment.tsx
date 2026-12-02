@@ -20,7 +20,7 @@ import {
   courseService,
   type CourseSkillSubmission,
 } from "@/features/courses/services/course.service";
-import { showToast } from "@/components/ui/feedback/feedback.service";
+import { showToast, showConfirm } from "@/components/ui/feedback/feedback.service";
 
 interface Props {
   courseId: string;
@@ -225,7 +225,16 @@ export function CourseSkillAssessment({
               !(skill === "WRITING" ? text.trim() : audio) ||
               (locked && !sent)
             }
-            onPress={submit}
+            onPress={() => {
+              showConfirm({
+                title: t('courseExam.submitSkillTitle', { skill }),
+                message: t('courseExam.submitSkillMsg'),
+                confirmText: t('toeicExam.submitExamConfirm'),
+                cancelText: t('toeicExam.continueExam'),
+                variant: 'primary',
+                onConfirm: submit,
+              });
+            }}
             className="rounded-xl bg-primary p-3"
           >
             {busy ? (

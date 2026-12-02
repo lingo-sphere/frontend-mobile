@@ -25,7 +25,6 @@ import {
   Clock,
   Calendar,
   FileQuestion,
-  BookOpen,
   RefreshCw,
   ChevronLeft,
   ChevronRight,
@@ -63,7 +62,6 @@ export default function ExamHistoryScreen() {
     () => [
       { key: 'ALL', label: t('examHistory.all') },
       { key: 'PLACEMENT', label: t('examHistory.placement') },
-      { key: 'TOEIC', label: t('examHistory.toeic') },
       { key: 'CHAPTER_TEST', label: t('examHistory.chapterTest') },
       { key: 'FINAL_TEST', label: t('examHistory.finalTest') },
     ],
@@ -129,7 +127,7 @@ export default function ExamHistoryScreen() {
               params: { examId: item.examId },
             })
           } else {
-            router.push('/toeic')
+            router.push('/placement-test')
           }
         } else if (item.courseId) {
           router.push({
@@ -363,17 +361,6 @@ export default function ExamHistoryScreen() {
               </View>
             </View>
 
-            <View className="flex-row items-center justify-between mb-3">
-              <TouchableOpacity
-                className="flex-row items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-primarySoft border border-primary/25"
-                onPress={() => router.push('/toeic')}
-                activeOpacity={0.8}
-              >
-                <BookOpen size={13} color={theme.colors.primary} />
-                <Text className="text-xs font-black text-primary">{t('examHistory.practiceNew')}</Text>
-              </TouchableOpacity>
-            </View>
-
             <View className="flex-row items-center bg-surface rounded-2xl px-3.5 py-2 border border-border/80 mb-3 shadow-xs">
               <Search size={16} color={theme.colors.textTertiary} />
               <TextInput
@@ -400,7 +387,6 @@ export default function ExamHistoryScreen() {
                 const isActive = activeTab === tab.key
                 let count = counts.all
                 if (tab.key === 'PLACEMENT') count = counts.placement
-                else if (tab.key === 'TOEIC') count = counts.toeic
                 else if (tab.key === 'CHAPTER_TEST') count = counts.chapterTest
                 else if (tab.key === 'FINAL_TEST') count = counts.finalTest
 

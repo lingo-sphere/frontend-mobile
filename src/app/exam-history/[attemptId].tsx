@@ -205,9 +205,9 @@ export default function ExamAttemptDetailScreen() {
   const handleRetake = () => {
     showConfirm({
       title: t('examHistory.retakeConfirmTitle'),
-      message: t('examHistory.retakeConfirmMsg'),
-      confirmText: t('examHistory.retake'),
-      cancelText: t('common.cancel'),
+      message: t('examHistory.retakeConfirmMessage', { title }),
+      confirmText: t('examHistory.retakeConfirmButton'),
+      cancelText: t('examHistory.retakeCancelButton'),
       onConfirm: () => {
         if (isCourseTest && params.courseId) {
           router.push({

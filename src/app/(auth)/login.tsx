@@ -1,4 +1,4 @@
-// Màn hình xác thực đăng nhập và đăng ký hợp nhất với thanh chuyển đổi tab cho ứng dụng di động
+// Màn hình xác thực đăng nhập và đăng ký hợp nhất với hiệu ứng chuyển đổi tab mượt mà cho ứng dụng di động
 import { useState } from 'react'
 import {
   View,
@@ -8,7 +8,18 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  StyleSheet,
 } from 'react-native'
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeInLeft,
+  FadeInRight,
+  FadeOut,
+  FadeOutUp,
+  LinearTransition,
+} from 'react-native-reanimated'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
@@ -29,15 +40,22 @@ import { useGoogleAuth } from '@/features/auth/hooks/use.google.auth'
 import { GoogleIcon } from '@/features/auth/components/google.icon'
 import { AuthInput } from '@/features/auth/components/auth.input'
 import { AuthBackground } from '@/features/auth/components/auth.background'
+import { AuthTabSwitcher, type AuthTab } from '@/features/auth/components/auth.tab.switcher'
 import { theme } from '@/styles/theme'
 
 const DEFAULT_STUDENT_EMAIL = 'nguyennamtinh9999@gmail.com'
 const DEFAULT_STUDENT_PASSWORD = '12345678'
 
+const FORM_LAYOUT_TRANSITION = LinearTransition.duration(260).easing(Easing.out(Easing.cubic))
+const FIELD_ENTERING = FadeInDown.duration(220).easing(Easing.out(Easing.cubic))
+const FIELD_EXITING = FadeOutUp.duration(160).easing(Easing.in(Easing.cubic))
+const HEADING_ENTER_RIGHT = FadeInRight.duration(220).easing(Easing.out(Easing.cubic))
+const HEADING_ENTER_LEFT = FadeInLeft.duration(220).easing(Easing.out(Easing.cubic))
+
 export default function LoginScreen() {
   const router = useRouter()
   const { t } = useTranslation()
-  const params = useLocalSearchParams<{ tab?: 'login' | 'register' }>()
+  const params = useLocalSearchParams<{ tab?: AuthTab }>()
   const { login, register, isLoading, error, clearError } = useAuthStore()
   const {
     signInWithGoogle,
@@ -47,8 +65,8 @@ export default function LoginScreen() {
     clearGoogleError,
   } = useGoogleAuth()
 
-  const initialTab = params.tab === 'register' ? 'register' : 'login'
-  const [tab, setTab] = useState<'login' | 'register'>(initialTab)
+  const initialTab: AuthTab = params.tab === 'register' ? 'register' : 'login'
+  const [tab, setTab] = useState<AuthTab>(initialTab)
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState(initialTab === 'login' ? DEFAULT_STUDENT_EMAIL : '')
   const [phoneNumber, setPhoneNumber] = useState('')
@@ -56,7 +74,8 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false)
   const [clientError, setClientError] = useState<string | null>(null)
 
-  const switchTab = (nextTab: 'login' | 'register') => {
+  const switchTab = (nextTab: AuthTab) => {
+    if (nextTab === tab) return
     setTab(nextTab)
     if (nextTab === 'register' && email === DEFAULT_STUDENT_EMAIL && password === DEFAULT_STUDENT_PASSWORD) {
       setEmail('')
@@ -151,236 +170,253 @@ export default function LoginScreen() {
             </Text>
           </View>
 
-          <View
-            className="bg-surface rounded-[32px] p-6 border border-border shadow-xl"
-            style={{
-              shadowColor: '#0f172a',
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.05,
-              shadowRadius: 20,
-              elevation: 4,
-            }}
-          >
-            <View className="flex-row bg-surfaceSubtle p-1 rounded-2xl mb-5">
-              <TouchableOpacity
-                className={`flex-1 py-2.5 rounded-xl items-center justify-center ${
-                  tab === 'login' ? 'bg-surface shadow-xs' : ''
-                }`}
-                onPress={() => switchTab('login')}
-                activeOpacity={0.8}
+          <Animated.View layout={FORM_LAYOUT_TRANSITION} style={styles.card}>
+            <AuthTabSwitcher
+              activeTab={tab}
+              loginLabel={t('auth.login')}
+              registerLabel={t('auth.register')}
+              onChangeTab={switchTab}
+            />
+
+            <View style={styles.headingWrapper}>
+              <Animated.View
+                key={tab}
+                entering={tab === 'register' ? HEADING_ENTER_RIGHT : HEADING_ENTER_LEFT}
+                layout={FORM_LAYOUT_TRANSITION}
               >
-                <Text
-                  className={`text-xs ${
-                    tab === 'login'
-                      ? 'font-black text-textPrimary'
-                      : 'font-bold text-textTertiary'
-                  }`}
-                >
-                  {t('auth.login')}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                className={`flex-1 py-2.5 rounded-xl items-center justify-center ${
-                  tab === 'register' ? 'bg-surface shadow-xs' : ''
-                }`}
-                onPress={() => switchTab('register')}
-                activeOpacity={0.8}
-              >
-                <Text
-                  className={`text-xs ${
-                    tab === 'register'
-                      ? 'font-black text-textPrimary'
-                      : 'font-bold text-textTertiary'
-                  }`}
-                >
-                  {t('auth.register')}
-                </Text>
-              </TouchableOpacity>
+                {tab === 'login' ? (
+                  <>
+                    <Text className="text-lg font-black text-textPrimary">{t('auth.welcomeBack')}</Text>
+                    <Text className="text-xs text-textSecondary mt-0.5 mb-4">
+                      {t('auth.loginSubtitle')}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Text className="text-lg font-black text-textPrimary">{t('auth.startJourney')}</Text>
+                    <Text className="text-xs text-textSecondary mt-0.5 mb-4">
+                      {t('auth.registerSubtitle')}
+                    </Text>
+                  </>
+                )}
+              </Animated.View>
             </View>
 
-            {tab === 'login' ? (
-              <>
-                <Text className="text-lg font-black text-textPrimary">{t('auth.welcomeBack')}</Text>
-                <Text className="text-xs text-textSecondary mt-0.5 mb-4">
-                  {t('auth.loginSubtitle')}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Text className="text-lg font-black text-textPrimary">{t('auth.startJourney')}</Text>
-                <Text className="text-xs text-textSecondary mt-0.5 mb-4">
-                  {t('auth.registerSubtitle')}
-                </Text>
-              </>
-            )}
-
             {activeError && (
-              <View className="flex-row items-center bg-red-50 rounded-2xl p-3 mb-4 border border-red-200">
-                <AlertCircle size={18} color={theme.colors.error} />
-                <Text className="flex-1 text-xs text-red-600 font-semibold ml-2.5">
-                  {activeError}
-                </Text>
-              </View>
+              <Animated.View
+                entering={FIELD_ENTERING}
+                exiting={FIELD_EXITING}
+                layout={FORM_LAYOUT_TRANSITION}
+              >
+                <View className="flex-row items-center bg-red-50 rounded-2xl p-3 mb-4 border border-red-200">
+                  <AlertCircle size={18} color={theme.colors.error} />
+                  <Text className="flex-1 text-xs text-red-600 font-semibold ml-2.5">
+                    {activeError}
+                  </Text>
+                </View>
+              </Animated.View>
             )}
 
             {tab === 'register' && (
+              <Animated.View
+                entering={FIELD_ENTERING}
+                exiting={FIELD_EXITING}
+                layout={FORM_LAYOUT_TRANSITION}
+              >
+                <AuthInput
+                  label={t('auth.fullName')}
+                  renderIcon={(color) => <User size={18} color={color} />}
+                  placeholder={t('auth.fullNamePlaceholder')}
+                  autoCorrect={false}
+                  value={fullName}
+                  onChangeText={(val) => {
+                    setFullName(val)
+                    if (activeError) setClientError(null)
+                  }}
+                />
+              </Animated.View>
+            )}
+
+            <Animated.View layout={FORM_LAYOUT_TRANSITION}>
               <AuthInput
-                label={t('auth.fullName')}
-                renderIcon={(color) => <User size={18} color={color} />}
-                placeholder={t('auth.fullNamePlaceholder')}
+                label={t('auth.email')}
+                renderIcon={(color) => <Mail size={18} color={color} />}
+                placeholder="name@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
                 autoCorrect={false}
-                value={fullName}
+                value={email}
                 onChangeText={(val) => {
-                  setFullName(val)
+                  setEmail(val)
                   if (activeError) setClientError(null)
                 }}
               />
-            )}
-
-            <AuthInput
-              label={t('auth.email')}
-              renderIcon={(color) => <Mail size={18} color={color} />}
-              placeholder="name@example.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={email}
-              onChangeText={(val) => {
-                setEmail(val)
-                if (activeError) setClientError(null)
-              }}
-            />
+            </Animated.View>
 
             {tab === 'register' && (
-              <AuthInput
-                label={t('auth.phoneOptional')}
-                renderIcon={(color) => <Phone size={18} color={color} />}
-                placeholder="0912 345 678"
-                keyboardType="phone-pad"
-                value={phoneNumber}
-                onChangeText={setPhoneNumber}
-              />
+              <Animated.View
+                entering={FIELD_ENTERING}
+                exiting={FIELD_EXITING}
+                layout={FORM_LAYOUT_TRANSITION}
+              >
+                <AuthInput
+                  label={t('auth.phoneOptional')}
+                  renderIcon={(color) => <Phone size={18} color={color} />}
+                  placeholder="0912 345 678"
+                  keyboardType="phone-pad"
+                  value={phoneNumber}
+                  onChangeText={setPhoneNumber}
+                />
+              </Animated.View>
             )}
 
-            <AuthInput
-              label={t('auth.password')}
-              renderIcon={(color) => <Lock size={18} color={color} />}
-              placeholder={tab === 'register' ? t('auth.passwordMinLength') : '••••••••'}
-              secureTextEntry={!showPassword}
-              value={password}
-              onChangeText={(val) => {
-                setPassword(val)
-                if (activeError) setClientError(null)
-              }}
-              labelRight={
-                tab === 'login' ? (
+            <Animated.View layout={FORM_LAYOUT_TRANSITION}>
+              <AuthInput
+                label={t('auth.password')}
+                renderIcon={(color) => <Lock size={18} color={color} />}
+                placeholder={tab === 'register' ? t('auth.passwordMinLength') : '••••••••'}
+                secureTextEntry={!showPassword}
+                value={password}
+                onChangeText={(val) => {
+                  setPassword(val)
+                  if (activeError) setClientError(null)
+                }}
+                labelRight={
+                  tab === 'login' ? (
+                    <TouchableOpacity
+                      onPress={() => router.push('/(auth)/forgot-password')}
+                      hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    >
+                      <Text className="text-xs font-bold text-primary">{t('auth.forgotPassword')}</Text>
+                    </TouchableOpacity>
+                  ) : password.length > 0 ? (
+                    <View className="flex-row items-center">
+                      {password.length >= 6 ? (
+                        <View className="flex-row items-center bg-emerald-50 px-2 py-0.5 rounded-md">
+                          <Check size={11} color={theme.colors.primary} strokeWidth={3} />
+                          <Text className="text-[10px] font-bold text-emerald-700 ml-1">
+                            {t('auth.lengthSufficient')}
+                          </Text>
+                        </View>
+                      ) : (
+                        <Text className="text-[10px] font-semibold text-amber-600">
+                          {t('auth.charsCount', { current: password.length, total: 6 })}
+                        </Text>
+                      )}
+                    </View>
+                  ) : undefined
+                }
+                rightElement={
                   <TouchableOpacity
-                    onPress={() => router.push('/(auth)/forgot-password')}
+                    onPress={() => setShowPassword(!showPassword)}
+                    className="p-1"
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
-                    <Text className="text-xs font-bold text-primary">{t('auth.forgotPassword')}</Text>
-                  </TouchableOpacity>
-                ) : password.length > 0 ? (
-                  <View className="flex-row items-center">
-                    {password.length >= 6 ? (
-                      <View className="flex-row items-center bg-emerald-50 px-2 py-0.5 rounded-md">
-                        <Check size={11} color={theme.colors.primary} strokeWidth={3} />
-                        <Text className="text-[10px] font-bold text-emerald-700 ml-1">
-                          {t('auth.lengthSufficient')}
-                        </Text>
-                      </View>
+                    {showPassword ? (
+                      <EyeOff size={18} color={theme.colors.textDisabled} />
                     ) : (
-                      <Text className="text-[10px] font-semibold text-amber-600">
-                        {t('auth.charsCount', { current: password.length, total: 6 })}
-                      </Text>
+                      <Eye size={18} color={theme.colors.textDisabled} />
                     )}
+                  </TouchableOpacity>
+                }
+              />
+            </Animated.View>
+
+            <Animated.View layout={FORM_LAYOUT_TRANSITION}>
+              <TouchableOpacity
+                className={`bg-primary rounded-2xl items-center justify-center shadow-md shadow-indigo-500/25 mt-1 ${
+                  isLoading ? 'opacity-70' : ''
+                }`}
+                style={{ height: 52 }}
+                onPress={tab === 'login' ? handleLogin : handleRegister}
+                disabled={isLoading}
+                activeOpacity={0.85}
+              >
+                {isLoading ? (
+                  <ActivityIndicator color={theme.colors.primaryForeground} />
+                ) : (
+                  <View className="flex-row items-center justify-center">
+                    <Text className="text-white text-sm font-black mr-2">
+                      {tab === 'login' ? t('auth.login') : t('auth.registerButton')}
+                    </Text>
+                    <ArrowRight size={17} color="#ffffff" strokeWidth={2.5} />
                   </View>
-                ) : undefined
-              }
-              rightElement={
-                <TouchableOpacity
-                  onPress={() => setShowPassword(!showPassword)}
-                  className="p-1"
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  {showPassword ? (
-                    <EyeOff size={18} color={theme.colors.textDisabled} />
-                  ) : (
-                    <Eye size={18} color={theme.colors.textDisabled} />
-                  )}
-                </TouchableOpacity>
-              }
-            />
-
-            <TouchableOpacity
-              className={`bg-primary rounded-2xl items-center justify-center shadow-md shadow-indigo-500/25 mt-1 ${
-                isLoading ? 'opacity-70' : ''
-              }`}
-              style={{ height: 52 }}
-              onPress={tab === 'login' ? handleLogin : handleRegister}
-              disabled={isLoading}
-              activeOpacity={0.85}
-            >
-              {isLoading ? (
-                <ActivityIndicator color={theme.colors.primaryForeground} />
-              ) : (
-                <View className="flex-row items-center justify-center">
-                  <Text className="text-white text-sm font-black mr-2">
-                    {tab === 'login' ? t('auth.login') : t('auth.registerButton')}
-                  </Text>
-                  <ArrowRight size={17} color="#ffffff" strokeWidth={2.5} />
-                </View>
-              )}
-            </TouchableOpacity>
-
-            <View className="flex-row items-center my-4">
-              <View className="flex-1 h-[1px] bg-border" />
-              <Text className="text-[10px] font-bold text-textTertiary px-3 uppercase tracking-wider">
-                {t('auth.orContinueWith')}
-              </Text>
-              <View className="flex-1 h-[1px] bg-border" />
-            </View>
-
-            <TouchableOpacity
-              className={`bg-surface rounded-2xl border border-border items-center justify-center shadow-xs ${
-                !isPromptReady || isGoogleLoading || isLoading ? 'opacity-60' : ''
-              }`}
-              style={{ height: 50 }}
-              onPress={signInWithGoogle}
-              disabled={!isPromptReady || isGoogleLoading || isLoading}
-              activeOpacity={0.8}
-            >
-              {isGoogleLoading ? (
-                <ActivityIndicator size="small" color={theme.colors.textPrimary} />
-              ) : (
-                <View className="flex-row items-center justify-center">
-                  <GoogleIcon size={18} />
-                  <Text className="text-xs font-bold text-textPrimary ml-2.5">
-                    {tab === 'login' ? t('auth.loginWithGoogle') : t('auth.registerGoogle')}
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
-
-            {tab === 'register' && (
-              <Text className="text-[11px] text-textTertiary text-center mt-4 leading-4 px-2">
-                {t('auth.agreeTerms')}
-              </Text>
-            )}
-
-            <View className="flex-row justify-center items-center mt-5">
-              <Text className="text-xs text-textSecondary font-medium">
-                {tab === 'login' ? t('auth.noAccount') : t('auth.hasAccount')}
-              </Text>
-              <TouchableOpacity onPress={() => switchTab(tab === 'login' ? 'register' : 'login')}>
-                <Text className="text-xs font-extrabold text-primary ml-1.5">
-                  {tab === 'login' ? t('auth.registerNow') : t('auth.login')}
-                </Text>
+                )}
               </TouchableOpacity>
-            </View>
-          </View>
+
+              <View className="flex-row items-center my-4">
+                <View className="flex-1 h-[1px] bg-border" />
+                <Text className="text-[10px] font-bold text-textTertiary px-3 uppercase tracking-wider">
+                  {t('auth.orContinueWith')}
+                </Text>
+                <View className="flex-1 h-[1px] bg-border" />
+              </View>
+
+              <TouchableOpacity
+                className={`bg-surface rounded-2xl border border-border items-center justify-center shadow-xs ${
+                  !isPromptReady || isGoogleLoading || isLoading ? 'opacity-60' : ''
+                }`}
+                style={{ height: 50 }}
+                onPress={signInWithGoogle}
+                disabled={!isPromptReady || isGoogleLoading || isLoading}
+                activeOpacity={0.8}
+              >
+                {isGoogleLoading ? (
+                  <ActivityIndicator size="small" color={theme.colors.textPrimary} />
+                ) : (
+                  <View className="flex-row items-center justify-center">
+                    <GoogleIcon size={18} />
+                    <Text className="text-xs font-bold text-textPrimary ml-2.5">
+                      {tab === 'login' ? t('auth.loginWithGoogle') : t('auth.registerGoogle')}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+
+              {tab === 'register' && (
+                <Animated.View
+                  entering={FadeIn.duration(220)}
+                  exiting={FadeOut.duration(140)}
+                  layout={FORM_LAYOUT_TRANSITION}
+                >
+                  <Text className="text-[11px] text-textTertiary text-center mt-4 leading-4 px-2">
+                    {t('auth.agreeTerms')}
+                  </Text>
+                </Animated.View>
+              )}
+
+              <View className="flex-row justify-center items-center mt-5">
+                <Text className="text-xs text-textSecondary font-medium">
+                  {tab === 'login' ? t('auth.noAccount') : t('auth.hasAccount')}
+                </Text>
+                <TouchableOpacity onPress={() => switchTab(tab === 'login' ? 'register' : 'login')}>
+                  <Text className="text-xs font-extrabold text-primary ml-1.5">
+                    {tab === 'login' ? t('auth.registerNow') : t('auth.login')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </Animated.View>
+          </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: 32,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.05,
+    shadowRadius: 20,
+    elevation: 4,
+  },
+  headingWrapper: {
+    overflow: 'hidden',
+  },
+})

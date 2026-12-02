@@ -1,5 +1,5 @@
-// Modal chỉnh sửa thông tin cá nhân người dùng bao gồm họ tên và số điện thoại
-import { useState } from 'react'
+// Modal chỉnh sửa thông tin cá nhân người dùng bao gồm ảnh đại diện, họ tên và số điện thoại
+import { useEffect, useState } from 'react'
 import {
   View,
   Text,
@@ -7,13 +7,18 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native'
+import { Image as ExpoImage } from 'expo-image'
+import * as ImagePicker from 'expo-image-picker'
 import { useTranslation } from 'react-i18next'
-import { User, Phone, Check } from 'lucide-react-native'
+import { User, Phone, Check, Camera, Image as ImageIcon, Trash2 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { userService } from '@/features/user/services/user.service'
+import { resolveMediaUrl } from '@/lib/media.utils'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
+
+const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024
 
 interface UserEditModalProps {
   visible: boolean
@@ -27,9 +32,117 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
 
   const [fullName, setFullName] = useState(user?.full_name || '')
   const [phoneNumber, setPhoneNumber] = useState(user?.phone_number || '')
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || '')
+  const [localPreviewUri, setLocalPreviewUri] = useState<string | null>(null)
+  const [failedPreviewUri, setFailedPreviewUri] = useState<string | null>(null)
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  useEffect(() => {
+    if (visible) {
+      setFullName(user?.full_name || '')
+      setPhoneNumber(user?.phone_number || '')
+      setAvatarUrl(user?.avatar_url || '')
+      setLocalPreviewUri(null)
+      setFailedPreviewUri(null)
+    }
+  }, [visible, user?.full_name, user?.phone_number, user?.avatar_url])
+
+  const uploadPickedAsset = async (asset: ImagePicker.ImagePickerAsset) => {
+    if (asset.fileSize && asset.fileSize > MAX_AVATAR_SIZE_BYTES) {
+      showToast({
+        type: 'error',
+        message: t('modals.avatarTooLarge'),
+      })
+      return
+    }
+
+    const previousPreview = localPreviewUri
+    setLocalPreviewUri(asset.uri)
+    setFailedPreviewUri(null)
+    setIsUploadingAvatar(true)
+
+    try {
+      const storageKey = await userService.uploadAvatar(
+        asset.uri,
+        asset.mimeType || 'image/jpeg',
+      )
+      if (!storageKey) {
+        throw new Error('EMPTY_STORAGE_KEY')
+      }
+      setAvatarUrl(storageKey)
+      showToast({
+        type: 'success',
+        message: t('modals.uploadAvatarSuccess'),
+      })
+    } catch {
+      setLocalPreviewUri(previousPreview)
+      showToast({
+        type: 'error',
+        message: t('modals.uploadAvatarError'),
+      })
+    } finally {
+      setIsUploadingAvatar(false)
+    }
+  }
+
+  const handlePickFromLibrary = async () => {
+    if (isUploadingAvatar || isSubmitting) return
+
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (!permission.granted) {
+      showToast({
+        type: 'warning',
+        message: t('modals.photoLibraryPermissionDenied'),
+      })
+      return
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.82,
+    })
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      await uploadPickedAsset(result.assets[0])
+    }
+  }
+
+  const handleTakePhoto = async () => {
+    if (isUploadingAvatar || isSubmitting) return
+
+    const permission = await ImagePicker.requestCameraPermissionsAsync()
+    if (!permission.granted) {
+      showToast({
+        type: 'warning',
+        message: t('modals.cameraPermissionDenied'),
+      })
+      return
+    }
+
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.82,
+    })
+
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      await uploadPickedAsset(result.assets[0])
+    }
+  }
+
+  const handleRemoveAvatar = () => {
+    if (isUploadingAvatar || isSubmitting) return
+    setLocalPreviewUri(null)
+    setAvatarUrl('')
+    setFailedPreviewUri(null)
+  }
+
   const handleSave = async () => {
+    if (isUploadingAvatar) return
+
     if (!fullName.trim() || fullName.trim().length < 2) {
       showAlert({
         type: 'warning',
@@ -44,13 +157,15 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
       const updatedUser = await userService.updateProfile({
         full_name: fullName.trim(),
         phone_number: phoneNumber.trim() || undefined,
+        avatar_url: avatarUrl,
       })
 
       if (user) {
         setUser({
           ...user,
           full_name: updatedUser.full_name || fullName.trim(),
-          phone_number: updatedUser.phone_number || phoneNumber.trim(),
+          phone_number: updatedUser.phone_number ?? (phoneNumber.trim() || undefined),
+          avatar_url: updatedUser.avatar_url ?? avatarUrl,
         })
       }
 
@@ -69,6 +184,10 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
     }
   }
 
+  const resolvedPreviewUri = localPreviewUri || resolveMediaUrl(avatarUrl)
+  const hasVisibleAvatar = Boolean(resolvedPreviewUri && failedPreviewUri !== resolvedPreviewUri)
+  const isBusy = isUploadingAvatar || isSubmitting
+
   return (
     <AppModal
       visible={visible}
@@ -80,16 +199,18 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
           <TouchableOpacity
             className="flex-1 py-3 rounded-xl bg-surfaceSubtle items-center border border-border"
             onPress={onClose}
-            disabled={isSubmitting}
+            disabled={isBusy}
             activeOpacity={0.7}
           >
             <Text className="text-xs font-bold text-textSecondary">{t('common.cancel')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 flex-row py-3 rounded-xl bg-primary items-center justify-center shadow-xs"
+            className={`flex-1 flex-row py-3 rounded-xl bg-primary items-center justify-center shadow-xs ${
+              isBusy ? 'opacity-60' : ''
+            }`}
             onPress={handleSave}
-            disabled={isSubmitting}
+            disabled={isBusy}
             activeOpacity={0.85}
           >
             {isSubmitting ? (
@@ -104,7 +225,85 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
         </View>
       }
     >
-      <View className="gap-3.5 pb-1">
+      <View className="gap-4 pb-1">
+        <View className="items-center gap-3 pt-1">
+          <TouchableOpacity
+            onPress={handlePickFromLibrary}
+            disabled={isBusy}
+            activeOpacity={0.85}
+            className="relative"
+          >
+            <View className="w-24 h-24 rounded-full bg-surfaceSubtle border-2 border-primary/40 items-center justify-center overflow-hidden">
+              {hasVisibleAvatar ? (
+                <ExpoImage
+                  source={{ uri: resolvedPreviewUri }}
+                  style={{ width: '100%', height: '100%' }}
+                  contentFit="cover"
+                  onError={() => setFailedPreviewUri(resolvedPreviewUri)}
+                />
+              ) : (
+                <User size={36} color={theme.colors.primary} />
+              )}
+
+              {isUploadingAvatar ? (
+                <View className="absolute inset-0 bg-slate-950/55 items-center justify-center">
+                  <ActivityIndicator size="small" color="#ffffff" />
+                </View>
+              ) : null}
+            </View>
+
+            <View className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary border-2 border-white items-center justify-center shadow-xs">
+              <Camera size={14} color="#ffffff" />
+            </View>
+          </TouchableOpacity>
+
+          {isUploadingAvatar ? (
+            <Text className="text-[11px] font-bold text-primary">
+              {t('modals.uploadingAvatar')}
+            </Text>
+          ) : (
+            <View className="flex-row items-center justify-center gap-2 flex-wrap">
+              <TouchableOpacity
+                onPress={handlePickFromLibrary}
+                disabled={isBusy}
+                activeOpacity={0.75}
+                className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primarySoft border border-primary/25"
+              >
+                <ImageIcon size={13} color={theme.colors.primary} />
+                <Text className="text-[11px] font-bold text-primary">
+                  {t('modals.chooseFromLibrary')}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={handleTakePhoto}
+                disabled={isBusy}
+                activeOpacity={0.75}
+                className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surfaceSubtle border border-border"
+              >
+                <Camera size={13} color={theme.colors.textSecondary} />
+                <Text className="text-[11px] font-bold text-textSecondary">
+                  {t('modals.takePhoto')}
+                </Text>
+              </TouchableOpacity>
+
+              {hasVisibleAvatar ? (
+                <TouchableOpacity
+                  onPress={handleRemoveAvatar}
+                  disabled={isBusy}
+                  activeOpacity={0.75}
+                  className="flex-row items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200"
+                >
+                  <Trash2 size={12} color={theme.colors.error} />
+                  <Text className="text-[11px] font-bold text-rose-600">
+                    {t('modals.removeAvatar')}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          )}
+        </View>
+
         <View className="gap-1.5">
           <Text className="text-xs font-bold text-textSecondary">{t('auth.fullName')}</Text>
           <View className="flex-row items-center bg-background border border-border rounded-xl px-3 h-11">

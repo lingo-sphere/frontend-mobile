@@ -52,6 +52,7 @@ export const PaymentOrderStatusResponseSchema = z.object({
   remaining_amount: z.number().optional(),
   qr_url: z.string().optional(),
   paid_at: z.string().optional(),
+  expires_at: z.string().optional(),
 }).passthrough()
 
 export type BankInfo = z.infer<typeof BankInfoSchema>

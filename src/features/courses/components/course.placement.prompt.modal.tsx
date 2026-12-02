@@ -35,7 +35,7 @@ import { theme } from '@/styles/theme'
 import { userService } from '@/features/user/services/user.service'
 import { examService } from '@/features/toeic/services/exam.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
+import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true)
@@ -223,9 +223,22 @@ export function CoursePlacementPromptModal({
           }) || placementExams?.[0]
 
         if (matched?._id) {
-          router.push({
-            pathname: '/toeic/[examId]',
-            params: { examId: matched._id },
+          showConfirm({
+            title: t('courseExam.startConfirmTitle'),
+            message: t('courseExam.startConfirmWithMetaMsg', {
+              title: matched.title,
+              questions: matched.total_questions,
+              minutes: matched.duration_minutes,
+            }),
+            confirmText: t('courseExam.startConfirmBtn'),
+            cancelText: t('courseExam.startCancelBtn'),
+            variant: 'primary',
+            onConfirm: () => {
+              router.push({
+                pathname: '/toeic/[examId]',
+                params: { examId: matched._id },
+              })
+            },
           })
           return
         }

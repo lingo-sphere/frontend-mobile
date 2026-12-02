@@ -8,9 +8,9 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   TextInput,
-  Image,
-  Clipboard,
+  StyleSheet,
 } from 'react-native'
+import { Image as ExpoImage } from 'expo-image'
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
@@ -33,8 +33,6 @@ import {
   User,
   Sparkles,
   QrCode,
-  Copy,
-  Check,
 } from 'lucide-react-native'
 import {
   useCourseDetailQuery,
@@ -62,6 +60,7 @@ import type { Lesson, CourseModule } from '@/types/api.types'
 import { theme } from '@/styles/theme'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { CoursePlacementPromptModal } from '@/features/courses/components/course.placement.prompt.modal'
+import { VietQrPaymentContent } from '@/features/upgrade/components/vietqr.payment.content'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { AnimatedHeartButton } from '@/components/ui/animated.heart.button'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
@@ -166,11 +165,11 @@ export default function CourseDetailScreen() {
   const [paymentOrder, setPaymentOrder] = useState<PaymentOrderResponse | null>(null)
   const [isProcessingPayment, setIsProcessingPayment] = useState(false)
   const [isPaid, setIsPaid] = useState(false)
-  const [copiedField, setCopiedField] = useState<string | null>(null)
+  const [isPaymentExpired, setIsPaymentExpired] = useState(false)
   const paymentPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   useEffect(() => {
-    if (paymentOrder && !isPaid) {
+    if (paymentOrder && !isPaid && !isPaymentExpired) {
       paymentPollRef.current = setInterval(async () => {
         try {
           const statusRes = await subscriptionService.getPaymentOrderStatus(paymentOrder.order_code)
@@ -182,6 +181,9 @@ export default function CourseDetailScreen() {
             qc.invalidateQueries({ queryKey: courseKeys.enrollments() })
             qc.invalidateQueries({ queryKey: courseKeys.enrollmentStatus(courseId) })
             qc.invalidateQueries({ queryKey: courseKeys.detail(courseId) })
+          } else if (statusRes.status === 'EXPIRED' || statusRes.status === 'CANCELLED') {
+            setIsPaymentExpired(true)
+            if (paymentPollRef.current) clearInterval(paymentPollRef.current)
           }
         } catch {}
       }, 3000)
@@ -190,14 +192,7 @@ export default function CourseDetailScreen() {
     return () => {
       if (paymentPollRef.current) clearInterval(paymentPollRef.current)
     }
-  }, [paymentOrder, isPaid, courseId])
-
-  const handleCopyText = (text: string, field: string) => {
-    if (!text) return
-    Clipboard.setString(text)
-    setCopiedField(field)
-    setTimeout(() => setCopiedField(null), 2000)
-  }
+  }, [paymentOrder, isPaid, isPaymentExpired, courseId])
 
   const handleEnroll = async () => {
     if (!courseId) return
@@ -218,6 +213,7 @@ export default function CourseDetailScreen() {
     if (!course || !courseId) return
     try {
       setIsProcessingPayment(true)
+      setIsPaymentExpired(false)
       const amount = course.discount_price || course.price || 0
       const order = await subscriptionService.createPaymentOrder({
         order_type: 'COURSE',
@@ -268,7 +264,7 @@ export default function CourseDetailScreen() {
     if (paymentPollRef.current) clearInterval(paymentPollRef.current)
     setPaymentOrder(null)
     setIsPaid(false)
-    setCopiedField(null)
+    setIsPaymentExpired(false)
   }
 
   const handleOpenLesson = (lesson: Lesson, moduleId: string) => {
@@ -465,48 +461,52 @@ export default function CourseDetailScreen() {
         {isEnrolled && <TouchableOpacity accessibilityRole="button" onPress={() => router.push(`/course/${courseId}/progress` as Href)} className="mb-4 rounded-2xl bg-primary p-4"><Text className="text-center font-bold text-white">{t('courseProgress.progressAndEstimatedToeic')}</Text></TouchableOpacity>}
 
         <TouchableOpacity
-          className="relative w-full h-48 rounded-3xl overflow-hidden mb-4 bg-slate-950 justify-between p-4 shadow-md border border-border/60"
+          className="relative w-full rounded-3xl overflow-hidden mb-4 bg-slate-950 shadow-md border border-border/60"
+          style={{ aspectRatio: 16 / 9 }}
           activeOpacity={0.9}
           onPress={handleWatchPreviewVideo}
         >
           {course.thumbnail_url ? (
-            <Image
+            <ExpoImage
               source={{ uri: resolveMediaUrl(course.thumbnail_url) }}
-              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
-              resizeMode="cover"
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+              transition={200}
             />
           ) : null}
-          <View className="absolute inset-0 bg-black/45" />
+          <View style={StyleSheet.absoluteFill} className="bg-black/40" />
 
-          <View className="flex-row items-center justify-between z-10">
-            <View className="bg-black/60 px-3 py-1 rounded-full border border-white/20">
-              <Text className="text-[10px] font-black text-white uppercase tracking-wider">
-                {course.category || 'TOEIC'}
+          <View style={StyleSheet.absoluteFill} className="justify-between p-4 z-10">
+            <View className="flex-row items-center justify-between">
+              <View className="bg-black/60 px-3 py-1 rounded-full border border-white/20">
+                <Text className="text-[10px] font-black text-white uppercase tracking-wider">
+                  {course.category || 'TOEIC'}
+                </Text>
+              </View>
+              <View className="bg-primary px-2.5 py-1 rounded-full flex-row items-center gap-1 shadow-xs">
+                <Sparkles size={11} color="#ffffff" />
+                <Text className="text-[10px] font-black text-white">
+                  {isEnrolled ? t('courseDetail.studying') : t('courseDetail.tryFree')}
+                </Text>
+              </View>
+            </View>
+
+            <View className="items-center justify-center my-auto">
+              <View className="w-14 h-14 rounded-full bg-white/90 items-center justify-center shadow-lg border-2 border-white">
+                <Play size={24} color={theme.colors.primary} style={{ marginLeft: 3 }} />
+              </View>
+              <Text className="text-white text-xs font-black mt-2 tracking-wide shadow-sm">
+                {isEnrolled ? t('courseDetail.continueWatching') : t('courseDetail.tapToWatchTrial')}
               </Text>
             </View>
-            <View className="bg-primary px-2.5 py-1 rounded-full flex-row items-center gap-1 shadow-xs">
-              <Sparkles size={11} color="#ffffff" />
-              <Text className="text-[10px] font-black text-white">
-                {isEnrolled ? t('courseDetail.studying') : t('courseDetail.tryFree')}
+
+            <View className="flex-row items-center justify-between">
+              <Text className="text-white/80 text-[11px] font-medium">
+                {t('courseDetail.standardLessons', { count: course.total_lessons || modules.length })}
               </Text>
-            </View>
-          </View>
-
-          <View className="items-center justify-center z-10 my-auto">
-            <View className="w-14 h-14 rounded-full bg-white/90 items-center justify-center shadow-lg border-2 border-white">
-              <Play size={24} color={theme.colors.primary} style={{ marginLeft: 3 }} />
-            </View>
-            <Text className="text-white text-xs font-black mt-2 tracking-wide shadow-sm">
-              {isEnrolled ? t('courseDetail.continueWatching') : t('courseDetail.tapToWatchTrial')}
-            </Text>
-          </View>
-
-          <View className="flex-row items-center justify-between z-10">
-            <Text className="text-white/80 text-[11px] font-medium">
-              {t('courseDetail.standardLessons', { count: course.total_lessons || modules.length })}
-            </Text>
-            <View className="bg-black/60 px-2.5 py-0.5 rounded-full border border-white/10">
-              <Text className="text-white text-[10px] font-bold">{t('courseDetail.etsStandard')}</Text>
+              <View className="bg-black/60 px-2.5 py-0.5 rounded-full border border-white/10">
+                <Text className="text-white text-[10px] font-bold">{t('courseDetail.etsStandard')}</Text>
+              </View>
             </View>
           </View>
         </TouchableOpacity>
@@ -576,9 +576,20 @@ export default function CourseDetailScreen() {
                 })
                 return
               }
-              router.push({
-                pathname: '/course/[courseId]/exam',
-                params: { courseId, type: 'final-test' },
+              showConfirm({
+                title: t('courseExam.startConfirmTitle'),
+                message: t('courseExam.startConfirmMsg', {
+                  title: t('courseDetail.exitExamTitle'),
+                }),
+                confirmText: t('courseExam.startConfirmBtn'),
+                cancelText: t('courseExam.startCancelBtn'),
+                variant: 'primary',
+                onConfirm: () => {
+                  router.push({
+                    pathname: '/course/[courseId]/exam',
+                    params: { courseId, type: 'final-test' },
+                  })
+                },
               })
             } else {
               showConfirm({
@@ -695,9 +706,20 @@ export default function CourseDetailScreen() {
                           })
                           return
                         }
-                        router.push({
-                          pathname: '/course/[courseId]/exam',
-                          params: { courseId, moduleId: modKey, type: 'challenge' },
+                        showConfirm({
+                          title: t('courseExam.startConfirmTitle'),
+                          message: t('courseExam.startConfirmMsg', {
+                            title: `${t('courseDetail.takeChallenge')} - ${module.title}`,
+                          }),
+                          confirmText: t('courseExam.startConfirmBtn'),
+                          cancelText: t('courseExam.startCancelBtn'),
+                          variant: 'primary',
+                          onConfirm: () => {
+                            router.push({
+                              pathname: '/course/[courseId]/exam',
+                              params: { courseId, moduleId: modKey, type: 'challenge' },
+                            })
+                          },
                         })
                       } else {
                         showConfirm({
@@ -736,9 +758,20 @@ export default function CourseDetailScreen() {
                           })
                           return
                         }
-                        router.push({
-                          pathname: '/course/[courseId]/exam',
-                          params: { courseId, moduleId: modKey, type: 'post-mini' },
+                        showConfirm({
+                          title: t('courseExam.startConfirmTitle'),
+                          message: t('courseExam.startConfirmMsg', {
+                            title: `${t('courseDetail.takePostMiniTest')} - ${module.title}`,
+                          }),
+                          confirmText: t('courseExam.startConfirmBtn'),
+                          cancelText: t('courseExam.startCancelBtn'),
+                          variant: 'primary',
+                          onConfirm: () => {
+                            router.push({
+                              pathname: '/course/[courseId]/exam',
+                              params: { courseId, moduleId: modKey, type: 'post-mini' },
+                            })
+                          },
                         })
                       } else {
                         showConfirm({
@@ -1055,113 +1088,17 @@ export default function CourseDetailScreen() {
               </TouchableOpacity>
             </View>
           ) : (
-            <View className="items-center gap-2">
-              <View className="w-full items-center bg-surfaceSubtle/60 rounded-xl p-2 border border-borderLight">
-                <Text className="text-[10px] text-textSecondary font-medium text-center mb-1.5">
-                  {t('courseDetail.scanQrInstruction')}
-                </Text>
-                <View className="bg-white p-1.5 rounded-xl shadow-sm border border-border/80 items-center justify-center">
-                  {paymentOrder.qr_url ? (
-                    <Image
-                      source={{ uri: paymentOrder.qr_url }}
-                      style={{ width: 145, height: 175 }}
-                      resizeMode="contain"
-                    />
-                  ) : (
-                    <View style={{ width: 145, height: 175 }} className="items-center justify-center">
-                      <ActivityIndicator size="small" color={theme.colors.primary} />
-                    </View>
-                  )}
-                </View>
-              </View>
-
-              <View className="w-full bg-surfaceSubtle rounded-xl p-2.5 border border-border/70 gap-1.5">
-                <View className="pb-1.5 border-b border-borderLight/80">
-                  <Text className="text-[9px] text-textTertiary font-semibold mb-0.5">{t('courseDetail.registeredCourse')}</Text>
-                  <Text className="text-[11px] font-bold text-textPrimary leading-4" numberOfLines={2}>
-                    {course?.title}
-                  </Text>
-                </View>
-
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-[10px] text-textTertiary">{t('courseDetail.bankLabel')}</Text>
-                  <Text className="text-[10px] font-bold text-textPrimary text-right flex-1 ml-2" numberOfLines={1}>
-                    {paymentOrder.bank_info?.bank_name}
-                  </Text>
-                </View>
-
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-[10px] text-textTertiary">{t('courseDetail.accountNumber')}</Text>
-                  <TouchableOpacity
-                    className="flex-row items-center gap-1 bg-surface px-2 py-0.5 rounded-md border border-borderLight"
-                    onPress={() => handleCopyText(paymentOrder.bank_info?.account_number || '', 'account')}
-                    activeOpacity={0.7}
-                  >
-                    <Text className="text-[11px] font-black text-textPrimary font-mono">
-                      {paymentOrder.bank_info?.account_number}
-                    </Text>
-                    {copiedField === 'account' ? (
-                      <Check size={11} color={theme.colors.success} />
-                    ) : (
-                      <Copy size={11} color={theme.colors.textSecondary} />
-                    )}
-                  </TouchableOpacity>
-                </View>
-
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-[10px] text-textTertiary">{t('courseDetail.accountHolder')}</Text>
-                  <Text className="text-[10px] font-bold text-textPrimary uppercase text-right flex-1 ml-2" numberOfLines={1}>
-                    {paymentOrder.bank_info?.account_name}
-                  </Text>
-                </View>
-
-                <View className="flex-row justify-between items-center">
-                  <Text className="text-[10px] text-textTertiary">{t('courseDetail.amountLabel')}</Text>
-                  <TouchableOpacity
-                    className="flex-row items-center gap-1 bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20"
-                    onPress={() => handleCopyText(String(paymentOrder.amount || 0), 'amount')}
-                    activeOpacity={0.7}
-                  >
-                    <Text className="text-xs font-black text-primary">
-                      {paymentOrder.amount?.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
-                    </Text>
-                    {copiedField === 'amount' ? (
-                      <Check size={11} color={theme.colors.primary} />
-                    ) : (
-                      <Copy size={11} color={theme.colors.primary} />
-                    )}
-                  </TouchableOpacity>
-                </View>
-
-                <View className="flex-row justify-between items-center pt-1 border-t border-borderLight/80">
-                  <View>
-                    <Text className="text-[10px] text-textTertiary font-semibold">{t('courseDetail.transferNote')}</Text>
-                    <Text className="text-[8px] text-error font-medium">{t('courseDetail.exactRequired')}</Text>
-                  </View>
-                  <TouchableOpacity
-                    className="flex-row items-center gap-1 bg-warningSoft px-2 py-1 rounded-md border border-amber-200"
-                    onPress={() => handleCopyText(paymentOrder.order_code || '', 'code')}
-                    activeOpacity={0.7}
-                  >
-                    <Text className="text-[11px] font-black text-amber-800 font-mono">
-                      {paymentOrder.order_code}
-                    </Text>
-                    {copiedField === 'code' ? (
-                      <Check size={11} color={theme.colors.warning} />
-                    ) : (
-                      <Copy size={11} color={theme.colors.warning} />
-                    )}
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <View className="w-full flex-row items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-surfaceSubtle/40 border border-borderLight/60">
-                <ActivityIndicator size="small" color={theme.colors.primary} />
-                <Text className="text-[10px] text-textSecondary font-medium text-center">
-                  {t('courseDetail.autoActivated')}
-                </Text>
-              </View>
-            </View>
+            <VietQrPaymentContent
+              order={paymentOrder}
+              instructionText={t('courseDetail.scanQrInstruction')}
+              waitingText={t('courseDetail.autoActivated')}
+              itemLabel={t('courseDetail.registeredCourse')}
+              itemTitle={course?.title}
+              isExpiredFromServer={isPaymentExpired}
+              isRecreating={isProcessingPayment}
+              onRecreateOrder={proceedToPurchase}
+              onExpired={() => setIsPaymentExpired(true)}
+            />
           )}
         </AppModal>
       ) : null}
