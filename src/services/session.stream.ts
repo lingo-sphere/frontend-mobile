@@ -3,7 +3,6 @@ import { AppState, type AppStateStatus } from 'react-native'
 import { API_CONFIG } from '@/config/api.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { apiClient, emitSessionTerminated } from '@/services/api.client'
-import { useAuthStore } from '@/features/auth/store/auth.store'
 
 let activeXhr: XMLHttpRequest | null = null
 let activeEventSource: EventSource | null = null
@@ -12,12 +11,11 @@ let heartbeatInterval: ReturnType<typeof setInterval> | null = null
 let appStateSubscription: { remove: () => void } | null = null
 let isExplicitlyClosed = false
 let isCheckingStatus = false
+let sessionCheckGuard: (() => boolean) | null = null
 
 const checkSessionStatus = async (): Promise<void> => {
   if (isExplicitlyClosed || isCheckingStatus) return
-  const isAuth = useAuthStore.getState().isAuthenticated
-  const kickoutMessage = useAuthStore.getState().kickoutMessage
-  if (!isAuth || kickoutMessage) return
+  if (sessionCheckGuard && !sessionCheckGuard()) return
 
   isCheckingStatus = true
   try {
@@ -73,9 +71,32 @@ const scheduleReconnect = () => {
   }, 5000)
 }
 
-export const startSessionStream = async (): Promise<void> => {
-  stopSessionStream()
+const cleanupSessionStream = (): void => {
+  stopHeartbeat()
+  if (reconnectTimeout) {
+    clearTimeout(reconnectTimeout)
+    reconnectTimeout = null
+  }
+  if (activeEventSource) {
+    try {
+      activeEventSource.close()
+    } catch {}
+    activeEventSource = null
+  }
+  if (activeXhr) {
+    try {
+      activeXhr.abort()
+    } catch {}
+    activeXhr = null
+  }
+}
+
+export const startSessionStream = async (shouldCheckSession?: () => boolean): Promise<void> => {
+  cleanupSessionStream()
   isExplicitlyClosed = false
+  if (shouldCheckSession) {
+    sessionCheckGuard = shouldCheckSession
+  }
 
   const token = await storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN)
   if (!token) return
@@ -162,21 +183,6 @@ export const startSessionStream = async (): Promise<void> => {
 
 export const stopSessionStream = (): void => {
   isExplicitlyClosed = true
-  stopHeartbeat()
-  if (reconnectTimeout) {
-    clearTimeout(reconnectTimeout)
-    reconnectTimeout = null
-  }
-  if (activeEventSource) {
-    try {
-      activeEventSource.close()
-    } catch {}
-    activeEventSource = null
-  }
-  if (activeXhr) {
-    try {
-      activeXhr.abort()
-    } catch {}
-    activeXhr = null
-  }
+  sessionCheckGuard = null
+  cleanupSessionStream()
 }

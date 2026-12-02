@@ -1,7 +1,7 @@
+// Vá lỗi tương thích ws-tunnel và các cảnh báo runtime của react-native-css-interop sau khi cài đặt gói
 const fs = require('fs');
 const path = require('path');
 
-// 1. Fix ws for @expo/ws-tunnel (adds WebSocket.WebSocket = WebSocket)
 const wsIndexPath = path.resolve(__dirname, '../node_modules/ws/index.js');
 if (fs.existsSync(wsIndexPath)) {
   const content = fs.readFileSync(wsIndexPath, 'utf8');
@@ -15,13 +15,14 @@ if (fs.existsSync(wsIndexPath)) {
   }
 }
 
-// 2. Fix react-native-css-interop stringify crash and UI freeze
 const renderComponentPath = path.resolve(
   __dirname,
   '../node_modules/react-native-css-interop/dist/runtime/native/render-component.js'
 );
 if (fs.existsSync(renderComponentPath)) {
-  const content = fs.readFileSync(renderComponentPath, 'utf8');
+  let content = fs.readFileSync(renderComponentPath, 'utf8');
+  let changed = false;
+
   const safeStringify = `function stringify(object) {
     try {
         const shallow = {};
@@ -41,10 +42,44 @@ if (fs.existsSync(renderComponentPath)) {
     }
 }`;
 
-  // If the old stringify with seen = new WeakSet() exists, replace it
   const matchOld = content.match(/function stringify\(object\) \{[\s\S]*?return newValue;\s*\}, 2\);\s*\}/);
   if (matchOld) {
-    fs.writeFileSync(renderComponentPath, content.replace(matchOld[0], safeStringify), 'utf8');
+    content = content.replace(matchOld[0], safeStringify);
+    changed = true;
     console.log('[fix-ws] Successfully patched react-native-css-interop safe stringify');
+  }
+
+  const reanimatedDepsPattern = 'return flattenAnimatedProps(style) || {};\n    }, [style]);';
+  const reanimatedDepsReplacement = 'return flattenAnimatedProps(style) || {};\n    });';
+  if (content.includes(reanimatedDepsPattern)) {
+    content = content.replace(reanimatedDepsPattern, reanimatedDepsReplacement);
+    changed = true;
+    console.log('[fix-ws] Successfully patched react-native-css-interop Reanimated native deps warning');
+  } else {
+    const crlfPattern = 'return flattenAnimatedProps(style) || {};\r\n    }, [style]);';
+    const crlfReplacement = 'return flattenAnimatedProps(style) || {};\r\n    });';
+    if (content.includes(crlfPattern)) {
+      content = content.replace(crlfPattern, crlfReplacement);
+      changed = true;
+      console.log('[fix-ws] Successfully patched react-native-css-interop Reanimated native deps warning');
+    }
+  }
+
+  if (changed) {
+    fs.writeFileSync(renderComponentPath, content, 'utf8');
+  }
+}
+
+const cssInteropComponentsPath = path.resolve(
+  __dirname,
+  '../node_modules/react-native-css-interop/dist/runtime/components.js'
+);
+if (fs.existsSync(cssInteropComponentsPath)) {
+  const content = fs.readFileSync(cssInteropComponentsPath, 'utf8');
+  const imageBackgroundBlock = /\(0, api_1\.remapProps\)\(react_native_1\.ImageBackground,\s*\{\s*className:\s*"style",\s*imageClassName:\s*"imageStyle",\s*\}\);\r?\n?/;
+  if (imageBackgroundBlock.test(content)) {
+    const updated = content.replace(imageBackgroundBlock, '');
+    fs.writeFileSync(cssInteropComponentsPath, updated, 'utf8');
+    console.log('[fix-ws] Successfully patched react-native-css-interop ImageBackground deprecation warning');
   }
 }

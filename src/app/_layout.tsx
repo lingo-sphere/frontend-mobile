@@ -107,7 +107,10 @@ function RootLayoutContent() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      startSessionStream()
+      startSessionStream(() => {
+        const state = useAuthStore.getState()
+        return state.isAuthenticated && !state.kickoutMessage
+      })
     } else {
       stopSessionStream()
     }
