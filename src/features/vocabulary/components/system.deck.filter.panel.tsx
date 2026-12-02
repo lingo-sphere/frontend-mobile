@@ -1,14 +1,22 @@
-// Bộ lọc Mục tiêu Band, Chủ đề từ vựng (kèm modal chọn tất cả chủ đề) và Dạng bài thi đồng bộ với Web cho danh sách bộ thẻ trên di động
+// Bảng lọc Mục tiêu Band, Chủ đề từ vựng (chọn nhiều + tìm kiếm không dấu) và Dạng bài thi có hiệu ứng spring mượt mà trên di động
 import { useMemo, useState } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
+  Pressable,
   ScrollView,
   Modal,
   TextInput,
   FlatList,
 } from 'react-native'
+import Animated, {
+  FadeIn,
+  FadeOut,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated'
 import {
   Target,
   Tag,
@@ -47,11 +55,84 @@ export const SYSTEM_DECK_EXAM_PART_OPTIONS = [
   { value: 'PART_7', labelVi: 'Part 7 (Đọc hiểu)', labelEn: 'Part 7 (Reading)' },
 ] as const
 
+function normalizeSearchText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+interface AnimatedFilterChipProps {
+  label: string
+  active: boolean
+  activeBackgroundColor: string
+  showCheck?: boolean
+  onPress: () => void
+}
+
+function AnimatedFilterChip({
+  label,
+  active,
+  activeBackgroundColor,
+  showCheck = false,
+  onPress,
+}: AnimatedFilterChipProps) {
+  const scale = useSharedValue(1)
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }))
+
+  return (
+    <Animated.View style={animatedStyle}>
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => {
+          scale.set(withSpring(0.93, { damping: 16, stiffness: 320 }))
+        }}
+        onPressOut={() => {
+          scale.set(withSpring(1, { damping: 14, stiffness: 260 }))
+        }}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 5,
+          paddingHorizontal: 12,
+          paddingVertical: 7,
+          borderRadius: 12,
+          borderWidth: 1,
+          backgroundColor: active ? activeBackgroundColor : '#F8FAFC',
+          borderColor: active ? activeBackgroundColor : '#E2E8F0',
+          shadowColor: active ? activeBackgroundColor : 'transparent',
+          shadowOffset: { width: 0, height: 3 },
+          shadowOpacity: active ? 0.22 : 0,
+          shadowRadius: 6,
+          elevation: active ? 2 : 0,
+        }}
+      >
+        {active && showCheck ? <Check size={11} color="#ffffff" strokeWidth={2.8} /> : null}
+        <Text
+          style={{
+            fontSize: 11.5,
+            fontWeight: active ? '800' : '600',
+            color: active ? '#ffffff' : '#475569',
+          }}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </Animated.View>
+  )
+}
+
 export interface SystemDeckFilterPanelProps {
   selectedBand: string
   onSelectBand: (value: string) => void
-  selectedTopic: string
-  onSelectTopic: (value: string) => void
+  selectedTopics: string[]
+  onToggleTopic: (topicId: string) => void
+  onClearTopics: () => void
   selectedExamPart: string
   onSelectExamPart: (value: string) => void
   availableTopics: BackendTopic[]
@@ -63,8 +144,9 @@ export interface SystemDeckFilterPanelProps {
 export function SystemDeckFilterPanel({
   selectedBand,
   onSelectBand,
-  selectedTopic,
-  onSelectTopic,
+  selectedTopics,
+  onToggleTopic,
+  onClearTopics,
   selectedExamPart,
   onSelectExamPart,
   availableTopics,
@@ -75,45 +157,61 @@ export function SystemDeckFilterPanel({
   const [topicModalVisible, setTopicModalVisible] = useState(false)
   const [topicSearch, setTopicSearch] = useState('')
 
-  const quickTopics = useMemo(() => availableTopics.slice(0, 10), [availableTopics])
-  const extraTopics = useMemo(() => availableTopics.slice(10), [availableTopics])
+  const quickTopics = useMemo(() => availableTopics.slice(0, 8), [availableTopics])
+  const extraTopics = useMemo(() => availableTopics.slice(8), [availableTopics])
 
-  const selectedExtraTopic = useMemo(() => {
-    if (selectedTopic === 'ALL') return null
-    return (
-      extraTopics.find((topic) => String(topic._id || topic.id || '') === selectedTopic) ?? null
-    )
-  }, [extraTopics, selectedTopic])
+  const selectedExtraTopics = useMemo(() => {
+    const selectedSet = new Set(selectedTopics)
+    return extraTopics.filter((topic) => selectedSet.has(String(topic._id || topic.id || '')))
+  }, [extraTopics, selectedTopics])
 
   const modalTopics = useMemo(() => {
-    const q = topicSearch.trim().toLowerCase()
-    if (!q) return availableTopics
+    const normalizedQuery = normalizeSearchText(topicSearch)
+    if (!normalizedQuery) return availableTopics
     return availableTopics.filter((topic) => {
-      const vi = (topic.name_vi || '').toLowerCase()
-      const en = (topic.name_en || '').toLowerCase()
-      return vi.includes(q) || en.includes(q)
+      const combined = normalizeSearchText(`${topic.name_vi || ''} ${topic.name_en || ''}`)
+      return combined.includes(normalizedQuery)
     })
   }, [availableTopics, topicSearch])
 
   return (
     <>
-      <View className="bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs mb-3 gap-3">
+      <Animated.View
+        entering={FadeIn.duration(200)}
+        exiting={FadeOut.duration(150)}
+        style={{
+          backgroundColor: '#ffffff',
+          borderRadius: 24,
+          padding: 14,
+          borderWidth: 1,
+          borderColor: '#E2E8F0',
+          marginBottom: 14,
+          gap: 12,
+          shadowColor: '#0F172A',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.04,
+          shadowRadius: 12,
+          elevation: 2,
+        }}
+      >
         <View>
           <View className="flex-row items-center justify-between mb-2">
             <View className="flex-row items-center gap-1.5">
-              <Target size={12} color={theme.colors.primary} />
-              <Text className="text-[10px] font-black uppercase tracking-wider text-textTertiary">
-                {isVietnamese ? 'Mục tiêu điểm (Target Band)' : 'Target Band'}
+              <View className="w-5 h-5 rounded-md bg-primarySoft items-center justify-center">
+                <Target size={11} color={theme.colors.primary} />
+              </View>
+              <Text className="text-[10.5px] font-black uppercase tracking-wider text-slate-500">
+                {isVietnamese ? 'Mục tiêu điểm' : 'Target Band'}
               </Text>
             </View>
             {hasActiveFilter ? (
               <TouchableOpacity
                 onPress={onResetFilters}
-                activeOpacity={0.8}
-                className="flex-row items-center gap-1 px-2 py-0.5 rounded-lg bg-primarySoft border border-primary/20"
+                activeOpacity={0.78}
+                className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-primarySoft border border-primary/20"
               >
                 <RotateCcw size={10} color={theme.colors.primary} />
-                <Text className="text-[10px] font-extrabold text-primary">
+                <Text className="text-[10.5px] font-extrabold text-primary">
                   {isVietnamese ? 'Đặt lại' : 'Reset'}
                 </Text>
               </TouchableOpacity>
@@ -123,94 +221,66 @@ export function SystemDeckFilterPanel({
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerClassName="flex-row gap-1.5"
+            contentContainerStyle={{ flexDirection: 'row', gap: 7, paddingVertical: 2 }}
           >
-            {SYSTEM_DECK_BAND_OPTIONS.map((option) => {
-              const active = selectedBand === option.value
-              return (
-                <TouchableOpacity
-                  key={option.value}
-                  onPress={() => onSelectBand(option.value)}
-                  activeOpacity={0.8}
-                  className={`flex-row items-center gap-1 px-3 py-1.5 rounded-xl border ${
-                    active ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/70'
-                  }`}
-                >
-                  {active ? <Check size={11} color="#ffffff" strokeWidth={2.6} /> : null}
-                  <Text
-                    className={`text-[11px] font-extrabold ${
-                      active ? 'text-white' : 'text-textSecondary'
-                    }`}
-                  >
-                    {isVietnamese ? option.labelVi : option.labelEn}
-                  </Text>
-                </TouchableOpacity>
-              )
-            })}
+            {SYSTEM_DECK_BAND_OPTIONS.map((option) => (
+              <AnimatedFilterChip
+                key={option.value}
+                label={isVietnamese ? option.labelVi : option.labelEn}
+                active={selectedBand === option.value}
+                activeBackgroundColor={theme.colors.primary}
+                showCheck
+                onPress={() => onSelectBand(option.value)}
+              />
+            ))}
           </ScrollView>
         </View>
 
         {availableTopics.length > 0 ? (
-          <View className="pt-2.5 border-t border-border/60">
+          <View style={{ paddingTop: 11, borderTopWidth: 1, borderTopColor: '#F1F5F9' }}>
             <View className="flex-row items-center justify-between mb-2">
               <View className="flex-row items-center gap-1.5">
-                <Tag size={12} color="#D97706" />
-                <Text className="text-[10px] font-black uppercase tracking-wider text-textTertiary">
-                  {isVietnamese ? 'Chủ đề từ vựng (Topic)' : 'Vocabulary Topic'}
+                <View className="w-5 h-5 rounded-md bg-amber-50 items-center justify-center">
+                  <Tag size={11} color="#D97706" />
+                </View>
+                <Text className="text-[10.5px] font-black uppercase tracking-wider text-slate-500">
+                  {isVietnamese ? 'Chủ đề từ vựng' : 'Topics'}
                 </Text>
               </View>
-              <Text className="text-[10px] font-semibold text-textTertiary">
-                {availableTopics.length}{' '}
-                {isVietnamese ? 'chủ đề có sẵn' : 'topics'}
+              <Text className="text-[10.5px] font-semibold text-slate-400">
+                {selectedTopics.length > 0
+                  ? `${isVietnamese ? 'Đã chọn' : 'Selected'} ${selectedTopics.length} • `
+                  : ''}
+                {availableTopics.length} {isVietnamese ? 'chủ đề' : 'topics'}
               </Text>
             </View>
 
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerClassName="flex-row items-center gap-1.5"
+              contentContainerStyle={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 2 }}
             >
-              <TouchableOpacity
-                onPress={() => onSelectTopic('ALL')}
-                activeOpacity={0.8}
-                className={`px-3 py-1.5 rounded-xl border ${
-                  selectedTopic === 'ALL'
-                    ? 'bg-slate-900 border-slate-900'
-                    : 'bg-surfaceSubtle border-border/70'
-                }`}
-              >
-                <Text
-                  className={`text-[11px] font-extrabold ${
-                    selectedTopic === 'ALL' ? 'text-white' : 'text-textSecondary'
-                  }`}
-                >
-                  {isVietnamese ? 'Tất cả chủ đề' : 'All Topics'}
-                </Text>
-              </TouchableOpacity>
+              <AnimatedFilterChip
+                label={isVietnamese ? 'Tất cả chủ đề' : 'All Topics'}
+                active={selectedTopics.length === 0}
+                activeBackgroundColor="#0F172A"
+                onPress={onClearTopics}
+              />
 
               {quickTopics.map((topic) => {
                 const id = String(topic._id || topic.id || '')
-                const active = selectedTopic === id
-                const label = isVietnamese
-                  ? topic.name_vi || topic.name_en
-                  : topic.name_en || topic.name_vi
+                const label =
+                  (isVietnamese ? topic.name_vi || topic.name_en : topic.name_en || topic.name_vi) ||
+                  ''
                 return (
-                  <TouchableOpacity
+                  <AnimatedFilterChip
                     key={id}
-                    onPress={() => onSelectTopic(active ? 'ALL' : id)}
-                    activeOpacity={0.8}
-                    className={`px-3 py-1.5 rounded-xl border ${
-                      active ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/70'
-                    }`}
-                  >
-                    <Text
-                      className={`text-[11px] font-extrabold ${
-                        active ? 'text-white' : 'text-textSecondary'
-                      }`}
-                    >
-                      {label}
-                    </Text>
-                  </TouchableOpacity>
+                    label={label}
+                    active={selectedTopics.includes(id)}
+                    activeBackgroundColor={theme.colors.primary}
+                    showCheck
+                    onPress={() => onToggleTopic(id)}
+                  />
                 )
               })}
 
@@ -218,40 +288,71 @@ export function SystemDeckFilterPanel({
                 <TouchableOpacity
                   onPress={() => setTopicModalVisible(true)}
                   activeOpacity={0.8}
-                  className={`flex-row items-center gap-1 px-3 py-1.5 rounded-xl border ${
-                    selectedExtraTopic
-                      ? 'bg-primary border-primary'
-                      : 'bg-surface border-border'
-                  }`}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingHorizontal: 12,
+                    paddingVertical: 7,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    backgroundColor: selectedExtraTopics.length > 0 ? '#EEF2FF' : '#ffffff',
+                    borderColor: selectedExtraTopics.length > 0 ? theme.colors.primary : '#CBD5E1',
+                  }}
                 >
                   <Text
-                    className={`text-[11px] font-extrabold ${
-                      selectedExtraTopic ? 'text-white' : 'text-textPrimary'
-                    }`}
-                    numberOfLines={1}
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: '800',
+                      color: selectedExtraTopics.length > 0 ? theme.colors.primary : '#334155',
+                    }}
                   >
-                    {selectedExtraTopic
+                    {selectedExtraTopics.length > 0
                       ? isVietnamese
-                        ? selectedExtraTopic.name_vi || selectedExtraTopic.name_en
-                        : selectedExtraTopic.name_en || selectedExtraTopic.name_vi
+                        ? `Đã chọn thêm (${selectedExtraTopics.length})`
+                        : `Selected (${selectedExtraTopics.length})`
                       : isVietnamese
                         ? `Chủ đề khác (+${extraTopics.length})`
-                        : `More topics (+${extraTopics.length})`}
+                        : `More (+${extraTopics.length})`}
                   </Text>
                   <ChevronDown
-                    size={12}
-                    color={selectedExtraTopic ? '#ffffff' : theme.colors.textSecondary}
+                    size={13}
+                    color={selectedExtraTopics.length > 0 ? theme.colors.primary : '#64748B'}
                   />
                 </TouchableOpacity>
               ) : null}
             </ScrollView>
+
+            {selectedExtraTopics.length > 0 ? (
+              <View className="flex-row flex-wrap gap-1.5 mt-2">
+                {selectedExtraTopics.map((topic) => {
+                  const id = String(topic._id || topic.id || '')
+                  const label = isVietnamese
+                    ? topic.name_vi || topic.name_en
+                    : topic.name_en || topic.name_vi
+                  return (
+                    <TouchableOpacity
+                      key={`extra-${id}`}
+                      onPress={() => onToggleTopic(id)}
+                      activeOpacity={0.78}
+                      className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-primarySoft border border-primary/25"
+                    >
+                      <Text className="text-[11px] font-extrabold text-primary">{label}</Text>
+                      <X size={11} color={theme.colors.primary} strokeWidth={2.5} />
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+            ) : null}
           </View>
         ) : null}
 
-        <View className="pt-2.5 border-t border-border/60">
+        <View style={{ paddingTop: 11, borderTopWidth: 1, borderTopColor: '#F1F5F9' }}>
           <View className="flex-row items-center gap-1.5 mb-2">
-            <BookOpen size={12} color="#0284C7" />
-            <Text className="text-[10px] font-black uppercase tracking-wider text-textTertiary">
+            <View className="w-5 h-5 rounded-md bg-sky-50 items-center justify-center">
+              <BookOpen size={11} color="#0284C7" />
+            </View>
+            <Text className="text-[10.5px] font-black uppercase tracking-wider text-slate-500">
               {isVietnamese ? 'Dạng bài thi (Exam Part)' : 'Exam Part'}
             </Text>
           </View>
@@ -259,32 +360,21 @@ export function SystemDeckFilterPanel({
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerClassName="flex-row gap-1.5"
+            contentContainerStyle={{ flexDirection: 'row', gap: 7, paddingVertical: 2 }}
           >
-            {SYSTEM_DECK_EXAM_PART_OPTIONS.map((option) => {
-              const active = selectedExamPart === option.value
-              return (
-                <TouchableOpacity
-                  key={option.value}
-                  onPress={() => onSelectExamPart(option.value)}
-                  activeOpacity={0.8}
-                  className={`px-3 py-1.5 rounded-xl border ${
-                    active ? 'bg-sky-600 border-sky-600' : 'bg-surfaceSubtle border-border/70'
-                  }`}
-                >
-                  <Text
-                    className={`text-[11px] font-extrabold ${
-                      active ? 'text-white' : 'text-textSecondary'
-                    }`}
-                  >
-                    {isVietnamese ? option.labelVi : option.labelEn}
-                  </Text>
-                </TouchableOpacity>
-              )
-            })}
+            {SYSTEM_DECK_EXAM_PART_OPTIONS.map((option) => (
+              <AnimatedFilterChip
+                key={option.value}
+                label={isVietnamese ? option.labelVi : option.labelEn}
+                active={selectedExamPart === option.value}
+                activeBackgroundColor="#0284C7"
+                showCheck
+                onPress={() => onSelectExamPart(option.value)}
+              />
+            ))}
           </ScrollView>
         </View>
-      </View>
+      </Animated.View>
 
       <Modal
         visible={topicModalVisible}
@@ -292,16 +382,23 @@ export function SystemDeckFilterPanel({
         transparent
         onRequestClose={() => setTopicModalVisible(false)}
       >
-        <View className="flex-1 bg-black/45 justify-end">
-          <View className="bg-surface rounded-t-3xl max-h-[78%] pt-4 pb-8 px-4">
+        <View className="flex-1 bg-black/50 justify-end">
+          <View className="bg-surface rounded-t-3xl max-h-[82%] pt-4 pb-8 px-4">
+            <View className="w-10 h-1 rounded-full bg-slate-200 self-center mb-3" />
+
             <View className="flex-row items-center justify-between mb-3">
               <View>
                 <Text className="text-base font-black text-textPrimary">
-                  {isVietnamese ? 'Chọn chủ đề từ vựng' : 'Select Vocabulary Topic'}
+                  {isVietnamese ? 'Chọn nhiều chủ đề từ vựng' : 'Select Vocabulary Topics'}
                 </Text>
                 <Text className="text-xs text-textSecondary mt-0.5">
-                  {availableTopics.length}{' '}
-                  {isVietnamese ? 'chủ đề có sẵn' : 'topics available'}
+                  {selectedTopics.length > 0
+                    ? isVietnamese
+                      ? `Đang chọn ${selectedTopics.length} / ${availableTopics.length} chủ đề`
+                      : `${selectedTopics.length} / ${availableTopics.length} selected`
+                    : isVietnamese
+                      ? `${availableTopics.length} chủ đề có sẵn`
+                      : `${availableTopics.length} topics available`}
                 </Text>
               </View>
               <TouchableOpacity
@@ -312,11 +409,11 @@ export function SystemDeckFilterPanel({
               </TouchableOpacity>
             </View>
 
-            <View className="flex-row items-center bg-surfaceSubtle rounded-2xl px-3.5 h-10 border border-border/80 mb-3">
+            <View className="flex-row items-center bg-surfaceSubtle rounded-2xl px-3.5 h-11 border border-border/80 mb-3">
               <Search size={15} color={theme.colors.textTertiary} />
               <TextInput
                 className="flex-1 text-xs text-textPrimary font-medium ml-2"
-                placeholder={isVietnamese ? 'Tìm nhanh chủ đề...' : 'Search topics...'}
+                placeholder={isVietnamese ? 'Tìm nhanh chủ đề (hỗ trợ không dấu)...' : 'Search topics...'}
                 placeholderTextColor={theme.colors.textDisabled}
                 value={topicSearch}
                 onChangeText={setTopicSearch}
@@ -332,45 +429,47 @@ export function SystemDeckFilterPanel({
               data={modalTopics}
               keyExtractor={(item, idx) => String(item._id || item.id || idx)}
               showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: 12 }}
               ListHeaderComponent={
                 <TouchableOpacity
-                  onPress={() => {
-                    onSelectTopic('ALL')
-                    setTopicModalVisible(false)
-                    setTopicSearch('')
-                  }}
+                  onPress={onClearTopics}
                   className={`flex-row items-center justify-between px-3.5 py-3 rounded-2xl mb-1.5 border ${
-                    selectedTopic === 'ALL'
+                    selectedTopics.length === 0
                       ? 'bg-primarySoft border-primary/30'
                       : 'bg-surface border-border/60'
                   }`}
                 >
                   <Text
                     className={`text-xs font-extrabold ${
-                      selectedTopic === 'ALL' ? 'text-primary' : 'text-textPrimary'
+                      selectedTopics.length === 0 ? 'text-primary' : 'text-textPrimary'
                     }`}
                   >
                     {isVietnamese ? 'Tất cả chủ đề' : 'All Topics'}
                   </Text>
-                  {selectedTopic === 'ALL' ? (
-                    <Check size={15} color={theme.colors.primary} strokeWidth={2.5} />
-                  ) : null}
+                  <View
+                    className={`w-5 h-5 rounded-md items-center justify-center border ${
+                      selectedTopics.length === 0
+                        ? 'bg-primary border-primary'
+                        : 'bg-white border-slate-300'
+                    }`}
+                  >
+                    {selectedTopics.length === 0 ? (
+                      <Check size={12} color="#ffffff" strokeWidth={3} />
+                    ) : null}
+                  </View>
                 </TouchableOpacity>
               }
               renderItem={({ item }) => {
                 const id = String(item._id || item.id || '')
-                const active = selectedTopic === id
+                const active = selectedTopics.includes(id)
                 const label = isVietnamese
                   ? item.name_vi || item.name_en
                   : item.name_en || item.name_vi
                 const subLabel = isVietnamese ? item.name_en : item.name_vi
                 return (
                   <TouchableOpacity
-                    onPress={() => {
-                      onSelectTopic(id)
-                      setTopicModalVisible(false)
-                      setTopicSearch('')
-                    }}
+                    onPress={() => onToggleTopic(id)}
+                    activeOpacity={0.78}
                     className={`flex-row items-center justify-between px-3.5 py-3 rounded-2xl mb-1.5 border ${
                       active
                         ? 'bg-primarySoft border-primary/30'
@@ -389,13 +488,49 @@ export function SystemDeckFilterPanel({
                         <Text className="text-[11px] text-textTertiary mt-0.5">{subLabel}</Text>
                       ) : null}
                     </View>
-                    {active ? (
-                      <Check size={15} color={theme.colors.primary} strokeWidth={2.5} />
-                    ) : null}
+                    <View
+                      className={`w-5 h-5 rounded-md items-center justify-center border ${
+                        active ? 'bg-primary border-primary' : 'bg-white border-slate-300'
+                      }`}
+                    >
+                      {active ? <Check size={12} color="#ffffff" strokeWidth={3} /> : null}
+                    </View>
                   </TouchableOpacity>
                 )
               }}
             />
+
+            <View className="flex-row gap-2.5 pt-3 border-t border-border/70">
+              {selectedTopics.length > 0 ? (
+                <TouchableOpacity
+                  onPress={onClearTopics}
+                  activeOpacity={0.82}
+                  className="px-4 py-3 rounded-2xl bg-surfaceSubtle border border-border"
+                >
+                  <Text className="text-xs font-extrabold text-textSecondary">
+                    {isVietnamese ? 'Bỏ chọn' : 'Clear'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity
+                onPress={() => {
+                  setTopicModalVisible(false)
+                  setTopicSearch('')
+                }}
+                activeOpacity={0.85}
+                className="flex-1 py-3 rounded-2xl bg-primary items-center justify-center"
+              >
+                <Text className="text-xs font-black text-white">
+                  {selectedTopics.length > 0
+                    ? isVietnamese
+                      ? `Áp dụng (${selectedTopics.length} chủ đề)`
+                      : `Apply (${selectedTopics.length} topics)`
+                    : isVietnamese
+                      ? 'Xong'
+                      : 'Done'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>

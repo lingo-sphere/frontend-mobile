@@ -13,7 +13,14 @@ import {
   Pressable,
   StyleSheet,
   type GestureResponderEvent,
+  type KeyboardEvent,
 } from 'react-native'
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { MessagesSquare } from 'lucide-react-native'
@@ -90,6 +97,12 @@ export default function CommunityScreen() {
   const [isViewerVisible, setIsViewerVisible] = useState(false)
 
   const flatListRef = useRef<FlatList<ChatMessage>>(null)
+  const isKeyboardVisibleRef = useRef(false)
+  const iosKeyboardHeight = useSharedValue(0)
+
+  const iosKeyboardAnimatedStyle = useAnimatedStyle(() => ({
+    paddingBottom: iosKeyboardHeight.value,
+  }))
 
   const {
     messages,
@@ -125,21 +138,56 @@ export default function CommunityScreen() {
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
 
-    const showSub = Keyboard.addListener(showEvent, () => {
+    const handleShow = (event: KeyboardEvent) => {
+      isKeyboardVisibleRef.current = true
       setIsKeyboardVisible(true)
+      if (Platform.OS === 'ios') {
+        const nextHeight = Math.max(0, event.endCoordinates?.height ?? 0)
+        const duration = event.duration && event.duration > 0 ? event.duration : 240
+        iosKeyboardHeight.value = withTiming(nextHeight, {
+          duration,
+          easing: Easing.out(Easing.cubic),
+        })
+      }
       setTimeout(() => {
         flatListRef.current?.scrollToOffset({ offset: 0, animated: true })
       }, 80)
-    })
-    const hideSub = Keyboard.addListener(hideEvent, () => {
+    }
+
+    const handleHide = (event: KeyboardEvent) => {
+      isKeyboardVisibleRef.current = false
       setIsKeyboardVisible(false)
-    })
+      if (Platform.OS === 'ios') {
+        const duration = event.duration && event.duration > 0 ? event.duration : 200
+        iosKeyboardHeight.value = withTiming(0, {
+          duration,
+          easing: Easing.out(Easing.cubic),
+        })
+      }
+    }
+
+    const showSub = Keyboard.addListener(showEvent, handleShow)
+    const hideSub = Keyboard.addListener(hideEvent, handleHide)
+    const frameSub =
+      Platform.OS === 'ios'
+        ? Keyboard.addListener('keyboardWillChangeFrame', (event: KeyboardEvent) => {
+            const nextHeight = Math.max(0, event.endCoordinates?.height ?? 0)
+            if (nextHeight > 0 && isKeyboardVisibleRef.current) {
+              const duration = event.duration && event.duration > 0 ? event.duration : 180
+              iosKeyboardHeight.value = withTiming(nextHeight, {
+                duration,
+                easing: Easing.out(Easing.cubic),
+              })
+            }
+          })
+        : null
 
     return () => {
       showSub.remove()
       hideSub.remove()
+      frameSub?.remove()
     }
-  }, [])
+  }, [iosKeyboardHeight])
 
   const handleSendText = () => {
     const trimmed = inputText.trim()
@@ -290,7 +338,9 @@ export default function CommunityScreen() {
         onRefresh={refreshData}
       />
 
-      <View className="flex-1" style={{ backgroundColor: '#F3F5FA' }}>
+      <Animated.View
+        style={[{ flex: 1, backgroundColor: '#F3F5FA' }, Platform.OS === 'ios' ? iosKeyboardAnimatedStyle : undefined]}
+      >
         {isLoading ? (
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -300,8 +350,8 @@ export default function CommunityScreen() {
           </View>
         ) : (
           <KeyboardAvoidingView
-            className="flex-1"
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            style={{ flex: 1 }}
+            behavior={Platform.OS === 'android' ? 'height' : undefined}
           >
             {invertedMessages.length === 0 ? (
               <View className="flex-1 items-center justify-center px-8 py-20">
@@ -358,7 +408,7 @@ export default function CommunityScreen() {
             />
           </KeyboardAvoidingView>
         )}
-      </View>
+      </Animated.View>
 
       <ZaloImagePickerModal
         visible={isPickerVisible}

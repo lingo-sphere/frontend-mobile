@@ -106,7 +106,13 @@ export function CommunityChatComposer({
 
           <View className="flex-1 bg-slate-100/90 border border-slate-200/80 rounded-[22px] px-4 py-1.5 min-h-[42px] justify-center">
             <TextInput
-              className="text-[15px] text-slate-900 max-h-28 py-1"
+              style={{
+                fontSize: 15,
+                lineHeight: 20,
+                color: '#0F172A',
+                maxHeight: 112,
+                paddingVertical: 4,
+              }}
               placeholder={t('communityExtra.typeMessagePlaceholder')}
               placeholderTextColor="#94A3B8"
               value={inputText}

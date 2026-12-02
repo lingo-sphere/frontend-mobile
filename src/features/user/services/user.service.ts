@@ -6,12 +6,14 @@ import {
   UserSchema,
   UserProfileResponseSchema,
   GamificationProfileSchema,
+  LeaderboardListSchema,
   type User,
   type UserProfileResponse,
   type GamificationProfile,
+  type LeaderboardEntry,
 } from '@/features/user/schemas/user.schema'
 
-export type { User, UserProfileResponse, GamificationProfile }
+export type { User, UserProfileResponse, GamificationProfile, LeaderboardEntry }
 
 export const userService = {
   async getProfile(): Promise<UserProfileResponse> {
@@ -41,6 +43,17 @@ export const userService = {
 
   async getGamificationProfile(): Promise<GamificationProfile> {
     return api.get<GamificationProfile>(API_CONFIG.ENDPOINTS.USERS.GAMIFICATION, undefined, GamificationProfileSchema)
+  },
+
+  async getLeaderboard(params?: {
+    timeframe?: 'all' | 'weekly' | 'monthly' | 'streak'
+    limit?: number
+  }): Promise<LeaderboardEntry[]> {
+    return api.get<LeaderboardEntry[]>(
+      API_CONFIG.ENDPOINTS.USERS.LEADERBOARD,
+      { params },
+      LeaderboardListSchema,
+    )
   },
 
   async getMyDailyActivities(): Promise<Array<Record<string, unknown>>> {

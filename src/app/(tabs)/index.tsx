@@ -41,6 +41,8 @@ import { usePracticeDashboardQuery, useSkillsWeaknessesQuery } from '@/features/
 import { HomePracticeMistakesCard } from '@/features/progress/components/home-practice-mistakes.card'
 import type { TimePeriod } from '@/features/progress/types/progress.types'
 import { userService } from '@/features/user/services/user.service'
+import { useTopStreakLeaderboardQuery } from '@/features/user/hooks/use.streak.leaderboard.query'
+import { HomeStreakChampionBadge } from '@/features/user/components/home.streak.champion.badge'
 import { useTheme } from '@/contexts/theme.context'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { useFloatingActionsStore } from '@/stores/floating.actions.store'
@@ -61,6 +63,11 @@ export default function DashboardScreen() {
   const { data: practiceDashboard, refetch: refetchPracticeDashboard } = usePracticeDashboardQuery(selectedPeriod, isAuthenticated)
   const { data: allWeaknesses = [], refetch: refetchWeaknesses } = useSkillsWeaknessesQuery(12, isAuthenticated)
   const { data: cartData } = useCartQuery(isAuthenticated)
+  const {
+    champion: streakChampion,
+    leaders: streakLeaders,
+    refetch: refetchStreakLeaderboard,
+  } = useTopStreakLeaderboardQuery(50)
 
   const [refreshing, setRefreshing] = useState(false)
   const [freezeLoading, setFreezeLoading] = useState(false)
@@ -80,6 +87,7 @@ export default function DashboardScreen() {
       refetchEnrolled(),
       refetchPracticeDashboard(),
       refetchWeaknesses(),
+      refetchStreakLeaderboard(),
     ])
     setRefreshing(false)
   }
@@ -323,7 +331,8 @@ export default function DashboardScreen() {
                 style={{
                   backgroundColor: isDark ? '#1E1B4B' : '#0F172A',
                   borderRadius: 24,
-                  padding: 20,
+                  paddingHorizontal: 16,
+                  paddingVertical: 18,
                   borderWidth: 1,
                   borderColor: isDark ? 'rgba(99, 102, 241, 0.3)' : 'rgba(255, 255, 255, 0.15)',
                   elevation: 8,
@@ -333,7 +342,7 @@ export default function DashboardScreen() {
                   shadowRadius: 16,
                 }}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                     <View
                       style={{
@@ -369,12 +378,12 @@ export default function DashboardScreen() {
                 </View>
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
                     <View
                       style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 18,
+                        width: 40,
+                        height: 40,
+                        borderRadius: 14,
                         backgroundColor: 'rgba(249, 115, 22, 0.18)',
                         borderWidth: 1,
                         borderColor: 'rgba(249, 115, 22, 0.35)',
@@ -382,26 +391,42 @@ export default function DashboardScreen() {
                         justifyContent: 'center',
                       }}
                     >
-                      <Flame size={24} color="#FB923C" />
+                      <Flame size={20} color="#FB923C" />
                     </View>
-                    <View>
-                      <Text style={{ fontSize: 24, fontWeight: '900', color: '#ffffff', letterSpacing: -0.5 }}>
+                    <View style={{ flexShrink: 1 }}>
+                      <Text style={{ fontSize: 22, fontWeight: '900', color: '#ffffff', letterSpacing: -0.5 }}>
                         {streakCount}
                       </Text>
-                      <Text style={{ fontSize: 12, fontWeight: '600', color: '#FB923C' }}>
+                      <Text
+                        style={{ fontSize: 10.5, fontWeight: '600', color: '#FB923C' }}
+                        numberOfLines={1}
+                      >
                         {t('dashboard.dayStreakTitle')}
                       </Text>
                     </View>
                   </View>
 
-                  <View style={{ width: 1, height: 36, backgroundColor: 'rgba(255, 255, 255, 0.15)' }} />
+                  <HomeStreakChampionBadge
+                    champion={streakChampion}
+                    leaders={streakLeaders}
+                    currentUserId={user?.user_id}
+                    cardBackgroundColor={isDark ? '#1E1B4B' : '#0F172A'}
+                  />
 
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <View
+                    style={{
+                      flex: 1,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'flex-end',
+                      gap: 9,
+                    }}
+                  >
                     <View
                       style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 18,
+                        width: 40,
+                        height: 40,
+                        borderRadius: 14,
                         backgroundColor: 'rgba(43, 53, 206, 0.25)',
                         borderWidth: 1,
                         borderColor: 'rgba(99, 102, 241, 0.4)',
@@ -409,13 +434,16 @@ export default function DashboardScreen() {
                         justifyContent: 'center',
                       }}
                     >
-                      <Award size={24} color="#818CF8" />
+                      <Award size={20} color="#818CF8" />
                     </View>
-                    <View>
-                      <Text style={{ fontSize: 24, fontWeight: '900', color: '#ffffff', letterSpacing: -0.5 }}>
+                    <View style={{ flexShrink: 1 }}>
+                      <Text style={{ fontSize: 22, fontWeight: '900', color: '#ffffff', letterSpacing: -0.5 }}>
                         {user?.level || 'A1'}
                       </Text>
-                      <Text style={{ fontSize: 12, fontWeight: '600', color: '#818CF8' }}>
+                      <Text
+                        style={{ fontSize: 10.5, fontWeight: '600', color: '#818CF8' }}
+                        numberOfLines={1}
+                      >
                         {t('dashboard.levelTitle')}
                       </Text>
                     </View>

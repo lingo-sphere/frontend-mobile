@@ -1,4 +1,4 @@
-// Màn hình sổ từ vựng, bộ thẻ flashcard SRS và các chủ đề từ vựng tiếng Anh trên ứng dụng di động
+// Màn hình sổ từ vựng, mục tiêu học hàng ngày và các bộ thẻ flashcard SRS trên ứng dụng di động
 import { useMemo, useState } from 'react'
 import {
   View,
@@ -18,11 +18,6 @@ import {
   FolderOpen,
   ArrowRight,
   Search,
-  MessageSquare,
-  Clock,
-  Heart,
-  User,
-  Shirt,
   Play,
   Brain,
   Globe,
@@ -32,13 +27,11 @@ import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
 import {
   usePublicDecksQuery,
-  useTopicsQuery,
   useMyEnrollmentsQuery,
 } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { useDeckManagementActions } from '@/features/vocabulary/hooks/use.deck.management.actions'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
-import type { BackendTopic } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { CommunityDeckCard } from '@/features/vocabulary/components/community.deck.card'
 import { SystemDeckCard } from '@/features/vocabulary/components/system.deck.card'
 import { VocabularyDailyGoalCard } from '@/features/vocabulary/components/vocabulary.daily.goal.card'
@@ -62,7 +55,6 @@ export default function VocabularyScreen() {
   const userId = user?.user_id
 
   const { data: decks = [], isLoading: decksLoading, refetch: refetchDecks } = usePublicDecksQuery()
-  const { data: topics = [], isLoading: topicsLoading, refetch: refetchTopics } = useTopicsQuery()
   const { data: myEnrolledDecks = [], refetch: refetchEnrollments } = useMyEnrollmentsQuery(Boolean(userId))
 
   const {
@@ -146,134 +138,10 @@ export default function VocabularyScreen() {
     useFloatingActionsStore.getState().restoreAll()
     await Promise.all([
       refetchDecks(),
-      refetchTopics(),
       userId ? refetchEnrollments() : Promise.resolve(),
       queryClient.invalidateQueries({ queryKey: ['vocabulary'] }),
     ])
     setRefreshing(false)
-  }
-
-  const getTopicTheme = (topic: BackendTopic, index: number) => {
-    const name = (topic.name_vi + ' ' + topic.name_en).toLowerCase()
-
-    if (/(?:communication|giao ti\u1ebfp)/i.test(name)) {
-      return {
-        icon: MessageSquare,
-        color: '#059669',
-        bg: 'bg-emerald-500/10',
-        border: 'border-emerald-500/25',
-        badgeBg: 'bg-emerald-100/90',
-        badgeText: 'text-emerald-900',
-      }
-    }
-
-    if (/(?:time|th\u1eddi gian|th\u00f3i quen)/i.test(name)) {
-      return {
-        icon: Clock,
-        color: '#0284c7',
-        bg: 'bg-sky-500/10',
-        border: 'border-sky-500/25',
-        badgeBg: 'bg-sky-100/90',
-        badgeText: 'text-sky-900',
-      }
-    }
-
-    if (/(?:family|gia \u0111\u00ecnh|quan h\u1ec7)/i.test(name)) {
-      return {
-        icon: Heart,
-        color: '#e11d48',
-        bg: 'bg-rose-500/10',
-        border: 'border-rose-500/25',
-        badgeBg: 'bg-rose-100/90',
-        badgeText: 'text-rose-900',
-      }
-    }
-
-    if (/(?:body|c\u01a1 th\u1ec3|ngo\u1ea1i h\u00ecnh)/i.test(name)) {
-      return {
-        icon: User,
-        color: '#d97706',
-        bg: 'bg-amber-500/10',
-        border: 'border-amber-500/25',
-        badgeBg: 'bg-amber-100/90',
-        badgeText: 'text-amber-900',
-      }
-    }
-
-    if (/(?:emotion|c\u1ea3m x\u00fac|t\u00ednh c\u00e1ch)/i.test(name)) {
-      return {
-        icon: Sparkles,
-        color: '#9333ea',
-        bg: 'bg-purple-500/10',
-        border: 'border-purple-500/25',
-        badgeBg: 'bg-purple-100/90',
-        badgeText: 'text-purple-900',
-      }
-    }
-
-    if (/(?:clothing|trang ph\u1ee5c|th\u1eddi trang)/i.test(name)) {
-      return {
-        icon: Shirt,
-        color: '#4f46e5',
-        bg: 'bg-indigo-500/10',
-        border: 'border-indigo-500/25',
-        badgeBg: 'bg-indigo-100/90',
-        badgeText: 'text-indigo-900',
-      }
-    }
-
-    const palettes = [
-      {
-        icon: MessageSquare,
-        color: '#059669',
-        bg: 'bg-emerald-500/10',
-        border: 'border-emerald-500/25',
-        badgeBg: 'bg-emerald-100/90',
-        badgeText: 'text-emerald-900',
-      },
-      {
-        icon: Clock,
-        color: '#0284c7',
-        bg: 'bg-sky-500/10',
-        border: 'border-sky-500/25',
-        badgeBg: 'bg-sky-100/90',
-        badgeText: 'text-sky-900',
-      },
-      {
-        icon: Heart,
-        color: '#e11d48',
-        bg: 'bg-rose-500/10',
-        border: 'border-rose-500/25',
-        badgeBg: 'bg-rose-100/90',
-        badgeText: 'text-rose-900',
-      },
-      {
-        icon: User,
-        color: '#d97706',
-        bg: 'bg-amber-500/10',
-        border: 'border-amber-500/25',
-        badgeBg: 'bg-amber-100/90',
-        badgeText: 'text-amber-900',
-      },
-      {
-        icon: Sparkles,
-        color: '#9333ea',
-        bg: 'bg-purple-500/10',
-        border: 'border-purple-500/25',
-        badgeBg: 'bg-purple-100/90',
-        badgeText: 'text-purple-900',
-      },
-      {
-        icon: Shirt,
-        color: '#4f46e5',
-        bg: 'bg-indigo-500/10',
-        border: 'border-indigo-500/25',
-        badgeBg: 'bg-indigo-100/90',
-        badgeText: 'text-indigo-900',
-      },
-    ]
-
-    return palettes[index % palettes.length]
   }
 
   return (
@@ -431,92 +299,6 @@ export default function VocabularyScreen() {
           </View>
           <ChevronRight size={18} color={theme.colors.primary} />
         </TouchableOpacity>
-
-        <View className="flex-row justify-between items-center mb-3 px-0.5">
-          <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-4 bg-primary rounded-full" />
-            <Text className="text-sm font-black text-textPrimary tracking-wide">
-              {t('vocabulary.topicsSectionTitle')}
-            </Text>
-          </View>
-          <TouchableOpacity onPress={() => router.push('/vocabulary/topics')}>
-            <Text className="text-xs font-bold text-primary">{t('common.viewAll')}</Text>
-          </TouchableOpacity>
-        </View>
-
-        {topicsLoading ? (
-          <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 20 }} />
-        ) : topics.length > 0 ? (
-          <View className="flex-row flex-wrap justify-between mb-6">
-            {topics.slice(0, 6).map((topic, index) => {
-              const themeInfo = getTopicTheme(topic, index)
-              const IconComp = themeInfo.icon
-              const count = topic.lexical_count ?? 0
-              const topicName = i18n.language === 'en' ? (topic.name_en || topic.name_vi) : (topic.name_vi || topic.name_en)
-
-              return (
-                <TouchableOpacity
-                  key={topic._id || topic.id || String(index)}
-                  className="w-[48.2%] bg-surface p-3.5 rounded-3xl border border-slate-100 shadow-xs mb-3"
-                  onPress={() =>
-                    router.push({
-                      pathname: '/vocabulary/topic/[topicId]',
-                      params: {
-                        topicId: topic._id || topic.id || '',
-                        title: topicName,
-                        name_en: topic.name_en || '',
-                        name_vi: topic.name_vi || '',
-                        cefr_level: topic.cefr_level || 'A1',
-                        description_vi: topic.description_vi || '',
-                        lexical_count: String(count),
-                      },
-                    })
-                  }
-                  activeOpacity={0.8}
-                >
-                  <View className="flex-row items-center justify-between mb-2.5">
-                    <View
-                      className={`w-10 h-10 rounded-2xl ${themeInfo.bg} border ${themeInfo.border} items-center justify-center`}
-                    >
-                      <IconComp size={20} color={themeInfo.color} />
-                    </View>
-                    <View className="bg-surfaceSubtle px-2 py-0.5 rounded-lg border border-slate-100">
-                      <Text className="text-[10px] font-black text-textTertiary">
-                        {topic.cefr_level || 'A1'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text
-                    className="text-xs font-black text-textPrimary leading-snug mb-2"
-                    numberOfLines={2}
-                  >
-                    {topicName}
-                  </Text>
-
-                  <View className="flex-row items-center justify-between pt-2 border-t border-slate-100">
-                    {count > 0 ? (
-                      <View className={`px-2 py-0.5 rounded-md ${themeInfo.badgeBg}`}>
-                        <Text className={`text-[10px] font-extrabold ${themeInfo.badgeText}`}>
-                          {t('vocabulary.wordsUnit', { count })}
-                        </Text>
-                      </View>
-                    ) : (
-                      <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-slate-100">
-                        <Text className="text-[10px] font-medium text-textTertiary">
-                          {t('vocabulary.comingSoon')}
-                        </Text>
-                      </View>
-                    )}
-                    <ChevronRight size={13} color={theme.colors.textTertiary} />
-                  </View>
-                </TouchableOpacity>
-              )
-            })}
-          </View>
-        ) : (
-          <Text className="text-xs text-textTertiary text-center my-4">{t('vocabulary.noTopics')}</Text>
-        )}
 
         {myEnrolledDecks.length > 0 ? (
           <View className="mb-6">
