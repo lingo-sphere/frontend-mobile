@@ -1,5 +1,6 @@
 // Thẻ hiển thị khóa học hiện đại với huy hiệu nổi bật và cụm nút giỏ hàng, khám phá đồng bộ
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import type { RefObject } from 'react'
+import { View, type ViewInstance, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
 import { useTranslation } from 'react-i18next'
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg'
@@ -26,7 +27,7 @@ interface CourseCatalogCardProps {
   isInCart: boolean
   onNavigate: () => void
   onToggleWishlist: () => void
-  onQuickAddToCart: () => Promise<void> | void
+  onQuickAddToCart: (sourceRef: RefObject<ViewInstance | null>) => Promise<unknown> | unknown
 }
 
 export function CourseCatalogCard({

@@ -22,7 +22,6 @@ import {
   Crown,
   FileText,
   Bell,
-  ShoppingCart,
   TrendingUp,
   Compass,
   FileEdit,
@@ -45,6 +44,8 @@ import { userService } from '@/features/user/services/user.service'
 import { useTheme } from '@/contexts/theme.context'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { useFloatingActionsStore } from '@/stores/floating.actions.store'
+import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
+import { AnimatedHeaderCartButton } from '@/components/ui/animated.header.cart.button'
 
 export default function DashboardScreen() {
   const router = useRouter()
@@ -59,6 +60,7 @@ export default function DashboardScreen() {
   const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
   const { data: practiceDashboard, refetch: refetchPracticeDashboard } = usePracticeDashboardQuery(selectedPeriod, isAuthenticated)
   const { data: allWeaknesses = [], refetch: refetchWeaknesses } = useSkillsWeaknessesQuery(12, isAuthenticated)
+  const { data: cartData } = useCartQuery(isAuthenticated)
 
   const [refreshing, setRefreshing] = useState(false)
   const [freezeLoading, setFreezeLoading] = useState(false)
@@ -256,8 +258,12 @@ export default function DashboardScreen() {
                     }}
                   />
                 </TouchableOpacity>
-                <TouchableOpacity
+                <AnimatedHeaderCartButton
+                  count={cartData?.total_items || 0}
                   onPress={() => router.push(user ? '/cart' : '/(auth)/login')}
+                  iconSize={19}
+                  iconColor="#ffffff"
+                  badgeColor="#10B981"
                   style={{
                     width: 40,
                     height: 40,
@@ -265,13 +271,8 @@ export default function DashboardScreen() {
                     backgroundColor: 'rgba(255, 255, 255, 0.18)',
                     borderWidth: 1,
                     borderColor: 'rgba(255, 255, 255, 0.25)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
                   }}
-                  activeOpacity={0.7}
-                >
-                  <ShoppingCart size={19} color="#ffffff" />
-                </TouchableOpacity>
+                />
                 {isPremium && (
                   <View
                     style={{

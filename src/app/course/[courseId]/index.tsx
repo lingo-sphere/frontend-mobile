@@ -1,8 +1,9 @@
 // Màn hình chi tiết khóa học và thanh toán trực tiếp cho ứng dụng di động
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { type RefObject, useState, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
+  type ViewInstance,
   Text,
   ScrollView,
   TouchableOpacity,
@@ -28,7 +29,6 @@ import {
   Zap,
   Calendar,
   ChevronRight,
-  ShoppingCart,
   ArrowRight,
   User,
   Sparkles,
@@ -52,9 +52,7 @@ import {
 } from '@/features/upgrade/services/subscription.service'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
 import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
-import { cartKeys } from '@/features/cart/keys/cart.keys'
-import { useQueryClient } from '@tanstack/react-query'
-import { cartService } from '@/features/cart/services/cart.service'
+import { useAddToCartWithFly } from '@/features/cart/hooks/use.add.to.cart.with.fly'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { Lesson, CourseModule } from '@/types/api.types'
 import { theme } from '@/styles/theme'
@@ -63,6 +61,8 @@ import { CoursePlacementPromptModal } from '@/features/courses/components/course
 import { VietQrPaymentContent } from '@/features/upgrade/components/vietqr.payment.content'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { AnimatedHeartButton } from '@/components/ui/animated.heart.button'
+import { AnimatedCartButton } from '@/components/ui/animated.cart.button'
+import { AnimatedHeaderCartButton } from '@/components/ui/animated.header.cart.button'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function CourseDetailScreen() {
@@ -75,9 +75,9 @@ export default function CourseDetailScreen() {
   const user = useAuthStore((s) => s.user)
   const [showPlacementPromptModal, setShowPlacementPromptModal] = useState(false)
 
-  const queryClient = useQueryClient()
   const { data: course, isLoading, isError, refetch } = useCourseDetailQuery(courseId)
   const { data: cartData } = useCartQuery(Boolean(isAuthenticated))
+  const { addToCartWithFly } = useAddToCartWithFly()
   const isInCart = Boolean(courseId && cartData?.items?.some((item) => item.course_id === courseId))
   const { isInWishlist, toggleWishlist } = useWishlist()
   const isWishlisted = isInWishlist(courseId)
@@ -275,42 +275,14 @@ export default function CourseDetailScreen() {
     })
   }
 
-  const handleAddToCart = async () => {
-    if (!isAuthenticated) {
-      router.push('/(auth)/login')
-      return
-    }
-
-    if (isInCart) {
-      showConfirm({
-        title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
-        message: t('courseDetail.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn. Bạn có muốn xem giỏ hàng ngay không?' }),
-        confirmText: t('courseDetail.viewCart'),
-        cancelText: t('courseDetail.stay'),
-        onConfirm: () => router.push('/cart'),
-      })
-      return
-    }
-
-    try {
-      await cartService.addToCart(courseId)
-      await queryClient.invalidateQueries({ queryKey: cartKeys.all })
-      showConfirm({
-        title: t('common.success'),
-        message: t('courseDetail.addedToCart'),
-        confirmText: t('courseDetail.viewCart'),
-        cancelText: t('courseDetail.stay'),
-        onConfirm: () => router.push('/cart'),
-      })
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : ''
-      const isAlreadyInCart =
-        msg.toLowerCase().includes('đã có trong giỏ') ||
-        msg.toLowerCase().includes('already in cart') ||
-        msg.toLowerCase().includes('conflict')
-
-      if (isAlreadyInCart) {
-        await queryClient.invalidateQueries({ queryKey: cartKeys.all })
+  const handleAddToCart = async (sourceRef?: RefObject<ViewInstance | null>): Promise<boolean> => {
+    return addToCartWithFly({
+      courseId,
+      thumbnailUrl: course?.thumbnail_url,
+      sourceRef,
+      isInCart,
+      onRequireAuth: () => router.push('/(auth)/login'),
+      onAlreadyInCart: () => {
         showConfirm({
           title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
           message: t('courseDetail.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn. Bạn có muốn xem giỏ hàng ngay không?' }),
@@ -318,14 +290,22 @@ export default function CourseDetailScreen() {
           cancelText: t('courseDetail.stay'),
           onConfirm: () => router.push('/cart'),
         })
-      } else {
+      },
+      onAdded: () => {
+        showToast({
+          type: 'success',
+          title: t('common.success'),
+          message: t('courseDetail.addedToCart'),
+        })
+      },
+      onError: (msg) => {
         showAlert({
           title: t('common.error'),
           message: msg || t('courseDetail.cannotAddToCart'),
           type: 'error',
         })
-      }
-    }
+      },
+    })
   }
 
   const handleSaveSchedule = async () => {
@@ -444,17 +424,34 @@ export default function CourseDetailScreen() {
         >
           <ArrowLeft size={20} color={theme.colors.textPrimary} />
         </TouchableOpacity>
-        <Text className="text-sm font-extrabold text-textPrimary flex-1 text-center mx-3" numberOfLines={1}>
+        <Text className="text-sm font-extrabold text-textPrimary flex-1 text-center mx-2" numberOfLines={1}>
           {course.title}
         </Text>
-        <AnimatedHeartButton
-          isLiked={isWishlisted}
-          onPress={() => toggleWishlist(courseId)}
-          size={18}
-          activeColor={theme.colors.error}
-          inactiveColor={theme.colors.textSecondary}
-          className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
-        />
+        <View className="flex-row items-center gap-2">
+          <AnimatedHeartButton
+            isLiked={isWishlisted}
+            onPress={() => toggleWishlist(courseId)}
+            size={18}
+            activeColor={theme.colors.error}
+            inactiveColor={theme.colors.textSecondary}
+            className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
+          />
+          <AnimatedHeaderCartButton
+            count={cartData?.total_items || 0}
+            onPress={() => router.push(isAuthenticated ? '/cart' : '/(auth)/login')}
+            iconSize={18}
+            iconColor={theme.colors.primary}
+            badgeColor={theme.colors.primary}
+            accessibilityLabel={t('cart.title')}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 20,
+              backgroundColor: theme.colors.surfaceSubtle,
+              borderColor: theme.colors.borderLight,
+            }}
+          />
+        </View>
       </View>
 
       <ScrollView contentContainerClassName="px-5 pt-4 pb-[110px]" showsVerticalScrollIndicator={false}>
@@ -906,18 +903,14 @@ export default function CourseDetailScreen() {
             </TouchableOpacity>
           )}
           {!isFree && !isEnrolled && (
-            <TouchableOpacity
-              className={`${
-                isInCart ? 'bg-emerald-600 border-emerald-700' : 'bg-surfaceSubtle border-border'
-              } px-3.5 py-2.5 rounded-2xl border flex-row items-center gap-1.5 shadow-xs`}
+            <AnimatedCartButton
+              isInCart={isInCart}
               onPress={handleAddToCart}
-              activeOpacity={0.8}
-            >
-              <ShoppingCart size={15} color={isInCart ? '#ffffff' : theme.colors.textSecondary} />
-              {isInCart ? (
-                <Text className="text-white text-xs font-bold">{t('courses.inCart', { defaultValue: 'Đã trong giỏ' })}</Text>
-              ) : null}
-            </TouchableOpacity>
+              variant={isInCart ? 'pill' : 'icon'}
+              size={16}
+              buttonSize={42}
+              successLabel={t('courses.inCart', { defaultValue: 'Đã trong giỏ' })}
+            />
           )}
           <TouchableOpacity
             className={`bg-primary px-5 py-2.5 rounded-2xl shadow-xs ${isEnrolling || isProcessingPayment ? 'opacity-70' : ''}`}

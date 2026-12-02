@@ -1,7 +1,8 @@
 // Màn hình quản lý danh sách khóa học yêu thích với giao diện cao cấp và hiệu ứng tương tác mượt mà
-import { useState, useMemo } from 'react'
+import { type RefObject, useState, useMemo, useRef } from 'react'
 import {
   View,
+  type ViewInstance,
   Text,
   TouchableOpacity,
   FlatList,
@@ -27,6 +28,7 @@ import {
 import { theme } from '@/styles/theme'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
 import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
+import { useAddToCartWithFly } from '@/features/cart/hooks/use.add.to.cart.with.fly'
 import { cartKeys } from '@/features/cart/keys/cart.keys'
 import { useQueryClient } from '@tanstack/react-query'
 import { useUserEnrollments } from '@/features/courses/hooks/use.courses.query'
@@ -35,6 +37,8 @@ import { cartService } from '@/features/cart/services/cart.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 import { AnimatedCartButton } from '@/components/ui/animated.cart.button'
+import { AnimatedHeaderCartButton } from '@/components/ui/animated.header.cart.button'
+import { measureViewCenter, triggerCartFlyAnimation } from '@/stores/cart.fly.store'
 
 export default function WishlistScreen() {
   const router = useRouter()
@@ -44,6 +48,8 @@ export default function WishlistScreen() {
   const { isEnrolled } = useUserEnrollments(Boolean(user))
   const { items, isLoading, isError, refetch, removeFromWishlist, isRemoving } = useWishlist()
   const { data: cartData } = useCartQuery(Boolean(user))
+  const { addToCartWithFly } = useAddToCartWithFly()
+  const addAllButtonRef = useRef<ViewInstance>(null)
 
   const cartCourseIds = useMemo(
     () => new Set((cartData?.items || []).map((item) => item.course_id)),
@@ -73,8 +79,45 @@ export default function WishlistScreen() {
     return sum + effective
   }, 0)
 
-  const handleAddToCart = async (courseId: string) => {
-    if (cartCourseIds.has(courseId)) {
+  const handleAddToCart = async (
+    courseId: string,
+    thumbnailUrl: string | undefined,
+    sourceRef: RefObject<ViewInstance | null>,
+  ): Promise<boolean> => {
+    return addToCartWithFly({
+      courseId,
+      thumbnailUrl,
+      sourceRef,
+      isInCart: cartCourseIds.has(courseId),
+      onRequireAuth: () => router.push('/(auth)/login'),
+      onAlreadyInCart: () => {
+        showToast({
+          type: 'info',
+          title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
+          message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
+        })
+      },
+      onAdded: () => {
+        showToast({
+          type: 'success',
+          title: t('wishlist.addedToCartTitle'),
+          message: t('courses.addedToCartMessage'),
+        })
+      },
+      onError: (msg) => {
+        showToast({
+          type: 'error',
+          message: msg || t('wishlist.addToCartError'),
+        })
+      },
+    })
+  }
+
+  const handleAddAllToCart = async () => {
+    if (unownedItems.length === 0 || isAddingAll) return
+
+    const pendingItems = unownedItems.filter((item) => !cartCourseIds.has(item.course_id))
+    if (pendingItems.length === 0) {
       showToast({
         type: 'info',
         title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
@@ -84,51 +127,47 @@ export default function WishlistScreen() {
     }
 
     try {
-      await cartService.addToCart(courseId)
-      await queryClient.invalidateQueries({ queryKey: cartKeys.all })
-      showToast({
-        type: 'success',
-        title: t('wishlist.addedToCartTitle'),
-        message: t('courses.addedToCartMessage'),
-      })
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : ''
-      const isAlreadyInCart =
-        msg.toLowerCase().includes('đã có trong giỏ') ||
-        msg.toLowerCase().includes('already in cart') ||
-        msg.toLowerCase().includes('conflict')
+      setIsAddingAll(true)
+      const sourcePoint = await measureViewCenter(addAllButtonRef)
+      const addedItems: typeof pendingItems = []
+      for (const item of pendingItems) {
+        try {
+          await cartService.addToCart(item.course_id)
+          addedItems.push(item)
+        } catch {}
+      }
 
-      if (isAlreadyInCart) {
+      if (addedItems.length === 0) {
         await queryClient.invalidateQueries({ queryKey: cartKeys.all })
         showToast({
           type: 'info',
           title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
           message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
         })
-      } else {
-        showToast({
-          type: 'error',
-          message: msg || t('wishlist.addToCartError'),
+        return
+      }
+
+      const flyTargets = addedItems.slice(0, 5)
+      if (sourcePoint) {
+        flyTargets.forEach((item, index) => {
+          setTimeout(() => {
+            void triggerCartFlyAnimation({
+              sourcePoint,
+              thumbnailUrl: item.thumbnail_url ? resolveMediaUrl(item.thumbnail_url) : undefined,
+            })
+          }, index * 100)
         })
       }
-    }
-  }
 
-  const handleAddAllToCart = async () => {
-    if (unownedItems.length === 0 || isAddingAll) return
-
-    try {
-      setIsAddingAll(true)
-      for (const item of unownedItems) {
-        try {
-          await cartService.addToCart(item.course_id)
-        } catch {}
-      }
-      showToast({
-        type: 'success',
-        title: t('wishlist.addedToCartTitle'),
-        message: t('wishlist.addAllSuccess'),
-      })
+      const totalDelayMs = sourcePoint ? (flyTargets.length - 1) * 100 + 560 : 0
+      setTimeout(() => {
+        void queryClient.invalidateQueries({ queryKey: cartKeys.all })
+        showToast({
+          type: 'success',
+          title: t('wishlist.addedToCartTitle'),
+          message: t('wishlist.addAllSuccess'),
+        })
+      }, totalDelayMs)
     } catch {
       showToast({
         type: 'error',
@@ -176,14 +215,21 @@ export default function WishlistScreen() {
           </View>
         </View>
 
-        <TouchableOpacity
+        <AnimatedHeaderCartButton
+          count={cartData?.total_items || 0}
           onPress={() => router.push('/cart')}
-          className="w-10 h-10 rounded-2xl bg-surfaceSubtle border border-slate-200/70 items-center justify-center shadow-xs"
-          activeOpacity={0.7}
+          iconSize={18}
+          iconColor={theme.colors.textPrimary}
+          badgeColor={theme.colors.primary}
           accessibilityLabel={t('cart.title')}
-        >
-          <ShoppingCart size={18} color={theme.colors.textPrimary} />
-        </TouchableOpacity>
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 16,
+            backgroundColor: theme.colors.surfaceSubtle,
+            borderColor: '#e2e8f0',
+          }}
+        />
       </View>
 
       {isLoading ? (
@@ -372,7 +418,7 @@ export default function WishlistScreen() {
                       ) : (
                         <AnimatedCartButton
                           isInCart={cartCourseIds.has(item.course_id)}
-                          onPress={() => handleAddToCart(item.course_id)}
+                          onPress={(sourceRef) => handleAddToCart(item.course_id, item.thumbnail_url, sourceRef)}
                           size={15}
                         />
                       )}
@@ -409,23 +455,25 @@ export default function WishlistScreen() {
                 </Text>
               </View>
             ) : (
-              <TouchableOpacity
-                onPress={handleAddAllToCart}
-                disabled={isAddingAll}
-                activeOpacity={0.85}
-                className={`flex-row items-center justify-center bg-primary py-3.5 rounded-2xl shadow-sm gap-2 ${
-                  isAddingAll ? 'opacity-60' : ''
-                }`}
-              >
-                {isAddingAll ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <>
-                    <ShoppingCart size={17} color="#ffffff" />
-                    <Text className="text-white text-xs font-black">{t('wishlist.addAllToCart')}</Text>
-                  </>
-                )}
-              </TouchableOpacity>
+              <View ref={addAllButtonRef} collapsable={false}>
+                <TouchableOpacity
+                  onPress={handleAddAllToCart}
+                  disabled={isAddingAll}
+                  activeOpacity={0.85}
+                  className={`flex-row items-center justify-center bg-primary py-3.5 rounded-2xl shadow-sm gap-2 ${
+                    isAddingAll ? 'opacity-60' : ''
+                  }`}
+                >
+                  {isAddingAll ? (
+                    <ActivityIndicator size="small" color="#ffffff" />
+                  ) : (
+                    <>
+                      <ShoppingCart size={17} color="#ffffff" />
+                      <Text className="text-white text-xs font-black">{t('wishlist.addAllToCart')}</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
             )}
           </View>
         </View>

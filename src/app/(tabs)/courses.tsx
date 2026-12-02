@@ -1,7 +1,8 @@
 // Màn hình danh mục khóa học hỗ trợ tìm kiếm, lọc và giao diện hiện đại cho ứng dụng di động
-import { useState, useMemo } from 'react'
+import { type RefObject, useState, useMemo } from 'react'
 import {
   View,
+  type ViewInstance,
   Text,
   TextInput,
   ScrollView,
@@ -21,7 +22,6 @@ import {
   Award,
   AlertCircle,
   Heart,
-  ShoppingCart,
   Sparkles,
   Headphones,
 } from 'lucide-react-native'
@@ -29,10 +29,11 @@ import { useAllCoursesQuery, useUserEnrollments } from '@/features/courses/hooks
 import { useQueryClient } from '@tanstack/react-query'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
 import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
+import { useAddToCartWithFly } from '@/features/cart/hooks/use.add.to.cart.with.fly'
 import { cartKeys } from '@/features/cart/keys/cart.keys'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { cartService } from '@/features/cart/services/cart.service'
 import { CourseCatalogCard } from '@/features/courses/components/course.catalog.card'
+import { AnimatedHeaderCartButton } from '@/components/ui/animated.header.cart.button'
 import type { Course } from '@/types/api.types'
 import { useTheme } from '@/contexts/theme.context'
 import { showToast } from '@/components/ui/feedback/feedback.service'
@@ -50,6 +51,7 @@ export default function CoursesScreen() {
   const { totalItems: wishlistCount, isInWishlist, toggleWishlist } = useWishlist(Boolean(user))
   const { isEnrolled } = useUserEnrollments(Boolean(user))
   const { data: cartData } = useCartQuery(Boolean(user))
+  const { addToCartWithFly } = useAddToCartWithFly()
 
   const cartCourseIds = useMemo(
     () => new Set((cartData?.items || []).map((item) => item.course_id)),
@@ -82,52 +84,40 @@ export default function CoursesScreen() {
     setRefreshing(false)
   }
 
-  const handleQuickAddToCart = async (courseId?: string) => {
-    if (!user) {
-      router.push('/(auth)/login')
-      return
-    }
-    if (!courseId) return
+  const handleQuickAddToCart = async (
+    course: Course,
+    sourceRef: RefObject<ViewInstance | null>,
+  ): Promise<boolean> => {
+    const courseId = course._id
+    if (!courseId) return false
 
-    if (cartCourseIds.has(courseId)) {
-      showToast({
-        type: 'info',
-        message: t('courses.alreadyInCart', {
-          defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.',
-        }),
-      })
-      return
-    }
-
-    try {
-      await cartService.addToCart(courseId)
-      await queryClient.invalidateQueries({ queryKey: cartKeys.all })
-      showToast({
-        type: 'success',
-        message: t('courses.addedToCartMessage'),
-      })
-    } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : ''
-      const isAlreadyInCart =
-        msg.toLowerCase().includes('đã có trong giỏ') ||
-        msg.toLowerCase().includes('already in cart') ||
-        msg.toLowerCase().includes('conflict')
-
-      if (isAlreadyInCart) {
-        await queryClient.invalidateQueries({ queryKey: cartKeys.all })
+    return addToCartWithFly({
+      courseId,
+      thumbnailUrl: course.thumbnail_url,
+      sourceRef,
+      isInCart: cartCourseIds.has(courseId),
+      onRequireAuth: () => router.push('/(auth)/login'),
+      onAlreadyInCart: () => {
         showToast({
           type: 'info',
           message: t('courses.alreadyInCart', {
             defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.',
           }),
         })
-      } else {
+      },
+      onAdded: () => {
+        showToast({
+          type: 'success',
+          message: t('courses.addedToCartMessage'),
+        })
+      },
+      onError: (msg) => {
         showToast({
           type: 'error',
           message: msg || t('courses.addCartError'),
         })
-      }
-    }
+      },
+    })
   }
 
   const renderCourseCard = ({ item }: { item: Course }) => {
@@ -158,7 +148,7 @@ export default function CoursesScreen() {
           }
           if (courseId) toggleWishlist(courseId)
         }}
-        onQuickAddToCart={() => handleQuickAddToCart(courseId)}
+        onQuickAddToCart={(sourceRef) => handleQuickAddToCart(item, sourceRef)}
       />
     )
   }
@@ -212,24 +202,17 @@ export default function CoursesScreen() {
               ) : null}
             </TouchableOpacity>
 
-            <TouchableOpacity
+            <AnimatedHeaderCartButton
+              count={cartData?.total_items || 0}
               onPress={() => router.push(user ? '/cart' : '/(auth)/login')}
-              style={[
-                styles.headerIconBtn,
-                {
-                  backgroundColor: isDark ? colors.surfaceSubtle : '#EEF2FF',
-                  borderColor: isDark ? colors.border : '#C7D2FE',
-                },
-              ]}
-              activeOpacity={0.75}
-            >
-              <ShoppingCart size={18} color={colors.primary} strokeWidth={2.2} />
-              {(cartData?.total_items || 0) > 0 ? (
-                <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-                  <Text style={styles.badgeText}>{cartData?.total_items}</Text>
-                </View>
-              ) : null}
-            </TouchableOpacity>
+              iconSize={18}
+              iconColor={colors.primary}
+              badgeColor={colors.primary}
+              style={{
+                backgroundColor: isDark ? colors.surfaceSubtle : '#EEF2FF',
+                borderColor: isDark ? colors.border : '#C7D2FE',
+              }}
+            />
           </View>
         </View>
 
