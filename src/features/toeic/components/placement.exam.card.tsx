@@ -1,0 +1,189 @@
+// Thẻ hiển thị từng đề thi đánh giá năng lực TOEIC (2 kỹ năng / 4 kỹ năng) trên ứng dụng di động
+import { View, Text, TouchableOpacity } from 'react-native'
+import { useTranslation } from 'react-i18next'
+import {
+  Headphones,
+  BookOpen,
+  Mic,
+  PenTool,
+  Clock,
+  FileText,
+  Award,
+  ArrowRight,
+  Layers,
+  CheckCircle2,
+} from 'lucide-react-native'
+import type { BackendToeicExam } from '@/features/toeic/schemas/exam.schema'
+import { theme } from '@/styles/theme'
+
+export interface PlacementExamCardProps {
+  exam: BackendToeicExam
+  ready: boolean
+  questionCount: number
+  onPress: (exam: BackendToeicExam) => void
+}
+
+function isFourSkillsExam(exam: BackendToeicExam): boolean {
+  return (
+    exam.placement_type === '4SKILLS' ||
+    exam.skills_enabled === 'ALL' ||
+    exam.skills_enabled === '4SKILLS' ||
+    exam.skills_enabled === 'LRSW'
+  )
+}
+
+export function PlacementExamCard({
+  exam,
+  ready,
+  questionCount,
+  onPress,
+}: PlacementExamCardProps) {
+  const { t } = useTranslation()
+  const isFourSkills = isFourSkillsExam(exam)
+
+  const accentColor = isFourSkills ? '#5B21B6' : theme.colors.primary
+  const accentSoftBg = isFourSkills ? '#F3E8FF' : theme.colors.primarySoft
+  const accentBorder = isFourSkills ? '#DDD6FE' : '#C7D2FE'
+  const ctaBg = isFourSkills ? '#4338CA' : theme.colors.primary
+
+  const skills = isFourSkills
+    ? [
+        { key: 'listening', label: 'Listening', icon: Headphones },
+        { key: 'reading', label: 'Reading', icon: BookOpen },
+        { key: 'speaking', label: 'Speaking', icon: Mic },
+        { key: 'writing', label: 'Writing', icon: PenTool },
+      ]
+    : [
+        { key: 'listening', label: 'Listening', icon: Headphones },
+        { key: 'reading', label: 'Reading', icon: BookOpen },
+      ]
+
+  return (
+    <TouchableOpacity
+      onPress={() => onPress(exam)}
+      activeOpacity={0.9}
+      className="bg-surface rounded-3xl border border-border/80 mb-4 overflow-hidden shadow-sm"
+    >
+      <View style={{ height: 5, backgroundColor: accentColor }} />
+
+      <View className="p-5">
+        <View className="flex-row items-center justify-between mb-3.5">
+          <View className="flex-row items-center gap-2.5 flex-1 mr-2">
+            <View
+              className="w-11 h-11 rounded-2xl items-center justify-center border"
+              style={{ backgroundColor: accentSoftBg, borderColor: accentBorder }}
+            >
+              {isFourSkills ? (
+                <Layers size={20} color={accentColor} />
+              ) : (
+                <Headphones size={20} color={accentColor} />
+              )}
+            </View>
+
+            <View className="flex-row items-center flex-wrap gap-1.5 flex-1">
+              <View
+                className="px-2.5 py-1 rounded-lg border"
+                style={{ backgroundColor: accentSoftBg, borderColor: accentBorder }}
+              >
+                <Text
+                  className="text-[10px] font-black tracking-wider"
+                  style={{ color: accentColor }}
+                >
+                  {isFourSkills ? t('toeic.badgeFourSkills') : t('toeic.badgeTwoSkills')}
+                </Text>
+              </View>
+
+              {isFourSkills ? (
+                <View className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200">
+                  <Text className="text-[10px] font-black text-amber-700 tracking-wide">
+                    {t('toeic.badgeComprehensive')}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          </View>
+
+          <View
+            className={`flex-row items-center gap-1 px-2.5 py-1 rounded-full border ${
+              ready ? 'bg-emerald-50 border-emerald-200' : 'bg-surfaceSubtle border-border'
+            }`}
+          >
+            {ready ? <CheckCircle2 size={11} color="#059669" /> : null}
+            <Text className={`text-[10px] font-bold ${ready ? 'text-emerald-700' : 'text-textTertiary'}`}>
+              {ready ? t('toeic.readyStatus') : t('toeic.updating')}
+            </Text>
+          </View>
+        </View>
+
+        <Text className="text-[17px] font-black text-textPrimary leading-6 tracking-tight mb-1.5">
+          {exam.title}
+        </Text>
+
+        {exam.description ? (
+          <Text className="text-xs text-textSecondary leading-5 mb-4" numberOfLines={3}>
+            {exam.description}
+          </Text>
+        ) : null}
+
+        <View className="flex-row flex-wrap gap-2 mb-4">
+          {skills.map((skill) => {
+            const Icon = skill.icon
+            return (
+              <View
+                key={skill.key}
+                className="flex-row items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-surfaceSubtle border border-border/70"
+              >
+                <Icon size={12} color={accentColor} />
+                <Text className="text-[11px] font-bold text-textPrimary">{skill.label}</Text>
+              </View>
+            )
+          })}
+        </View>
+
+        <View className="flex-row items-center justify-between bg-surfaceSubtle rounded-2xl px-3.5 py-3 border border-border/60 mb-4">
+          <View className="flex-row items-center gap-1.5 flex-1 justify-center">
+            <FileText size={14} color={accentColor} />
+            <Text className="text-xs font-extrabold text-textPrimary">
+              {questionCount} {t('toeic.questionsFullUnit')}
+            </Text>
+          </View>
+
+          <View className="w-[1px] h-4 bg-border" />
+
+          <View className="flex-row items-center gap-1.5 flex-1 justify-center">
+            <Clock size={14} color={accentColor} />
+            <Text className="text-xs font-extrabold text-textPrimary">
+              {exam.duration_minutes} {t('toeic.minutesUnit')}
+            </Text>
+          </View>
+
+          <View className="w-[1px] h-4 bg-border" />
+
+          <View className="flex-row items-center gap-1.5 flex-1 justify-center">
+            <Award size={14} color={theme.colors.streak} />
+            <Text className="text-xs font-extrabold text-textPrimary">
+              {exam.attempts_count ?? 0} {t('toeic.attemptsUnit')}
+            </Text>
+          </View>
+        </View>
+
+        <View
+          className="w-full py-3.5 rounded-2xl flex-row items-center justify-center gap-2 shadow-xs"
+          style={{
+            backgroundColor: ready ? ctaBg : theme.colors.surfaceSubtle,
+            borderWidth: ready ? 0 : 1,
+            borderColor: theme.colors.border,
+          }}
+        >
+          <Text
+            className="text-sm font-black tracking-wide"
+            style={{ color: ready ? '#ffffff' : theme.colors.textTertiary }}
+          >
+            {ready ? t('toeic.startExamCta') : t('toeic.notAvailable')}
+          </Text>
+          {ready ? <ArrowRight size={16} color="#ffffff" /> : null}
+        </View>
+      </View>
+    </TouchableOpacity>
+  )
+}

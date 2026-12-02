@@ -104,7 +104,7 @@ export function QuickReaction({
         elevation: 20,
         backgroundColor: '#ffffff',
       }}
-      className="flex-row items-center bg-white rounded-full px-2.5 py-1.5 border border-slate-200 gap-1"
+      className="flex-row items-center bg-white rounded-full px-2.5 py-1.5 border border-slate-200/90 gap-1"
     >
       {QUICK_EMOJIS.map((emoji) => {
         const isCurrent = emoji === currentReaction
@@ -113,9 +113,7 @@ export function QuickReaction({
             key={emoji}
             activeOpacity={0.65}
             className={`w-10 h-10 rounded-full items-center justify-center ${
-              isCurrent
-                ? 'bg-slate-100 border border-slate-300/80 shadow-xs'
-                : ''
+              isCurrent ? 'bg-indigo-50 border border-indigo-200' : ''
             }`}
             onPress={() => onSelect(emoji, isCurrent ? 'remove' : 'add')}
           >
