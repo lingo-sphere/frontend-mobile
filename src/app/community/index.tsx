@@ -534,7 +534,9 @@ export default function CommunityScreen() {
                   }`}
                 >
                   {displayReaction ? (
-                    <Text className="text-xs leading-none">{displayReaction}</Text>
+                    <Text style={{ fontSize: 13, lineHeight: 18, includeFontPadding: false }}>
+                      {displayReaction}
+                    </Text>
                   ) : (
                     <ThumbsUp size={11} color="#64748b" />
                   )}

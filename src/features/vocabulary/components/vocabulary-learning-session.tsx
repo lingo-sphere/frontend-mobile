@@ -8,6 +8,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native'
@@ -137,21 +138,15 @@ export function VocabularyLearningSession({
   }
 
   const flipCard = () => {
-    if (isFlipped) {
-      Animated.spring(flipAnimation, {
-        toValue: 0,
-        friction: 8,
-        tension: 10,
-        useNativeDriver: true,
-      }).start(() => setIsFlipped(false))
-    } else {
-      Animated.spring(flipAnimation, {
-        toValue: 180,
-        friction: 8,
-        tension: 10,
-        useNativeDriver: true,
-      }).start(() => setIsFlipped(true))
-    }
+    const nextFlipped = !isFlipped
+    setIsFlipped(nextFlipped)
+    flipAnimation.stopAnimation()
+    Animated.timing(flipAnimation, {
+      toValue: nextFlipped ? 180 : 0,
+      duration: 320,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    }).start()
   }
 
   const frontInterpolate = flipAnimation.interpolate({
@@ -159,9 +154,19 @@ export function VocabularyLearningSession({
     outputRange: ['0deg', '180deg'],
   })
 
+  const frontOpacity = flipAnimation.interpolate({
+    inputRange: [0, 89, 90, 180],
+    outputRange: [1, 1, 0, 0],
+  })
+
   const backInterpolate = flipAnimation.interpolate({
     inputRange: [0, 180],
     outputRange: ['180deg', '360deg'],
+  })
+
+  const backOpacity = flipAnimation.interpolate({
+    inputRange: [0, 89, 90, 180],
+    outputRange: [0, 0, 1, 1],
   })
 
   // 1. Khởi tạo phiên học từ Backend Learning Engine
@@ -595,88 +600,98 @@ export function VocabularyLearningSession({
             </TouchableOpacity>
           </View>
 
-          {/* ==================== 1. MODE: FLASHCARD ==================== */}
           {mode === 'FLASHCARD' && (
             <View className="items-center">
               <TouchableOpacity
                 onPress={flipCard}
-                activeOpacity={0.9}
-                className="w-full min-h-[240px] justify-center items-center rounded-3xl p-6 border border-primary/20 bg-primarySoft/30"
+                activeOpacity={0.95}
+                className="w-full relative"
               >
-                {!isFlipped ? (
-                  /* Front Side */
-                  <Animated.View
-                    style={{ transform: [{ rotateY: frontInterpolate }] }}
-                    className="w-full items-center justify-center gap-2"
-                  >
-                    <Text className="text-3xl font-black text-textPrimary tracking-tight text-center">
-                      {prompt.word}
-                    </Text>
-                    {prompt.ipa ? (
-                      <Text className="text-sm font-mono text-textTertiary">/{prompt.ipa}/</Text>
-                    ) : null}
+                <Animated.View
+                  pointerEvents={isFlipped ? 'none' : 'auto'}
+                  style={{
+                    backfaceVisibility: 'hidden',
+                    opacity: frontOpacity,
+                    transform: [{ perspective: 1000 }, { rotateY: frontInterpolate }],
+                  }}
+                  className="w-full min-h-[240px] justify-center items-center rounded-3xl p-6 border border-primary/20 bg-primarySoft/30 gap-2"
+                >
+                  <Text className="text-3xl font-black text-textPrimary tracking-tight text-center">
+                    {prompt.word}
+                  </Text>
+                  {prompt.ipa ? (
+                    <Text className="text-sm font-mono text-textTertiary">/{prompt.ipa}/</Text>
+                  ) : null}
 
-                    <View className="flex-row gap-2 mt-2">
-                      <TouchableOpacity
-                        className="flex-row items-center bg-primary px-3 py-1.5 rounded-xl gap-1.5 shadow-2xs"
-                        onPress={(e) => {
-                          e.stopPropagation()
-                          handlePlayAudio('us')
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <Volume2 size={14} color="#ffffff" />
-                        <Text className="text-xs font-extrabold text-white">US</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        className="flex-row items-center bg-surface border border-primary/30 px-3 py-1.5 rounded-xl gap-1.5"
-                        onPress={(e) => {
-                          e.stopPropagation()
-                          handlePlayAudio('uk')
-                        }}
-                        activeOpacity={0.7}
-                      >
-                        <Volume2 size={14} color={theme.colors.primary} />
-                        <Text className="text-xs font-extrabold text-primary">UK</Text>
-                      </TouchableOpacity>
-                    </View>
+                  <View className="flex-row gap-2 mt-2">
+                    <TouchableOpacity
+                      className="flex-row items-center bg-primary px-3 py-1.5 rounded-xl gap-1.5 shadow-2xs"
+                      onPress={(e) => {
+                        e.stopPropagation()
+                        handlePlayAudio('us')
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <Volume2 size={14} color="#ffffff" />
+                      <Text className="text-xs font-extrabold text-white">US</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      className="flex-row items-center bg-surface border border-primary/30 px-3 py-1.5 rounded-xl gap-1.5"
+                      onPress={(e) => {
+                        e.stopPropagation()
+                        handlePlayAudio('uk')
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <Volume2 size={14} color={theme.colors.primary} />
+                      <Text className="text-xs font-extrabold text-primary">UK</Text>
+                    </TouchableOpacity>
+                  </View>
 
-                    {prompt.examples && prompt.examples.length > 0 && (
-                      <View className="mt-3 bg-surface/80 p-3 rounded-2xl border border-border/60 w-full">
-                        <Text className="text-xs italic text-textSecondary text-center">
-                          "{prompt.examples[0].e}"
+                  {prompt.examples && prompt.examples.length > 0 && (
+                    <View className="mt-3 bg-surface/80 p-3 rounded-2xl border border-border/60 w-full">
+                      <Text className="text-xs italic text-textSecondary text-center">
+                        "{prompt.examples[0].e}"
+                      </Text>
+                      {prompt.examples[0].v ? (
+                        <Text className="text-[11px] text-textTertiary text-center mt-1">
+                          {prompt.examples[0].v}
                         </Text>
-                        {prompt.examples[0].v ? (
-                          <Text className="text-[11px] text-textTertiary text-center mt-1">
-                            {prompt.examples[0].v}
-                          </Text>
-                        ) : null}
-                      </View>
-                    )}
+                      ) : null}
+                    </View>
+                  )}
 
-                    <Text className="text-[11px] text-textTertiary font-medium mt-3">
-                      {isEn ? 'Tap to flip card 👆' : 'Chạm vào thẻ để xem nghĩa 👆'}
-                    </Text>
-                  </Animated.View>
-                ) : (
-                  /* Back Side */
-                  <Animated.View
-                    style={{ transform: [{ rotateY: backInterpolate }] }}
-                    className="w-full items-center justify-center gap-2"
-                  >
-                    <Text className="text-xl font-black text-primary text-center">
-                      {prompt.meaning_vi || (isEn ? 'Meaning' : 'Đang cập nhật nghĩa')}
-                    </Text>
+                  <Text className="text-[11px] text-textTertiary font-medium mt-3">
+                    {isEn ? 'Tap to flip card 👆' : 'Chạm vào thẻ để xem nghĩa 👆'}
+                  </Text>
+                </Animated.View>
 
-                    <Text className="text-sm font-bold text-textSecondary text-center mt-1">
-                      {prompt.word}
-                    </Text>
+                <Animated.View
+                  pointerEvents={isFlipped ? 'auto' : 'none'}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    backfaceVisibility: 'hidden',
+                    opacity: backOpacity,
+                    transform: [{ perspective: 1000 }, { rotateY: backInterpolate }],
+                  }}
+                  className="justify-center items-center rounded-3xl p-6 border border-primary/20 bg-primarySoft/30 gap-2"
+                >
+                  <Text className="text-xl font-black text-primary text-center">
+                    {prompt.meaning_vi || (isEn ? 'Meaning' : 'Đang cập nhật nghĩa')}
+                  </Text>
 
-                    <Text className="text-[11px] text-textTertiary font-medium mt-4">
-                      {isEn ? 'Tap to flip back' : 'Chạm để lật lại mặt trước'}
-                    </Text>
-                  </Animated.View>
-                )}
+                  <Text className="text-sm font-bold text-textSecondary text-center mt-1">
+                    {prompt.word}
+                  </Text>
+
+                  <Text className="text-[11px] text-textTertiary font-medium mt-4">
+                    {isEn ? 'Tap to flip back' : 'Chạm để lật lại mặt trước'}
+                  </Text>
+                </Animated.View>
               </TouchableOpacity>
 
               {/* Flashcard Evaluation Buttons */}

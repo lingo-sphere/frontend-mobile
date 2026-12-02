@@ -102,8 +102,9 @@ export function QuickReaction({
         shadowOpacity: 0.16,
         shadowRadius: 16,
         elevation: 20,
+        backgroundColor: '#ffffff',
       }}
-      className="flex-row items-center bg-white/98 rounded-full px-3 py-1.5 border border-slate-200/90 gap-1"
+      className="flex-row items-center bg-white rounded-full px-2.5 py-1.5 border border-slate-200 gap-1"
     >
       {QUICK_EMOJIS.map((emoji) => {
         const isCurrent = emoji === currentReaction
@@ -111,14 +112,16 @@ export function QuickReaction({
           <TouchableOpacity
             key={emoji}
             activeOpacity={0.65}
-            className={`w-10 h-10 rounded-full items-center justify-center transition-all ${
+            className={`w-10 h-10 rounded-full items-center justify-center ${
               isCurrent
-                ? 'bg-slate-100 border border-slate-300/80 shadow-xs scale-110'
-                : 'active:scale-125'
+                ? 'bg-slate-100 border border-slate-300/80 shadow-xs'
+                : ''
             }`}
             onPress={() => onSelect(emoji, isCurrent ? 'remove' : 'add')}
           >
-            <Text className="text-2xl leading-none">{emoji}</Text>
+            <Text style={{ fontSize: 24, lineHeight: 32, includeFontPadding: false, textAlign: 'center' }}>
+              {emoji}
+            </Text>
           </TouchableOpacity>
         )
       })}
