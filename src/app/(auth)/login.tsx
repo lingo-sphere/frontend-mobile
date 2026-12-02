@@ -31,6 +31,9 @@ import { AuthInput } from '@/features/auth/components/auth.input'
 import { AuthBackground } from '@/features/auth/components/auth.background'
 import { theme } from '@/styles/theme'
 
+const DEFAULT_STUDENT_EMAIL = 'nguyennamtinh9999@gmail.com'
+const DEFAULT_STUDENT_PASSWORD = '12345678'
+
 export default function LoginScreen() {
   const router = useRouter()
   const { t } = useTranslation()
@@ -44,18 +47,24 @@ export default function LoginScreen() {
     clearGoogleError,
   } = useGoogleAuth()
 
-  const [tab, setTab] = useState<'login' | 'register'>(
-    params.tab === 'register' ? 'register' : 'login',
-  )
+  const initialTab = params.tab === 'register' ? 'register' : 'login'
+  const [tab, setTab] = useState<'login' | 'register'>(initialTab)
   const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('nguyennamtinh9999@gmail.com')
+  const [email, setEmail] = useState(initialTab === 'login' ? DEFAULT_STUDENT_EMAIL : '')
   const [phoneNumber, setPhoneNumber] = useState('')
-  const [password, setPassword] = useState('12345678')
+  const [password, setPassword] = useState(initialTab === 'login' ? DEFAULT_STUDENT_PASSWORD : '')
   const [showPassword, setShowPassword] = useState(false)
   const [clientError, setClientError] = useState<string | null>(null)
 
   const switchTab = (nextTab: 'login' | 'register') => {
     setTab(nextTab)
+    if (nextTab === 'register' && email === DEFAULT_STUDENT_EMAIL && password === DEFAULT_STUDENT_PASSWORD) {
+      setEmail('')
+      setPassword('')
+    } else if (nextTab === 'login' && !email && !password) {
+      setEmail(DEFAULT_STUDENT_EMAIL)
+      setPassword(DEFAULT_STUDENT_PASSWORD)
+    }
     setClientError(null)
     clearError()
     clearGoogleError()
@@ -323,23 +332,6 @@ export default function LoginScreen() {
                 </View>
               )}
             </TouchableOpacity>
-
-            {tab === 'login' && (
-              <TouchableOpacity
-                onPress={() => {
-                  setEmail('nguyennamtinh9999@gmail.com')
-                  setPassword('12345678')
-                  setClientError(null)
-                }}
-                className="flex-row items-center justify-center py-2 px-3 rounded-xl bg-primarySoft border border-primary/20 mt-3"
-                activeOpacity={0.7}
-              >
-                <Sparkles size={12} color={theme.colors.primary} />
-                <Text className="text-[11px] font-bold text-primary ml-1.5">
-                  {t('auth.quickFillTest')}
-                </Text>
-              </TouchableOpacity>
-            )}
 
             <View className="flex-row items-center my-4">
               <View className="flex-1 h-[1px] bg-border" />

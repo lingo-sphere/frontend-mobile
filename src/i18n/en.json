@@ -133,7 +133,6 @@
     "verifyEmailExpiredToken": "Email verification code expired or does not exist.",
     "verifyEmailErrorHelp": "The link may have already been used or expired. You can log in or request a new verification code.",
     "verifyEmailLoadingFallback": "Verifying email...",
-    "quickFillTest": "Quick fill test account",
     "aiPoweredLearning": "✦ AI-Powered Learning ✦",
     "appSlogan": "Smart English learning with AI & ETS curriculum",
     "welcomeBack": "Welcome back! 👋",

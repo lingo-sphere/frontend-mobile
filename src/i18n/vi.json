@@ -133,7 +133,6 @@
     "verifyEmailExpiredToken": "Mã xác thực email đã hết hạn hoặc không tồn tại.",
     "verifyEmailErrorHelp": "Đường link có thể đã được sử dụng hoặc quá hạn. Bạn có thể đăng nhập hoặc yêu cầu gửi lại mã xác thực mới.",
     "verifyEmailLoadingFallback": "Đang xác thực email...",
-    "quickFillTest": "Điền nhanh tài khoản thử nghiệm",
     "aiPoweredLearning": "✦ AI-Powered Learning ✦",
     "appSlogan": "Học tiếng Anh thông minh với AI & Lộ trình chuẩn ETS",
     "welcomeBack": "Chào mừng trở lại! 👋",
