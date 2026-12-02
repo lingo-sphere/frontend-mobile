@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next'
 import { MessageCircle, Sparkles, X } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { AiChatBottomSheet } from '@/features/ai-learning/components/ai.chat.bottom.sheet'
+import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 
 const BUTTON_SIZE = 48
 const EDGE_MARGIN = 16
@@ -162,8 +163,10 @@ export function FloatingActionsCluster() {
   const insets = useSafeAreaInsets()
   const { width: screenWidth, height: screenHeight } = useWindowDimensions()
   const [isAiSheetVisible, setIsAiSheetVisible] = useState(false)
-  const [isAiVisible, setIsAiVisible] = useState(true)
-  const [isCommunityVisible, setIsCommunityVisible] = useState(true)
+  const isAiVisible = useFloatingActionsStore((state) => state.isAiVisible)
+  const isCommunityVisible = useFloatingActionsStore((state) => state.isCommunityVisible)
+  const hideAi = useFloatingActionsStore((state) => state.hideAi)
+  const hideCommunity = useFloatingActionsStore((state) => state.hideCommunity)
 
   const defaultX = screenWidth - BUTTON_SIZE - EDGE_MARGIN
   const bottomNavHeight = Platform.OS === 'ios' ? 88 : 74
@@ -190,7 +193,7 @@ export function FloatingActionsCluster() {
           backgroundColor={colors.primary}
           accessibilityLabel={t('aiScreen.tutorTitle')}
           onPress={() => setIsAiSheetVisible(true)}
-          onClose={() => setIsAiVisible(false)}
+          onClose={hideAi}
         >
           <Sparkles size={20} color="#ffffff" strokeWidth={2.2} />
         </DraggableItem>
@@ -206,7 +209,7 @@ export function FloatingActionsCluster() {
           backgroundColor={colors.primary}
           accessibilityLabel={t('nav.community')}
           onPress={() => router.push('/community')}
-          onClose={() => setIsCommunityVisible(false)}
+          onClose={hideCommunity}
         >
           <MessageCircle size={20} color="#ffffff" strokeWidth={2.2} />
         </DraggableItem>

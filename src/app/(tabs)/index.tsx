@@ -44,6 +44,7 @@ import type { TimePeriod } from '@/features/progress/types/progress.types'
 import { userService } from '@/features/user/services/user.service'
 import { useTheme } from '@/contexts/theme.context'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 
 export default function DashboardScreen() {
   const router = useRouter()
@@ -70,6 +71,7 @@ export default function DashboardScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true)
+    useFloatingActionsStore.getState().restoreAll()
     await Promise.all([
       checkAuth(),
       refetchCourses(),

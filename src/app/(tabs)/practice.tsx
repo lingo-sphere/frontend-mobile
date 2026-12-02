@@ -1,10 +1,11 @@
 // Màn hình trung tâm luyện tập 4 kỹ năng nghe nói đọc viết và tiện ích học tập cho ứng dụng di động
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
+  RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -26,9 +27,17 @@ import {
   TrendingUp,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 
 export default function PracticeScreen() {
   const { t } = useTranslation()
+  const [refreshing, setRefreshing] = useState(false)
+
+  const onRefresh = () => {
+    setRefreshing(true)
+    useFloatingActionsStore.getState().restoreAll()
+    setTimeout(() => setRefreshing(false), 300)
+  }
 
   const coreModules = useMemo(() => [
     {
@@ -121,6 +130,14 @@ export default function PracticeScreen() {
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[theme.colors.primary]}
+            tintColor={theme.colors.primary}
+          />
+        }
       >
         <View className="mb-4">
           <Text className="text-2xl font-black text-textPrimary tracking-tight">{t('practice.practiceCenterTitle')}</Text>

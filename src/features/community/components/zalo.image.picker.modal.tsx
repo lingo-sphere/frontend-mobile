@@ -49,15 +49,32 @@ export interface ZaloImagePickerModalProps {
   onSend: (photos: SelectedPhoto[], isHd: boolean) => void
   maxSelection?: number
   isUploading?: boolean
+  title?: string
+  confirmLabel?: string
+  showHdToggle?: boolean
+  maxFileSizeBytes?: number
+  sizeLimitErrorMessage?: string
+}
+
+function inferImageMimeType(filename: string): string {
+  const lower = filename.toLowerCase()
+  if (lower.endsWith('.png')) return 'image/png'
+  if (lower.endsWith('.webp')) return 'image/webp'
+  if (lower.endsWith('.gif')) return 'image/gif'
+  return 'image/jpeg'
 }
 
 export function ZaloImagePickerModal({
-
   visible,
   onClose,
   onSend,
   maxSelection = MAX_SELECTION_DEFAULT,
   isUploading = false,
+  title,
+  confirmLabel,
+  showHdToggle = true,
+  maxFileSizeBytes = MAX_FILE_SIZE_BYTES,
+  sizeLimitErrorMessage,
 }: ZaloImagePickerModalProps) {
   const { t } = useTranslation()
   const insets = useSafeAreaInsets()
@@ -77,6 +94,7 @@ export function ZaloImagePickerModal({
 
   const [panY] = useState(() => new Animated.Value(windowHeight))
 
+  const isSingleMode = maxSelection === 1
   const isMaxReached = selectedPhotos.length >= maxSelection
 
   const handleClose = useCallback(() => {
@@ -148,13 +166,16 @@ export function ZaloImagePickerModal({
           sortBy: [[MediaLibrary.SortBy.creationTime, false]],
         })
 
-        const formattedPhotos: SelectedPhoto[] = result.assets.map((asset) => ({
-          id: asset.id,
-          uri: asset.uri,
-          filename: asset.filename || `photo_${asset.id}.jpg`,
-          fileSize: (asset as { fileSize?: number }).fileSize,
-          mimeType: 'image/jpeg',
-        }))
+        const formattedPhotos: SelectedPhoto[] = result.assets.map((asset) => {
+          const filename = asset.filename || `photo_${asset.id}.jpg`
+          return {
+            id: asset.id,
+            uri: asset.uri,
+            filename,
+            fileSize: (asset as { fileSize?: number }).fileSize,
+            mimeType: inferImageMimeType(filename),
+          }
+        })
 
         if (isInitial) {
           memoryPhotosCache = formattedPhotos
@@ -218,7 +239,7 @@ export function ZaloImagePickerModal({
       return
     }
 
-    if (selectedPhotos.length >= maxSelection) {
+    if (!isSingleMode && selectedPhotos.length >= maxSelection) {
       showToast({
         type: 'warning',
         title: t('communityExtra.limitReachedTitle'),
@@ -243,11 +264,11 @@ export function ZaloImagePickerModal({
       resolvedUri = photo.uri
     }
 
-    if (assetSize && assetSize > MAX_FILE_SIZE_BYTES) {
+    if (assetSize && assetSize > maxFileSizeBytes) {
       showToast({
         type: 'error',
         title: t('communityExtra.sizeLimitTitle'),
-        message: t('communityExtra.sizeLimitMsg'),
+        message: sizeLimitErrorMessage || t('communityExtra.sizeLimitMsg'),
       })
       return
     }
@@ -256,13 +277,14 @@ export function ZaloImagePickerModal({
       ...photo,
       uri: resolvedUri,
       fileSize: assetSize,
+      mimeType: photo.mimeType || inferImageMimeType(photo.filename),
     }
 
-    setSelectedPhotos((prev) => [...prev, updatedPhoto])
+    setSelectedPhotos((prev) => (isSingleMode ? [updatedPhoto] : [...prev, updatedPhoto]))
   }
 
   const handleLaunchCamera = async () => {
-    if (isMaxReached) {
+    if (!isSingleMode && isMaxReached) {
       showToast({
         type: 'warning',
         title: t('communityExtra.limitReachedTitle'),
@@ -283,32 +305,37 @@ export function ZaloImagePickerModal({
       }
 
       const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: false,
-        quality: isHd ? 0.95 : 0.75,
+        allowsEditing: isSingleMode,
+        aspect: isSingleMode ? [1, 1] : undefined,
+        quality: isHd ? 0.92 : 0.75,
       })
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const asset = result.assets[0]
-        if (asset.fileSize && asset.fileSize > MAX_FILE_SIZE_BYTES) {
+        if (asset.fileSize && asset.fileSize > maxFileSizeBytes) {
           showToast({
             type: 'error',
             title: t('communityExtra.sizeLimitTitle'),
-            message: t('communityExtra.capturedPhotoTooLarge'),
+            message: sizeLimitErrorMessage || t('communityExtra.capturedPhotoTooLarge'),
           })
           return
         }
 
+        const filename = asset.fileName || `capture_${Date.now()}.jpg`
         const newPhoto: SelectedPhoto = {
           id: `camera_${Date.now()}`,
           uri: asset.uri,
-          filename: asset.fileName || `capture_${Date.now()}.jpg`,
+          filename,
           fileSize: asset.fileSize,
-          mimeType: asset.mimeType || 'image/jpeg',
+          mimeType: asset.mimeType || inferImageMimeType(filename),
         }
 
         memoryPhotosCache = [newPhoto, ...memoryPhotosCache]
         setPhotos((prev) => [newPhoto, ...prev])
         setSelectedPhotos((prev) => {
+          if (isSingleMode) {
+            return [newPhoto]
+          }
           if (prev.length < maxSelection) {
             return [...prev, newPhoto]
           }
@@ -390,11 +417,31 @@ export function ZaloImagePickerModal({
 
               <View className="items-center">
                 <View className="flex-row items-center gap-1">
-                  <Text className="text-sm font-bold text-slate-900 tracking-wide">{t('communityExtra.recentPhotos')}</Text>
+                  <Text className="text-sm font-bold text-slate-900 tracking-wide">
+                    {title || t('communityExtra.recentPhotos')}
+                  </Text>
                   <ChevronDown size={14} color="#334155" />
                 </View>
                 <View className="mt-1">
-                  {isMaxReached ? (
+                  {isSingleMode ? (
+                    <View
+                      className={`px-2.5 py-0.5 rounded-full border ${
+                        selectedPhotos.length > 0
+                          ? 'bg-blue-50 border-blue-200'
+                          : 'bg-slate-50 border-slate-200'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[10px] font-bold ${
+                          selectedPhotos.length > 0 ? 'text-[#0084ff]' : 'text-slate-500'
+                        }`}
+                      >
+                        {selectedPhotos.length > 0
+                          ? t('modals.avatarSelectedHint')
+                          : t('modals.chooseOneAvatarHint')}
+                      </Text>
+                    </View>
+                  ) : isMaxReached ? (
                     <View className="bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
                       <Text className="text-[10px] font-bold text-amber-800">
                         {t('communityExtra.selectedMaxPhotos', { count: selectedPhotos.length, max: maxSelection })}
@@ -424,7 +471,7 @@ export function ZaloImagePickerModal({
               </TouchableOpacity>
             </View>
 
-            {isMaxReached && (
+            {!isSingleMode && isMaxReached && (
               <View className="bg-amber-50 px-4 py-1.5 border-b border-amber-200 flex-row items-center justify-center">
                 <Text className="text-[11px] font-medium text-amber-800">
                   {t('communityExtra.maxFourPhotosHint')}
@@ -476,20 +523,21 @@ export function ZaloImagePickerModal({
                 }
                 renderItem={({ item }) => {
                   if (item === 'CAMERA_TRIGGER') {
+                    const isCameraDimmed = !isSingleMode && isMaxReached
                     return (
                       <TouchableOpacity
                         onPress={handleLaunchCamera}
                         style={{ width: itemSize, height: itemSize }}
                         className={`m-[1.5px] bg-slate-100 items-center justify-center border border-slate-200/80 active:opacity-80 relative ${
-                          isMaxReached ? 'opacity-40' : 'opacity-100'
+                          isCameraDimmed ? 'opacity-40' : 'opacity-100'
                         }`}
                         activeOpacity={0.7}
                       >
                         <View className="w-12 h-12 rounded-full bg-white items-center justify-center mb-1.5 shadow-xs border border-slate-200/50">
-                          <Camera size={24} color={isMaxReached ? '#94a3b8' : '#1e293b'} />
+                          <Camera size={24} color={isCameraDimmed ? '#94a3b8' : '#1e293b'} />
                         </View>
                         <Text className="text-xs font-bold text-slate-800 tracking-tight">{t('communityExtra.takePhoto')}</Text>
-                        {isMaxReached && (
+                        {isCameraDimmed && (
                           <View className="absolute inset-0 bg-white/40" />
                         )}
                       </TouchableOpacity>
@@ -499,7 +547,7 @@ export function ZaloImagePickerModal({
                   const photo = item as SelectedPhoto
                   const selectedIndex = selectedPhotos.findIndex((p) => p.id === photo.id)
                   const isSelected = selectedIndex >= 0
-                  const isDimmed = isMaxReached && !isSelected
+                  const isDimmed = !isSingleMode && isMaxReached && !isSelected
 
                   return (
                     <TouchableOpacity
@@ -536,7 +584,11 @@ export function ZaloImagePickerModal({
                         }`}
                       >
                         {isSelected ? (
-                          <Text className="text-xs font-black text-white">{selectedIndex + 1}</Text>
+                          isSingleMode ? (
+                            <Check size={12} color="#ffffff" strokeWidth={3} />
+                          ) : (
+                            <Text className="text-xs font-black text-white">{selectedIndex + 1}</Text>
+                          )
                         ) : null}
                       </View>
                     </TouchableOpacity>
@@ -550,24 +602,41 @@ export function ZaloImagePickerModal({
             style={{ paddingBottom: Math.max(insets.bottom, 12) }}
             className="px-4 py-3 bg-white border-t border-slate-100 flex-row items-center justify-between shadow-lg"
           >
-            <TouchableOpacity
-              onPress={() => setIsHd(!isHd)}
-              className={`flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border ${
-                isHd ? 'bg-blue-50 border-[#0084ff]' : 'bg-slate-100 border-slate-200'
-              }`}
-              activeOpacity={0.75}
-            >
-              <View
-                className={`w-3.5 h-3.5 rounded-full items-center justify-center ${
-                  isHd ? 'bg-[#0084ff]' : 'border border-slate-400'
+            {showHdToggle ? (
+              <TouchableOpacity
+                onPress={() => setIsHd(!isHd)}
+                className={`flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border ${
+                  isHd ? 'bg-blue-50 border-[#0084ff]' : 'bg-slate-100 border-slate-200'
                 }`}
+                activeOpacity={0.75}
               >
-                {isHd && <Check size={10} color="#ffffff" strokeWidth={3} />}
+                <View
+                  className={`w-3.5 h-3.5 rounded-full items-center justify-center ${
+                    isHd ? 'bg-[#0084ff]' : 'border border-slate-400'
+                  }`}
+                >
+                  {isHd && <Check size={10} color="#ffffff" strokeWidth={3} />}
+                </View>
+                <Text className={`text-xs font-bold ${isHd ? 'text-[#0084ff]' : 'text-slate-600'}`}>
+                  HD
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <View className="flex-row items-center gap-2 flex-1 mr-3">
+                {selectedPhotos[0] ? (
+                  <ExpoImage
+                    source={{ uri: selectedPhotos[0].uri }}
+                    style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, borderColor: '#0084ff' }}
+                    contentFit="cover"
+                  />
+                ) : null}
+                <Text className="text-xs font-semibold text-slate-500 flex-1" numberOfLines={1}>
+                  {selectedPhotos[0]
+                    ? t('modals.avatarSelectedHint')
+                    : t('modals.chooseOneAvatarHint')}
+                </Text>
               </View>
-              <Text className={`text-xs font-bold ${isHd ? 'text-[#0084ff]' : 'text-slate-600'}`}>
-                HD
-              </Text>
-            </TouchableOpacity>
+            )}
 
             <TouchableOpacity
               onPress={handleConfirmSend}
@@ -591,12 +660,22 @@ export function ZaloImagePickerModal({
                       selectedPhotos.length > 0 ? 'text-white' : 'text-slate-400'
                     }`}
                   >
-                    {t('communityExtra.sendWithCount')} {selectedPhotos.length > 0 ? `(${selectedPhotos.length})` : ''}
+                    {confirmLabel
+                      ? confirmLabel
+                      : `${t('communityExtra.sendWithCount')}${selectedPhotos.length > 0 ? ` (${selectedPhotos.length})` : ''}`}
                   </Text>
-                  <Send
-                    size={15}
-                    color={selectedPhotos.length > 0 ? '#ffffff' : '#94a3b8'}
-                  />
+                  {confirmLabel ? (
+                    <Check
+                      size={15}
+                      color={selectedPhotos.length > 0 ? '#ffffff' : '#94a3b8'}
+                      strokeWidth={2.5}
+                    />
+                  ) : (
+                    <Send
+                      size={15}
+                      color={selectedPhotos.length > 0 ? '#ffffff' : '#94a3b8'}
+                    />
+                  )}
                 </>
               )}
             </TouchableOpacity>

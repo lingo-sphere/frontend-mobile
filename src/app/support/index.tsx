@@ -10,16 +10,19 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Headphones } from 'lucide-react-native'
 import { SupportHero } from '@/features/support/components/support-hero'
 import { SupportChannels } from '@/features/support/components/support-channels'
 import { SupportFaqList } from '@/features/support/components/support-faq-list'
 import { SupportTicketModal } from '@/features/support/components/support-ticket-modal'
+import { supportFaqKeys } from '@/features/support/hooks/use.support-faq.query'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
 import { useTheme } from '@/contexts/theme.context'
 
 export default function SupportScreen() {
   const { i18n } = useTranslation()
+  const queryClient = useQueryClient()
   const { colors } = useTheme()
   const isEnglish = Boolean(i18n.language && i18n.language.startsWith('en'))
 
@@ -27,11 +30,10 @@ export default function SupportScreen() {
   const [ticketModalVisible, setTicketModalVisible] = useState<boolean>(false)
   const [refreshing, setRefreshing] = useState<boolean>(false)
 
-  const onRefresh = () => {
+  const onRefresh = async () => {
     setRefreshing(true)
-    setTimeout(() => {
-      setRefreshing(false)
-    }, 600)
+    await queryClient.refetchQueries({ queryKey: supportFaqKeys.votes() })
+    setRefreshing(false)
   }
 
   const handleShowTerms = (type: 'privacy' | 'terms') => {

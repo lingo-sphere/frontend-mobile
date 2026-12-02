@@ -32,6 +32,7 @@ import { useTranslation } from 'react-i18next'
 import { usePublicDecksQuery, useTopicsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { theme } from '@/styles/theme'
 import type { BackendTopic } from '@/features/vocabulary/schemas/vocabulary.schema'
+import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 
 export default function VocabularyScreen() {
   const router = useRouter()
@@ -43,6 +44,7 @@ export default function VocabularyScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true)
+    useFloatingActionsStore.getState().restoreAll()
     await Promise.all([refetchDecks(), refetchTopics()])
     setRefreshing(false)
   }

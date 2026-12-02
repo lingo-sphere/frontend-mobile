@@ -1,13 +1,19 @@
-// Component danh sách câu hỏi thường gặp dạng accordion cao cấp chuẩn thiết kế FinPay
-import { useState } from 'react'
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
-import { ChevronDown, ChevronUp, HelpCircle, ThumbsUp, ThumbsDown, CheckCircle2 } from 'lucide-react-native'
+// Component danh sách câu hỏi thường gặp dạng accordion hiển thị và lưu lượt đánh giá hữu ích vào cơ sở dữ liệu
+import { useMemo, useState } from 'react'
+import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
+import { ChevronDown, ChevronUp, HelpCircle, ThumbsUp, ThumbsDown } from 'lucide-react-native'
 import { showToast } from '@/components/ui/feedback/feedback.service'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import {
   SUPPORT_CATEGORIES,
   SUPPORT_FAQS,
   SupportCategoryTab,
 } from '@/features/support/data/support-faq.data'
+import {
+  useSupportFaqVotesQuery,
+  useVoteSupportFaqMutation,
+} from '@/features/support/hooks/use.support-faq.query'
+import type { FaqVoteType, SupportFaqVoteSummary } from '@/features/support/schemas/support-faq.schema'
 
 interface SupportFaqListProps {
   searchQuery: string
@@ -15,23 +21,61 @@ interface SupportFaqListProps {
 }
 
 export function SupportFaqList({ searchQuery, isEnglish }: SupportFaqListProps) {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const [activeCategory, setActiveCategory] = useState<SupportCategoryTab['id']>('all')
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [votedMap, setVotedMap] = useState<Record<string, boolean>>({})
+  const [pendingFaqId, setPendingFaqId] = useState<string | null>(null)
+
+  const { data: voteSummaries = [] } = useSupportFaqVotesQuery()
+  const voteMutation = useVoteSupportFaqMutation()
+
+  const voteMap = useMemo(() => {
+    const map = new Map<string, SupportFaqVoteSummary>()
+    for (const item of voteSummaries) {
+      map.set(item.faq_id, item)
+    }
+    return map
+  }, [voteSummaries])
 
   const toggleExpand = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id))
   }
 
-  const handleVote = (id: string, isHelpful: boolean) => {
-    if (votedMap[id]) return
-    setVotedMap((prev) => ({ ...prev, [id]: true }))
-    showToast({
-      type: 'success',
-      message: isEnglish
-        ? 'Thank you for your valuable feedback!'
-        : 'Cảm ơn bạn đã đóng góp phản hồi hữu ích!',
-    })
+  const handleVote = async (faqId: string, voteType: FaqVoteType) => {
+    if (!isAuthenticated) {
+      showToast({
+        type: 'warning',
+        message: isEnglish
+          ? 'Please sign in to rate this answer.'
+          : 'Vui lòng đăng nhập để đánh giá câu trả lời này.',
+      })
+      return
+    }
+    if (pendingFaqId === faqId) return
+
+    setPendingFaqId(faqId)
+    try {
+      const updated = await voteMutation.mutateAsync({ faqId, voteType })
+      showToast({
+        type: 'success',
+        message: updated.user_vote
+          ? isEnglish
+            ? 'Thank you for your feedback!'
+            : 'Đã lưu đánh giá của bạn!'
+          : isEnglish
+            ? 'Your vote has been removed.'
+            : 'Đã hủy đánh giá của bạn.',
+      })
+    } catch {
+      showToast({
+        type: 'error',
+        message: isEnglish
+          ? 'Could not save your feedback. Please try again.'
+          : 'Không thể lưu đánh giá lúc này. Vui lòng thử lại.',
+      })
+    } finally {
+      setPendingFaqId((prev) => (prev === faqId ? null : prev))
+    }
   }
 
   const normalizedQuery = searchQuery.trim().toLowerCase()
@@ -143,7 +187,13 @@ export function SupportFaqList({ searchQuery, isEnglish }: SupportFaqListProps) 
             const isExpanded = expandedId === faq.id
             const question = isEnglish ? faq.questionEn : faq.questionVi
             const answer = isEnglish ? faq.answerEn : faq.answerVi
-            const isVoted = votedMap[faq.id]
+            const voteStats = voteMap.get(faq.id)
+            const likeCount = voteStats?.like_count ?? 0
+            const dislikeCount = voteStats?.dislike_count ?? 0
+            const userVote = voteStats?.user_vote ?? null
+            const isLiked = userVote === 'LIKE'
+            const isDisliked = userVote === 'DISLIKE'
+            const isUpdatingThisFaq = pendingFaqId === faq.id
 
             return (
               <View
@@ -236,76 +286,104 @@ export function SupportFaqList({ searchQuery, isEnglish }: SupportFaqListProps) 
                         flexDirection: 'row',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        gap: 10,
                         marginTop: 14,
                         paddingTop: 12,
                         borderTopWidth: 1,
                         borderTopColor: '#E2E8F0',
                       }}
                     >
-                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#94A3B8' }}>
+                      <Text style={{ fontSize: 11, fontWeight: '600', color: '#94A3B8', flex: 1 }}>
                         {isEnglish ? 'Was this answer helpful?' : 'Câu trả lời có hữu ích không?'}
                       </Text>
-                      {isVoted ? (
-                        <View
+
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <TouchableOpacity
+                          onPress={() => void handleVote(faq.id, 'LIKE')}
+                          disabled={isUpdatingThisFaq}
                           style={{
                             flexDirection: 'row',
                             alignItems: 'center',
-                            gap: 4,
-                            backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                            paddingHorizontal: 10,
-                            paddingVertical: 5,
-                            borderRadius: 9999,
+                            gap: 5,
+                            paddingHorizontal: 11,
+                            paddingVertical: 6,
+                            borderRadius: 10,
+                            backgroundColor: isLiked ? '#2B35CE' : '#EEF2FF',
+                            borderWidth: 1,
+                            borderColor: isLiked ? '#2B35CE' : 'rgba(43, 53, 206, 0.25)',
+                            opacity: isUpdatingThisFaq ? 0.65 : 1,
                           }}
+                          activeOpacity={0.75}
                         >
-                          <CheckCircle2 size={13} color="#10B981" />
-                          <Text style={{ fontSize: 11, fontWeight: '800', color: '#059669' }}>
-                            {isEnglish ? 'Feedback recorded' : 'Đã ghi nhận'}
+                          {isUpdatingThisFaq ? (
+                            <ActivityIndicator size="small" color={isLiked ? '#ffffff' : '#2B35CE'} />
+                          ) : (
+                            <ThumbsUp
+                              size={12}
+                              color={isLiked ? '#ffffff' : '#2B35CE'}
+                              fill={isLiked ? '#ffffff' : 'transparent'}
+                            />
+                          )}
+                          <Text style={{ fontSize: 11, fontWeight: '800', color: isLiked ? '#ffffff' : '#2B35CE' }}>
+                            {isEnglish ? 'Yes' : 'Có'}
                           </Text>
-                        </View>
-                      ) : (
-                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                          <TouchableOpacity
-                            onPress={() => handleVote(faq.id, true)}
+                          <View
                             style={{
-                              flexDirection: 'row',
+                              backgroundColor: isLiked ? 'rgba(255, 255, 255, 0.22)' : 'rgba(43, 53, 206, 0.12)',
+                              paddingHorizontal: 6,
+                              paddingVertical: 1,
+                              borderRadius: 9999,
+                              minWidth: 20,
                               alignItems: 'center',
-                              gap: 4,
-                              paddingHorizontal: 12,
-                              paddingVertical: 6,
-                              borderRadius: 10,
-                              backgroundColor: '#EEF2FF',
-                              borderWidth: 1,
-                              borderColor: 'rgba(43, 53, 206, 0.25)',
                             }}
-                            activeOpacity={0.7}
                           >
-                            <ThumbsUp size={12} color="#2B35CE" />
-                            <Text style={{ fontSize: 11, fontWeight: '800', color: '#2B35CE' }}>
-                              {isEnglish ? 'Yes' : 'Có'}
+                            <Text style={{ fontSize: 10, fontWeight: '900', color: isLiked ? '#ffffff' : '#2B35CE' }}>
+                              {likeCount}
                             </Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            onPress={() => handleVote(faq.id, false)}
+                          </View>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          onPress={() => void handleVote(faq.id, 'DISLIKE')}
+                          disabled={isUpdatingThisFaq}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 5,
+                            paddingHorizontal: 11,
+                            paddingVertical: 6,
+                            borderRadius: 10,
+                            backgroundColor: isDisliked ? '#E11D48' : '#FFF1F2',
+                            borderWidth: 1,
+                            borderColor: isDisliked ? '#E11D48' : 'rgba(225, 29, 72, 0.25)',
+                            opacity: isUpdatingThisFaq ? 0.65 : 1,
+                          }}
+                          activeOpacity={0.75}
+                        >
+                          <ThumbsDown
+                            size={12}
+                            color={isDisliked ? '#ffffff' : '#E11D48'}
+                            fill={isDisliked ? '#ffffff' : 'transparent'}
+                          />
+                          <Text style={{ fontSize: 11, fontWeight: '800', color: isDisliked ? '#ffffff' : '#E11D48' }}>
+                            {isEnglish ? 'No' : 'Không'}
+                          </Text>
+                          <View
                             style={{
-                              flexDirection: 'row',
+                              backgroundColor: isDisliked ? 'rgba(255, 255, 255, 0.22)' : 'rgba(225, 29, 72, 0.12)',
+                              paddingHorizontal: 6,
+                              paddingVertical: 1,
+                              borderRadius: 9999,
+                              minWidth: 20,
                               alignItems: 'center',
-                              gap: 4,
-                              paddingHorizontal: 12,
-                              paddingVertical: 6,
-                              borderRadius: 10,
-                              backgroundColor: '#FFF1F2',
-                              borderWidth: 1,
-                              borderColor: 'rgba(225, 29, 72, 0.25)',
                             }}
-                            activeOpacity={0.7}
                           >
-                            <ThumbsDown size={12} color="#E11D48" />
-                            <Text style={{ fontSize: 11, fontWeight: '800', color: '#E11D48' }}>
-                              {isEnglish ? 'No' : 'Không'}
+                            <Text style={{ fontSize: 10, fontWeight: '900', color: isDisliked ? '#ffffff' : '#E11D48' }}>
+                              {dislikeCount}
                             </Text>
-                          </TouchableOpacity>
-                        </View>
-                      )}
+                          </View>
+                        </TouchableOpacity>
+                      </View>
                     </View>
                   </View>
                 )}

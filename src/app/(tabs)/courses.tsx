@@ -36,6 +36,7 @@ import { CourseCatalogCard } from '@/features/courses/components/course.catalog.
 import type { Course } from '@/types/api.types'
 import { useTheme } from '@/contexts/theme.context'
 import { showToast } from '@/components/ui/feedback/feedback.service'
+import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 
 export default function CoursesScreen() {
   const router = useRouter()
@@ -76,6 +77,7 @@ export default function CoursesScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true)
+    useFloatingActionsStore.getState().restoreAll()
     await Promise.all([refetch(), queryClient.invalidateQueries({ queryKey: cartKeys.all })])
     setRefreshing(false)
   }

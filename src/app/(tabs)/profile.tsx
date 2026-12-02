@@ -5,6 +5,7 @@ import {
   Text,
   ScrollView,
   TouchableOpacity,
+  RefreshControl,
 } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
 import { useRouter } from 'expo-router'
@@ -41,18 +42,28 @@ import { showAlert } from '@/components/ui/feedback/feedback.service'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
 import { useMyAchievementsQuery } from '@/features/user/hooks/use.user.query'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 
 export default function ProfileScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
   const user = useAuthStore((s) => s.user)
+  const checkAuth = useAuthStore((s) => s.checkAuth)
   const avatarUri = resolveMediaUrl(user?.avatar_url)
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
   const [showScoreModal, setShowScoreModal] = useState(false)
   const [showPasswordModal, setShowPasswordModal] = useState(false)
 
-  const { data: achievements } = useMyAchievementsQuery()
+  const { data: achievements, refetch: refetchAchievements } = useMyAchievementsQuery()
+
+  const onRefresh = async () => {
+    setRefreshing(true)
+    useFloatingActionsStore.getState().restoreAll()
+    await Promise.all([checkAuth(), refetchAchievements()])
+    setRefreshing(false)
+  }
 
   const handleToggleLanguage = async () => {
     const nextLang = i18n.language && i18n.language.startsWith('en') ? 'vi' : 'en'
@@ -67,6 +78,14 @@ export default function ProfileScreen() {
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[theme.colors.primary]}
+            tintColor={theme.colors.primary}
+          />
+        }
       >
         <View className="relative overflow-hidden rounded-3xl bg-[#0f172a] p-5 shadow-sm border border-slate-800 mb-5">
           <View className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-primary/25 pointer-events-none" />
