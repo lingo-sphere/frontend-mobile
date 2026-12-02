@@ -105,12 +105,6 @@ export default function CoursesScreen() {
           }),
         })
       },
-      onAdded: () => {
-        showToast({
-          type: 'success',
-          message: t('courses.addedToCartMessage'),
-        })
-      },
       onError: (msg) => {
         showToast({
           type: 'error',

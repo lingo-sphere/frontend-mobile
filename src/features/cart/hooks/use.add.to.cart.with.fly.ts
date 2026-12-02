@@ -15,7 +15,6 @@ export interface AddToCartWithFlyOptions {
   isInCart?: boolean
   onRequireAuth?: () => void
   onAlreadyInCart?: () => void
-  onAdded?: (flyDurationMs: number) => void
   onError?: (errorMessage: string) => void
 }
 
@@ -52,7 +51,6 @@ export function useAddToCartWithFly() {
       isInCart = false,
       onRequireAuth,
       onAlreadyInCart,
-      onAdded,
       onError,
     }: AddToCartWithFlyOptions): Promise<boolean> => {
       if (!isAuthenticated) {
@@ -89,10 +87,6 @@ export function useAddToCartWithFly() {
         scheduleTimer(() => {
           void queryClient.invalidateQueries({ queryKey: cartKeys.all })
         }, cacheSyncDelayMs)
-
-        scheduleTimer(() => {
-          onAdded?.(launched ? durationMs : 0)
-        }, launched ? durationMs : 0)
 
         return true
       } catch (error: unknown) {

@@ -97,13 +97,6 @@ export default function WishlistScreen() {
           message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
         })
       },
-      onAdded: () => {
-        showToast({
-          type: 'success',
-          title: t('wishlist.addedToCartTitle'),
-          message: t('courses.addedToCartMessage'),
-        })
-      },
       onError: (msg) => {
         showToast({
           type: 'error',
@@ -162,11 +155,6 @@ export default function WishlistScreen() {
       const totalDelayMs = sourcePoint ? (flyTargets.length - 1) * 100 + 560 : 0
       setTimeout(() => {
         void queryClient.invalidateQueries({ queryKey: cartKeys.all })
-        showToast({
-          type: 'success',
-          title: t('wishlist.addedToCartTitle'),
-          message: t('wishlist.addAllSuccess'),
-        })
       }, totalDelayMs)
     } catch {
       showToast({

@@ -291,13 +291,6 @@ export default function CourseDetailScreen() {
           onConfirm: () => router.push('/cart'),
         })
       },
-      onAdded: () => {
-        showToast({
-          type: 'success',
-          title: t('common.success'),
-          message: t('courseDetail.addedToCart'),
-        })
-      },
       onError: (msg) => {
         showAlert({
           title: t('common.error'),
