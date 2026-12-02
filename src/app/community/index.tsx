@@ -25,6 +25,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { MessagesSquare } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useCommunityChat } from '@/features/community/hooks/use.community.chat'
 import { communityService } from '@/features/community/services/community.service'
@@ -83,6 +84,7 @@ interface ActiveReactionState {
 
 export default function CommunityScreen() {
   const { t, i18n } = useTranslation()
+  const { colors, isDark } = useTheme()
   const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN'
   const insets = useSafeAreaInsets()
   const currentUser = useAuthStore((s) => s.user)
@@ -327,7 +329,7 @@ export default function CommunityScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={['top']}>
+    <SafeAreaView className="flex-1 bg-surface" edges={['top']}>
       <CommunityChatHeader
         room={room}
         isConnected={isConnected}
@@ -339,12 +341,15 @@ export default function CommunityScreen() {
       />
 
       <Animated.View
-        style={[{ flex: 1, backgroundColor: '#F3F5FA' }, Platform.OS === 'ios' ? iosKeyboardAnimatedStyle : undefined]}
+        style={[
+          { flex: 1, backgroundColor: isDark ? colors.background : '#F3F5FA' },
+          Platform.OS === 'ios' ? iosKeyboardAnimatedStyle : undefined,
+        ]}
       >
         {isLoading ? (
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text className="mt-3 text-xs font-semibold text-slate-500">
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text className="mt-3 text-xs font-semibold text-textSecondary">
               {t('communityExtra.loadingCommunityChat')}
             </Text>
           </View>
@@ -355,13 +360,13 @@ export default function CommunityScreen() {
           >
             {invertedMessages.length === 0 ? (
               <View className="flex-1 items-center justify-center px-8 py-20">
-                <View className="w-16 h-16 rounded-3xl bg-indigo-50 items-center justify-center mb-3.5 border border-indigo-100">
-                  <MessagesSquare size={28} color={theme.colors.primary} strokeWidth={2} />
+                <View className="w-16 h-16 rounded-3xl bg-primarySoft items-center justify-center mb-3.5 border border-primary/20">
+                  <MessagesSquare size={28} color={colors.primary} strokeWidth={2} />
                 </View>
-                <Text className="text-base font-black text-slate-900 text-center">
+                <Text className="text-base font-black text-textPrimary text-center">
                   {t('communityExtra.welcomeCommunity')}
                 </Text>
-                <Text className="text-xs text-slate-500 text-center mt-1.5 leading-5">
+                <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5">
                   {t('communityExtra.welcomeCommunityDesc')}
                 </Text>
               </View>

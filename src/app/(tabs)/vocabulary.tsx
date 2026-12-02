@@ -161,7 +161,7 @@ export default function VocabularyScreen() {
         </View>
 
         <TouchableOpacity
-          className="flex-row items-center bg-surface rounded-2xl px-3.5 py-3 border border-slate-100 shadow-xs mb-4"
+          className="flex-row items-center bg-surface rounded-2xl px-3.5 py-3 border border-border shadow-xs mb-4"
           onPress={() => router.push('/vocabulary/lookup')}
           activeOpacity={0.85}
         >
@@ -176,7 +176,7 @@ export default function VocabularyScreen() {
 
         <View className="flex-row gap-2.5 mb-5">
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-slate-100 shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border shadow-xs"
             onPress={() => router.push('/vocabulary/notebook')}
             activeOpacity={0.8}
           >
@@ -187,7 +187,7 @@ export default function VocabularyScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-slate-100 shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border shadow-xs"
             onPress={() => router.push('/vocabulary/lookup')}
             activeOpacity={0.8}
           >
@@ -198,7 +198,7 @@ export default function VocabularyScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-slate-100 shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border shadow-xs"
             onPress={() => router.push('/vocabulary/topics')}
             activeOpacity={0.8}
           >
@@ -209,7 +209,7 @@ export default function VocabularyScreen() {
           </TouchableOpacity>
 
           <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-slate-100 shadow-xs"
+            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border shadow-xs"
             onPress={() => router.push('/vocabulary/ipa')}
             activeOpacity={0.8}
           >

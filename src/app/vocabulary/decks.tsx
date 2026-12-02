@@ -26,7 +26,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import {
   usePublicDecksQuery,
@@ -40,6 +40,7 @@ import { SystemDeckFilterPanel } from '@/features/vocabulary/components/system.d
 export default function SystemDecksScreen() {
   const router = useRouter()
   const { i18n } = useTranslation()
+  const { colors, isDark } = useTheme()
   const isVi = i18n.language !== 'en'
 
   const user = useAuthStore((state) => state.user)
@@ -168,11 +169,11 @@ export default function SystemDecksScreen() {
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.primary }} edges={['top']}>
-      <View style={{ flex: 1, backgroundColor: '#F4F6FB' }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.primary }} edges={['top']}>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
         <View
           style={{
-            backgroundColor: theme.colors.primary,
+            backgroundColor: colors.primary,
             paddingHorizontal: 16,
             paddingTop: 8,
             paddingBottom: 34,
@@ -224,7 +225,7 @@ export default function SystemDecksScreen() {
                 width: 38,
                 height: 38,
                 borderRadius: 14,
-                backgroundColor: showFilters ? '#ffffff' : 'rgba(255, 255, 255, 0.18)',
+                backgroundColor: showFilters ? colors.surface : 'rgba(255, 255, 255, 0.18)',
                 borderWidth: 1,
                 borderColor: 'rgba(255, 255, 255, 0.25)',
                 alignItems: 'center',
@@ -234,7 +235,7 @@ export default function SystemDecksScreen() {
             >
               <SlidersHorizontal
                 size={17}
-                color={showFilters ? theme.colors.primary : '#ffffff'}
+                color={showFilters ? colors.primary : '#ffffff'}
                 strokeWidth={2.2}
               />
               {activeFilterCount > 0 ? (
@@ -249,7 +250,7 @@ export default function SystemDecksScreen() {
                     paddingHorizontal: 4,
                     backgroundColor: '#F59E0B',
                     borderWidth: 1.5,
-                    borderColor: theme.colors.primary,
+                    borderColor: colors.primary,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
@@ -268,48 +269,48 @@ export default function SystemDecksScreen() {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
-              backgroundColor: '#ffffff',
+              backgroundColor: colors.surface,
               borderRadius: 18,
               paddingHorizontal: 14,
               height: 46,
               borderWidth: 1,
-              borderColor: '#E2E8F0',
-              shadowColor: '#0F172A',
+              borderColor: colors.border,
+              shadowColor: '#000000',
               shadowOffset: { width: 0, height: 6 },
-              shadowOpacity: 0.08,
+              shadowOpacity: isDark ? 0.28 : 0.08,
               shadowRadius: 14,
               elevation: 4,
             }}
           >
-            <Search size={16} color={theme.colors.primary} strokeWidth={2.2} />
+            <Search size={16} color={colors.primary} strokeWidth={2.2} />
             <TextInput
               style={{
                 flex: 1,
                 fontSize: 13,
-                color: '#0F172A',
+                color: colors.textPrimary,
                 fontWeight: '500',
                 marginLeft: 10,
               }}
               placeholder={
                 isVi ? 'Tìm bộ thẻ theo tên, chủ đề hoặc mô tả...' : 'Search decks by title or topic...'
               }
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textDisabled}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
             {searchQuery ? (
               <TouchableOpacity
                 onPress={() => setSearchQuery('')}
-                className="w-6 h-6 rounded-full bg-slate-100 items-center justify-center"
+                className="w-6 h-6 rounded-full bg-surfaceSubtle items-center justify-center"
               >
-                <X size={13} color="#64748B" />
+                <X size={13} color={colors.textTertiary} />
               </TouchableOpacity>
             ) : hasActiveFilter ? (
               <TouchableOpacity
                 onPress={resetFilters}
                 className="flex-row items-center gap-1 px-2 py-1 rounded-lg bg-primarySoft"
               >
-                <RotateCcw size={11} color={theme.colors.primary} />
+                <RotateCcw size={11} color={colors.primary} />
                 <Text className="text-[10.5px] font-extrabold text-primary">
                   {isVi ? 'Đặt lại' : 'Reset'}
                 </Text>
@@ -320,8 +321,8 @@ export default function SystemDecksScreen() {
 
         {isLoading ? (
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text className="mt-3 text-xs font-semibold text-slate-500">
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text className="mt-3 text-xs font-semibold text-textSecondary">
               {isVi ? 'Đang tải danh sách bộ thẻ...' : 'Loading vocabulary decks...'}
             </Text>
           </View>
@@ -371,15 +372,15 @@ export default function SystemDecksScreen() {
             ListEmptyComponent={
               <Animated.View
                 style={listAnimatedStyle}
-                className="mt-4 p-8 items-center justify-center bg-white rounded-3xl border border-slate-200"
+                className="mt-4 p-8 items-center justify-center bg-surface rounded-3xl border border-border"
               >
                 <View className="w-14 h-14 rounded-2xl bg-primarySoft items-center justify-center border border-primary/20">
-                  <Layers size={26} color={theme.colors.primary} />
+                  <Layers size={26} color={colors.primary} />
                 </View>
-                <Text className="text-sm font-black text-slate-900 mt-3.5 text-center">
+                <Text className="text-sm font-black text-textPrimary mt-3.5 text-center">
                   {isVi ? 'Không tìm thấy bộ thẻ phù hợp' : 'No matching decks found'}
                 </Text>
-                <Text className="text-xs text-slate-500 mt-1 text-center leading-5">
+                <Text className="text-xs text-textSecondary mt-1 text-center leading-5">
                   {isVi
                     ? 'Thử thay đổi từ khóa hoặc chọn Band điểm, chủ đề, Part khác.'
                     : 'Try another keyword, target band, topic, or exam part.'}

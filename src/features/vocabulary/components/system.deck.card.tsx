@@ -3,7 +3,7 @@ import { View, Text, Pressable } from 'react-native'
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
 import { useTranslation } from 'react-i18next'
 import { Layers, ChevronRight, Check } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
 
 export interface SystemDeckCardProps {
@@ -12,40 +12,41 @@ export interface SystemDeckCardProps {
   onPress: (deckId: string) => void
 }
 
-function getLevelAccent(cefrLevel?: string | null) {
+function getLevelAccent(cefrLevel: string | null | undefined, primaryColor: string, isDark: boolean) {
   const level = (cefrLevel || 'A2').toUpperCase()
   if (level.startsWith('C')) {
     return {
-      bar: '#059669',
-      iconBg: '#ECFDF5',
-      iconBorder: '#A7F3D0',
-      iconColor: '#059669',
-      badgeBg: '#ECFDF5',
-      badgeText: '#047857',
+      bar: '#10B981',
+      iconBg: isDark ? 'rgba(16, 185, 129, 0.16)' : '#ECFDF5',
+      iconBorder: isDark ? 'rgba(16, 185, 129, 0.35)' : '#A7F3D0',
+      iconColor: '#10B981',
+      badgeBg: isDark ? 'rgba(16, 185, 129, 0.18)' : '#ECFDF5',
+      badgeText: isDark ? '#34D399' : '#047857',
     }
   }
   if (level.startsWith('B')) {
     return {
-      bar: '#7C3AED',
-      iconBg: '#F5F3FF',
-      iconBorder: '#DDD6FE',
-      iconColor: '#7C3AED',
-      badgeBg: '#F5F3FF',
-      badgeText: '#6D28D9',
+      bar: '#8B5CF6',
+      iconBg: isDark ? 'rgba(139, 92, 246, 0.18)' : '#F5F3FF',
+      iconBorder: isDark ? 'rgba(139, 92, 246, 0.35)' : '#DDD6FE',
+      iconColor: isDark ? '#A78BFA' : '#7C3AED',
+      badgeBg: isDark ? 'rgba(139, 92, 246, 0.18)' : '#F5F3FF',
+      badgeText: isDark ? '#C4B5FD' : '#6D28D9',
     }
   }
   return {
-    bar: theme.colors.primary,
-    iconBg: theme.colors.primarySoft,
-    iconBorder: '#C7D2FE',
-    iconColor: theme.colors.primary,
-    badgeBg: theme.colors.primarySoft,
-    badgeText: theme.colors.primary,
+    bar: primaryColor,
+    iconBg: isDark ? 'rgba(79, 70, 229, 0.18)' : '#EEF2FF',
+    iconBorder: isDark ? 'rgba(99, 102, 241, 0.35)' : '#C7D2FE',
+    iconColor: isDark ? '#818CF8' : primaryColor,
+    badgeBg: isDark ? 'rgba(79, 70, 229, 0.2)' : '#EEF2FF',
+    badgeText: isDark ? '#A5B4FC' : primaryColor,
   }
 }
 
 export function SystemDeckCard({ deck, isEnrolled = false, onPress }: SystemDeckCardProps) {
   const { t, i18n } = useTranslation()
+  const { colors, isDark } = useTheme()
   const isVi = i18n.language !== 'en'
   const scale = useSharedValue(1)
 
@@ -76,7 +77,7 @@ export function SystemDeckCard({ deck, isEnrolled = false, onPress }: SystemDeck
 
   const targetBand =
     typeof deck.settings?.target_band === 'string' ? deck.settings.target_band : undefined
-  const accent = getLevelAccent(deck.cefr_level)
+  const accent = getLevelAccent(deck.cefr_level, colors.primary, isDark)
 
   return (
     <Animated.View style={animatedStyle}>
@@ -89,14 +90,14 @@ export function SystemDeckCard({ deck, isEnrolled = false, onPress }: SystemDeck
           scale.set(withSpring(1, { damping: 16, stiffness: 260 }))
         }}
         style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: colors.surface,
           borderRadius: 22,
           borderWidth: 1,
-          borderColor: isEnrolled ? '#A7F3D0' : '#E2E8F0',
+          borderColor: isEnrolled ? (isDark ? 'rgba(16, 185, 129, 0.4)' : '#A7F3D0') : colors.border,
           overflow: 'hidden',
-          shadowColor: '#0F172A',
+          shadowColor: '#000000',
           shadowOffset: { width: 0, height: 3 },
-          shadowOpacity: 0.045,
+          shadowOpacity: isDark ? 0.2 : 0.045,
           shadowRadius: 10,
           elevation: 2,
         }}
@@ -124,13 +125,13 @@ export function SystemDeckCard({ deck, isEnrolled = false, onPress }: SystemDeck
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 5, marginBottom: 5 }}>
                   {unitLabel ? (
-                    <View className="bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-                      <Text className="text-[10px] font-black text-amber-800">{unitLabel}</Text>
+                    <View className="bg-warningSoft px-2 py-0.5 rounded-md border border-warning/25">
+                      <Text className="text-[10px] font-black text-warning">{unitLabel}</Text>
                     </View>
                   ) : null}
                   {partLabel ? (
-                    <View className="bg-sky-50 px-2 py-0.5 rounded-md border border-sky-200">
-                      <Text className="text-[10px] font-black text-sky-700">{partLabel}</Text>
+                    <View className="bg-infoSoft px-2 py-0.5 rounded-md border border-info/25">
+                      <Text className="text-[10px] font-black text-info">{partLabel}</Text>
                     </View>
                   ) : null}
                   <View
@@ -146,34 +147,34 @@ export function SystemDeckCard({ deck, isEnrolled = false, onPress }: SystemDeck
                     </Text>
                   </View>
                   {targetBand ? (
-                    <View className="bg-slate-100 px-2 py-0.5 rounded-md">
-                      <Text className="text-[10px] font-extrabold text-slate-700">
+                    <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md">
+                      <Text className="text-[10px] font-extrabold text-textSecondary">
                         Band {targetBand}
                       </Text>
                     </View>
                   ) : null}
                   {isEnrolled ? (
-                    <View className="flex-row items-center gap-0.5 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                      <Check size={10} color="#059669" strokeWidth={2.8} />
-                      <Text className="text-[10px] font-extrabold text-emerald-700">
+                    <View className="flex-row items-center gap-0.5 bg-successSoft px-2 py-0.5 rounded-md border border-success/25">
+                      <Check size={10} color="#10B981" strokeWidth={2.8} />
+                      <Text className="text-[10px] font-extrabold text-success">
                         {isVi ? 'Đang học' : 'Enrolled'}
                       </Text>
                     </View>
                   ) : null}
                 </View>
 
-                <Text className="text-[13.5px] font-black text-slate-900 leading-5" numberOfLines={2}>
+                <Text className="text-[13.5px] font-black text-textPrimary leading-5" numberOfLines={2}>
                   {displayTitle}
                 </Text>
 
                 <View className="flex-row items-center gap-2 mt-1.5">
-                  <View className="px-2 py-0.5 rounded-md bg-slate-100">
-                    <Text className="text-[10.5px] font-bold text-slate-600">
+                  <View className="px-2 py-0.5 rounded-md bg-surfaceSubtle">
+                    <Text className="text-[10.5px] font-bold text-textSecondary">
                       {t('vocabulary.cardsUnit', { count: cardCount })}
                     </Text>
                   </View>
                   {description ? (
-                    <Text className="text-[11px] text-slate-500 flex-1" numberOfLines={1}>
+                    <Text className="text-[11px] text-textTertiary flex-1" numberOfLines={1}>
                       {description}
                     </Text>
                   ) : null}
@@ -181,8 +182,8 @@ export function SystemDeckCard({ deck, isEnrolled = false, onPress }: SystemDeck
               </View>
             </View>
 
-            <View className="w-8 h-8 rounded-xl bg-slate-50 items-center justify-center border border-slate-200/80">
-              <ChevronRight size={16} color="#64748B" />
+            <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border">
+              <ChevronRight size={16} color={colors.textTertiary} />
             </View>
           </View>
         </View>

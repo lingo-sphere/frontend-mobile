@@ -27,7 +27,7 @@ import {
   Search,
   X,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import type { BackendTopic } from '@/features/vocabulary/schemas/vocabulary.schema'
 
 export const SYSTEM_DECK_BAND_OPTIONS = [
@@ -78,6 +78,7 @@ function AnimatedFilterChip({
   showCheck = false,
   onPress,
 }: AnimatedFilterChipProps) {
+  const { colors } = useTheme()
   const scale = useSharedValue(1)
 
   const animatedStyle = useAnimatedStyle(() => ({
@@ -102,8 +103,8 @@ function AnimatedFilterChip({
           paddingVertical: 7,
           borderRadius: 12,
           borderWidth: 1,
-          backgroundColor: active ? activeBackgroundColor : '#F8FAFC',
-          borderColor: active ? activeBackgroundColor : '#E2E8F0',
+          backgroundColor: active ? activeBackgroundColor : colors.surfaceSubtle,
+          borderColor: active ? activeBackgroundColor : colors.border,
           shadowColor: active ? activeBackgroundColor : 'transparent',
           shadowOffset: { width: 0, height: 3 },
           shadowOpacity: active ? 0.22 : 0,
@@ -116,7 +117,7 @@ function AnimatedFilterChip({
           style={{
             fontSize: 11.5,
             fontWeight: active ? '800' : '600',
-            color: active ? '#ffffff' : '#475569',
+            color: active ? '#ffffff' : colors.textSecondary,
           }}
           numberOfLines={1}
         >
@@ -154,6 +155,7 @@ export function SystemDeckFilterPanel({
   onResetFilters,
   isVietnamese,
 }: SystemDeckFilterPanelProps) {
+  const { colors, isDark } = useTheme()
   const [topicModalVisible, setTopicModalVisible] = useState(false)
   const [topicSearch, setTopicSearch] = useState('')
 
@@ -180,16 +182,16 @@ export function SystemDeckFilterPanel({
         entering={FadeIn.duration(200)}
         exiting={FadeOut.duration(150)}
         style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: colors.surface,
           borderRadius: 24,
           padding: 14,
           borderWidth: 1,
-          borderColor: '#E2E8F0',
+          borderColor: colors.border,
           marginBottom: 14,
           gap: 12,
-          shadowColor: '#0F172A',
+          shadowColor: '#000000',
           shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.04,
+          shadowOpacity: isDark ? 0.2 : 0.04,
           shadowRadius: 12,
           elevation: 2,
         }}
@@ -198,9 +200,9 @@ export function SystemDeckFilterPanel({
           <View className="flex-row items-center justify-between mb-2">
             <View className="flex-row items-center gap-1.5">
               <View className="w-5 h-5 rounded-md bg-primarySoft items-center justify-center">
-                <Target size={11} color={theme.colors.primary} />
+                <Target size={11} color={colors.primary} />
               </View>
-              <Text className="text-[10.5px] font-black uppercase tracking-wider text-slate-500">
+              <Text className="text-[10.5px] font-black uppercase tracking-wider text-textTertiary">
                 {isVietnamese ? 'Mục tiêu điểm' : 'Target Band'}
               </Text>
             </View>
@@ -210,7 +212,7 @@ export function SystemDeckFilterPanel({
                 activeOpacity={0.78}
                 className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-primarySoft border border-primary/20"
               >
-                <RotateCcw size={10} color={theme.colors.primary} />
+                <RotateCcw size={10} color={colors.primary} />
                 <Text className="text-[10.5px] font-extrabold text-primary">
                   {isVietnamese ? 'Đặt lại' : 'Reset'}
                 </Text>
@@ -228,7 +230,7 @@ export function SystemDeckFilterPanel({
                 key={option.value}
                 label={isVietnamese ? option.labelVi : option.labelEn}
                 active={selectedBand === option.value}
-                activeBackgroundColor={theme.colors.primary}
+                activeBackgroundColor={colors.primary}
                 showCheck
                 onPress={() => onSelectBand(option.value)}
               />
@@ -237,17 +239,17 @@ export function SystemDeckFilterPanel({
         </View>
 
         {availableTopics.length > 0 ? (
-          <View style={{ paddingTop: 11, borderTopWidth: 1, borderTopColor: '#F1F5F9' }}>
+          <View style={{ paddingTop: 11, borderTopWidth: 1, borderTopColor: colors.borderLight }}>
             <View className="flex-row items-center justify-between mb-2">
               <View className="flex-row items-center gap-1.5">
-                <View className="w-5 h-5 rounded-md bg-amber-50 items-center justify-center">
+                <View className="w-5 h-5 rounded-md bg-warningSoft items-center justify-center">
                   <Tag size={11} color="#D97706" />
                 </View>
-                <Text className="text-[10.5px] font-black uppercase tracking-wider text-slate-500">
+                <Text className="text-[10.5px] font-black uppercase tracking-wider text-textTertiary">
                   {isVietnamese ? 'Chủ đề từ vựng' : 'Topics'}
                 </Text>
               </View>
-              <Text className="text-[10.5px] font-semibold text-slate-400">
+              <Text className="text-[10.5px] font-semibold text-textTertiary">
                 {selectedTopics.length > 0
                   ? `${isVietnamese ? 'Đã chọn' : 'Selected'} ${selectedTopics.length} • `
                   : ''}
@@ -263,7 +265,7 @@ export function SystemDeckFilterPanel({
               <AnimatedFilterChip
                 label={isVietnamese ? 'Tất cả chủ đề' : 'All Topics'}
                 active={selectedTopics.length === 0}
-                activeBackgroundColor="#0F172A"
+                activeBackgroundColor={isDark ? '#334155' : '#0F172A'}
                 onPress={onClearTopics}
               />
 
@@ -277,7 +279,7 @@ export function SystemDeckFilterPanel({
                     key={id}
                     label={label}
                     active={selectedTopics.includes(id)}
-                    activeBackgroundColor={theme.colors.primary}
+                    activeBackgroundColor={colors.primary}
                     showCheck
                     onPress={() => onToggleTopic(id)}
                   />
@@ -296,15 +298,15 @@ export function SystemDeckFilterPanel({
                     paddingVertical: 7,
                     borderRadius: 12,
                     borderWidth: 1,
-                    backgroundColor: selectedExtraTopics.length > 0 ? '#EEF2FF' : '#ffffff',
-                    borderColor: selectedExtraTopics.length > 0 ? theme.colors.primary : '#CBD5E1',
+                    backgroundColor: selectedExtraTopics.length > 0 ? colors.primarySoft : colors.surfaceSubtle,
+                    borderColor: selectedExtraTopics.length > 0 ? colors.primary : colors.border,
                   }}
                 >
                   <Text
                     style={{
                       fontSize: 11.5,
                       fontWeight: '800',
-                      color: selectedExtraTopics.length > 0 ? theme.colors.primary : '#334155',
+                      color: selectedExtraTopics.length > 0 ? colors.primary : colors.textPrimary,
                     }}
                   >
                     {selectedExtraTopics.length > 0
@@ -317,7 +319,7 @@ export function SystemDeckFilterPanel({
                   </Text>
                   <ChevronDown
                     size={13}
-                    color={selectedExtraTopics.length > 0 ? theme.colors.primary : '#64748B'}
+                    color={selectedExtraTopics.length > 0 ? colors.primary : colors.textSecondary}
                   />
                 </TouchableOpacity>
               ) : null}
@@ -338,7 +340,7 @@ export function SystemDeckFilterPanel({
                       className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-primarySoft border border-primary/25"
                     >
                       <Text className="text-[11px] font-extrabold text-primary">{label}</Text>
-                      <X size={11} color={theme.colors.primary} strokeWidth={2.5} />
+                      <X size={11} color={colors.primary} strokeWidth={2.5} />
                     </TouchableOpacity>
                   )
                 })}
@@ -347,12 +349,12 @@ export function SystemDeckFilterPanel({
           </View>
         ) : null}
 
-        <View style={{ paddingTop: 11, borderTopWidth: 1, borderTopColor: '#F1F5F9' }}>
+        <View style={{ paddingTop: 11, borderTopWidth: 1, borderTopColor: colors.borderLight }}>
           <View className="flex-row items-center gap-1.5 mb-2">
-            <View className="w-5 h-5 rounded-md bg-sky-50 items-center justify-center">
+            <View className="w-5 h-5 rounded-md bg-infoSoft items-center justify-center">
               <BookOpen size={11} color="#0284C7" />
             </View>
-            <Text className="text-[10.5px] font-black uppercase tracking-wider text-slate-500">
+            <Text className="text-[10.5px] font-black uppercase tracking-wider text-textTertiary">
               {isVietnamese ? 'Dạng bài thi (Exam Part)' : 'Exam Part'}
             </Text>
           </View>
@@ -384,7 +386,7 @@ export function SystemDeckFilterPanel({
       >
         <View className="flex-1 bg-black/50 justify-end">
           <View className="bg-surface rounded-t-3xl max-h-[82%] pt-4 pb-8 px-4">
-            <View className="w-10 h-1 rounded-full bg-slate-200 self-center mb-3" />
+            <View className="w-10 h-1 rounded-full bg-border self-center mb-3" />
 
             <View className="flex-row items-center justify-between mb-3">
               <View>
@@ -405,22 +407,22 @@ export function SystemDeckFilterPanel({
                 onPress={() => setTopicModalVisible(false)}
                 className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border/70"
               >
-                <X size={16} color={theme.colors.textPrimary} />
+                <X size={16} color={colors.textPrimary} />
               </TouchableOpacity>
             </View>
 
             <View className="flex-row items-center bg-surfaceSubtle rounded-2xl px-3.5 h-11 border border-border/80 mb-3">
-              <Search size={15} color={theme.colors.textTertiary} />
+              <Search size={15} color={colors.textTertiary} />
               <TextInput
                 className="flex-1 text-xs text-textPrimary font-medium ml-2"
                 placeholder={isVietnamese ? 'Tìm nhanh chủ đề (hỗ trợ không dấu)...' : 'Search topics...'}
-                placeholderTextColor={theme.colors.textDisabled}
+                placeholderTextColor={colors.textDisabled}
                 value={topicSearch}
                 onChangeText={setTopicSearch}
               />
               {topicSearch ? (
                 <TouchableOpacity onPress={() => setTopicSearch('')}>
-                  <X size={15} color={theme.colors.textTertiary} />
+                  <X size={15} color={colors.textTertiary} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -450,7 +452,7 @@ export function SystemDeckFilterPanel({
                     className={`w-5 h-5 rounded-md items-center justify-center border ${
                       selectedTopics.length === 0
                         ? 'bg-primary border-primary'
-                        : 'bg-white border-slate-300'
+                        : 'bg-surfaceSubtle border-border'
                     }`}
                   >
                     {selectedTopics.length === 0 ? (
@@ -490,7 +492,7 @@ export function SystemDeckFilterPanel({
                     </View>
                     <View
                       className={`w-5 h-5 rounded-md items-center justify-center border ${
-                        active ? 'bg-primary border-primary' : 'bg-white border-slate-300'
+                        active ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border'
                       }`}
                     >
                       {active ? <Check size={12} color="#ffffff" strokeWidth={3} /> : null}

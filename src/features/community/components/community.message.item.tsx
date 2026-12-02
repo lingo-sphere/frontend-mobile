@@ -137,7 +137,7 @@ export function CommunityMessageItem({
     <View className="flex-row items-center gap-1 self-center">
       <TouchableOpacity
         onPress={(e) => onOpenReactionPicker(item, e, align)}
-        className="w-7 h-7 rounded-full bg-white/90 items-center justify-center border border-slate-200/70 active:bg-slate-100"
+        className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-border"
         hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
         activeOpacity={0.7}
       >
@@ -146,7 +146,7 @@ export function CommunityMessageItem({
 
       <TouchableOpacity
         onPress={() => onReply(item)}
-        className="w-7 h-7 rounded-full bg-white/90 items-center justify-center border border-slate-200/70 active:bg-slate-100"
+        className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-border"
         hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
         activeOpacity={0.7}
         accessibilityLabel={t('communityExtra.replyA11y')}
@@ -157,7 +157,7 @@ export function CommunityMessageItem({
       {canDelete ? (
         <TouchableOpacity
           onPress={() => onDelete(item._id)}
-          className="w-7 h-7 rounded-full bg-white/90 items-center justify-center border border-slate-200/70 active:bg-rose-50"
+          className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-border"
           hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
           activeOpacity={0.7}
           accessibilityLabel={t('communityExtra.deleteA11y')}
@@ -172,11 +172,11 @@ export function CommunityMessageItem({
     <View className={hasReactions ? 'mb-5' : isGroupedBelow ? 'mb-1.5' : 'mb-3.5'}>
       {dateLabel ? (
         <View className="flex-row items-center my-4 px-2 gap-3">
-          <View className="flex-1 h-[1px] bg-slate-200/80" />
-          <View className="bg-white px-3 py-1 rounded-full border border-slate-200/80 shadow-2xs">
-            <Text className="text-[11px] font-bold text-slate-500">{dateLabel}</Text>
+          <View className="flex-1 h-[1px] bg-border" />
+          <View className="bg-surface px-3 py-1 rounded-full border border-border shadow-2xs">
+            <Text className="text-[11px] font-bold text-textSecondary">{dateLabel}</Text>
           </View>
-          <View className="flex-1 h-[1px] bg-slate-200/80" />
+          <View className="flex-1 h-[1px] bg-border" />
         </View>
       ) : null}
 
@@ -184,7 +184,7 @@ export function CommunityMessageItem({
         {!isMe ? (
           <View className="w-8 mr-2">
             {showAvatar ? (
-              <View className="w-8 h-8 rounded-full overflow-hidden border border-white shadow-2xs">
+              <View className="w-8 h-8 rounded-full overflow-hidden border border-border shadow-2xs">
                 {item.sender_avatar ? (
                   <ExpoImage
                     source={{ uri: resolveMediaUrl(item.sender_avatar) }}
@@ -208,7 +208,7 @@ export function CommunityMessageItem({
         <View className={`flex-1 ${isMe ? 'items-end' : 'items-start'}`}>
           {!isMe && showSenderHeader ? (
             <View className="flex-row items-center gap-1.5 mb-1.5 ml-1">
-              <Text className="text-xs font-extrabold text-slate-800 tracking-tight">
+              <Text className="text-xs font-extrabold text-textPrimary tracking-tight">
                 {item.sender_name}
               </Text>
               <SenderRoleBadge
@@ -222,21 +222,21 @@ export function CommunityMessageItem({
             <View
               className={`max-w-[78%] px-3 py-1.5 rounded-2xl mb-1 border-l-[3px] flex-row items-center gap-1.5 ${
                 isMe
-                  ? 'bg-indigo-50 border-primary self-end'
-                  : 'bg-slate-100 border-slate-400 self-start'
+                  ? 'bg-primarySoft border-primary self-end'
+                  : 'bg-surfaceSubtle border-textTertiary self-start'
               }`}
             >
               <CornerUpLeft size={11} color={isMe ? theme.colors.primary : '#64748B'} />
               <View className="flex-1">
                 <Text
                   className={`text-[11px] font-extrabold ${
-                    isMe ? 'text-primary' : 'text-slate-700'
+                    isMe ? 'text-primary' : 'text-textPrimary'
                   }`}
                   numberOfLines={1}
                 >
                   {item.reply_to.sender_name}
                 </Text>
-                <Text className="text-[11px] text-slate-500" numberOfLines={1}>
+                <Text className="text-[11px] text-textSecondary" numberOfLines={1}>
                   {item.reply_to.content}
                 </Text>
               </View>
@@ -252,13 +252,13 @@ export function CommunityMessageItem({
 
             <View className="relative max-w-[76%]">
               {item.is_deleted ? (
-                <View className="px-3.5 py-2.5 bg-slate-100 rounded-2xl border border-slate-200/80">
-                  <Text className="text-xs italic text-slate-400">
+                <View className="px-3.5 py-2.5 bg-surfaceSubtle rounded-2xl border border-border">
+                  <Text className="text-xs italic text-textTertiary">
                     {t('communityExtra.messageRemoved')}
                   </Text>
                 </View>
               ) : isImageOnly ? (
-                <View className="relative overflow-hidden rounded-2xl border border-slate-200/60 shadow-xs">
+                <View className="relative overflow-hidden rounded-2xl border border-border shadow-xs">
                   <CommunityImageGrid
                     attachments={item.attachments || []}
                     onPressImage={(imgIdx) => onOpenImageViewer(item.attachments || [], imgIdx)}
@@ -276,7 +276,7 @@ export function CommunityMessageItem({
                   onLongPress={(e) => onOpenReactionPicker(item, e, align)}
                   onPress={onPressBubble}
                   className={`overflow-hidden ${bubbleRadius} ${
-                    isMe ? 'bg-primary' : 'bg-white border border-slate-200/75'
+                    isMe ? 'bg-primary' : 'bg-surface border border-border'
                   }`}
                   style={
                     isMe
@@ -288,9 +288,9 @@ export function CommunityMessageItem({
                           elevation: 2,
                         }
                       : {
-                          shadowColor: '#0F172A',
+                          shadowColor: '#000000',
                           shadowOffset: { width: 0, height: 1 },
-                          shadowOpacity: 0.05,
+                          shadowOpacity: 0.06,
                           shadowRadius: 4,
                           elevation: 1,
                         }
@@ -299,7 +299,7 @@ export function CommunityMessageItem({
                   <View className="px-3.5 pt-3 pb-2">
                     <Text
                       className={`text-[15px] leading-[22px] ${
-                        isMe ? 'text-white' : 'text-slate-800'
+                        isMe ? 'text-white' : 'text-textPrimary'
                       }`}
                     >
                       {item.content}
@@ -319,7 +319,7 @@ export function CommunityMessageItem({
                       isMe ? 'justify-end' : 'justify-start'
                     }`}
                   >
-                    <Text className={`text-[10px] font-medium ${isMe ? 'text-indigo-200' : 'text-slate-400'}`}>
+                    <Text className={`text-[10px] font-medium ${isMe ? 'text-indigo-200' : 'text-textTertiary'}`}>
                       {timeText}
                     </Text>
                     {item.is_pinned ? (
@@ -334,7 +334,7 @@ export function CommunityMessageItem({
                   onLongPress={(e) => onOpenReactionPicker(item, e, align)}
                   onPress={onPressBubble}
                   className={`px-4 py-2.5 min-w-[68px] ${bubbleRadius} ${
-                    isMe ? 'bg-primary' : 'bg-white border border-slate-200/75'
+                    isMe ? 'bg-primary' : 'bg-surface border border-border'
                   }`}
                   style={
                     isMe
@@ -346,9 +346,9 @@ export function CommunityMessageItem({
                           elevation: 2,
                         }
                       : {
-                          shadowColor: '#0F172A',
+                          shadowColor: '#000000',
                           shadowOffset: { width: 0, height: 1 },
-                          shadowOpacity: 0.05,
+                          shadowOpacity: 0.06,
                           shadowRadius: 4,
                           elevation: 1,
                         }
@@ -356,7 +356,7 @@ export function CommunityMessageItem({
                 >
                   <Text
                     className={`text-[15px] leading-[22px] ${
-                      isMe ? 'text-white' : 'text-slate-800'
+                      isMe ? 'text-white' : 'text-textPrimary'
                     }`}
                   >
                     {item.content}
@@ -367,7 +367,7 @@ export function CommunityMessageItem({
                       isMe ? 'justify-end' : 'justify-start'
                     }`}
                   >
-                    <Text className={`text-[10px] font-medium ${isMe ? 'text-indigo-200' : 'text-slate-400'}`}>
+                    <Text className={`text-[10px] font-medium ${isMe ? 'text-indigo-200' : 'text-textTertiary'}`}>
                       {timeText}
                     </Text>
                     {item.is_pinned ? (
@@ -388,11 +388,11 @@ export function CommunityMessageItem({
                     isMe ? 'right-2' : 'left-2'
                   } rounded-full px-2 py-0.5 border flex-row items-center gap-1 z-20 ${
                     userReaction
-                      ? 'bg-indigo-50 border-indigo-300'
-                      : 'bg-white border-slate-200'
+                      ? 'bg-primarySoft border-primary/40'
+                      : 'bg-surface border-border'
                   }`}
                   style={{
-                    shadowColor: '#0F172A',
+                    shadowColor: '#000000',
                     shadowOffset: { width: 0, height: 2 },
                     shadowOpacity: 0.08,
                     shadowRadius: 4,
@@ -411,7 +411,7 @@ export function CommunityMessageItem({
                   </View>
                   <Text
                     className={`text-[11px] font-extrabold ${
-                      userReaction ? 'text-primary' : 'text-slate-700'
+                      userReaction ? 'text-primary' : 'text-textPrimary'
                     }`}
                   >
                     {totalReactionCount}
