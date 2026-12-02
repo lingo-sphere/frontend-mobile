@@ -1,4 +1,4 @@
-// Thẻ hiển thị bộ flashcard cộng đồng do học viên chia sẻ trên ứng dụng di động
+// Thẻ hiển thị bộ flashcard cá nhân và cộng đồng hỗ trợ đổi Công khai/Riêng tư, lưu và xóa/hủy lưu trên di động
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import {
@@ -10,26 +10,33 @@ import {
   Check,
   ChevronRight,
   User as UserIcon,
+  Calendar,
+  Trash2,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
+import { formatDeckCreatedDate } from '@/features/vocabulary/utils/deck.filter.utils'
 
 export interface CommunityDeckCardProps {
   deck: Deck
   isEnrolled: boolean
   isOwner: boolean
-  isSaving?: boolean
+  isBusy?: boolean
   onPress: (deckId: string) => void
   onSave?: (deck: Deck) => void
+  onToggleVisibility?: (deck: Deck) => void
+  onDelete?: (deck: Deck) => void
 }
 
 export function CommunityDeckCard({
   deck,
   isEnrolled,
   isOwner,
-  isSaving = false,
+  isBusy = false,
   onPress,
   onSave,
+  onToggleVisibility,
+  onDelete,
 }: CommunityDeckCardProps) {
   const { i18n } = useTranslation()
   const isVi = i18n.language !== 'en'
@@ -39,10 +46,16 @@ export function CommunityDeckCard({
   const description = isVi && deck.description_vi ? deck.description_vi : deck.description || ''
   const cardCount = deck.card_count || deck.total_cards || 0
   const learnersCount = deck.total_users ?? deck.save_count ?? 0
-  const authorName = deck.creator_name || (isVi ? 'Học viên LingoSphere' : 'Community Learner')
+  const authorName =
+    deck.creator_type === 'SYSTEM'
+      ? isVi
+        ? 'Hệ thống'
+        : 'System'
+      : deck.creator_name || (isVi ? 'Học viên LingoSphere' : 'Community Learner')
   const targetBand =
     typeof deck.settings?.target_band === 'string' ? deck.settings.target_band : undefined
   const isPrivate = (deck.visibility || 'PUBLIC').toUpperCase() === 'PRIVATE'
+  const createdDateLabel = formatDeckCreatedDate(deck, isVi)
 
   return (
     <TouchableOpacity
@@ -78,13 +91,27 @@ export function CommunityDeckCard({
                   <Text className="text-[10px] font-extrabold text-amber-700">{targetBand}</Text>
                 </View>
               ) : null}
-              {isPrivate ? (
-                <View className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200">
-                  <Text className="text-[10px] font-bold text-slate-600">
-                    {isVi ? 'Riêng tư' : 'Private'}
-                  </Text>
-                </View>
-              ) : null}
+              <View
+                className={`px-2 py-0.5 rounded-md border ${
+                  isPrivate
+                    ? 'bg-slate-100 border-slate-200'
+                    : 'bg-indigo-50 border-indigo-200'
+                }`}
+              >
+                <Text
+                  className={`text-[10px] font-bold ${
+                    isPrivate ? 'text-slate-600' : 'text-indigo-700'
+                  }`}
+                >
+                  {isPrivate
+                    ? isVi
+                      ? 'Riêng tư'
+                      : 'Private'
+                    : isVi
+                      ? 'Công khai'
+                      : 'Public'}
+                </Text>
+              </View>
             </View>
 
             <Text className="text-sm font-black text-textPrimary leading-5" numberOfLines={2}>
@@ -104,66 +131,126 @@ export function CommunityDeckCard({
         </Text>
       ) : null}
 
-      <View className="flex-row items-center justify-between pt-3 border-t border-border/60">
-        <View className="flex-row items-center gap-3 flex-1 mr-2">
-          <View className="flex-row items-center gap-1">
-            <UserIcon size={12} color={theme.colors.textTertiary} />
-            <Text className="text-[11px] font-semibold text-textSecondary" numberOfLines={1}>
-              {isOwner ? (isVi ? 'Của bạn' : 'Yours') : authorName}
-            </Text>
-          </View>
-
-          <View className="flex-row items-center gap-1">
-            <Layers size={12} color={theme.colors.primary} />
-            <Text className="text-[11px] font-bold text-textPrimary">
-              {cardCount} {isVi ? 'thẻ' : 'cards'}
-            </Text>
-          </View>
-
-          <View className="flex-row items-center gap-1">
-            <Users size={12} color={theme.colors.textTertiary} />
-            <Text className="text-[11px] font-semibold text-textSecondary">{learnersCount}</Text>
-          </View>
+      <View className="flex-row items-center flex-wrap gap-x-3 gap-y-1.5 mb-3">
+        <View className="flex-row items-center gap-1">
+          <UserIcon size={12} color={theme.colors.textTertiary} />
+          <Text className="text-[11px] font-semibold text-textSecondary" numberOfLines={1}>
+            {isOwner ? (isVi ? 'Tôi tạo' : 'Created by me') : authorName}
+          </Text>
         </View>
 
-        {onSave && !isOwner ? (
+        <View className="flex-row items-center gap-1">
+          <Layers size={12} color={theme.colors.primary} />
+          <Text className="text-[11px] font-bold text-textPrimary">
+            {cardCount} {isVi ? 'thẻ' : 'cards'}
+          </Text>
+        </View>
+
+        <View className="flex-row items-center gap-1">
+          <Users size={12} color={theme.colors.textTertiary} />
+          <Text className="text-[11px] font-semibold text-textSecondary">{learnersCount}</Text>
+        </View>
+
+        {createdDateLabel ? (
+          <View className="flex-row items-center gap-1">
+            <Calendar size={11} color={theme.colors.textTertiary} />
+            <Text className="text-[11px] font-medium text-textTertiary">{createdDateLabel}</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View className="flex-row items-center justify-between gap-2 pt-3 border-t border-border/60">
+        <View className="flex-row items-center gap-2 flex-1">
+          {isOwner && onToggleVisibility ? (
+            <TouchableOpacity
+              onPress={(e) => {
+                e.stopPropagation()
+                onToggleVisibility(deck)
+              }}
+              disabled={isBusy}
+              activeOpacity={0.78}
+              className={`flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl border ${
+                isPrivate
+                  ? 'bg-slate-100 border-slate-300'
+                  : 'bg-primarySoft border-primary/30'
+              }`}
+            >
+              {isBusy ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              ) : isPrivate ? (
+                <>
+                  <Globe size={12} color={theme.colors.primary} strokeWidth={2.2} />
+                  <Text className="text-[11px] font-extrabold text-primary">
+                    {isVi ? 'Đặt Công khai' : 'Make Public'}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Lock size={12} color="#475569" strokeWidth={2.2} />
+                  <Text className="text-[11px] font-extrabold text-slate-700">
+                    {isVi ? 'Đặt Riêng tư' : 'Make Private'}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          ) : onSave && !isOwner ? (
+            <TouchableOpacity
+              onPress={(e) => {
+                e.stopPropagation()
+                onSave(deck)
+              }}
+              disabled={isBusy || isEnrolled}
+              activeOpacity={0.78}
+              className={`flex-row items-center gap-1 px-3 py-1.5 rounded-xl border ${
+                isEnrolled ? 'bg-primarySoft border-primary/25' : 'bg-primary border-primary'
+              }`}
+            >
+              {isBusy ? (
+                <ActivityIndicator size="small" color={isEnrolled ? theme.colors.primary : '#ffffff'} />
+              ) : isEnrolled ? (
+                <>
+                  <Check size={12} color={theme.colors.primary} strokeWidth={2.5} />
+                  <Text className="text-[11px] font-extrabold text-primary">
+                    {isVi ? 'Đã lưu' : 'Saved'}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Bookmark size={12} color="#ffffff" strokeWidth={2.2} />
+                  <Text className="text-[11px] font-extrabold text-white">
+                    {isVi ? 'Lưu bộ thẻ' : 'Save'}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          ) : isOwner ? (
+            <View className="px-2.5 py-1 rounded-xl bg-surfaceSubtle border border-border/70">
+              <Text className="text-[10px] font-extrabold text-textSecondary">
+                {isVi ? 'Tác giả' : 'Author'}
+              </Text>
+            </View>
+          ) : (
+            <View className="flex-row items-center gap-1 px-2.5 py-1 rounded-xl bg-primarySoft border border-primary/20">
+              <Check size={11} color={theme.colors.primary} strokeWidth={2.5} />
+              <Text className="text-[10px] font-extrabold text-primary">
+                {isVi ? 'Đã lưu' : 'Saved'}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {onDelete ? (
           <TouchableOpacity
             onPress={(e) => {
               e.stopPropagation()
-              onSave(deck)
+              onDelete(deck)
             }}
-            disabled={isSaving || isEnrolled}
-            activeOpacity={0.78}
-            className={`flex-row items-center gap-1 px-3 py-1.5 rounded-xl border ${
-              isEnrolled
-                ? 'bg-primarySoft border-primary/25'
-                : 'bg-primary border-primary'
-            }`}
+            disabled={isBusy}
+            activeOpacity={0.75}
+            className="w-8 h-8 rounded-xl bg-rose-50 border border-rose-200 items-center justify-center"
           >
-            {isSaving ? (
-              <ActivityIndicator size="small" color={isEnrolled ? theme.colors.primary : '#ffffff'} />
-            ) : isEnrolled ? (
-              <>
-                <Check size={12} color={theme.colors.primary} strokeWidth={2.5} />
-                <Text className="text-[11px] font-extrabold text-primary">
-                  {isVi ? 'Đã lưu' : 'Saved'}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Bookmark size={12} color="#ffffff" strokeWidth={2.2} />
-                <Text className="text-[11px] font-extrabold text-white">
-                  {isVi ? 'Lưu bộ thẻ' : 'Save'}
-                </Text>
-              </>
-            )}
+            <Trash2 size={14} color="#E11D48" strokeWidth={2} />
           </TouchableOpacity>
-        ) : isOwner ? (
-          <View className="px-2.5 py-1 rounded-xl bg-surfaceSubtle border border-border/70">
-            <Text className="text-[10px] font-extrabold text-textSecondary">
-              {isVi ? 'Tác giả' : 'Author'}
-            </Text>
-          </View>
         ) : null}
       </View>
     </TouchableOpacity>

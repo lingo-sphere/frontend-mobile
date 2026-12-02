@@ -16,11 +16,16 @@ import {
   Sparkles,
   BookOpen,
   Bookmark,
+  Globe,
+  Lock,
+  Trash2,
 } from 'lucide-react-native'
 import {
   useDeckDetailQuery,
   useMyEnrollmentsQuery,
 } from '@/features/vocabulary/hooks/use.vocabulary.query'
+import { useDeckManagementActions } from '@/features/vocabulary/hooks/use.deck.management.actions'
+import { isDeckOwnedByUser } from '@/features/vocabulary/utils/deck.filter.utils'
 import { getCardDisplayInfo, type LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -53,6 +58,12 @@ export default function DeckDetailScreen() {
   const isEnrolled = useMemo(() => {
     return myDecks.some((d) => (d._id || d.id) === deckId)
   }, [myDecks, deckId])
+
+  const isOwner = Boolean(deck && deck.creator_type === 'USER' && isDeckOwnedByUser(deck, userId))
+  const isPrivate = (deck?.visibility || 'PUBLIC').toUpperCase() === 'PRIVATE'
+  const { busyDeckId, handleToggleVisibility, handleDeleteOrUnenrollDeck } =
+    useDeckManagementActions()
+  const isManagingDeck = Boolean(deck && busyDeckId === String(deck._id || deck.id || ''))
 
   const cards: LexicalItem[] = deck?.cards || []
 
@@ -345,33 +356,73 @@ export default function DeckDetailScreen() {
           <Text className="text-[11px] text-textTertiary font-semibold">{t('vocabExtra.cardsCount', { count: cards.length })}</Text>
         </View>
 
-        <TouchableOpacity
-          className={`px-3 py-2 rounded-2xl flex-row items-center gap-1.5 border shadow-2xs ${
-            isEnrolled ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/80'
-          }`}
-          onPress={handleToggleEnrollDeck}
-          disabled={isEnrolling}
-          activeOpacity={0.7}
-        >
-          {isEnrolling ? (
-            <ActivityIndicator size="small" color={isEnrolled ? '#ffffff' : theme.colors.primary} />
-          ) : (
-            <>
-              <Bookmark
-                size={14}
-                color={isEnrolled ? '#ffffff' : theme.colors.textPrimary}
-                fill={isEnrolled ? '#ffffff' : 'transparent'}
-              />
-              <Text
-                className={`text-xs font-bold ${
-                  isEnrolled ? 'text-white' : 'text-textPrimary'
-                }`}
-              >
-                {isEnrolled ? t('vocabulary.savedDeckBtn') : t('vocabulary.saveDeckBtn')}
-              </Text>
-            </>
-          )}
-        </TouchableOpacity>
+        {isOwner && deck ? (
+          <View className="flex-row items-center gap-1.5">
+            <TouchableOpacity
+              className={`px-2.5 py-2 rounded-2xl flex-row items-center gap-1 border shadow-2xs ${
+                isPrivate ? 'bg-surfaceSubtle border-border/80' : 'bg-primarySoft border-primary/30'
+              }`}
+              onPress={() => handleToggleVisibility(deck)}
+              disabled={isManagingDeck}
+              activeOpacity={0.75}
+            >
+              {isManagingDeck ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              ) : isPrivate ? (
+                <>
+                  <Lock size={13} color={theme.colors.textPrimary} />
+                  <Text className="text-[11px] font-bold text-textPrimary">
+                    {i18n.language === 'en' ? 'Private' : 'Riêng tư'}
+                  </Text>
+                </>
+              ) : (
+                <>
+                  <Globe size={13} color={theme.colors.primary} />
+                  <Text className="text-[11px] font-bold text-primary">
+                    {i18n.language === 'en' ? 'Public' : 'Công khai'}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="w-9 h-9 rounded-2xl items-center justify-center bg-rose-50 border border-rose-200"
+              onPress={() => handleDeleteOrUnenrollDeck(deck, () => router.back())}
+              disabled={isManagingDeck}
+              activeOpacity={0.75}
+            >
+              <Trash2 size={15} color="#E11D48" />
+            </TouchableOpacity>
+          </View>
+        ) : (
+          <TouchableOpacity
+            className={`px-3 py-2 rounded-2xl flex-row items-center gap-1.5 border shadow-2xs ${
+              isEnrolled ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/80'
+            }`}
+            onPress={handleToggleEnrollDeck}
+            disabled={isEnrolling}
+            activeOpacity={0.7}
+          >
+            {isEnrolling ? (
+              <ActivityIndicator size="small" color={isEnrolled ? '#ffffff' : theme.colors.primary} />
+            ) : (
+              <>
+                <Bookmark
+                  size={14}
+                  color={isEnrolled ? '#ffffff' : theme.colors.textPrimary}
+                  fill={isEnrolled ? '#ffffff' : 'transparent'}
+                />
+                <Text
+                  className={`text-xs font-bold ${
+                    isEnrolled ? 'text-white' : 'text-textPrimary'
+                  }`}
+                >
+                  {isEnrolled ? t('vocabulary.savedDeckBtn') : t('vocabulary.saveDeckBtn')}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+        )}
       </View>
 
       {isLoading ? (

@@ -1,4 +1,4 @@
-// Màn hình khám phá Bộ thẻ cộng đồng (User Public Decks) và bộ thẻ đã lưu của học viên trên ứng dụng di động
+// Màn hình Bộ thẻ cộng đồng & Bộ thẻ đã lưu hỗ trợ đổi Công khai/Riêng tư, xóa/hủy lưu, lọc người tạo và sắp xếp ngày tạo trên di động
 import { useMemo, useState } from 'react'
 import {
   View,
@@ -11,7 +11,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, Globe, Search, X, Bookmark, Sparkles } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -19,21 +18,25 @@ import {
   usePublicDecksQuery,
   useMyEnrollmentsQuery,
 } from '@/features/vocabulary/hooks/use.vocabulary.query'
-import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
-import { vocabularyKeys } from '@/features/vocabulary/keys/vocabulary.keys'
-import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
+import { useDeckManagementActions } from '@/features/vocabulary/hooks/use.deck.management.actions'
+import {
+  filterAndSortCommunityDecks,
+  filterAndSortMyDecks,
+  isDeckOwnedByUser,
+  type CommunityDeckCreatorFilter,
+  type DeckDateSortOrder,
+  type MyDeckCreatorFilter,
+} from '@/features/vocabulary/utils/deck.filter.utils'
 import { CommunityDeckCard } from '@/features/vocabulary/components/community.deck.card'
-import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
+import { DeckSortFilterStrip } from '@/features/vocabulary/components/deck.sort.filter.strip'
 
 type DeckTab = 'COMMUNITY' | 'SAVED'
-type SortOption = 'popular' | 'cards'
 
 export default function PublicDecksScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ tab?: string }>()
   const { i18n } = useTranslation()
   const isVi = i18n.language !== 'en'
-  const queryClient = useQueryClient()
 
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id
@@ -41,9 +44,12 @@ export default function PublicDecksScreen() {
   const [activeTab, setActiveTab] = useState<DeckTab>(
     params.tab === 'SAVED' ? 'SAVED' : 'COMMUNITY',
   )
-  const [sortBy, setSortBy] = useState<SortOption>('popular')
   const [searchQuery, setSearchQuery] = useState('')
-  const [savingDeckId, setSavingDeckId] = useState<string | null>(null)
+  const [communityCreatorFilter, setCommunityCreatorFilter] =
+    useState<CommunityDeckCreatorFilter>('ALL')
+  const [communitySortOrder, setCommunitySortOrder] = useState<DeckDateSortOrder>('NEWEST')
+  const [savedCreatorFilter, setSavedCreatorFilter] = useState<MyDeckCreatorFilter>('ALL')
+  const [savedSortOrder, setSavedSortOrder] = useState<DeckDateSortOrder>('NEWEST')
   const [refreshing, setRefreshing] = useState(false)
 
   const {
@@ -57,6 +63,13 @@ export default function PublicDecksScreen() {
     refetch: refetchEnrolled,
   } = useMyEnrollmentsQuery(Boolean(userId))
 
+  const {
+    busyDeckId,
+    handleToggleVisibility,
+    handleDeleteOrUnenrollDeck,
+    handleEnrollDeck,
+  } = useDeckManagementActions()
+
   const enrolledDeckIds = useMemo(
     () => new Set(myEnrolledDecks.map((d) => String(d._id || d.id || '')).filter(Boolean)),
     [myEnrolledDecks],
@@ -67,28 +80,77 @@ export default function PublicDecksScreen() {
     [publicDecks],
   )
 
-  const savedUserDecks = useMemo(() => myEnrolledDecks, [myEnrolledDecks])
+  const communityCreatorOptions = useMemo(() => {
+    const mineCount = communityDecks.filter((d) => isDeckOwnedByUser(d, userId)).length
+    return [
+      { value: 'ALL' as const, label: isVi ? 'Tất cả' : 'All', count: communityDecks.length },
+      { value: 'MINE' as const, label: isVi ? 'Tôi tạo' : 'By me', count: mineCount },
+      {
+        value: 'OTHERS' as const,
+        label: isVi ? 'Học viên khác' : 'Others',
+        count: communityDecks.length - mineCount,
+      },
+    ]
+  }, [communityDecks, userId, isVi])
+
+  const savedCreatorOptions = useMemo(() => {
+    const mineCount = myEnrolledDecks.filter((d) => isDeckOwnedByUser(d, userId)).length
+    const systemCount = myEnrolledDecks.filter((d) => d.creator_type === 'SYSTEM').length
+    const communityCount = myEnrolledDecks.filter(
+      (d) =>
+        !isDeckOwnedByUser(d, userId) &&
+        (d.creator_type === 'USER' || d.creator_type === 'COMMUNITY_ORPHAN'),
+    ).length
+
+    return [
+      { value: 'ALL' as const, label: isVi ? 'Tất cả' : 'All', count: myEnrolledDecks.length },
+      { value: 'MINE' as const, label: isVi ? 'Tôi tạo' : 'By me', count: mineCount },
+      { value: 'COMMUNITY' as const, label: isVi ? 'Cộng đồng' : 'Community', count: communityCount },
+      { value: 'SYSTEM' as const, label: isVi ? 'Hệ thống' : 'System', count: systemCount },
+    ]
+  }, [myEnrolledDecks, userId, isVi])
 
   const visibleDecks = useMemo(() => {
-    const source = activeTab === 'COMMUNITY' ? communityDecks : savedUserDecks
     const q = searchQuery.trim().toLowerCase()
+    const baseList =
+      activeTab === 'COMMUNITY'
+        ? filterAndSortCommunityDecks(communityDecks, {
+            creatorFilter: communityCreatorFilter,
+            sortOrder: communitySortOrder,
+            currentUserId: userId,
+          })
+        : filterAndSortMyDecks(myEnrolledDecks, {
+            creatorFilter: savedCreatorFilter,
+            sortOrder: savedSortOrder,
+            currentUserId: userId,
+          })
 
-    return [...source]
-      .filter((deck) => {
-        if (!q) return true
-        const name = (deck.name || '').toLowerCase()
-        const nameVi = (deck.name_vi || '').toLowerCase()
-        const desc = (deck.description || '').toLowerCase()
-        const author = (deck.creator_name || '').toLowerCase()
-        return name.includes(q) || nameVi.includes(q) || desc.includes(q) || author.includes(q)
-      })
-      .sort((a, b) => {
-        if (sortBy === 'cards') {
-          return (b.card_count || b.total_cards || 0) - (a.card_count || a.total_cards || 0)
-        }
-        return (b.total_users ?? b.save_count ?? 0) - (a.total_users ?? a.save_count ?? 0)
-      })
-  }, [activeTab, communityDecks, savedUserDecks, searchQuery, sortBy])
+    if (!q) return baseList
+    return baseList.filter((deck) => {
+      const name = (deck.name || '').toLowerCase()
+      const nameVi = (deck.name_vi || '').toLowerCase()
+      const desc = (deck.description || '').toLowerCase()
+      const descVi = (deck.description_vi || '').toLowerCase()
+      const author = (deck.creator_name || '').toLowerCase()
+      return (
+        name.includes(q) ||
+        nameVi.includes(q) ||
+        desc.includes(q) ||
+        descVi.includes(q) ||
+        author.includes(q)
+      )
+    })
+  }, [
+    activeTab,
+    communityDecks,
+    communityCreatorFilter,
+    communitySortOrder,
+    myEnrolledDecks,
+    savedCreatorFilter,
+    savedSortOrder,
+    searchQuery,
+    userId,
+  ])
 
   const handleRefresh = async () => {
     setRefreshing(true)
@@ -102,39 +164,6 @@ export default function PublicDecksScreen() {
       pathname: '/vocabulary/[deckId]',
       params: { deckId },
     })
-  }
-
-  const handleSaveDeck = async (deck: Deck) => {
-    const deckId = deck._id || deck.id
-    if (!deckId) return
-
-    if (!userId) {
-      showAlert({
-        title: isVi ? 'Đăng nhập' : 'Sign in',
-        message: isVi ? 'Vui lòng đăng nhập để lưu bộ thẻ cộng đồng.' : 'Please sign in to save decks.',
-        type: 'info',
-      })
-      return
-    }
-
-    try {
-      setSavingDeckId(deckId)
-      await vocabularyService.enrollDeck(deckId)
-      await queryClient.invalidateQueries({ queryKey: vocabularyKeys.all })
-      showToast({
-        type: 'success',
-        message: isVi
-          ? `Đã lưu bộ thẻ "${deck.name_vi || deck.name}" vào danh sách của bạn`
-          : `Saved "${deck.name}" to your decks`,
-      })
-    } catch {
-      showToast({
-        type: 'error',
-        message: isVi ? 'Không thể lưu bộ thẻ. Vui lòng thử lại.' : 'Failed to save deck.',
-      })
-    } finally {
-      setSavingDeckId(null)
-    }
   }
 
   const isLoading = activeTab === 'COMMUNITY' ? loadingPublic : loadingEnrolled
@@ -152,19 +181,35 @@ export default function PublicDecksScreen() {
 
         <View className="flex-1 items-center mx-2">
           <Text className="text-[15px] font-black text-textPrimary tracking-tight">
-            {isVi ? 'Bộ thẻ cộng đồng' : 'Community Decks'}
+            {activeTab === 'SAVED'
+              ? isVi
+                ? 'Bộ thẻ của tôi'
+                : 'My Vocabulary Decks'
+              : isVi
+                ? 'Bộ thẻ cộng đồng'
+                : 'Community Decks'}
           </Text>
           <Text className="text-[11px] font-medium text-textSecondary mt-0.5">
-            {isVi ? 'Chia sẻ từ cộng đồng học viên LingoSphere' : 'Shared by LingoSphere learners'}
+            {activeTab === 'SAVED'
+              ? isVi
+                ? 'Quản lý quyền riêng tư & các bộ thẻ đã lưu'
+                : 'Manage privacy & your saved decks'
+              : isVi
+                ? 'Chia sẻ từ cộng đồng học viên LingoSphere'
+                : 'Shared by LingoSphere learners'}
           </Text>
         </View>
 
         <View className="w-9 h-9 rounded-full bg-primarySoft items-center justify-center border border-primary/20">
-          <Globe size={17} color={theme.colors.primary} />
+          {activeTab === 'SAVED' ? (
+            <Bookmark size={17} color={theme.colors.primary} />
+          ) : (
+            <Globe size={17} color={theme.colors.primary} />
+          )}
         </View>
       </View>
 
-      <View className="px-4 pt-4 pb-2">
+      <View className="px-4 pt-4 pb-1">
         <View className="flex-row bg-surface p-1 rounded-2xl border border-border/80 mb-3">
           <TouchableOpacity
             onPress={() => setActiveTab('COMMUNITY')}
@@ -196,7 +241,7 @@ export default function PublicDecksScreen() {
                 activeTab === 'SAVED' ? 'text-white' : 'text-textSecondary'
               }`}
             >
-              {isVi ? `Đã lưu (${savedUserDecks.length})` : `Saved (${savedUserDecks.length})`}
+              {isVi ? `Bộ thẻ của tôi (${myEnrolledDecks.length})` : `My Decks (${myEnrolledDecks.length})`}
             </Text>
           </TouchableOpacity>
         </View>
@@ -219,57 +264,39 @@ export default function PublicDecksScreen() {
           ) : null}
         </View>
 
-        <View className="flex-row items-center gap-2">
-          <TouchableOpacity
-            onPress={() => setSortBy('popular')}
-            activeOpacity={0.8}
-            className={`px-3 py-1.5 rounded-full border ${
-              sortBy === 'popular'
-                ? 'bg-primarySoft border-primary/30'
-                : 'bg-surface border-border/80'
-            }`}
-          >
-            <Text
-              className={`text-[11px] font-extrabold ${
-                sortBy === 'popular' ? 'text-primary' : 'text-textSecondary'
-              }`}
-            >
-              {isVi ? 'Phổ biến nhất' : 'Most Popular'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => setSortBy('cards')}
-            activeOpacity={0.8}
-            className={`px-3 py-1.5 rounded-full border ${
-              sortBy === 'cards'
-                ? 'bg-primarySoft border-primary/30'
-                : 'bg-surface border-border/80'
-            }`}
-          >
-            <Text
-              className={`text-[11px] font-extrabold ${
-                sortBy === 'cards' ? 'text-primary' : 'text-textSecondary'
-              }`}
-            >
-              {isVi ? 'Nhiều thẻ nhất' : 'Most Cards'}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        {activeTab === 'COMMUNITY' ? (
+          <DeckSortFilterStrip
+            creatorFilter={communityCreatorFilter}
+            creatorOptions={communityCreatorOptions}
+            onCreatorFilterChange={setCommunityCreatorFilter}
+            sortOrder={communitySortOrder}
+            onSortOrderChange={setCommunitySortOrder}
+            isVietnamese={isVi}
+          />
+        ) : (
+          <DeckSortFilterStrip
+            creatorFilter={savedCreatorFilter}
+            creatorOptions={savedCreatorOptions}
+            onCreatorFilterChange={setSavedCreatorFilter}
+            sortOrder={savedSortOrder}
+            onSortOrderChange={setSavedSortOrder}
+            isVietnamese={isVi}
+          />
+        )}
       </View>
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text className="mt-3 text-xs font-semibold text-textSecondary">
-            {isVi ? 'Đang tải bộ thẻ cộng đồng...' : 'Loading community decks...'}
+            {isVi ? 'Đang tải danh sách bộ thẻ...' : 'Loading decks...'}
           </Text>
         </View>
       ) : (
         <FlatList
           data={visibleDecks}
           keyExtractor={(item, idx) => String(item._id || item.id || idx)}
-          contentContainerClassName="px-4 pt-2 pb-12 gap-3"
+          contentContainerClassName="px-4 pt-1 pb-12 gap-3"
           showsVerticalScrollIndicator={false}
           refreshing={refreshing}
           onRefresh={handleRefresh}
@@ -283,9 +310,15 @@ export default function PublicDecksScreen() {
                 deck={item}
                 isEnrolled={isEnrolled}
                 isOwner={isOwner}
-                isSaving={savingDeckId === deckId}
+                isBusy={busyDeckId === deckId}
                 onPress={handleOpenDeck}
-                onSave={activeTab === 'COMMUNITY' ? handleSaveDeck : undefined}
+                onSave={activeTab === 'COMMUNITY' ? handleEnrollDeck : undefined}
+                onToggleVisibility={isOwner ? handleToggleVisibility : undefined}
+                onDelete={
+                  activeTab === 'SAVED' || isOwner
+                    ? (deck) => handleDeleteOrUnenrollDeck(deck)
+                    : undefined
+                }
               />
             )
           }}
@@ -300,8 +333,8 @@ export default function PublicDecksScreen() {
                     ? 'Chưa có bộ thẻ cộng đồng phù hợp'
                     : 'No community decks found'
                   : isVi
-                    ? 'Bạn chưa lưu bộ thẻ cộng đồng nào'
-                    : 'No saved community decks yet'}
+                    ? 'Không có bộ thẻ phù hợp'
+                    : 'No matching decks found'}
               </Text>
               <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5">
                 {activeTab === 'COMMUNITY'
@@ -309,8 +342,8 @@ export default function PublicDecksScreen() {
                     ? 'Khi học viên công khai bộ từ vựng từ Sổ tay, bộ thẻ sẽ xuất hiện tại đây.'
                     : 'Decks published by learners will appear here.'
                   : isVi
-                    ? 'Khám phá kho bộ thẻ cộng đồng và bấm "Lưu bộ thẻ" để học mọi lúc.'
-                    : 'Explore community decks and tap Save to study anytime.'}
+                    ? 'Thử đổi bộ lọc người tạo hoặc lưu thêm bộ thẻ từ cộng đồng.'
+                    : 'Try another creator filter or save decks from the community.'}
               </Text>
             </View>
           }

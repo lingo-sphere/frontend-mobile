@@ -161,8 +161,59 @@ export const vocabularyService = {
     return api.get<Record<string, unknown>>(API_CONFIG.ENDPOINTS.VOCABULARY.MY_PROGRESS)
   },
 
+  async getLearningSettings(): Promise<{ daily_new_cards_limit?: number; daily_goal?: number } | null> {
+    return api.get<{ daily_new_cards_limit?: number; daily_goal?: number } | null>(
+      API_CONFIG.ENDPOINTS.VOCABULARY.SETTINGS,
+    )
+  },
+
+  async updateLearningSettings(data: {
+    daily_goal?: number
+    daily_new_cards_limit?: number
+  }): Promise<Record<string, unknown>> {
+    return api.put<Record<string, unknown>>(API_CONFIG.ENDPOINTS.VOCABULARY.SETTINGS, data)
+  },
+
+  async getDailyProgress(): Promise<{
+    date: string
+    daily_goal: number
+    words_reviewed_today: number
+    correct_count_today: number
+    accuracy_today: number | null
+    total_sessions_today: number
+    is_goal_met: boolean
+  } | null> {
+    return api.get(API_CONFIG.ENDPOINTS.VOCABULARY.DAILY_PROGRESS)
+  },
+
   async getMyEnrollments(): Promise<Deck[]> {
     return api.get<Deck[]>(API_CONFIG.ENDPOINTS.VOCABULARY.MY_ENROLLMENTS, undefined, DeckListSchema)
+  },
+
+  async updateDeck(
+    deckId: string,
+    data: {
+      name?: string
+      description?: string
+      visibility?: 'PUBLIC' | 'PRIVATE'
+      tags?: string[]
+    },
+  ): Promise<Deck> {
+    return api.put<Deck>(API_CONFIG.ENDPOINTS.VOCABULARY.DECK_BY_ID(deckId), data, DeckSchema)
+  },
+
+  async deleteDeck(deckId: string): Promise<{
+    message?: string
+    retained_for_learners?: boolean
+    savers_count?: number
+  }> {
+    return api.delete(API_CONFIG.ENDPOINTS.VOCABULARY.DECK_BY_ID(deckId))
+  },
+
+  async getDeckSaversCount(deckId: string): Promise<{ deck_id: string; savers_count: number }> {
+    return api.get<{ deck_id: string; savers_count: number }>(
+      API_CONFIG.ENDPOINTS.VOCABULARY.DECK_SAVERS_COUNT(deckId),
+    )
   },
 
   async createDeck(data: {

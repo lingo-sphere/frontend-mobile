@@ -185,6 +185,12 @@ export const DeckSchema = z.object({
   total_users: z.number().nullable().optional(),
   save_count: z.number().nullable().optional(),
   settings: z.record(z.string(), z.unknown()).nullable().optional(),
+  progress_percent: z.number().nullable().optional(),
+  learning_count: z.number().nullable().optional(),
+  mastered_count: z.number().nullable().optional(),
+  created_at: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
+  enrolled_at: z.string().nullable().optional(),
 }).passthrough()
 
 export const DeckListSchema = z.array(DeckSchema)

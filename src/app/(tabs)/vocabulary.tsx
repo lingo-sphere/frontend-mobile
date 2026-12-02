@@ -10,7 +10,6 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
-  Layers,
   Flame,
   BookA,
   Sparkles,
@@ -36,13 +35,22 @@ import {
   useTopicsQuery,
   useMyEnrollmentsQuery,
 } from '@/features/vocabulary/hooks/use.vocabulary.query'
-import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
-import { vocabularyKeys } from '@/features/vocabulary/keys/vocabulary.keys'
+import { useDeckManagementActions } from '@/features/vocabulary/hooks/use.deck.management.actions'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
-import type { BackendTopic, Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
+import type { BackendTopic } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { CommunityDeckCard } from '@/features/vocabulary/components/community.deck.card'
-import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
+import { SystemDeckCard } from '@/features/vocabulary/components/system.deck.card'
+import { VocabularyDailyGoalCard } from '@/features/vocabulary/components/vocabulary.daily.goal.card'
+import { DeckSortFilterStrip } from '@/features/vocabulary/components/deck.sort.filter.strip'
+import {
+  filterAndSortCommunityDecks,
+  filterAndSortMyDecks,
+  isDeckOwnedByUser,
+  type CommunityDeckCreatorFilter,
+  type DeckDateSortOrder,
+  type MyDeckCreatorFilter,
+} from '@/features/vocabulary/utils/deck.filter.utils'
 import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 
 export default function VocabularyScreen() {
@@ -57,8 +65,19 @@ export default function VocabularyScreen() {
   const { data: topics = [], isLoading: topicsLoading, refetch: refetchTopics } = useTopicsQuery()
   const { data: myEnrolledDecks = [], refetch: refetchEnrollments } = useMyEnrollmentsQuery(Boolean(userId))
 
+  const {
+    busyDeckId,
+    handleToggleVisibility,
+    handleDeleteOrUnenrollDeck,
+    handleEnrollDeck,
+  } = useDeckManagementActions()
+
   const [refreshing, setRefreshing] = useState(false)
-  const [savingDeckId, setSavingDeckId] = useState<string | null>(null)
+  const [myDecksCreatorFilter, setMyDecksCreatorFilter] = useState<MyDeckCreatorFilter>('ALL')
+  const [myDecksSortOrder, setMyDecksSortOrder] = useState<DeckDateSortOrder>('NEWEST')
+  const [communityCreatorFilter, setCommunityCreatorFilter] =
+    useState<CommunityDeckCreatorFilter>('ALL')
+  const [communitySortOrder, setCommunitySortOrder] = useState<DeckDateSortOrder>('NEWEST')
 
   const communityDecks = useMemo(
     () => decks.filter((d) => d.creator_type === 'USER'),
@@ -73,6 +92,55 @@ export default function VocabularyScreen() {
     [myEnrolledDecks],
   )
 
+  const myDecksCreatorOptions = useMemo(() => {
+    const mine = myEnrolledDecks.filter((d) => isDeckOwnedByUser(d, userId)).length
+    const system = myEnrolledDecks.filter((d) => d.creator_type === 'SYSTEM').length
+    const community = myEnrolledDecks.filter(
+      (d) =>
+        !isDeckOwnedByUser(d, userId) &&
+        (d.creator_type === 'USER' || d.creator_type === 'COMMUNITY_ORPHAN'),
+    ).length
+    return [
+      { value: 'ALL' as const, label: isVi ? 'Tất cả' : 'All', count: myEnrolledDecks.length },
+      { value: 'MINE' as const, label: isVi ? 'Tôi tạo' : 'Mine', count: mine },
+      { value: 'COMMUNITY' as const, label: isVi ? 'Cộng đồng' : 'Community', count: community },
+      { value: 'SYSTEM' as const, label: isVi ? 'Hệ thống' : 'System', count: system },
+    ]
+  }, [isVi, myEnrolledDecks, userId])
+
+  const filteredMyDecks = useMemo(
+    () =>
+      filterAndSortMyDecks(myEnrolledDecks, {
+        creatorFilter: myDecksCreatorFilter,
+        sortOrder: myDecksSortOrder,
+        currentUserId: userId,
+      }),
+    [myEnrolledDecks, myDecksCreatorFilter, myDecksSortOrder, userId],
+  )
+
+  const communityCreatorOptions = useMemo(() => {
+    const mine = communityDecks.filter((d) => isDeckOwnedByUser(d, userId)).length
+    return [
+      { value: 'ALL' as const, label: isVi ? 'Tất cả' : 'All', count: communityDecks.length },
+      { value: 'MINE' as const, label: isVi ? 'Tôi tạo' : 'Mine', count: mine },
+      {
+        value: 'OTHERS' as const,
+        label: isVi ? 'Học viên khác' : 'Others',
+        count: Math.max(0, communityDecks.length - mine),
+      },
+    ]
+  }, [communityDecks, isVi, userId])
+
+  const filteredCommunityDecks = useMemo(
+    () =>
+      filterAndSortCommunityDecks(communityDecks, {
+        creatorFilter: communityCreatorFilter,
+        sortOrder: communitySortOrder,
+        currentUserId: userId,
+      }),
+    [communityDecks, communityCreatorFilter, communitySortOrder, userId],
+  )
+
   const onRefresh = async () => {
     setRefreshing(true)
     useFloatingActionsStore.getState().restoreAll()
@@ -80,39 +148,9 @@ export default function VocabularyScreen() {
       refetchDecks(),
       refetchTopics(),
       userId ? refetchEnrollments() : Promise.resolve(),
+      queryClient.invalidateQueries({ queryKey: ['vocabulary'] }),
     ])
     setRefreshing(false)
-  }
-
-  const handleSaveCommunityDeck = async (deck: Deck) => {
-    const deckId = deck._id || deck.id
-    if (!deckId) return
-    if (!userId) {
-      showAlert({
-        title: t('auth.login'),
-        message: isVi ? 'Vui lòng đăng nhập để lưu bộ thẻ cộng đồng.' : 'Please sign in to save community decks.',
-        type: 'info',
-      })
-      return
-    }
-    try {
-      setSavingDeckId(deckId)
-      await vocabularyService.enrollDeck(deckId)
-      await queryClient.invalidateQueries({ queryKey: vocabularyKeys.all })
-      showToast({
-        type: 'success',
-        message: isVi
-          ? `Đã lưu bộ thẻ "${deck.name_vi || deck.name}" vào danh sách của bạn`
-          : `Saved "${deck.name}" to your decks`,
-      })
-    } catch {
-      showToast({
-        type: 'error',
-        message: isVi ? 'Không thể lưu bộ thẻ. Vui lòng thử lại.' : 'Failed to save deck.',
-      })
-    } finally {
-      setSavingDeckId(null)
-    }
   }
 
   const getTopicTheme = (topic: BackendTopic, index: number) => {
@@ -314,6 +352,11 @@ export default function VocabularyScreen() {
           </TouchableOpacity>
         </View>
 
+        <VocabularyDailyGoalCard
+          onOpenWrongWords={() => router.push('/vocabulary/wrong-words')}
+          onOpenNotebook={() => router.push('/vocabulary/notebook')}
+        />
+
         <View className="relative overflow-hidden rounded-3xl bg-[#18181b] p-5 shadow-sm border border-zinc-700/60 mb-6">
           <View className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-amber-500/15 pointer-events-none" />
           <View className="absolute -left-8 -bottom-8 w-28 h-28 rounded-full bg-orange-600/10 pointer-events-none" />
@@ -477,7 +520,7 @@ export default function VocabularyScreen() {
 
         {myEnrolledDecks.length > 0 ? (
           <View className="mb-6">
-            <View className="flex-row justify-between items-center mb-3 px-0.5">
+            <View className="flex-row justify-between items-center mb-2.5 px-0.5">
               <View className="flex-row items-center gap-2">
                 <View className="w-1.5 h-4 bg-primary rounded-full" />
                 <Text className="text-sm font-black text-textPrimary tracking-wide">
@@ -485,7 +528,7 @@ export default function VocabularyScreen() {
                 </Text>
                 <View className="bg-primarySoft px-2 py-0.5 rounded-full border border-primary/20">
                   <Text className="text-[10px] font-black text-primary">
-                    {myEnrolledDecks.length}
+                    {filteredMyDecks.length}/{myEnrolledDecks.length}
                   </Text>
                 </View>
               </View>
@@ -501,32 +544,61 @@ export default function VocabularyScreen() {
               </TouchableOpacity>
             </View>
 
-            <View className="gap-3">
-              {myEnrolledDecks.slice(0, 4).map((deck, idx) => {
-                const deckId = String(deck._id || deck.id || idx)
-                const isOwner = Boolean(
-                  userId && deck.creator_id && String(deck.creator_id) === userId,
-                )
-                return (
-                  <CommunityDeckCard
-                    key={`my-${deckId}`}
-                    deck={deck}
-                    isEnrolled={true}
-                    isOwner={isOwner}
-                    onPress={(id) =>
-                      router.push({
-                        pathname: '/vocabulary/[deckId]',
-                        params: { deckId: id },
-                      })
-                    }
-                  />
-                )
-              })}
-            </View>
+            <DeckSortFilterStrip
+              creatorFilter={myDecksCreatorFilter}
+              creatorOptions={myDecksCreatorOptions}
+              onCreatorFilterChange={setMyDecksCreatorFilter}
+              sortOrder={myDecksSortOrder}
+              onSortOrderChange={setMyDecksSortOrder}
+              isVietnamese={isVi}
+            />
+
+            {filteredMyDecks.length > 0 ? (
+              <View className="gap-3">
+                {filteredMyDecks.slice(0, 4).map((deck, idx) => {
+                  const deckId = String(deck._id || deck.id || idx)
+                  const isOwner = isDeckOwnedByUser(deck, userId)
+                  return (
+                    <CommunityDeckCard
+                      key={`my-${deckId}`}
+                      deck={deck}
+                      isEnrolled={true}
+                      isOwner={isOwner}
+                      isBusy={busyDeckId === deckId}
+                      onPress={(id) =>
+                        router.push({
+                          pathname: '/vocabulary/[deckId]',
+                          params: { deckId: id },
+                        })
+                      }
+                      onToggleVisibility={isOwner ? handleToggleVisibility : undefined}
+                      onDelete={(targetDeck) => handleDeleteOrUnenrollDeck(targetDeck)}
+                    />
+                  )
+                })}
+              </View>
+            ) : (
+              <View className="bg-surface rounded-2xl p-4 border border-border/80 items-center">
+                <Text className="text-xs font-semibold text-textSecondary text-center">
+                  {isVi
+                    ? 'Không có bộ thẻ nào phù hợp với bộ lọc người tạo đang chọn.'
+                    : 'No decks match the selected creator filter.'}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setMyDecksCreatorFilter('ALL')}
+                  activeOpacity={0.8}
+                  className="mt-2.5 px-3 py-1.5 rounded-full bg-primarySoft border border-primary/20"
+                >
+                  <Text className="text-[11px] font-extrabold text-primary">
+                    {isVi ? 'Xem tất cả bộ thẻ của tôi' : 'Show all my decks'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         ) : null}
 
-        <View className="flex-row justify-between items-center mb-3 px-0.5">
+        <View className="flex-row justify-between items-center mb-2.5 px-0.5">
           <View className="flex-row items-center gap-2">
             <View className="w-1.5 h-4 bg-primary rounded-full" />
             <Text className="text-sm font-black text-textPrimary tracking-wide">
@@ -534,7 +606,9 @@ export default function VocabularyScreen() {
             </Text>
             {communityDecks.length > 0 ? (
               <View className="bg-primarySoft px-2 py-0.5 rounded-full border border-primary/20">
-                <Text className="text-[10px] font-black text-primary">{communityDecks.length}</Text>
+                <Text className="text-[10px] font-black text-primary">
+                  {filteredCommunityDecks.length}/{communityDecks.length}
+                </Text>
               </View>
             ) : null}
           </View>
@@ -546,28 +620,62 @@ export default function VocabularyScreen() {
         {decksLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 16 }} />
         ) : communityDecks.length > 0 ? (
-          <View className="gap-3 mb-6">
-            {communityDecks.slice(0, 3).map((deck, idx) => {
-              const deckId = String(deck._id || deck.id || idx)
-              const isOwner = Boolean(userId && deck.creator_id && String(deck.creator_id) === userId)
-              const isEnrolled = enrolledDeckIds.has(deckId)
-              return (
-                <CommunityDeckCard
-                  key={deckId}
-                  deck={deck}
-                  isEnrolled={isEnrolled}
-                  isOwner={isOwner}
-                  isSaving={savingDeckId === deckId}
-                  onPress={(id) =>
-                    router.push({
-                      pathname: '/vocabulary/[deckId]',
-                      params: { deckId: id },
-                    })
-                  }
-                  onSave={handleSaveCommunityDeck}
-                />
-              )
-            })}
+          <View className="mb-6">
+            <DeckSortFilterStrip
+              creatorFilter={communityCreatorFilter}
+              creatorOptions={communityCreatorOptions}
+              onCreatorFilterChange={setCommunityCreatorFilter}
+              sortOrder={communitySortOrder}
+              onSortOrderChange={setCommunitySortOrder}
+              isVietnamese={isVi}
+            />
+
+            {filteredCommunityDecks.length > 0 ? (
+              <View className="gap-3">
+                {filteredCommunityDecks.slice(0, 3).map((deck, idx) => {
+                  const deckId = String(deck._id || deck.id || idx)
+                  const isOwner = isDeckOwnedByUser(deck, userId)
+                  const isEnrolled = enrolledDeckIds.has(deckId)
+                  return (
+                    <CommunityDeckCard
+                      key={deckId}
+                      deck={deck}
+                      isEnrolled={isEnrolled}
+                      isOwner={isOwner}
+                      isBusy={busyDeckId === deckId}
+                      onPress={(id) =>
+                        router.push({
+                          pathname: '/vocabulary/[deckId]',
+                          params: { deckId: id },
+                        })
+                      }
+                      onSave={handleEnrollDeck}
+                      onToggleVisibility={isOwner ? handleToggleVisibility : undefined}
+                      onDelete={
+                        isOwner ? (targetDeck) => handleDeleteOrUnenrollDeck(targetDeck) : undefined
+                      }
+                    />
+                  )
+                })}
+              </View>
+            ) : (
+              <View className="bg-surface rounded-2xl p-4 border border-border/80 items-center">
+                <Text className="text-xs font-semibold text-textSecondary text-center">
+                  {isVi
+                    ? 'Không có bộ thẻ cộng đồng nào khớp bộ lọc hiện tại.'
+                    : 'No community decks match the selected filter.'}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setCommunityCreatorFilter('ALL')}
+                  activeOpacity={0.8}
+                  className="mt-2.5 px-3 py-1.5 rounded-full bg-primarySoft border border-primary/20"
+                >
+                  <Text className="text-[11px] font-extrabold text-primary">
+                    {isVi ? 'Xem tất cả bộ thẻ cộng đồng' : 'Show all community decks'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         ) : (
           <TouchableOpacity
@@ -596,11 +704,19 @@ export default function VocabularyScreen() {
 
         <View className="flex-row justify-between items-center mb-3 px-0.5">
           <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-4 bg-streak rounded-full" />
+            <View className="w-1.5 h-4 bg-primary rounded-full" />
             <Text className="text-sm font-black text-textPrimary tracking-wide">
               {t('vocabulary.lessonDecksTitle')}
             </Text>
+            {systemDecks.length > 0 ? (
+              <View className="bg-primarySoft px-2 py-0.5 rounded-full border border-primary/20">
+                <Text className="text-[10px] font-black text-primary">{systemDecks.length}</Text>
+              </View>
+            ) : null}
           </View>
+          <TouchableOpacity onPress={() => router.push('/vocabulary/decks')}>
+            <Text className="text-xs font-bold text-primary">{t('common.viewAll')}</Text>
+          </TouchableOpacity>
         </View>
 
         {decksLoading ? (
@@ -608,63 +724,19 @@ export default function VocabularyScreen() {
         ) : systemDecks.length > 0 ? (
           <View className="gap-3 mb-6">
             {systemDecks.slice(0, 5).map((deck, idx) => {
-              const currentDeckId = deck._id || deck.id || String(idx)
-              const cardCount = deck.card_count || deck.total_cards || 0
-              const rawName = deck.name || deck.name_vi || t('vocabulary.title')
-              const unitMatch = rawName.match(/^(Unit\s*\d+)[\s*:\-–]+\s*(.*)$/i)
-              const unitLabel = unitMatch ? unitMatch[1] : null
-              const remainder = unitMatch ? unitMatch[2] : rawName
-
-              const partMatch = remainder.match(/^(Part\s*[\d\-]+)\s*[\-–]\s*(.*)$/i)
-              const partLabel = partMatch ? partMatch[1] : null
-              const displayTitle = partMatch ? partMatch[2] : remainder
-
+              const currentDeckId = String(deck._id || deck.id || idx)
               return (
-                <TouchableOpacity
+                <SystemDeckCard
                   key={currentDeckId}
-                  className="bg-surface p-4 rounded-3xl border border-slate-100 shadow-xs"
-                  activeOpacity={0.85}
-                  onPress={() =>
+                  deck={deck}
+                  isEnrolled={enrolledDeckIds.has(currentDeckId)}
+                  onPress={(id) =>
                     router.push({
                       pathname: '/vocabulary/[deckId]',
-                      params: { deckId: currentDeckId },
+                      params: { deckId: id },
                     })
                   }
-                >
-                  <View className="flex-row items-center justify-between">
-                    <View className="flex-row items-center gap-3 flex-1 mr-2">
-                      <View className="w-11 h-11 rounded-2xl bg-amber-500/10 items-center justify-center border border-amber-500/20">
-                        <Layers size={20} color="#f59e0b" />
-                      </View>
-                      <View className="flex-1">
-                        <View className="flex-row items-center flex-wrap gap-1.5 mb-1">
-                          {unitLabel ? (
-                            <View className="bg-amber-100/90 px-2 py-0.5 rounded-md border border-amber-300/70">
-                              <Text className="text-[10px] font-black text-amber-900">{unitLabel}</Text>
-                            </View>
-                          ) : null}
-                          {partLabel ? (
-                            <View className="bg-sky-100/90 px-2 py-0.5 rounded-md border border-sky-300/70">
-                              <Text className="text-[10px] font-black text-sky-900">{partLabel}</Text>
-                            </View>
-                          ) : null}
-                          <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
-                            <Text className="text-[10px] font-black text-primary">{deck.cefr_level || 'A2'}</Text>
-                          </View>
-                          <Text className="text-[11px] text-textTertiary font-semibold">
-                            • {t('vocabulary.cardsUnit', { count: cardCount })}
-                          </Text>
-                        </View>
-                        <Text className="text-sm font-black text-textPrimary leading-snug" numberOfLines={1}>
-                          {displayTitle}
-                        </Text>
-                      </View>
-                    </View>
-                    <View className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-slate-100">
-                      <ChevronRight size={16} color={theme.colors.textTertiary} />
-                    </View>
-                  </View>
-                </TouchableOpacity>
+                />
               )
             })}
           </View>
