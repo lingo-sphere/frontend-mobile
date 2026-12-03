@@ -1,6 +1,6 @@
-// Khối nội dung đóng mở dạng Accordion đo chiều cao tự động chạy mượt trên UI thread cho giải thích và FAQ
+// Khối nội dung đóng mở dạng Accordion đo chiều cao tự động chạy mượt trên UI thread cho giải thích, bộ lọc và FAQ
 import type React from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
 import Animated, {
   interpolate,
@@ -21,7 +21,6 @@ export interface AnimatedCollapsibleProps {
 
 export function AnimatedCollapsible({ expanded, children }: AnimatedCollapsibleProps) {
   const reducedMotion = useMotionReduced()
-  const [hasMeasured, setHasMeasured] = useState(false)
   const lastHeightRef = useRef(0)
 
   const measuredHeight = useSharedValue(0)
@@ -50,7 +49,6 @@ export function AnimatedCollapsible({ expanded, children }: AnimatedCollapsibleP
 
     if (isInitial || reducedMotion) {
       measuredHeight.set(nextHeight)
-      if (!hasMeasured) setHasMeasured(true)
     } else {
       measuredHeight.set(
         withTiming(nextHeight, {
@@ -61,30 +59,24 @@ export function AnimatedCollapsible({ expanded, children }: AnimatedCollapsibleP
     }
   }
 
-  const containerStyle = useAnimatedStyle(() => {
-    const ready = measuredHeight.value > 0
-    return {
-      height: ready ? measuredHeight.value * progress.value : expanded ? undefined : 0,
-      opacity: interpolate(progress.value, [0, 0.25, 1], [0, 0.35, 1]),
-    }
-  })
+  const containerStyle = useAnimatedStyle(() => ({
+    height: measuredHeight.value * progress.value,
+    opacity: interpolate(progress.value, [0, 0.25, 1], [0, 0.35, 1]),
+  }))
 
   const innerStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: interpolate(progress.value, [0, 1], [-8, 0]) }],
+    transform: [{ translateY: interpolate(progress.value, [0, 1], [-6, 0]) }],
   }))
 
   return (
     <Animated.View
       pointerEvents={expanded ? 'auto' : 'none'}
-      style={[{ overflow: 'hidden' }, containerStyle]}
+      style={[{ width: '100%', overflow: 'hidden' }, containerStyle]}
     >
       <View
+        collapsable={false}
         onLayout={handleLayout}
-        style={
-          hasMeasured
-            ? { position: 'absolute', top: 0, left: 0, right: 0 }
-            : undefined
-        }
+        style={{ position: 'absolute', top: 0, left: 0, right: 0 }}
       >
         <Animated.View style={innerStyle}>{children}</Animated.View>
       </View>

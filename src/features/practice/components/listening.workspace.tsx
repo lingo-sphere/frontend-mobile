@@ -1393,27 +1393,36 @@ export function ListeningWorkspace({
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             {groupCount > 1 ? (
-              <>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  backgroundColor: colors.surfaceSubtle,
+                  borderRadius: 16,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  padding: 3,
+                  gap: 3,
+                }}
+              >
                 <AnimatedPressable
                   accessibilityRole="button"
                   accessibilityLabel="Phần trước"
                   disabled={!canGoPrev}
                   onPress={() => handleNavigateGroup(-1)}
                   style={{
-                    minHeight: 48,
-                    paddingHorizontal: 12,
-                    borderRadius: 14,
-                    backgroundColor: colors.surfaceSubtle,
-                    borderWidth: 1,
-                    borderColor: colors.border,
+                    minHeight: 44,
+                    paddingHorizontal: 11,
+                    borderRadius: 13,
+                    backgroundColor: canGoPrev ? colors.surface : 'transparent',
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 4,
-                    opacity: canGoPrev ? 1 : 0.4,
+                    gap: 3,
+                    opacity: canGoPrev ? 1 : 0.38,
                   }}
                 >
-                  <ChevronLeft size={18} color={colors.textPrimary} />
+                  <ChevronLeft size={17} color={colors.textPrimary} />
                   <Text
                     style={{
                       fontSize: 13,
@@ -1425,23 +1434,29 @@ export function ListeningWorkspace({
                   </Text>
                 </AnimatedPressable>
 
+                <View
+                  style={{
+                    width: 1,
+                    height: 22,
+                    backgroundColor: colors.border,
+                  }}
+                />
+
                 <AnimatedPressable
                   accessibilityRole="button"
                   accessibilityLabel="Phần tiếp"
                   disabled={!canGoNext}
                   onPress={() => handleNavigateGroup(1)}
                   style={{
-                    minHeight: 48,
-                    paddingHorizontal: 12,
-                    borderRadius: 14,
-                    backgroundColor: colors.surfaceSubtle,
-                    borderWidth: 1,
-                    borderColor: colors.border,
+                    minHeight: 44,
+                    paddingHorizontal: 11,
+                    borderRadius: 13,
+                    backgroundColor: canGoNext ? colors.surface : 'transparent',
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 4,
-                    opacity: canGoNext ? 1 : 0.4,
+                    gap: 3,
+                    opacity: canGoNext ? 1 : 0.38,
                   }}
                 >
                   <Text
@@ -1453,39 +1468,83 @@ export function ListeningWorkspace({
                   >
                     Tiếp
                   </Text>
-                  <ChevronRight size={18} color={colors.textPrimary} />
+                  <ChevronRight size={17} color={colors.textPrimary} />
                 </AnimatedPressable>
-              </>
+              </View>
             ) : (
               <View
                 style={{
-                  minHeight: 48,
-                  paddingHorizontal: 14,
-                  borderRadius: 14,
-                  backgroundColor: colors.surfaceSubtle,
+                  minHeight: 50,
+                  paddingHorizontal: 13,
+                  borderRadius: 16,
+                  backgroundColor:
+                    answered >= total && total > 0
+                      ? isDark
+                        ? 'rgba(16, 185, 129, 0.14)'
+                        : '#ECFDF5'
+                      : colors.surfaceSubtle,
                   borderWidth: 1,
-                  borderColor: colors.border,
-                  justifyContent: 'center',
+                  borderColor:
+                    answered >= total && total > 0
+                      ? isDark
+                        ? 'rgba(16, 185, 129, 0.35)'
+                        : '#A7F3D0'
+                      : colors.border,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 9,
                 }}
               >
-                <Text
+                <View
                   style={{
-                    fontSize: 11,
-                    fontWeight: '600',
-                    color: colors.textSecondary,
+                    width: 30,
+                    height: 30,
+                    borderRadius: 10,
+                    backgroundColor:
+                      answered >= total && total > 0
+                        ? isDark
+                          ? 'rgba(16, 185, 129, 0.22)'
+                          : '#D1FAE5'
+                        : isDark
+                          ? 'rgba(99, 102, 241, 0.18)'
+                          : '#EEF2FF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
-                  Tiến độ
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 13,
-                    fontWeight: '800',
-                    color: answered >= total && total > 0 ? '#10B981' : colors.textPrimary,
-                  }}
-                >
-                  {answered}/{total} câu
-                </Text>
+                  <CheckCircle2
+                    size={16}
+                    color={
+                      answered >= total && total > 0
+                        ? '#10B981'
+                        : colors.primary
+                    }
+                  />
+                </View>
+                <View>
+                  <Text
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: '600',
+                      color: colors.textSecondary,
+                    }}
+                  >
+                    Đã chọn
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 13.5,
+                      fontWeight: '800',
+                      fontVariant: ['tabular-nums'],
+                      color:
+                        answered >= total && total > 0
+                          ? '#059669'
+                          : colors.textPrimary,
+                    }}
+                  >
+                    {answered}/{total} câu
+                  </Text>
+                </View>
               </View>
             )}
 
@@ -1496,17 +1555,18 @@ export function ListeningWorkspace({
               onPress={handleRequestSubmit}
               style={{
                 flex: 1,
-                minHeight: 48,
-                borderRadius: 14,
+                minHeight: 50,
+                paddingHorizontal: 18,
+                borderRadius: 16,
                 backgroundColor: colors.primary,
                 flexDirection: 'row',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
                 shadowColor: colors.primary,
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.28,
-                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 5 },
+                shadowOpacity: 0.3,
+                shadowRadius: 10,
                 elevation: 4,
                 opacity: state.busy ? 0.65 : 1,
               }}
@@ -1521,6 +1581,7 @@ export function ListeningWorkspace({
                       fontSize: 15,
                       fontWeight: '800',
                       color: '#FFFFFF',
+                      letterSpacing: 0.1,
                     }}
                   >
                     Nộp bài

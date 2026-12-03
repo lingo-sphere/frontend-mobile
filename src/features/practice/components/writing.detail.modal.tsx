@@ -1,4 +1,4 @@
-// Modal xem chi tiết đề bài luyện viết, hình ảnh/email tham khảo và chọn chế độ thời gian trước khi bắt đầu
+// Modal xem chi tiết đề bài luyện viết với khung ảnh chống cắt chủ thể, xem phóng to toàn màn hình và chọn chế độ thời gian trực quan
 import { useState } from 'react'
 import {
   Modal,
@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Image as ExpoImage } from 'expo-image'
 import {
   Award,
+  Check,
   CheckCircle2,
   Clock,
   Feather,
@@ -18,7 +19,6 @@ import {
   Image as ImageIcon,
   Mail,
   Maximize2,
-  Minimize2,
   PenTool,
   Play,
   Sparkles,
@@ -52,30 +52,40 @@ interface WritingDetailModalProps {
 const TIME_MODES: ReadonlyArray<{
   mode: TimeMode
   label: string
+  badge?: string
   description: string
   icon: typeof Zap
   accent: string
+  softLight: string
+  softDark: string
 }> = [
   {
     mode: 'fast',
-    label: 'Nhanh',
-    description: 'Luyện tốc độ phản xạ và xử lý áp lực thời gian.',
+    label: 'Luyện tốc độ',
+    description: 'Rèn phản xạ viết nhanh dưới áp lực thời gian',
     icon: Zap,
     accent: '#D97706',
+    softLight: '#FFFBEB',
+    softDark: 'rgba(245, 158, 11, 0.16)',
   },
   {
     mode: 'normal',
-    label: 'Tiêu chuẩn',
-    description: 'Nhịp thời gian chuẩn theo bài thi thực tế.',
+    label: 'Chuẩn thi TOEIC',
+    badge: 'Khuyên dùng',
+    description: 'Nhịp thời gian tiêu chuẩn giống phòng thi thật',
     icon: Target,
     accent: '#2B35CE',
+    softLight: '#EEF2FF',
+    softDark: 'rgba(99, 102, 241, 0.2)',
   },
   {
     mode: 'slow',
-    label: 'Chậm',
-    description: 'Tập trung trau chuốt cấu trúc ngữ pháp và từ vựng.',
+    label: 'Chuyên sâu',
+    description: 'Thoải mái trau chuốt ngữ pháp và từ vựng học thuật',
     icon: Feather,
     accent: '#059669',
+    softLight: '#ECFDF5',
+    softDark: 'rgba(16, 185, 129, 0.16)',
   },
 ]
 
@@ -88,7 +98,8 @@ export function WritingDetailModal({
   const { colors, isDark } = useTheme()
   const insets = useSafeAreaInsets()
   const [selectedMode, setSelectedMode] = useState<TimeMode>('normal')
-  const [fitContain, setFitContain] = useState(false)
+  const [imageRatio, setImageRatio] = useState<number | null>(null)
+  const [zoomVisible, setZoomVisible] = useState(false)
 
   const image = useWritingImage(
     exercise?.prompt_image_id || exercise?.media_id,
@@ -114,8 +125,6 @@ export function WritingDetailModal({
   )
   const selectedSeconds = timeConfigs[selectedMode] || timeConfigs.normal
   const selectedMinutes = Math.max(1, Math.round(selectedSeconds / 60))
-  const activeModeMeta =
-    TIME_MODES.find((item) => item.mode === selectedMode) ?? TIME_MODES[1]
 
   const imageUrl = image.data
   const incomingEmail = exercise.incoming_email
@@ -128,6 +137,9 @@ export function WritingDetailModal({
     Platform.OS === 'ios' ? 54 : 18,
   )
   const footerBottomPadding = Math.max(insets.bottom, 14)
+
+  const isPortraitImage = imageRatio !== null && imageRatio < 0.95
+  const frameHeight = isPortraitImage ? 286 : 224
 
   return (
     <Modal
@@ -347,7 +359,7 @@ export function WritingDetailModal({
           </View>
 
           {image.isFetching && !imageUrl ? (
-            <AnimatedSkeleton height={210} borderRadius={20} />
+            <AnimatedSkeleton height={240} borderRadius={22} />
           ) : null}
 
           {image.isError ? (
@@ -361,16 +373,16 @@ export function WritingDetailModal({
             <View
               style={{
                 backgroundColor: colors.surface,
-                borderRadius: 22,
+                borderRadius: 24,
                 borderWidth: 1,
                 borderColor: colors.border,
                 padding: 12,
                 gap: 10,
                 shadowColor: '#0F172A',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: isDark ? 0.22 : 0.06,
-                shadowRadius: 12,
-                elevation: 2,
+                shadowOffset: { width: 0, height: 5 },
+                shadowOpacity: isDark ? 0.24 : 0.07,
+                shadowRadius: 14,
+                elevation: 3,
               }}
             >
               <View
@@ -396,56 +408,95 @@ export function WritingDetailModal({
 
                 <AnimatedPressable
                   accessibilityRole="button"
-                  accessibilityLabel={
-                    fitContain ? 'Lấp đầy khung hình' : 'Xem toàn bộ ảnh'
-                  }
-                  onPress={() => setFitContain((prev) => !prev)}
+                  accessibilityLabel="Phóng to hình ảnh đề bài"
+                  onPress={() => setZoomVisible(true)}
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 4,
-                    paddingHorizontal: 9,
+                    paddingHorizontal: 10,
                     paddingVertical: 5,
                     borderRadius: 999,
-                    backgroundColor: colors.surfaceSubtle,
+                    backgroundColor: isDark
+                      ? 'rgba(16, 185, 129, 0.16)'
+                      : '#ECFDF5',
                     borderWidth: 1,
-                    borderColor: colors.border,
+                    borderColor: isDark
+                      ? 'rgba(16, 185, 129, 0.32)'
+                      : '#A7F3D0',
                   }}
                 >
-                  {fitContain ? (
-                    <Maximize2 size={11} color={colors.textSecondary} />
-                  ) : (
-                    <Minimize2 size={11} color={colors.textSecondary} />
-                  )}
+                  <Maximize2 size={11} color="#059669" />
                   <Text
                     style={{
                       fontSize: 11,
-                      fontWeight: '700',
-                      color: colors.textSecondary,
+                      fontWeight: '800',
+                      color: '#059669',
                     }}
                   >
-                    {fitContain ? 'Phóng vừa' : 'Toàn ảnh'}
+                    Phóng to
                   </Text>
                 </AnimatedPressable>
               </View>
 
-              <View
+              <AnimatedPressable
+                accessibilityRole="button"
+                accessibilityLabel="Chạm để xem ảnh toàn màn hình"
+                scaleTo={0.985}
+                onPress={() => setZoomVisible(true)}
                 style={{
-                  borderRadius: 16,
+                  width: '100%',
+                  height: frameHeight,
+                  borderRadius: 18,
                   overflow: 'hidden',
-                  backgroundColor: colors.surfaceSubtle,
+                  backgroundColor: isDark ? '#0F172A' : '#E2E8F0',
                   borderWidth: 1,
                   borderColor: colors.border,
+                  position: 'relative',
+                  justifyContent: 'center',
+                  alignItems: 'center',
                 }}
               >
                 <ExpoImage
+                  source={{ uri: imageUrl }}
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    left: 0,
+                    opacity: isDark ? 0.45 : 0.65,
+                  }}
+                  contentFit="cover"
+                  blurRadius={26}
+                />
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    left: 0,
+                    backgroundColor: isDark
+                      ? 'rgba(15, 23, 42, 0.35)'
+                      : 'rgba(255, 255, 255, 0.18)',
+                  }}
+                />
+                <ExpoImage
                   accessibilityLabel="Hình ảnh đề bài luyện viết"
                   source={{ uri: imageUrl }}
-                  style={{ width: '100%', height: fitContain ? 240 : 205 }}
-                  contentFit={fitContain ? 'contain' : 'cover'}
-                  transition={180}
+                  style={{ width: '100%', height: '100%' }}
+                  contentFit="contain"
+                  transition={200}
+                  onLoad={(event) => {
+                    const { width, height } = event.source
+                    if (width > 0 && height > 0) {
+                      setImageRatio(width / height)
+                    }
+                  }}
                 />
-              </View>
+              </AnimatedPressable>
             </View>
           ) : null}
 
@@ -822,28 +873,50 @@ export function WritingDetailModal({
           <View
             style={{
               backgroundColor: colors.surface,
-              borderRadius: 22,
+              borderRadius: 24,
               borderWidth: 1,
               borderColor: colors.border,
               padding: 15,
               gap: 12,
+              shadowColor: '#0F172A',
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: isDark ? 0.22 : 0.05,
+              shadowRadius: 12,
+              elevation: 2,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Clock size={15} color={colors.primary} />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Clock size={15} color={colors.primary} />
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '800',
+                    letterSpacing: 0.4,
+                    color: colors.textPrimary,
+                  }}
+                >
+                  CHỌN CHẾ ĐỘ THỜI GIAN
+                </Text>
+              </View>
               <Text
                 style={{
-                  fontSize: 12,
-                  fontWeight: '800',
-                  letterSpacing: 0.4,
-                  color: colors.textPrimary,
+                  fontSize: 11,
+                  fontWeight: '700',
+                  color: colors.primary,
                 }}
               >
-                CHỌN CHẾ ĐỘ THỜI GIAN
+                {selectedMinutes} phút
               </Text>
             </View>
 
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ gap: 9 }}>
               {TIME_MODES.map((item) => {
                 const isSelected = selectedMode === item.mode
                 const Icon = item.icon
@@ -857,72 +930,148 @@ export function WritingDetailModal({
                     accessibilityLabel={`${item.label} ${minutes} phút`}
                     onPress={() => setSelectedMode(item.mode)}
                     style={{
-                      flex: 1,
-                      paddingVertical: 12,
-                      paddingHorizontal: 8,
-                      borderRadius: 16,
+                      flexDirection: 'row',
                       alignItems: 'center',
-                      gap: 6,
+                      gap: 12,
+                      paddingHorizontal: 13,
+                      paddingVertical: 12,
+                      borderRadius: 18,
                       backgroundColor: isSelected
                         ? isDark
-                          ? 'rgba(99, 102, 241, 0.2)'
-                          : '#EEF2FF'
+                          ? item.softDark
+                          : item.softLight
                         : colors.surfaceSubtle,
                       borderWidth: 1.5,
                       borderColor: isSelected ? item.accent : colors.border,
+                      shadowColor: isSelected ? item.accent : 'transparent',
+                      shadowOffset: { width: 0, height: 3 },
+                      shadowOpacity: isSelected ? 0.16 : 0,
+                      shadowRadius: 8,
+                      elevation: isSelected ? 2 : 0,
                     }}
                   >
                     <View
                       style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 11,
+                        width: 40,
+                        height: 40,
+                        borderRadius: 13,
                         backgroundColor: isSelected
                           ? item.accent
                           : colors.surface,
+                        borderWidth: isSelected ? 0 : 1,
+                        borderColor: colors.border,
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}
                     >
                       <Icon
-                        size={16}
+                        size={18}
                         color={isSelected ? '#FFFFFF' : item.accent}
                       />
                     </View>
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        fontSize: 12,
-                        fontWeight: '800',
-                        color: isSelected ? item.accent : colors.textPrimary,
-                      }}
-                    >
-                      {item.label}
-                    </Text>
-                    <Text
-                      style={{
-                        fontSize: 12,
-                        fontWeight: '700',
-                        color: colors.textSecondary,
-                      }}
-                    >
-                      {minutes} phút
-                    </Text>
+
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          gap: 6,
+                          flexWrap: 'wrap',
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 14,
+                            fontWeight: '800',
+                            color: isSelected ? item.accent : colors.textPrimary,
+                          }}
+                        >
+                          {item.label}
+                        </Text>
+                        {item.badge ? (
+                          <View
+                            style={{
+                              paddingHorizontal: 7,
+                              paddingVertical: 2,
+                              borderRadius: 999,
+                              backgroundColor: isSelected
+                                ? item.accent
+                                : isDark
+                                  ? 'rgba(99, 102, 241, 0.22)'
+                                  : '#E0E7FF',
+                            }}
+                          >
+                            <Text
+                              style={{
+                                fontSize: 9.5,
+                                fontWeight: '800',
+                                color: isSelected ? '#FFFFFF' : item.accent,
+                              }}
+                            >
+                              {item.badge}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+
+                      <Text
+                        numberOfLines={2}
+                        style={{
+                          fontSize: 11.5,
+                          lineHeight: 16,
+                          color: colors.textSecondary,
+                        }}
+                      >
+                        {item.description}
+                      </Text>
+                    </View>
+
+                    <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                      <View
+                        style={{
+                          paddingHorizontal: 9,
+                          paddingVertical: 4,
+                          borderRadius: 10,
+                          backgroundColor: isSelected
+                            ? colors.surface
+                            : colors.background,
+                          borderWidth: 1,
+                          borderColor: isSelected ? item.accent : colors.border,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            fontWeight: '800',
+                            color: isSelected ? item.accent : colors.textPrimary,
+                            fontVariant: ['tabular-nums'],
+                          }}
+                        >
+                          {minutes} phút
+                        </Text>
+                      </View>
+
+                      <View
+                        style={{
+                          width: 20,
+                          height: 20,
+                          borderRadius: 10,
+                          borderWidth: 1.5,
+                          borderColor: isSelected ? item.accent : colors.border,
+                          backgroundColor: isSelected ? item.accent : 'transparent',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {isSelected ? (
+                          <Check size={12} color="#FFFFFF" strokeWidth={3} />
+                        ) : null}
+                      </View>
+                    </View>
                   </AnimatedPressable>
                 )
               })}
             </View>
-
-            <Text
-              style={{
-                fontSize: 12,
-                lineHeight: 18,
-                color: colors.textSecondary,
-                textAlign: 'center',
-              }}
-            >
-              {activeModeMeta.description}
-            </Text>
           </View>
         </ScrollView>
 
@@ -967,6 +1116,63 @@ export function WritingDetailModal({
           </AnimatedPressable>
         </View>
       </View>
+
+      {imageUrl ? (
+        <Modal
+          visible={zoomVisible}
+          animationType="fade"
+          transparent
+          statusBarTranslucent
+          onRequestClose={() => setZoomVisible(false)}
+        >
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: 'rgba(2, 6, 23, 0.94)',
+              justifyContent: 'center',
+              alignItems: 'center',
+              paddingHorizontal: 14,
+              paddingTop: headerTopPadding,
+              paddingBottom: footerBottomPadding + 16,
+            }}
+          >
+            <View
+              style={{
+                position: 'absolute',
+                top: headerTopPadding,
+                right: 16,
+                zIndex: 10,
+              }}
+            >
+              <AnimatedPressable
+                accessibilityRole="button"
+                accessibilityLabel="Đóng ảnh phóng to"
+                onPress={() => setZoomVisible(false)}
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 21,
+                  backgroundColor: 'rgba(255, 255, 255, 0.16)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255, 255, 255, 0.28)',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <X size={20} color="#FFFFFF" />
+              </AnimatedPressable>
+            </View>
+
+            <ExpoImage
+              accessibilityLabel="Ảnh đề bài phóng to toàn màn hình"
+              source={{ uri: imageUrl }}
+              style={{ width: '100%', height: '82%' }}
+              contentFit="contain"
+              transition={160}
+            />
+          </View>
+        </Modal>
+      ) : null}
     </Modal>
   )
 }

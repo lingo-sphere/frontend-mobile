@@ -15,6 +15,8 @@ import {
   useMotionReduced,
 } from '@/components/ui/motion/motion.tokens'
 
+const ReanimatedPressable = Animated.createAnimatedComponent(Pressable)
+
 export interface AnimatedPressableProps extends Omit<PressableProps, 'style'> {
   children: React.ReactNode
   style?: StyleProp<ViewStyle>
@@ -46,46 +48,44 @@ export function AnimatedPressable({
   }))
 
   return (
-    <Animated.View style={[containerStyle, animatedStyle]}>
-      <Pressable
-        {...rest}
-        disabled={disabled}
-        className={className}
-        style={style}
-        onPressIn={(event) => {
-          if (!disabled) {
-            if (reducedMotion) {
-              opacity.set(withTiming(activeOpacity, { duration: MOTION_DURATION.instant }))
-            } else {
-              scale.set(withSpring(scaleTo, MOTION_SPRING.snappy))
-              opacity.set(
-                withTiming(activeOpacity, {
-                  duration: MOTION_DURATION.micro,
-                  easing: MOTION_EASING.standard,
-                }),
-              )
-            }
-          }
-          onPressIn?.(event)
-        }}
-        onPressOut={(event) => {
+    <ReanimatedPressable
+      {...rest}
+      disabled={disabled}
+      className={className}
+      style={[containerStyle, style, animatedStyle]}
+      onPressIn={(event) => {
+        if (!disabled) {
           if (reducedMotion) {
-            scale.set(1)
-            opacity.set(1)
+            opacity.set(withTiming(activeOpacity, { duration: MOTION_DURATION.instant }))
           } else {
-            scale.set(withSpring(1, MOTION_SPRING.gentle))
+            scale.set(withSpring(scaleTo, MOTION_SPRING.snappy))
             opacity.set(
-              withTiming(1, {
-                duration: MOTION_DURATION.fast,
-                easing: MOTION_EASING.smooth,
+              withTiming(activeOpacity, {
+                duration: MOTION_DURATION.micro,
+                easing: MOTION_EASING.standard,
               }),
             )
           }
-          onPressOut?.(event)
-        }}
-      >
-        {children}
-      </Pressable>
-    </Animated.View>
+        }
+        onPressIn?.(event)
+      }}
+      onPressOut={(event) => {
+        if (reducedMotion) {
+          scale.set(1)
+          opacity.set(1)
+        } else {
+          scale.set(withSpring(1, MOTION_SPRING.gentle))
+          opacity.set(
+            withTiming(1, {
+              duration: MOTION_DURATION.fast,
+              easing: MOTION_EASING.smooth,
+            }),
+          )
+        }
+        onPressOut?.(event)
+      }}
+    >
+      {children}
+    </ReanimatedPressable>
   )
 }

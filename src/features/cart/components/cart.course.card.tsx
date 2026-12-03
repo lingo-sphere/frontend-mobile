@@ -1,0 +1,305 @@
+// Thẻ khóa học trong giỏ hàng với huy hiệu giảm giá thực tế, checkbox mượt và khung tải Skeleton
+import { Text, View } from 'react-native'
+import { Image as ExpoImage } from 'expo-image'
+import {
+  BookOpen,
+  Check,
+  Infinity as InfinityIcon,
+  Trash2,
+  User,
+} from 'lucide-react-native'
+import { useTheme } from '@/contexts/theme.context'
+import { resolveMediaUrl } from '@/lib/media.utils'
+import type { CartItem } from '@/features/cart/types/cart.types'
+import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { AnimatedSkeleton } from '@/components/ui/motion/animated.skeleton'
+
+interface CartCourseCardProps {
+  item: CartItem
+  isSelected: boolean
+  effectivePrice: number
+  locale: string
+  currencyLabel: string
+  removeLabel: string
+  onToggle: () => void
+  onRemove: () => void
+}
+
+export function CartCourseCard({
+  item,
+  isSelected,
+  effectivePrice,
+  locale,
+  currencyLabel,
+  removeLabel,
+  onToggle,
+  onRemove,
+}: CartCourseCardProps) {
+  const { colors, isDark } = useTheme()
+  const hasDiscount = Boolean(
+    item.discount_price && item.price && item.discount_price < item.price,
+  )
+  const discountPercent =
+    hasDiscount && item.price > 0
+      ? Math.round(((item.price - effectivePrice) / item.price) * 100)
+      : 0
+
+  return (
+    <AnimatedPressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: isSelected }}
+      accessibilityLabel={item.title}
+      onPress={onToggle}
+      style={{
+        backgroundColor: colors.surface,
+        borderRadius: 22,
+        borderWidth: 1.5,
+        borderColor: isSelected
+          ? colors.primary
+          : colors.border,
+        overflow: 'hidden',
+        flexDirection: 'row',
+        shadowColor: isSelected ? colors.primary : '#0F172A',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: isSelected ? (isDark ? 0.28 : 0.12) : isDark ? 0.2 : 0.05,
+        shadowRadius: 12,
+        elevation: isSelected ? 3 : 1,
+      }}
+    >
+      <View
+        style={{
+          width: 4,
+          backgroundColor: isSelected ? colors.primary : 'transparent',
+        }}
+      />
+
+      <View
+        style={{
+          flex: 1,
+          padding: 13,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 11,
+        }}
+      >
+        <View
+          style={{
+            width: 22,
+            height: 22,
+            borderRadius: 7,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderWidth: 1.8,
+            borderColor: isSelected ? colors.primary : colors.border,
+            backgroundColor: isSelected ? colors.primary : colors.surfaceSubtle,
+          }}
+        >
+          {isSelected ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : null}
+        </View>
+
+        <View
+          style={{
+            width: 82,
+            height: 82,
+            borderRadius: 16,
+            overflow: 'hidden',
+            backgroundColor: colors.surfaceSubtle,
+            borderWidth: 1,
+            borderColor: colors.border,
+            position: 'relative',
+          }}
+        >
+          {item.thumbnail_url ? (
+            <ExpoImage
+              source={{ uri: resolveMediaUrl(item.thumbnail_url) }}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="cover"
+              transition={180}
+            />
+          ) : (
+            <View
+              style={{
+                flex: 1,
+                backgroundColor: isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <BookOpen size={24} color={colors.primary} />
+            </View>
+          )}
+
+          {discountPercent > 0 ? (
+            <View
+              style={{
+                position: 'absolute',
+                top: 5,
+                left: 5,
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+                borderRadius: 7,
+                backgroundColor: '#EF4444',
+              }}
+            >
+              <Text style={{ fontSize: 10, fontWeight: '800', color: '#FFFFFF' }}>
+                -{discountPercent}%
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={{ flex: 1, gap: 5 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <Text
+              numberOfLines={2}
+              style={{
+                flex: 1,
+                fontSize: 13.5,
+                fontWeight: '800',
+                lineHeight: 19,
+                color: colors.textPrimary,
+                letterSpacing: -0.1,
+              }}
+            >
+              {item.title}
+            </Text>
+
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel={removeLabel}
+              onPress={onRemove}
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 10,
+                backgroundColor: isDark ? 'rgba(244, 63, 94, 0.14)' : '#FFF1F2',
+                borderWidth: 1,
+                borderColor: isDark ? 'rgba(244, 63, 94, 0.28)' : '#FECDD3',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Trash2 size={13} color={colors.error} />
+            </AnimatedPressable>
+          </View>
+
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {item.instructor_name ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  flexShrink: 1,
+                }}
+              >
+                <User size={11} color={colors.textTertiary} />
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '600',
+                    color: colors.textSecondary,
+                  }}
+                >
+                  {item.instructor_name}
+                </Text>
+              </View>
+            ) : null}
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 3,
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+                borderRadius: 6,
+                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.14)' : '#ECFDF5',
+              }}
+            >
+              <InfinityIcon size={10} color="#10B981" />
+              <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669' }}>
+                Trọn đời
+              </Text>
+            </View>
+          </View>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'baseline',
+              gap: 6,
+              flexWrap: 'wrap',
+              marginTop: 2,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 15,
+                fontWeight: '900',
+                color: '#10B981',
+                fontVariant: ['tabular-nums'],
+              }}
+            >
+              {effectivePrice.toLocaleString(locale)} {currencyLabel}
+            </Text>
+            {hasDiscount ? (
+              <Text
+                style={{
+                  fontSize: 11,
+                  fontWeight: '600',
+                  color: colors.textTertiary,
+                  textDecorationLine: 'line-through',
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {item.price.toLocaleString(locale)} {currencyLabel}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      </View>
+    </AnimatedPressable>
+  )
+}
+
+export function CartSkeletonList() {
+  const { colors } = useTheme()
+  return (
+    <View style={{ padding: 16, gap: 12 }}>
+      <AnimatedSkeleton height={52} borderRadius={16} />
+      {[0, 1].map((idx) => (
+        <View
+          key={idx}
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: 22,
+            borderWidth: 1,
+            borderColor: colors.border,
+            padding: 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+          }}
+        >
+          <AnimatedSkeleton width={22} height={22} borderRadius={7} />
+          <AnimatedSkeleton width={82} height={82} borderRadius={16} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <AnimatedSkeleton width="90%" height={16} borderRadius={6} />
+            <AnimatedSkeleton width="60%" height={12} borderRadius={6} />
+            <AnimatedSkeleton width="45%" height={16} borderRadius={6} />
+          </View>
+        </View>
+      ))}
+      <AnimatedSkeleton height={180} borderRadius={22} />
+    </View>
+  )
+}
