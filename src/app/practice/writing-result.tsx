@@ -8,7 +8,7 @@ import { WritingResultModal } from '@/features/practice/components/writing-resul
 import {
   WritingAction,
   WritingError,
-} from '@/features/practice/components/WritingUi'
+} from '@/features/practice/components/writing-ui'
 import { routeId } from '@/features/practice/lib/writing-mobile'
 
 export default function WritingResultScreen() {

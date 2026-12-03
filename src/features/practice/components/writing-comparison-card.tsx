@@ -2,7 +2,7 @@ import { View, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import type { SubmissionComparison } from '../types/writing-practice'
 import { writingScoreLabel } from '../lib/writing-mobile'
-import { WritingSection } from './WritingUi'
+import { WritingSection } from '@/features/practice/components/writing-ui'
 export function WritingComparisonCard({
   comparison,
 }: {

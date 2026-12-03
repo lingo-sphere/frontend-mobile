@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { Image, Text, TextInput, View } from 'react-native'
 import { useListeningLifecycle } from '../hooks/use.listening.lifecycle'
-import { useWritingImage } from '../hooks/useWritingImage'
+import { useWritingImage } from '@/features/practice/hooks/use-writing-image'
 import { listeningLifecycleService as service } from '../services/listening-lifecycle.service'
 import type {
   ListeningKind,
@@ -15,8 +15,8 @@ import {
   PracticeScreen,
   Tabs,
   failureText,
-} from './PracticeUi'
-import { ListeningAudio } from './ListeningAudio'
+} from '@/features/practice/components/practice-ui'
+import { ListeningAudio } from '@/features/practice/components/listening-audio'
 
 function DictationInput({ sessionId, blank, value, disabled, checked, inputRef, onChange, onNext }: {
   sessionId: string

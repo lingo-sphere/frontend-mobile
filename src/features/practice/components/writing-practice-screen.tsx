@@ -32,7 +32,7 @@ import {
   SearchField,
   Tabs,
   failureText,
-} from './PracticeUi'
+} from '@/features/practice/components/practice-ui'
 import { WritingExerciseCard } from './writing-exercise-card'
 import { WritingDetailModal } from './writing-detail-modal'
 import { WritingWorkspace } from './writing-workspace'

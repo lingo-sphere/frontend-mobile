@@ -19,7 +19,7 @@ import {
 } from '@/features/vocabulary/services/vocabulary.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { grammarPracticeService } from '../services/grammar-practice.service'
-import { Action, Loading, Notice, Panel, failureText } from './PracticeUi'
+import { Action, Loading, Notice, Panel, failureText } from '@/features/practice/components/practice-ui'
 
 function Example({
   en,

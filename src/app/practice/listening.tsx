@@ -1,1 +1,1 @@
-export { default } from '@/features/practice/components/ListeningPracticeScreen'
+export { default } from '@/features/practice/components/listening-practice-screen'

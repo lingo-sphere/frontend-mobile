@@ -1,5 +1,5 @@
 import { usePracticeReview } from '../hooks/use.practice.review'
-import { PracticeReviewPanel } from './PracticeReviewPanel'
+import { PracticeReviewPanel } from '@/features/practice/components/practice-review-panel'
 import { randomUUID } from 'expo-crypto'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 /**

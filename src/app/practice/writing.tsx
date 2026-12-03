@@ -1,1 +1,1 @@
-export { default } from '@/features/practice/components/WritingPracticeScreen'
+export { default } from '@/features/practice/components/writing-practice-screen'

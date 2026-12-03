@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Image } from 'react-native'
 import { useVideoPlayer, VideoView } from 'expo-video'
-import { useWritingImage } from '../hooks/useWritingImage'
-import { Loading, Notice, Panel } from './PracticeUi'
+import { useWritingImage } from '@/features/practice/hooks/use-writing-image'
+import { Loading, Notice, Panel } from '@/features/practice/components/practice-ui'
 
 function VideoAttachment({ url }: { url: string }) {
   const player = useVideoPlayer(url),

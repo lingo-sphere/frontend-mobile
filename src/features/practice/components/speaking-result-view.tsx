@@ -36,7 +36,7 @@ import { theme } from '@/styles/theme'
 import { CircularScoreGauge } from './circular-score-gauge'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { usePracticeReview } from '../hooks/use.practice.review'
-import { PracticeReviewPanel } from './PracticeReviewPanel'
+import { PracticeReviewPanel } from '@/features/practice/components/practice-review-panel'
 import type {
   SpeakingAttempt,
   SpeakingExercise,

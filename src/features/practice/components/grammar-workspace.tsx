@@ -26,7 +26,7 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useGrammarSession } from '../hooks/use.grammar.session'
-import { Action, Notice, Loading } from './PracticeUi'
+import { Action, Notice, Loading } from '@/features/practice/components/practice-ui'
 import type {
   GrammarSession,
   GrammarSessionResult,

@@ -32,8 +32,8 @@ import {
   Play,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
-import { useWritingImage } from '../hooks/useWritingImage'
-import { WritingError } from './WritingUi'
+import { useWritingImage } from '@/features/practice/hooks/use-writing-image'
+import { WritingError } from '@/features/practice/components/writing-ui'
 import { type WritingExercise, type TimeMode } from '../types/writing-practice'
 
 interface WritingDetailModalProps {

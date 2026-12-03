@@ -3,13 +3,13 @@ import { AppState, Text, TouchableOpacity, View } from 'react-native'
 import { Pause, Play, RotateCcw } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
-import { useWritingImage } from '../hooks/useWritingImage'
+import { useWritingImage } from '@/features/practice/hooks/use-writing-image'
 import { listeningLifecycleService as service } from '../services/listening-lifecycle.service'
 import type {
   ListeningGroup,
   ListeningKind,
 } from '../types/listening-lifecycle'
-import { Notice, failureText } from './PracticeUi'
+import { Notice, failureText } from '@/features/practice/components/practice-ui'
 
 export function ListeningAudio(props: {
   group: ListeningGroup

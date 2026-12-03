@@ -49,15 +49,15 @@ import {
   resolvePracticeDifficulty,
   type PracticeDifficulty,
 } from '@/features/practice/lib/practice-difficulty'
-import { failureText } from '@/features/practice/components/PracticeUi'
-import { ContextFilter } from '@/features/practice/components/ContextFilter'
-import { ListeningWorkspace } from '@/features/practice/components/ListeningWorkspace'
+import { failureText } from '@/features/practice/components/practice-ui'
+import { ContextFilter } from '@/features/practice/components/context-filter'
+import { ListeningWorkspace } from '@/features/practice/components/listening-workspace'
 import {
   ListeningExerciseCard,
   ListeningHistoryCard,
   ListeningListSkeleton,
   ListeningPendingCard,
-} from '@/features/practice/components/listening.exercise.card'
+} from '@/features/practice/components/listening-exercise-card'
 import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
 import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
 import { AnimatedCollapsible } from '@/components/ui/motion/animated.collapsible'

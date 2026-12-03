@@ -21,8 +21,8 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
 import { writingPracticeService } from '../services/writing-practice.service'
 import { writingSrsService } from '../services/writing-srs.service'
-import { useWritingImage } from '../hooks/useWritingImage'
-import { useWritingReviewSession } from '../hooks/useWritingSrs'
+import { useWritingImage } from '@/features/practice/hooks/use-writing-image'
+import { useWritingReviewSession } from '@/features/practice/hooks/use-writing-srs'
 import { writingSrsKey } from '../types/writing-srs'
 import {
   WritingDraftStore,
@@ -34,7 +34,7 @@ import {
   type WritingSubmission,
 } from '../types/writing-practice'
 import { WritingExitModal } from './writing-exit-modal'
-import { WritingAction, WritingError, WritingSection } from './WritingUi'
+import { WritingAction, WritingError, WritingSection } from '@/features/practice/components/writing-ui'
 interface WritingWorkspaceProps {
   exercise: WritingExercise
   timeLimitSeconds: number

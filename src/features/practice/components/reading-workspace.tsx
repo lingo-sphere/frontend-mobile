@@ -35,10 +35,10 @@ import type {
 } from '../types/reading-practice'
 import { formatReadingTime } from '../types/reading-practice'
 import { useReadingSession } from '../hooks/use.reading.session'
-import { Notice, Loading } from './PracticeUi'
+import { Notice, Loading } from '@/features/practice/components/practice-ui'
 
 import { GrammarVocabPopover } from './grammar-vocab-popover'
-import { PracticeAttachment } from './PracticeAttachment'
+import { PracticeAttachment } from '@/features/practice/components/practice-attachment'
 import { ReadingExitModal } from './reading-exit-modal'
 
 interface ReadingWorkspaceProps {

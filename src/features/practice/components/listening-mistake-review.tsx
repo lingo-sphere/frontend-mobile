@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Image, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
-import { useWritingImage } from '../hooks/useWritingImage'
+import { useWritingImage } from '@/features/practice/hooks/use-writing-image'
 import type { UserMistakeItem } from '../types/mistake'
-import { Action, Notice } from './PracticeUi'
+import { Action, Notice } from '@/features/practice/components/practice-ui'
 
 const normalize = (s: string) => s.normalize('NFC').trim().toLowerCase().replace(/[.,!?;:'"()]/g, '').replace(/\s+/g, ' ')
 

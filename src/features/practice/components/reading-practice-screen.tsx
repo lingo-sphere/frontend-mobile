@@ -22,9 +22,9 @@ import {
   PracticeScreen,
   Tabs,
   failureText,
-} from './PracticeUi'
+} from '@/features/practice/components/practice-ui'
 import type { PracticeDifficulty } from '../lib/practice-difficulty'
-import { ContextFilter } from './ContextFilter'
+import { ContextFilter } from '@/features/practice/components/context-filter'
 import { ReadingPassageCard } from './reading-passage-card'
 import { ReadingWorkspace } from './reading-workspace'
 import { ReadingResultModal } from './reading-result-modal'

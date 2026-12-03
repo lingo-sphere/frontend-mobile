@@ -20,12 +20,12 @@ import {
   PracticeScreen,
   Tabs,
   failureText,
-} from './PracticeUi'
+} from '@/features/practice/components/practice-ui'
 import { GrammarWorkspace } from './grammar-workspace'
 import { GrammarResultModal } from './grammar-result-modal'
 import { GrammarTopicCard } from './grammar-topic-card'
 import { GrammarLevelSelector } from './grammar-level-selector'
-import { GrammarLibrary } from './GrammarLibrary'
+import { GrammarLibrary } from '@/features/practice/components/grammar-library'
 
 export default function GrammarPracticeScreen() {
   const owner = useAuthStore((s) => s.user?.user_id || s.user?.id),

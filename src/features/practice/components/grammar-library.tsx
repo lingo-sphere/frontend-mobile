@@ -12,7 +12,7 @@ import {
   SearchField,
   Tabs,
   failureText,
-} from './PracticeUi'
+} from '@/features/practice/components/practice-ui'
 
 export const grammarSearch = (text: string) =>
   text

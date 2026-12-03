@@ -13,14 +13,14 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams, type Href } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useWritingSrsQuery, useWritingSrsDetail } from '../hooks/useWritingSrs'
+import { useWritingSrsQuery, useWritingSrsDetail } from '@/features/practice/hooks/use-writing-srs'
 import {
   writingSrsKey,
   type WritingSrsFilter,
   type WritingSrsItem,
 } from '../types/writing-srs'
 import { writingSrsService } from '../services/writing-srs.service'
-import { WritingAction, WritingError, WritingSection } from './WritingUi'
+import { WritingAction, WritingError, WritingSection } from '@/features/practice/components/writing-ui'
 import { theme } from '@/styles/theme'
 const scalar = (value: unknown) => (typeof value === 'string' ? value : '')
 export function WritingSrsView() {

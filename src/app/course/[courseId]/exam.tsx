@@ -1,5 +1,5 @@
 // Màn hình thi tốt nghiệp, kiểm tra vượt cấp và làm bài Post-mini Test cuối chương kèm trợ lý AI giải thích lỗi sai
-import { CourseSkillAssessment } from '@/features/courses/components/CourseSkillAssessment'
+import { CourseSkillAssessment } from '@/features/courses/components/course-skill-assessment'
 import type { CourseSkillSubmission } from '@/features/courses/services/course.service'
 import { useState, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'

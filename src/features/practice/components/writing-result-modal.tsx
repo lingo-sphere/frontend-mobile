@@ -23,14 +23,14 @@ import {
 import { theme } from '@/styles/theme'
 import { CircularScoreGauge } from './circular-score-gauge'
 import { usePracticeReview } from '../hooks/use.practice.review'
-import { PracticeReviewPanel } from './PracticeReviewPanel'
+import { PracticeReviewPanel } from '@/features/practice/components/practice-review-panel'
 import { writingScoreLabel } from '../lib/writing-mobile'
 import { useWritingComparisonQuery } from '../hooks/use.writing.query'
 import type {
   WritingSubmission,
   WritingExercise,
 } from '../types/writing-practice'
-import { WritingAction } from './WritingUi'
+import { WritingAction } from '@/features/practice/components/writing-ui'
 import { WritingComparisonCard } from './writing-comparison-card'
 
 const criteriaConfig = [
