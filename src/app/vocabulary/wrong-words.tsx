@@ -27,6 +27,7 @@ import {
 import { theme } from '@/styles/theme'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import { showToast } from '@/components/ui/feedback/feedback.service'
+import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
 
 export default function WrongWordsScreen() {
   const { t } = useTranslation()
@@ -112,37 +113,16 @@ export default function WrongWordsScreen() {
           </Text>
         </View>
 
-        <View className="flex-row gap-2">
-          {(['ACTIVE', 'RECOVERED', 'ALL'] as const).map((tab) => {
-            const isSelected = activeTab === tab
-            const label =
-              tab === 'ACTIVE'
-                ? 'Cần khắc phục'
-                : tab === 'RECOVERED'
-                ? 'Đã sửa thành công'
-                : 'Tất cả'
-
-            return (
-              <TouchableOpacity
-                key={tab}
-                onPress={() => setActiveTab(tab)}
-                className={`flex-1 py-2 rounded-xl items-center border ${
-                  isSelected
-                    ? 'bg-primary border-primary'
-                    : 'bg-surfaceSubtle border-border'
-                }`}
-              >
-                <Text
-                  className={`text-xs font-bold ${
-                    isSelected ? 'text-white' : 'text-textSecondary'
-                  }`}
-                >
-                  {label}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
+        <AnimatedSegmentedControl
+          compact
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: 'ACTIVE' as const, label: 'Cần khắc phục' },
+            { value: 'RECOVERED' as const, label: 'Đã sửa' },
+            { value: 'ALL' as const, label: 'Tất cả' },
+          ]}
+        />
 
         <View className="flex-row items-center bg-surfaceSubtle px-3 py-2 rounded-xl border border-border">
           <Search size={15} color={theme.colors.textTertiary} />

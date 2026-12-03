@@ -19,6 +19,8 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 import { AnimatedHeartButton } from '@/components/ui/animated.heart.button'
 import { AnimatedCartButton } from '@/components/ui/animated.cart.button'
 import { useTheme } from '@/contexts/theme.context'
+import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { MOTION_SCALE } from '@/components/ui/motion/motion.tokens'
 
 interface CourseCatalogCardProps {
   course: Course
@@ -72,7 +74,10 @@ export function CourseCatalogCard({
       : t('courses.exploreNow')
 
   return (
-    <View
+    <AnimatedPressable
+      scaleTo={MOTION_SCALE.pressCard}
+      activeOpacity={0.96}
+      onPress={onNavigate}
       style={[
         styles.cardShadow,
         {
@@ -82,7 +87,7 @@ export function CourseCatalogCard({
       ]}
     >
       <View style={styles.cardInner}>
-        <TouchableOpacity activeOpacity={0.94} onPress={onNavigate}>
+        <View>
           <View style={styles.thumbnailWrapper}>
             {course.thumbnail_url ? (
               <ExpoImage
@@ -244,7 +249,7 @@ export function CourseCatalogCard({
               </View>
             </View>
           </View>
-        </TouchableOpacity>
+        </View>
 
         <View
           style={[
@@ -330,7 +335,7 @@ export function CourseCatalogCard({
           </View>
         </View>
       </View>
-    </View>
+    </AnimatedPressable>
   )
 }
 

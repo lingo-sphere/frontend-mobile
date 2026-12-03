@@ -1,14 +1,20 @@
-// Component Toast thông báo nổi trên đầu màn hình với hiệu ứng chuyển động mượt mà
-import React, { useState, useEffect, useRef } from 'react'
+// Component Toast thông báo nổi chạy trên UI thread Reanimated hỗ trợ Dark Mode và Reduce Motion
+import type React from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Text,
   View,
   TouchableOpacity,
-  Animated,
-  Easing,
   Platform,
   StyleSheet,
 } from 'react-native'
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   CheckCircle2,
@@ -23,6 +29,12 @@ import {
   type ToastPayload,
   type ToastType,
 } from '@/components/ui/feedback/feedback.service'
+import {
+  MOTION_DURATION,
+  MOTION_EASING,
+  MOTION_SPRING,
+  useMotionReduced,
+} from '@/components/ui/motion/motion.tokens'
 
 const TOAST_ACCENTS: Record<
   ToastType,
@@ -100,29 +112,46 @@ function renderToastIcon(type: ToastType, color: string): React.ReactNode {
 export function AppToast() {
   const insets = useSafeAreaInsets()
   const { colors, isDark } = useTheme()
+  const reducedMotion = useMotionReduced()
+
   const [currentToast, setCurrentToast] = useState<ToastPayload | null>(null)
-  const translateYAnim = useRef(new Animated.Value(-120)).current
-  const opacityAnim = useRef(new Animated.Value(0)).current
+  const translateY = useSharedValue(-90)
+  const opacity = useSharedValue(0)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const dismiss = () => {
+  const clearToast = useCallback(() => {
+    setCurrentToast(null)
+  }, [])
+
+  const dismiss = useCallback(() => {
     if (timerRef.current) clearTimeout(timerRef.current)
-    Animated.parallel([
-      Animated.timing(translateYAnim, {
-        toValue: -120,
-        duration: 220,
-        easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
+    if (reducedMotion) {
+      translateY.set(-90)
+      opacity.set(0)
+      clearToast()
+      return
+    }
+    translateY.set(
+      withTiming(-90, {
+        duration: MOTION_DURATION.fast,
+        easing: MOTION_EASING.exit,
       }),
-      Animated.timing(opacityAnim, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setCurrentToast(null)
-    })
-  }
+    )
+    opacity.set(
+      withTiming(
+        0,
+        {
+          duration: MOTION_DURATION.fast,
+          easing: MOTION_EASING.exit,
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(clearToast)()
+          }
+        },
+      ),
+    )
+  }, [reducedMotion, translateY, opacity, clearToast])
 
   useEffect(() => {
     const unsubscribe = feedbackService.subscribeToast((toast) => {
@@ -134,22 +163,21 @@ export function AppToast() {
       }
 
       setCurrentToast(toast)
-      translateYAnim.setValue(-120)
-      opacityAnim.setValue(0)
 
-      Animated.parallel([
-        Animated.spring(translateYAnim, {
-          toValue: 0,
-          friction: 8,
-          tension: 75,
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacityAnim, {
-          toValue: 1,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-      ]).start()
+      if (reducedMotion) {
+        translateY.set(0)
+        opacity.set(1)
+      } else {
+        translateY.set(-90)
+        opacity.set(0)
+        translateY.set(withSpring(0, MOTION_SPRING.gentle))
+        opacity.set(
+          withTiming(1, {
+            duration: MOTION_DURATION.fast,
+            easing: MOTION_EASING.enter,
+          }),
+        )
+      }
 
       timerRef.current = setTimeout(() => {
         dismiss()
@@ -160,7 +188,12 @@ export function AppToast() {
       unsubscribe()
       if (timerRef.current) clearTimeout(timerRef.current)
     }
-  }, [])
+  }, [dismiss, reducedMotion, translateY, opacity])
+
+  const toastMotionStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }))
 
   if (!currentToast) return null
 
@@ -171,11 +204,10 @@ export function AppToast() {
     <Animated.View
       pointerEvents="box-none"
       className="absolute left-0 right-0 z-[9999] items-center px-4"
-      style={{
-        top: Math.max(insets.top, Platform.OS === 'android' ? 12 : 18),
-        transform: [{ translateY: translateYAnim }],
-        opacity: opacityAnim,
-      }}
+      style={[
+        { top: Math.max(insets.top, Platform.OS === 'android' ? 12 : 18) },
+        toastMotionStyle,
+      ]}
     >
       <TouchableOpacity
         activeOpacity={0.9}

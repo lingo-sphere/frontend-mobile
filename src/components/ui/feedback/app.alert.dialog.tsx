@@ -1,15 +1,21 @@
-// Hộp thoại Alert và Confirmation Dialog tùy chỉnh hiện đại với hiệu ứng chuyển động mượt mà
-import React, { useState, useEffect, useRef } from 'react'
+// Hộp thoại xác nhận và thông báo tùy chỉnh chạy trên UI thread Reanimated và hỗ trợ Dark Mode
+import type React from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   View,
   Text,
   Modal,
   TouchableOpacity,
-  Animated,
-  Easing,
   StyleSheet,
   ActivityIndicator,
 } from 'react-native'
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
 import {
   CheckCircle2,
   AlertCircle,
@@ -19,12 +25,19 @@ import {
   Trash2,
   LogOut,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTranslation } from 'react-i18next'
+import { useTheme } from '@/contexts/theme.context'
+import type { ThemeColors } from '@/styles/theme'
 import {
   feedbackService,
   type AlertPayload,
 } from '@/components/ui/feedback/feedback.service'
-import { useTranslation } from 'react-i18next'
+import {
+  MOTION_DURATION,
+  MOTION_EASING,
+  MOTION_SPRING,
+  useMotionReduced,
+} from '@/components/ui/motion/motion.tokens'
 
 interface AlertVisuals {
   icon: React.ReactNode
@@ -34,7 +47,7 @@ interface AlertVisuals {
   confirmBtnBg: string
 }
 
-function resolveAlertVisuals(alert: AlertPayload): AlertVisuals {
+function resolveAlertVisuals(alert: AlertPayload, colors: ThemeColors): AlertVisuals {
   if (alert.icon) {
     const isDestructive = alert.variant === 'destructive'
     return {
@@ -42,7 +55,7 @@ function resolveAlertVisuals(alert: AlertPayload): AlertVisuals {
       outerRingBg: isDestructive ? 'rgba(225, 29, 72, 0.12)' : 'rgba(5, 150, 105, 0.12)',
       innerCircleBg: isDestructive ? 'rgba(225, 29, 72, 0.20)' : 'rgba(5, 150, 105, 0.20)',
       borderColor: isDestructive ? 'rgba(225, 29, 72, 0.28)' : 'rgba(5, 150, 105, 0.28)',
-      confirmBtnBg: isDestructive ? theme.colors.error : theme.colors.primary,
+      confirmBtnBg: isDestructive ? colors.error : colors.primary,
     }
   }
 
@@ -52,112 +65,129 @@ function resolveAlertVisuals(alert: AlertPayload): AlertVisuals {
   const isDestructive = alert.variant === 'destructive'
 
   const isExit =
-    text.includes('r\u1eddi') ||
-    text.includes('tho\u00e1t') ||
-    text.includes('\u0111\u0103ng xu\u1ea5t') ||
+    text.includes('rời') ||
+    text.includes('thoát') ||
+    text.includes('đăng xuất') ||
     text.includes('exit') ||
     text.includes('leave') ||
     text.includes('logout')
 
   const isDelete =
-    text.includes('x\u00f3a') ||
+    text.includes('xóa') ||
     text.includes('delete') ||
     text.includes('remove') ||
-    text.includes('b\u1ecf l\u01b0u') ||
-    text.includes('g\u1ee1')
+    text.includes('bỏ lưu') ||
+    text.includes('gỡ')
 
   if (isExit || isDelete || isDestructive) {
     return {
       icon: isExit ? (
-        <LogOut size={26} color={theme.colors.error} />
+        <LogOut size={26} color={colors.error} />
       ) : isDelete ? (
-        <Trash2 size={26} color={theme.colors.error} />
+        <Trash2 size={26} color={colors.error} />
       ) : (
-        <AlertTriangle size={26} color={theme.colors.error} />
+        <AlertTriangle size={26} color={colors.error} />
       ),
       outerRingBg: 'rgba(225, 29, 72, 0.10)',
       innerCircleBg: 'rgba(225, 29, 72, 0.18)',
       borderColor: 'rgba(225, 29, 72, 0.28)',
-      confirmBtnBg: theme.colors.error,
+      confirmBtnBg: colors.error,
     }
   }
 
   if (alert.type === 'success') {
     return {
-      icon: <CheckCircle2 size={26} color={theme.colors.success} />,
+      icon: <CheckCircle2 size={26} color={colors.success} />,
       outerRingBg: 'rgba(16, 185, 129, 0.10)',
       innerCircleBg: 'rgba(16, 185, 129, 0.18)',
       borderColor: 'rgba(16, 185, 129, 0.28)',
-      confirmBtnBg: theme.colors.success,
+      confirmBtnBg: colors.success,
     }
   }
 
   if (alert.type === 'error') {
     return {
-      icon: <AlertCircle size={26} color={theme.colors.error} />,
+      icon: <AlertCircle size={26} color={colors.error} />,
       outerRingBg: 'rgba(225, 29, 72, 0.10)',
       innerCircleBg: 'rgba(225, 29, 72, 0.18)',
       borderColor: 'rgba(225, 29, 72, 0.28)',
-      confirmBtnBg: theme.colors.error,
+      confirmBtnBg: colors.error,
     }
   }
 
   if (alert.type === 'warning') {
     return {
-      icon: <AlertTriangle size={26} color={theme.colors.warning} />,
+      icon: <AlertTriangle size={26} color={colors.warning} />,
       outerRingBg: 'rgba(217, 119, 6, 0.10)',
       innerCircleBg: 'rgba(217, 119, 6, 0.18)',
       borderColor: 'rgba(217, 119, 6, 0.28)',
-      confirmBtnBg: theme.colors.warning,
+      confirmBtnBg: colors.warning,
     }
   }
 
   if (alert.type === 'info') {
     return {
-      icon: <Info size={26} color={theme.colors.info} />,
+      icon: <Info size={26} color={colors.info} />,
       outerRingBg: 'rgba(2, 132, 199, 0.10)',
       innerCircleBg: 'rgba(2, 132, 199, 0.18)',
       borderColor: 'rgba(2, 132, 199, 0.28)',
-      confirmBtnBg: theme.colors.primary,
+      confirmBtnBg: colors.primary,
     }
   }
 
   return {
-    icon: <HelpCircle size={26} color={theme.colors.primary} />,
-    outerRingBg: 'rgba(5, 150, 105, 0.10)',
-    innerCircleBg: 'rgba(5, 150, 105, 0.18)',
-    borderColor: 'rgba(5, 150, 105, 0.25)',
-    confirmBtnBg: theme.colors.primary,
+    icon: <HelpCircle size={26} color={colors.primary} />,
+    outerRingBg: 'rgba(79, 70, 229, 0.10)',
+    innerCircleBg: 'rgba(79, 70, 229, 0.18)',
+    borderColor: 'rgba(79, 70, 229, 0.25)',
+    confirmBtnBg: colors.primary,
   }
 }
 
 export function AppAlertDialog() {
   const { t } = useTranslation()
+  const { colors } = useTheme()
+  const reducedMotion = useMotionReduced()
+
   const [currentAlert, setCurrentAlert] = useState<AlertPayload | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
-  const fadeAnim = useRef(new Animated.Value(0)).current
-  const scaleAnim = useRef(new Animated.Value(0.9)).current
-  const translateYAnim = useRef(new Animated.Value(12)).current
 
-  const dismiss = (callback?: () => void) => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 160,
-        easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
+  const opacity = useSharedValue(0)
+  const scale = useSharedValue(0.92)
+  const translateY = useSharedValue(12)
+
+  const clearAlertState = useCallback(() => {
+    setCurrentAlert(null)
+    setIsProcessing(false)
+  }, [])
+
+  const dismiss = useCallback(() => {
+    if (reducedMotion) {
+      opacity.set(0)
+      clearAlertState()
+      return
+    }
+    scale.set(
+      withTiming(0.94, {
+        duration: MOTION_DURATION.fast,
+        easing: MOTION_EASING.exit,
       }),
-      Animated.timing(scaleAnim, {
-        toValue: 0.94,
-        duration: 160,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setCurrentAlert(null)
-      setIsProcessing(false)
-      callback?.()
-    })
-  }
+    )
+    opacity.set(
+      withTiming(
+        0,
+        {
+          duration: MOTION_DURATION.fast,
+          easing: MOTION_EASING.exit,
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(clearAlertState)()
+          }
+        },
+      ),
+    )
+  }, [reducedMotion, opacity, scale, clearAlertState])
 
   useEffect(() => {
     const unsubscribe = feedbackService.subscribeAlert((alert) => {
@@ -168,43 +198,46 @@ export function AppAlertDialog() {
 
       setCurrentAlert(alert)
       setIsProcessing(false)
-      fadeAnim.setValue(0)
-      scaleAnim.setValue(0.9)
-      translateYAnim.setValue(12)
 
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 200,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
+      if (reducedMotion) {
+        opacity.set(1)
+        scale.set(1)
+        translateY.set(0)
+        return
+      }
+
+      opacity.set(0)
+      scale.set(0.92)
+      translateY.set(12)
+      opacity.set(
+        withTiming(1, {
+          duration: MOTION_DURATION.normal,
+          easing: MOTION_EASING.enter,
         }),
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          friction: 8,
-          tension: 75,
-          useNativeDriver: true,
-        }),
-        Animated.spring(translateYAnim, {
-          toValue: 0,
-          friction: 8,
-          tension: 75,
-          useNativeDriver: true,
-        }),
-      ]).start()
+      )
+      scale.set(withSpring(1, MOTION_SPRING.gentle))
+      translateY.set(withSpring(0, MOTION_SPRING.gentle))
     })
 
     return () => {
       unsubscribe()
     }
-  }, [])
+  }, [dismiss, reducedMotion, opacity, scale, translateY])
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }))
+
+  const dialogStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ scale: scale.value }, { translateY: translateY.value }],
+  }))
 
   if (!currentAlert) return null
 
   const alertType = currentAlert.type || 'info'
   const isConfirm = alertType === 'confirm'
-  const visuals = resolveAlertVisuals(currentAlert)
-
+  const visuals = resolveAlertVisuals(currentAlert, colors)
   const isStacked = currentAlert.buttonLayout === 'column'
 
   const handleConfirmPress = async () => {
@@ -238,10 +271,8 @@ export function AppAlertDialog() {
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            {
-              backgroundColor: 'rgba(15, 23, 42, 0.62)',
-              opacity: fadeAnim,
-            },
+            { backgroundColor: 'rgba(15, 23, 42, 0.62)' },
+            backdropStyle,
           ]}
         >
           <TouchableOpacity
@@ -256,27 +287,21 @@ export function AppAlertDialog() {
             {
               width: '90%',
               maxWidth: 348,
-              backgroundColor: theme.colors.surface,
+              backgroundColor: colors.surface,
               borderRadius: 28,
               paddingTop: 28,
               paddingBottom: 22,
               paddingHorizontal: 20,
               alignItems: 'center',
               borderWidth: 1,
-              borderColor: theme.colors.border,
+              borderColor: colors.border,
               shadowColor: '#0f172a',
               shadowOffset: { width: 0, height: 16 },
               shadowOpacity: 0.16,
               shadowRadius: 28,
               elevation: 16,
             },
-            {
-              opacity: fadeAnim,
-              transform: [
-                { scale: scaleAnim },
-                { translateY: translateYAnim },
-              ],
-            },
+            dialogStyle,
           ]}
         >
           <View

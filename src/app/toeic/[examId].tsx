@@ -11,6 +11,7 @@ import {
 } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated'
 import { useLocalSearchParams, useRouter, usePreventRemove } from 'expo-router'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import {
@@ -41,6 +42,12 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { userService } from '@/features/user/services/user.service'
 import type { UpdateUserProfilePayload } from '@/types/api.types'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import {
+  MOTION_DURATION,
+  MOTION_EASING,
+  useMotionReduced,
+} from '@/components/ui/motion/motion.tokens'
 
 interface FlatQuestion {
   id: string
@@ -302,19 +309,25 @@ export default function ToeicExamRoomScreen() {
     }))
   }
 
+  const [navDirection, setNavDirection] = useState<'next' | 'prev'>('next')
+  const reducedMotion = useMotionReduced()
+
   const handleNext = () => {
     if (currentIndex < flatQuestions.length - 1) {
+      setNavDirection('next')
       setCurrentIndex((prev) => prev + 1)
     }
   }
 
   const handlePrev = () => {
     if (currentIndex > 0) {
+      setNavDirection('prev')
       setCurrentIndex((prev) => prev - 1)
     }
   }
 
   const handleJumpToQuestion = (index: number) => {
+    setNavDirection(index >= currentIndex ? 'next' : 'prev')
     setCurrentIndex(index)
     setIsPaletteVisible(false)
   }
@@ -540,7 +553,17 @@ export default function ToeicExamRoomScreen() {
 
       <ScrollView contentContainerClassName="p-4 pb-44" showsVerticalScrollIndicator={false}>
         {currentQuestion ? (
-          <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm">
+          <Animated.View
+            key={`toeic-q-${currentQuestion.questionNumber}`}
+            entering={
+              reducedMotion
+                ? undefined
+                : (navDirection === 'next' ? FadeInRight : FadeInLeft)
+                    .duration(MOTION_DURATION.fast)
+                    .easing(MOTION_EASING.enter)
+            }
+            className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm"
+          >
             <View className="flex-row items-center justify-between mb-3.5">
               <View className="bg-primarySoft px-2.5 py-1 rounded-lg border border-primary/20">
                 <Text className="text-[10px] font-extrabold text-primary">
@@ -598,13 +621,13 @@ export default function ToeicExamRoomScreen() {
               {currentQuestion.options.map((opt) => {
                 const isSelected = answers[currentQuestion.questionNumber] === opt.key
                 return (
-                  <TouchableOpacity
+                  <AnimatedPressable
                     key={opt.key}
+                    scaleTo={0.975}
                     className={`flex-row items-center p-3.5 rounded-2xl border ${
                       isSelected ? 'bg-primarySoft/80 border-primary' : 'bg-surfaceSubtle border-border/70'
                     }`}
                     onPress={() => handleSelectOption(opt.key)}
-                    activeOpacity={0.8}
                   >
                     <View className={`w-6 h-6 rounded-full items-center justify-center mr-3 border ${
                       isSelected ? 'bg-primary border-primary' : 'bg-surface border-border'
@@ -618,11 +641,11 @@ export default function ToeicExamRoomScreen() {
                     }`}>
                       {typeof opt.text === 'string' ? opt.text : String(opt.text ?? '')}
                     </Text>
-                  </TouchableOpacity>
+                  </AnimatedPressable>
                 )
               })}
             </View>
-          </View>
+          </Animated.View>
         ) : (
           <View className="p-8 items-center bg-surface rounded-3xl border border-border/80 shadow-sm">
             <Text className="text-xs text-textSecondary text-center leading-5">
@@ -671,18 +694,19 @@ export default function ToeicExamRoomScreen() {
           {['A', 'B', 'C', 'D'].map((key) => {
             const isSelected = currentQuestion ? answers[currentQuestion.questionNumber] === key : false
             return (
-              <TouchableOpacity
+              <AnimatedPressable
                 key={key}
-                className={`flex-1 h-11 rounded-2xl border items-center justify-center shadow-sm ${
+                scaleTo={0.93}
+                containerStyle={{ flex: 1 }}
+                className={`h-11 rounded-2xl border items-center justify-center shadow-sm ${
                   isSelected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/80'
                 }`}
                 onPress={() => handleSelectOption(key)}
-                activeOpacity={0.8}
               >
                 <Text className={`text-sm font-black ${isSelected ? 'text-primaryForeground' : 'text-textPrimary'}`}>
                   {key}
                 </Text>
-              </TouchableOpacity>
+              </AnimatedPressable>
             )
           })}
         </View>

@@ -7,7 +7,6 @@ import {
   TextInput,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   RefreshControl,
   FlatList,
   StyleSheet,
@@ -38,6 +37,8 @@ import type { Course } from '@/types/api.types'
 import { useTheme } from '@/contexts/theme.context'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 import { useFloatingActionsStore } from '@/stores/floating.actions.store'
+import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
+import { AnimatedSkeleton } from '@/components/ui/motion/animated.skeleton'
 
 export default function CoursesScreen() {
   const router = useRouter()
@@ -262,58 +263,42 @@ export default function CoursesScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterScroll}
         >
-          {categories.map((cat) => {
-            const isSelected = selectedCategory === cat.id
-            const IconComp = cat.icon
-            return (
-              <TouchableOpacity
-                key={cat.id}
-                style={[
-                  styles.filterChip,
-                  isSelected
-                    ? {
-                        backgroundColor: colors.primary,
-                        borderColor: colors.primary,
-                        shadowColor: colors.primary,
-                        shadowOffset: { width: 0, height: 3 },
-                        shadowOpacity: 0.24,
-                        shadowRadius: 6,
-                        elevation: 3,
-                      }
-                    : {
-                        backgroundColor: isDark ? colors.surfaceSubtle : '#F8FAFC',
-                        borderColor: isDark ? colors.border : '#E2E8F0',
-                      },
-                ]}
-                onPress={() => setSelectedCategory(cat.id)}
-                activeOpacity={0.82}
-              >
-                <IconComp
-                  size={13}
-                  color={isSelected ? '#ffffff' : colors.textSecondary}
-                  strokeWidth={isSelected ? 2.5 : 2}
-                />
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    { color: isSelected ? '#ffffff' : colors.textSecondary },
-                  ]}
-                >
-                  {cat.label}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
+          {categories.map((cat) => (
+            <AnimatedSelectionChip
+              key={cat.id}
+              label={cat.label}
+              icon={cat.icon}
+              selected={selectedCategory === cat.id}
+              onPress={() => setSelectedCategory(cat.id)}
+            />
+          ))}
         </ScrollView>
       </View>
 
       {isLoading ? (
-        <View style={styles.stateContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
-            {t('courses.loadingCourses')}
-          </Text>
-        </View>
+        <ScrollView contentContainerStyle={styles.listContent} showsVerticalScrollIndicator={false}>
+          {[0, 1, 2].map((skeletonIdx) => (
+            <View
+              key={`course-skeleton-${skeletonIdx}`}
+              style={{
+                backgroundColor: colors.surface,
+                borderRadius: 24,
+                borderWidth: 1,
+                borderColor: colors.border,
+                padding: 14,
+                gap: 10,
+              }}
+            >
+              <AnimatedSkeleton height={156} borderRadius={18} />
+              <AnimatedSkeleton width="42%" height={14} borderRadius={8} />
+              <AnimatedSkeleton width="86%" height={18} borderRadius={8} />
+              <View className="flex-row items-center justify-between pt-2">
+                <AnimatedSkeleton width={96} height={22} borderRadius={10} />
+                <AnimatedSkeleton width={108} height={36} borderRadius={14} />
+              </View>
+            </View>
+          ))}
+        </ScrollView>
       ) : isError ? (
         <View style={styles.stateContainer}>
           <AlertCircle size={44} color={colors.error} />

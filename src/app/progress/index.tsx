@@ -48,6 +48,8 @@ import {
   useVocabularyDashboardQuery,
 } from '@/features/progress/hooks/use.progress.query'
 import { SkillsOverviewTab } from '@/features/progress/components/skills-overview.tab'
+import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
+import { AnimatedProgressBar } from '@/components/ui/motion/animated.skeleton'
 import { SkillDetailTab } from '@/features/progress/components/skill-detail.tab'
 import { VocabularyIntelligenceTab } from '@/features/progress/components/vocabulary-intelligence.tab'
 import { PronunciationDetailTab } from '@/features/progress/components/pronunciation-detail.tab'
@@ -327,9 +329,7 @@ export default function ProgressScreen() {
               <Text className="text-xs font-black text-primaryForeground">{`${metrics.scorePct}%`}</Text>
             </View>
           </View>
-          <View className="h-2 bg-surfaceSubtle rounded-full overflow-hidden border border-slate-100">
-            <View className="h-full bg-primary rounded-full" style={{ width: `${metrics.scorePct}%` }} />
-          </View>
+          <AnimatedProgressBar percent={metrics.scorePct} height={8} />
         </View>
 
         <View className="flex-row gap-2">
@@ -350,40 +350,17 @@ export default function ProgressScreen() {
           </View>
         </View>
 
-        <View className="flex-row bg-surface rounded-2xl border border-slate-100 p-1 shadow-sm">
-          <TouchableOpacity
-            onPress={() => setActiveTab('COURSES')}
-            className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'COURSES' ? 'bg-primary' : ''}`}
-          >
-            <Text className={`text-xs ${activeTab === 'COURSES' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
-              {t('progressScreen.tabCourses', { count: courseCards.length })}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setActiveTab('SKILLS')}
-            className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'SKILLS' ? 'bg-primary' : ''}`}
-          >
-            <Text className={`text-xs ${activeTab === 'SKILLS' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
-              {t('progressScreen.skillsTab')}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setActiveTab('TESTS')}
-            className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'TESTS' ? 'bg-primary' : ''}`}
-          >
-            <Text className={`text-xs ${activeTab === 'TESTS' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
-              {t('progressScreen.examsTab')}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setActiveTab('GROWTH')}
-            className={`flex-1 py-2 items-center rounded-xl ${activeTab === 'GROWTH' ? 'bg-primary' : ''}`}
-          >
-            <Text className={`text-xs ${activeTab === 'GROWTH' ? 'font-black text-primaryForeground' : 'font-semibold text-textSecondary'}`}>
-              {t('progressScreen.growthTab')}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <AnimatedSegmentedControl
+          compact
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: 'COURSES' as const, label: t('progressScreen.tabCourses', { count: courseCards.length }) },
+            { value: 'SKILLS' as const, label: t('progressScreen.skillsTab') },
+            { value: 'TESTS' as const, label: t('progressScreen.examsTab') },
+            { value: 'GROWTH' as const, label: t('progressScreen.growthTab') },
+          ]}
+        />
 
         {isLoading ? (
           <View className="py-10 items-center justify-center">
@@ -449,12 +426,7 @@ export default function ProgressScreen() {
                         <Text className="text-[11px] font-black text-primary">{course.progressPercent}%</Text>
                       </View>
 
-                      <View className="h-1.5 bg-surfaceSubtle rounded-full overflow-hidden border border-slate-100">
-                        <View
-                          className="h-full bg-primary rounded-full"
-                          style={{ width: `${course.progressPercent}%` }}
-                        />
-                      </View>
+                      <AnimatedProgressBar percent={course.progressPercent} height={6} />
                     </TouchableOpacity>
                   ))
                 )}

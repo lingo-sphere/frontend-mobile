@@ -16,6 +16,8 @@ import {
 import { useTheme } from '@/contexts/theme.context'
 import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { formatDeckCreatedDate } from '@/features/vocabulary/utils/deck.filter.utils'
+import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { MOTION_SCALE } from '@/components/ui/motion/motion.tokens'
 
 export interface CommunityDeckCardProps {
   deck: Deck
@@ -81,10 +83,10 @@ export function CommunityDeckCard({
     <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-xs">
       <View className="flex-row items-start justify-between gap-2.5 mb-2.5">
         {canToggleVisibility ? (
-          <TouchableOpacity
+          <AnimatedPressable
+            scaleTo={MOTION_SCALE.pressIcon}
             onPress={() => onToggleVisibility?.(deck)}
             disabled={isBusy}
-            activeOpacity={0.72}
             hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             accessibilityLabel={
               isPrivate
@@ -99,7 +101,7 @@ export function CommunityDeckCard({
             style={visibilityIconBoxStyle}
           >
             {visibilityIconContent}
-          </TouchableOpacity>
+          </AnimatedPressable>
         ) : (
           <View
             className="w-11 h-11 rounded-2xl items-center justify-center border"

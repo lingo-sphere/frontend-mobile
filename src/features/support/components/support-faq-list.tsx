@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { View, Text, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native'
 import { ChevronDown, ChevronUp, HelpCircle, ThumbsUp, ThumbsDown } from 'lucide-react-native'
 import { showToast } from '@/components/ui/feedback/feedback.service'
+import { AnimatedCollapsible } from '@/components/ui/motion/animated.collapsible'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import {
   SUPPORT_CATEGORIES,
@@ -256,7 +257,7 @@ export function SupportFaqList({ searchQuery, isEnglish }: SupportFaqListProps) 
                   </View>
                 </TouchableOpacity>
 
-                {isExpanded && (
+                <AnimatedCollapsible expanded={isExpanded}>
                   <View
                     style={{
                       paddingHorizontal: 16,
@@ -376,7 +377,7 @@ export function SupportFaqList({ searchQuery, isEnglish }: SupportFaqListProps) 
                       </View>
                     </View>
                   </View>
-                )}
+                </AnimatedCollapsible>
               </View>
             )
           })}

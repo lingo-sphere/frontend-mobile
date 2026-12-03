@@ -1,8 +1,11 @@
-// Thanh lọc theo người tạo và sắp xếp theo ngày tạo dùng chung cho các danh sách bộ thẻ trên di động
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
+// Thanh lọc theo người tạo và sắp xếp theo ngày tạo có hiệu ứng chọn chip và đổi chiều sắp xếp mượt trên di động
+import { View, Text, ScrollView } from 'react-native'
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import type { DeckDateSortOrder } from '@/features/vocabulary/utils/deck.filter.utils'
+import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
+import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { MOTION_SCALE } from '@/components/ui/motion/motion.tokens'
 
 export interface MobileCreatorFilterOption<T extends string> {
   value: T
@@ -27,6 +30,8 @@ export function DeckSortFilterStrip<T extends string>({
   onSortOrderChange,
   isVietnamese,
 }: DeckSortFilterStripProps<T>) {
+  const { colors } = useTheme()
+
   return (
     <View className="gap-2 mb-3">
       <ScrollView
@@ -34,54 +39,29 @@ export function DeckSortFilterStrip<T extends string>({
         showsHorizontalScrollIndicator={false}
         contentContainerClassName="flex-row items-center gap-1.5"
       >
-        {creatorOptions.map((option) => {
-          const isActive = creatorFilter === option.value
-          return (
-            <TouchableOpacity
-              key={option.value}
-              onPress={() => onCreatorFilterChange(option.value)}
-              activeOpacity={0.8}
-              className={`flex-row items-center gap-1.5 px-3 py-1.5 rounded-full border ${
-                isActive ? 'bg-primary border-primary' : 'bg-surface border-border/80'
-              }`}
-            >
-              <Text
-                className={`text-[11px] font-extrabold ${
-                  isActive ? 'text-white' : 'text-textSecondary'
-                }`}
-              >
-                {option.label}
-              </Text>
-              <View
-                className={`px-1.5 py-0.2 rounded-full ${
-                  isActive ? 'bg-white/20' : 'bg-surfaceSubtle'
-                }`}
-              >
-                <Text
-                  className={`text-[10px] font-black ${
-                    isActive ? 'text-white' : 'text-textTertiary'
-                  }`}
-                >
-                  {option.count}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          )
-        })}
+        {creatorOptions.map((option) => (
+          <AnimatedSelectionChip
+            key={option.value}
+            label={option.label}
+            count={option.count}
+            selected={creatorFilter === option.value}
+            onPress={() => onCreatorFilterChange(option.value)}
+          />
+        ))}
 
         <View className="w-[1px] h-5 bg-border mx-1" />
 
-        <TouchableOpacity
+        <AnimatedPressable
+          scaleTo={MOTION_SCALE.pressChip}
           onPress={() => onSortOrderChange(sortOrder === 'NEWEST' ? 'OLDEST' : 'NEWEST')}
-          activeOpacity={0.8}
-          className="flex-row items-center gap-1 px-3 py-1.5 rounded-full bg-primarySoft border border-primary/25"
+          className="flex-row items-center gap-1 px-3 py-2 rounded-full bg-primarySoft border border-primary/25"
         >
           {sortOrder === 'NEWEST' ? (
-            <ArrowDownWideNarrow size={12} color={theme.colors.primary} />
+            <ArrowDownWideNarrow size={12.5} color={colors.primary} />
           ) : (
-            <ArrowUpNarrowWide size={12} color={theme.colors.primary} />
+            <ArrowUpNarrowWide size={12.5} color={colors.primary} />
           )}
-          <Text className="text-[11px] font-extrabold text-primary">
+          <Text className="text-[11.5px] font-extrabold text-primary">
             {sortOrder === 'NEWEST'
               ? isVietnamese
                 ? 'Mới nhất'
@@ -90,7 +70,7 @@ export function DeckSortFilterStrip<T extends string>({
                 ? 'Cũ nhất'
                 : 'Oldest'}
           </Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
       </ScrollView>
     </View>
   )

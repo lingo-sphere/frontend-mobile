@@ -4,6 +4,7 @@ import '@/global.css'
 import { useEffect, useMemo, useState } from 'react'
 import { Platform, View, ActivityIndicator } from 'react-native'
 import { Stack, useRouter, useSegments, useRootNavigationState } from 'expo-router'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { QueryClientProvider } from '@tanstack/react-query'
 import * as WebBrowser from 'expo-web-browser'
@@ -125,6 +126,10 @@ function RootLayoutContent() {
     () => ({
       headerShown: false,
       contentStyle: { backgroundColor: colors.background },
+      animation: (Platform.OS === 'ios' ? 'default' : 'slide_from_right') as 'default' | 'slide_from_right',
+      animationDuration: 240,
+      gestureEnabled: true,
+      fullScreenGestureEnabled: Platform.OS === 'ios',
     }),
     [colors.background]
   )
@@ -139,22 +144,24 @@ function RootLayoutContent() {
   }
 
   const content = (
-    <I18nextProvider i18n={i18n}>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <AppFeedbackProvider>
-            <StatusBar style={isDark ? 'light' : 'dark'} />
-            <NavigationWatcher />
-            <PushNotificationWatcher />
-            <Stack screenOptions={screenOptions}>
-              <Stack.Screen name="index" />
-              <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            </Stack>
-          </AppFeedbackProvider>
-        </QueryClientProvider>
-      </SafeAreaProvider>
-    </I18nextProvider>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+      <I18nextProvider i18n={i18n}>
+        <SafeAreaProvider>
+          <QueryClientProvider client={queryClient}>
+            <AppFeedbackProvider>
+              <StatusBar style={isDark ? 'light' : 'dark'} />
+              <NavigationWatcher />
+              <PushNotificationWatcher />
+              <Stack screenOptions={screenOptions}>
+                <Stack.Screen name="index" options={{ animation: 'fade' }} />
+                <Stack.Screen name="(auth)" options={{ headerShown: false, animation: 'fade' }} />
+                <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: 'fade' }} />
+              </Stack>
+            </AppFeedbackProvider>
+          </QueryClientProvider>
+        </SafeAreaProvider>
+      </I18nextProvider>
+    </GestureHandlerRootView>
   )
 
   if (posthog) {

@@ -5,7 +5,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Switch,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
@@ -28,6 +27,9 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { authService } from '@/features/auth/services/auth.service'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { triggerManualUpdateCheck } from '@/components/ui/feedback/app.update.modal'
+import { AnimatedSwitch } from '@/components/ui/motion/animated.switch'
+import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
+import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 
 export default function SettingsScreen() {
   const router = useRouter()
@@ -109,10 +111,10 @@ export default function SettingsScreen() {
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.themeModeTitle')}</Text>
                 <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.themeModeDesc')}</Text>
               </View>
-              <Switch
+              <AnimatedSwitch
                 value={isDark}
                 onValueChange={toggleTheme}
-                trackColor={{ false: colors.border, true: colors.primary }}
+                accessibilityLabel={t('settings.themeModeTitle')}
               />
             </View>
           </View>
@@ -123,26 +125,15 @@ export default function SettingsScreen() {
             <Clock size={15} color={colors.primary} />
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.dailyGoalSection')}</Text>
           </View>
-          <View className="flex-row gap-2">
-            {[10, 20, 30, 45].map((mins) => (
-              <TouchableOpacity
-                key={mins}
-                className={`flex-1 py-2.5 rounded-2xl border items-center shadow-sm ${
-                  dailyGoal === mins ? 'bg-primary border-primary' : 'bg-surface border-border'
-                }`}
-                onPress={() => setDailyGoal(mins)}
-                activeOpacity={0.7}
-              >
-                <Text
-                  className={`text-xs ${
-                    dailyGoal === mins ? 'text-primaryForeground font-black' : 'font-semibold text-textSecondary'
-                  }`}
-                >
-                  {mins} {t('settings.minutesUnit')}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+          <AnimatedSegmentedControl
+            compact
+            value={dailyGoal}
+            onChange={setDailyGoal}
+            options={[10, 20, 30, 45].map((mins) => ({
+              value: mins,
+              label: `${mins} ${t('settings.minutesUnit')}`,
+            }))}
+          />
         </View>
 
         <View className="gap-2.5">
@@ -156,10 +147,10 @@ export default function SettingsScreen() {
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.dailyReminderTitle')}</Text>
                 <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.dailyReminderDesc')}</Text>
               </View>
-              <Switch
+              <AnimatedSwitch
                 value={studyReminder}
                 onValueChange={setStudyReminder}
-                trackColor={{ false: colors.border, true: colors.primary }}
+                accessibilityLabel={t('settings.dailyReminderTitle')}
               />
             </View>
 
@@ -168,10 +159,10 @@ export default function SettingsScreen() {
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.examReminderTitle')}</Text>
                 <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.examReminderDesc')}</Text>
               </View>
-              <Switch
+              <AnimatedSwitch
                 value={examNotification}
                 onValueChange={setExamNotification}
-                trackColor={{ false: colors.border, true: colors.primary }}
+                accessibilityLabel={t('settings.examReminderTitle')}
               />
             </View>
           </View>
@@ -188,10 +179,10 @@ export default function SettingsScreen() {
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.autoPlayAudioTitle')}</Text>
                 <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.autoPlayAudioDesc')}</Text>
               </View>
-              <Switch
+              <AnimatedSwitch
                 value={autoPlayAudio}
                 onValueChange={setAutoPlayAudio}
-                trackColor={{ false: colors.border, true: colors.primary }}
+                accessibilityLabel={t('settings.autoPlayAudioTitle')}
               />
             </View>
 
@@ -200,10 +191,10 @@ export default function SettingsScreen() {
                 <Text className="text-xs font-bold text-textPrimary">{t('settings.soundEffectsTitle')}</Text>
                 <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.soundEffectsDesc')}</Text>
               </View>
-              <Switch
+              <AnimatedSwitch
                 value={soundEffects}
                 onValueChange={setSoundEffects}
-                trackColor={{ false: colors.border, true: colors.primary }}
+                accessibilityLabel={t('settings.soundEffectsTitle')}
               />
             </View>
           </View>
@@ -217,10 +208,10 @@ export default function SettingsScreen() {
             </Text>
           </View>
           <View className="bg-surface rounded-3xl border border-borderLight shadow-sm overflow-hidden">
-            <TouchableOpacity
+            <AnimatedPressable
+              scaleTo={0.985}
               className="flex-row justify-between items-center px-4 py-3.5"
               onPress={() => triggerManualUpdateCheck()}
-              activeOpacity={0.7}
             >
               <View className="flex-row items-center gap-2.5 flex-1 mr-2">
                 <Sparkles size={16} color={colors.primary} />
@@ -230,29 +221,27 @@ export default function SettingsScreen() {
                 </View>
               </View>
               <ChevronRight size={16} color={colors.textTertiary} />
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
         </View>
 
-        <TouchableOpacity
-          className="flex-row items-center justify-center bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/40 py-3.5 rounded-2xl shadow-xs active:bg-rose-100"
+        <AnimatedPressable
+          className="flex-row items-center justify-center bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/40 py-3.5 rounded-2xl shadow-xs"
           onPress={handleLogout}
-          activeOpacity={0.8}
         >
           <LogOut size={16} color={colors.error} style={{ marginRight: 8 }} />
           <Text className="text-xs font-black text-rose-600 dark:text-rose-400">{t('profile.logoutButton')}</Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
 
-        <TouchableOpacity
-          className="flex-row items-center justify-center bg-surfaceSubtle border border-rose-300/40 dark:border-rose-800/30 py-3 rounded-2xl active:bg-rose-50/40 dark:active:bg-rose-950/20"
+        <AnimatedPressable
+          className="flex-row items-center justify-center bg-surfaceSubtle border border-rose-300/40 dark:border-rose-800/30 py-3 rounded-2xl"
           onPress={handleDeleteAccount}
-          activeOpacity={0.8}
         >
           <Trash2 size={15} color={colors.error} style={{ marginRight: 8 }} />
           <Text className="text-xs font-bold text-rose-500 dark:text-rose-400">
             {isEnglish ? 'Delete Account' : 'Xóa tài khoản'}
           </Text>
-        </TouchableOpacity>
+        </AnimatedPressable>
 
         <View className="flex-row items-center justify-center gap-1.5 py-4">
           <Info size={14} color={colors.textTertiary} />

@@ -1,21 +1,33 @@
-// Component Modal trung tâm dùng chung với hiệu ứng chuyển động mượt mà và hỗ trợ bàn phím
-import React, { useState, useEffect, useRef } from 'react'
+// Component Modal trung tâm dùng chung chạy trên UI thread Reanimated hỗ trợ bàn phím và Dark Mode
+import type React from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   View,
   Text,
   Modal,
   TouchableOpacity,
   ScrollView,
-  Animated,
-  Easing,
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
   useWindowDimensions,
 } from 'react-native'
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { X } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
+import {
+  MOTION_DURATION,
+  MOTION_EASING,
+  MOTION_SPRING,
+  useMotionReduced,
+} from '@/components/ui/motion/motion.tokens'
 
 export interface AppModalProps {
   visible: boolean
@@ -48,91 +60,124 @@ export function AppModal({
 }: AppModalProps) {
   const { height: screenHeight } = useWindowDimensions()
   const insets = useSafeAreaInsets()
-  const [internalVisible, setInternalVisible] = useState(visible)
+  const { colors } = useTheme()
+  const reducedMotion = useMotionReduced()
+  const [isAnimatingOut, setIsAnimatingOut] = useState(false)
+  const modalVisible = visible || isAnimatingOut
 
-  const fadeAnim = useRef(new Animated.Value(0)).current
-  const scaleAnim = useRef(new Animated.Value(0.92)).current
-  const translateYAnim = useRef(new Animated.Value(15)).current
+  const opacity = useSharedValue(0)
+  const scale = useSharedValue(0.94)
+  const translateY = useSharedValue(14)
 
   const maxModalHeight = Math.min(
     Math.round((screenHeight - insets.top - insets.bottom) * maxHeightRatio),
-    680
+    680,
   )
 
-  const handleDismiss = (callback?: () => void) => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 170,
-        easing: Easing.in(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(scaleAnim, {
-        toValue: 0.94,
-        duration: 170,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setInternalVisible(false)
-      onClose()
-      callback?.()
-    })
-  }
+  const finishClose = useCallback(
+    (shouldNotify: boolean) => {
+      setIsAnimatingOut(false)
+      if (shouldNotify) {
+        onClose()
+      }
+    },
+    [onClose],
+  )
 
   useEffect(() => {
     if (visible) {
-      setInternalVisible(true)
-      fadeAnim.setValue(0)
-      scaleAnim.setValue(0.92)
-      translateYAnim.setValue(15)
-
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 220,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
+      if (reducedMotion) {
+        opacity.set(1)
+        scale.set(1)
+        translateY.set(0)
+        return
+      }
+      opacity.set(0)
+      scale.set(0.94)
+      translateY.set(14)
+      opacity.set(
+        withTiming(1, {
+          duration: MOTION_DURATION.normal,
+          easing: MOTION_EASING.enter,
         }),
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          friction: 8,
-          tension: 70,
-          useNativeDriver: true,
+      )
+      scale.set(withSpring(1, MOTION_SPRING.gentle))
+      translateY.set(withSpring(0, MOTION_SPRING.gentle))
+    } else if (isAnimatingOut) {
+      if (reducedMotion) {
+        opacity.set(0)
+        runOnJS(finishClose)(false)
+        return
+      }
+      scale.set(
+        withTiming(0.95, {
+          duration: MOTION_DURATION.fast,
+          easing: MOTION_EASING.exit,
         }),
-        Animated.spring(translateYAnim, {
-          toValue: 0,
-          friction: 8,
-          tension: 70,
-          useNativeDriver: true,
-        }),
-      ]).start()
-    } else if (internalVisible) {
-      Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 0,
-          duration: 160,
-          easing: Easing.in(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(scaleAnim, {
-          toValue: 0.94,
-          duration: 160,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        setInternalVisible(false)
-      })
+      )
+      opacity.set(
+        withTiming(
+          0,
+          {
+            duration: MOTION_DURATION.fast,
+            easing: MOTION_EASING.exit,
+          },
+          (finished) => {
+            if (finished) {
+              runOnJS(finishClose)(false)
+            }
+          },
+        ),
+      )
     }
-  }, [visible])
+  }, [visible, isAnimatingOut, reducedMotion, opacity, scale, translateY, finishClose])
 
-  if (!internalVisible && !visible) return null
+  const handleDismiss = () => {
+    if (reducedMotion) {
+      opacity.set(0)
+      finishClose(true)
+      return
+    }
+    setIsAnimatingOut(true)
+    scale.set(
+      withTiming(0.95, {
+        duration: MOTION_DURATION.fast,
+        easing: MOTION_EASING.exit,
+      }),
+    )
+    opacity.set(
+      withTiming(
+        0,
+        {
+          duration: MOTION_DURATION.fast,
+          easing: MOTION_EASING.exit,
+        },
+        (finished) => {
+          if (finished) {
+            runOnJS(finishClose)(true)
+          }
+        },
+      ),
+    )
+  }
+
+  const backdropStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+  }))
+
+  const cardStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ scale: scale.value }, { translateY: translateY.value }],
+  }))
+
+  if (!modalVisible) return null
 
   return (
     <Modal
-      visible={internalVisible}
+      visible={modalVisible}
       transparent
       animationType="none"
-      onRequestClose={() => handleDismiss()}
+      onRequestClose={handleDismiss}
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -141,30 +186,20 @@ export function AppModal({
         <Animated.View
           style={[
             StyleSheet.absoluteFill,
-            {
-              backgroundColor: 'rgba(0, 0, 0, 0.65)',
-              opacity: fadeAnim,
-            },
+            { backgroundColor: 'rgba(0, 0, 0, 0.62)' },
+            backdropStyle,
           ]}
         >
           <TouchableOpacity
             activeOpacity={1}
-            onPress={closeOnBackdropPress ? () => handleDismiss() : undefined}
+            onPress={closeOnBackdropPress ? handleDismiss : undefined}
             className="flex-1"
           />
         </Animated.View>
 
         <Animated.View
           className="w-full bg-surface rounded-3xl border border-border shadow-2xl overflow-hidden flex-col"
-          style={{
-            maxWidth,
-            maxHeight: maxModalHeight,
-            opacity: fadeAnim,
-            transform: [
-              { scale: scaleAnim },
-              { translateY: translateYAnim },
-            ],
-          }}
+          style={[{ maxWidth, maxHeight: maxModalHeight }, cardStyle]}
         >
           {title || showCloseButton ? (
             <View className="flex-row items-center justify-between px-5 py-4 border-b border-borderLight bg-surface">
@@ -185,7 +220,7 @@ export function AppModal({
                   ) : null}
                   {subtitle ? (
                     <Text
-                      className="text-[11px] font-medium text-textTertiary"
+                      className="text-[11px] font-medium text-textTertiary mt-0.5"
                       numberOfLines={1}
                     >
                       {subtitle}
@@ -196,12 +231,12 @@ export function AppModal({
 
               {showCloseButton ? (
                 <TouchableOpacity
-                  onPress={() => handleDismiss()}
+                  onPress={handleDismiss}
                   className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
                   activeOpacity={0.7}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <X size={15} color={theme.colors.textSecondary} />
+                  <X size={15} color={colors.textSecondary} />
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -210,9 +245,7 @@ export function AppModal({
           {scrollable ? (
             <ScrollView
               style={{ flexGrow: 0, flexShrink: 1 }}
-              contentContainerStyle={{
-                padding: 18,
-              }}
+              contentContainerStyle={{ padding: 18 }}
               showsVerticalScrollIndicator={false}
               bounces={false}
               keyboardShouldPersistTaps="handled"

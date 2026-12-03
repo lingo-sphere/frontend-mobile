@@ -12,7 +12,8 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { userService } from '@/features/user/services/user.service'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { showToast } from '@/components/ui/feedback/feedback.service'
-import { useTheme } from '@/contexts/theme.context'
+import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
+import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 
 type TargetSkillsType = '2SKILLS' | '4SKILLS'
 
@@ -24,7 +25,6 @@ interface UserScoreEditModalProps {
 export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps) {
   const { t, i18n } = useTranslation()
   const isVi = i18n.language !== 'en'
-  const { colors } = useTheme()
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
 
@@ -196,58 +196,25 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
         </View>
       }
     >
-      <View className="flex-row p-1 bg-surfaceSubtle rounded-2xl border border-border mb-3.5 gap-1.5">
-        <TouchableOpacity
-          onPress={() => setDraftSkillsType('2SKILLS')}
-          activeOpacity={0.82}
-          className={`flex-1 py-2.5 px-2 rounded-xl items-center justify-center ${
-            !is4Skills ? 'bg-primary' : 'bg-transparent'
-          }`}
-        >
-          <View className="flex-row items-center gap-1.5">
-            <Headphones size={13} color={!is4Skills ? '#ffffff' : colors.textSecondary} />
-            <Text
-              className={`text-xs font-black ${
-                !is4Skills ? 'text-white' : 'text-textSecondary'
-              }`}
-            >
-              {isVi ? 'TOEIC 2 Kỹ năng' : 'TOEIC 2 Skills'}
-            </Text>
-          </View>
-          <Text
-            className={`text-[10px] font-semibold mt-0.5 ${
-              !is4Skills ? 'text-indigo-100' : 'text-textTertiary'
-            }`}
-          >
-            {isVi ? 'Nghe & Đọc • Tối đa 990' : 'L&R • Max 990'}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          onPress={() => setDraftSkillsType('4SKILLS')}
-          activeOpacity={0.82}
-          className={`flex-1 py-2.5 px-2 rounded-xl items-center justify-center ${
-            is4Skills ? 'bg-primary' : 'bg-transparent'
-          }`}
-        >
-          <View className="flex-row items-center gap-1.5">
-            <Sparkles size={13} color={is4Skills ? '#ffffff' : colors.textSecondary} />
-            <Text
-              className={`text-xs font-black ${
-                is4Skills ? 'text-white' : 'text-textSecondary'
-              }`}
-            >
-              {isVi ? 'TOEIC 4 Kỹ năng' : 'TOEIC 4 Skills'}
-            </Text>
-          </View>
-          <Text
-            className={`text-[10px] font-semibold mt-0.5 ${
-              is4Skills ? 'text-indigo-100' : 'text-textTertiary'
-            }`}
-          >
-            {isVi ? 'LR + Nói & Viết • Tối đa 1390' : 'LR + SW • Max 1390'}
-          </Text>
-        </TouchableOpacity>
+      <View className="mb-3.5">
+        <AnimatedSegmentedControl
+          value={skillsType}
+          onChange={setDraftSkillsType}
+          options={[
+            {
+              value: '2SKILLS' as const,
+              label: isVi ? 'TOEIC 2 Kỹ năng' : 'TOEIC 2 Skills',
+              subtitle: isVi ? 'Nghe & Đọc • Tối đa 990' : 'L&R • Max 990',
+              icon: Headphones,
+            },
+            {
+              value: '4SKILLS' as const,
+              label: isVi ? 'TOEIC 4 Kỹ năng' : 'TOEIC 4 Skills',
+              subtitle: isVi ? 'LR + Nói & Viết • Tối đa 1390' : 'LR + SW • Max 1390',
+              icon: Sparkles,
+            },
+          ]}
+        />
       </View>
 
       <View className="gap-2 pb-2">
@@ -255,13 +222,13 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
           const isSelected = activeSelectedScore === item.score
 
           return (
-            <TouchableOpacity
+            <AnimatedPressable
               key={`${skillsType}-${item.score}`}
+              scaleTo={0.975}
               className={`flex-row justify-between items-center border rounded-2xl px-4 py-3 ${
                 isSelected ? 'border-primary bg-primarySoft/60' : 'border-border bg-background'
               }`}
               onPress={() => handleSelectScore(item.score)}
-              activeOpacity={0.75}
             >
               <View className="flex-1 pr-2">
                 <View className="flex-row items-center gap-2">
@@ -296,7 +263,7 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
               >
                 {isSelected ? <View className="w-2.5 h-2.5 rounded-full bg-primary" /> : null}
               </View>
-            </TouchableOpacity>
+            </AnimatedPressable>
           )
         })}
       </View>
