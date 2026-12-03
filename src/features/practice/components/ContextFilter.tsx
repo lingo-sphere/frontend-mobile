@@ -1,11 +1,15 @@
-import { useState } from 'react'
-import { Modal, ScrollView, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+// Bộ lọc chủ đề ngữ cảnh cho luyện nghe và luyện đọc sử dụng Bottom Sheet mượt mà và tương thích Dark Mode
+import { useMemo, useState } from 'react'
+import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
+import { Check, ChevronRight, Search, Tag, X } from 'lucide-react-native'
 import { api } from '@/services/api.client'
-import { Action, Loading, Notice, SearchField } from './PracticeUi'
+import { useTheme } from '@/contexts/theme.context'
+import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
+import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { MOTION_SCALE } from '@/components/ui/motion/motion.tokens'
 
-interface Context {
+interface ContextItem {
   _id: string
   name_en: string
   name_vi?: string
@@ -13,130 +17,233 @@ interface Context {
   domains?: string[]
   status?: string
 }
-const normalize = (text: string) =>
-  text
+
+function normalizeText(text: string): string {
+  return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/đ/g, 'd')
     .toLowerCase()
-export function ContextFilter({
-  domain,
-  value,
-  onChange,
-}: {
+}
+
+export interface ContextFilterProps {
   domain: 'READING' | 'LISTENING'
   value: string
   onChange: (id: string) => void
-}) {
-  const [open, setOpen] = useState(false),
-    [search, setSearch] = useState('')
+}
+
+export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
+  const { colors } = useTheme()
+  const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
+
   const query = useQuery({
     queryKey: ['practice-contexts', domain],
-    queryFn: () =>
-      api.get<Context[]>('/practice/contexts', { status: 'ACTIVE' }),
+    queryFn: () => api.get<ContextItem[]>('/practice/contexts', { status: 'ACTIVE' }),
     staleTime: 300000,
   })
-  const byId = new Map((query.data || []).map((row) => [row._id, row]))
-  function name(row: Context) {
-    const parts: string[] = [],
-      seen = new Set<string>()
-    let current: Context | undefined = row
-    while (current && !seen.has(current._id)) {
-      seen.add(current._id)
-      parts.unshift(current.name_vi || current.name_en)
-      current = current.parent_id ? byId.get(current.parent_id) : undefined
+
+  const { rows, activeLabel } = useMemo(() => {
+    const list = query.data || []
+    const byId = new Map(list.map((row) => [row._id, row]))
+
+    const buildPathName = (row: ContextItem) => {
+      const parts: string[] = []
+      const seen = new Set<string>()
+      let current: ContextItem | undefined = row
+      while (current && !seen.has(current._id)) {
+        seen.add(current._id)
+        parts.unshift(current.name_vi || current.name_en)
+        current = current.parent_id ? byId.get(current.parent_id) : undefined
+      }
+      return parts.join(' › ')
     }
-    return parts.join(' › ')
-  }
-  const rows = (query.data || [])
-    .filter(
-      (row) =>
-        (!row.status || row.status === 'ACTIVE') &&
-        (!row.domains?.length || row.domains.includes(domain)),
-    )
-    .map((row) => ({ id: row._id, label: name(row) }))
-    .filter(
-      (row) => !search || normalize(row.label).includes(normalize(search)),
-    )
-    .sort((a, b) => a.label.localeCompare(b.label, 'vi'))
-  const label =
-    value && byId.get(value) ? name(byId.get(value)!) : 'Tất cả chủ đề'
-  function select(id: string) {
+
+    const filteredRows = list
+      .filter(
+        (row) =>
+          (!row.status || row.status === 'ACTIVE') &&
+          (!row.domains?.length || row.domains.includes(domain)),
+      )
+      .map((row) => ({ id: row._id, label: buildPathName(row) }))
+      .filter((row) => !search.trim() || normalizeText(row.label).includes(normalizeText(search)))
+      .sort((a, b) => a.label.localeCompare(b.label, 'vi'))
+
+    const selected = value && byId.get(value) ? buildPathName(byId.get(value)!) : 'Tất cả chủ đề'
+    return { rows: filteredRows, activeLabel: selected }
+  }, [query.data, domain, search, value])
+
+  const handleSelect = (id: string) => {
     onChange(id)
     setOpen(false)
     setSearch('')
   }
+
   return (
-    <View className="gap-2">
-      <Action
-        secondary
-        label={`Chủ đề: ${label}`}
+    <View className="gap-1.5">
+      <AnimatedPressable
+        scaleTo={MOTION_SCALE.pressCard}
         onPress={() => setOpen(true)}
-      />
-      {!!value && (
-        <Text className="text-xs text-textSecondary">
-          Bao gồm các chủ đề con.
-        </Text>
-      )}
-      {!!query.error && (
-        <Notice
-          error="Không tải được bộ lọc chủ đề."
-          onRetry={() => void query.refetch()}
-        />
-      )}
-      <Modal
-        visible={open}
-        onRequestClose={() => setOpen(false)}
-        animationType="slide"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          backgroundColor: value ? colors.primarySoft : colors.surfaceSubtle,
+          borderWidth: 1,
+          borderColor: value ? colors.primary : colors.border,
+          borderRadius: 15,
+          paddingHorizontal: 12,
+          paddingVertical: 10.5,
+        }}
       >
-        <SafeAreaView accessibilityViewIsModal className="flex-1 bg-background">
-          <View className="p-4 gap-3 border-b border-border">
-            <Text
-              accessibilityRole="header"
-              className="text-xl font-bold text-textPrimary"
-            >
-              Chọn chủ đề
-            </Text>
-            <SearchField
-              value={search}
-              onChange={setSearch}
-              placeholder="Tìm chủ đề…"
-            />
-            <Action
-              secondary
-              label="Đóng bộ lọc"
-              onPress={() => setOpen(false)}
-            />
-          </View>
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: 16, gap: 8 }}
+        <View className="flex-row items-center gap-2.5 flex-1 mr-2">
+          <View
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: 9,
+              backgroundColor: value ? colors.primary : colors.surface,
+              borderWidth: value ? 0 : 1,
+              borderColor: colors.border,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
-            <Action
-              secondary={!!value}
-              label="Tất cả chủ đề"
-              onPress={() => select('')}
-            />
-            {query.isPending ? (
-              <Loading />
-            ) : (
-              rows.map((row) => (
-                <Action
-                  secondary={value !== row.id}
+            <Tag size={13} color={value ? '#FFFFFF' : colors.primary} />
+          </View>
+          <View className="flex-1">
+            <Text className="text-[10px] font-extrabold uppercase tracking-wider text-textTertiary">
+              Chủ đề ngữ cảnh
+            </Text>
+            <Text
+              className={`text-xs font-extrabold mt-0.5 ${value ? 'text-primary' : 'text-textPrimary'}`}
+              numberOfLines={1}
+            >
+              {activeLabel}
+            </Text>
+          </View>
+        </View>
+
+        <View className="flex-row items-center gap-1.5">
+          {value ? (
+            <TouchableOpacity
+              onPress={(event) => {
+                event.stopPropagation()
+                onChange('')
+              }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              className="w-6 h-6 rounded-full bg-surface items-center justify-center border border-primary/25"
+            >
+              <X size={12} color={colors.primary} />
+            </TouchableOpacity>
+          ) : null}
+          <View className="w-6 h-6 rounded-lg bg-surface items-center justify-center border border-border/80">
+            <ChevronRight size={13} color={colors.textSecondary} />
+          </View>
+        </View>
+      </AnimatedPressable>
+
+      {value ? (
+        <Text className="text-[10.5px] font-medium text-textTertiary px-1">
+          Bao gồm cả các chủ đề con liên quan.
+        </Text>
+      ) : null}
+
+      {query.error ? (
+        <View className="flex-row items-center justify-between px-3 py-2 rounded-xl bg-errorSoft border border-error/25">
+          <Text className="text-xs font-semibold text-error">Không tải được bộ lọc chủ đề.</Text>
+          <TouchableOpacity onPress={() => void query.refetch()}>
+            <Text className="text-xs font-extrabold text-error underline">Thử lại</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
+      <AppBottomSheet
+        visible={open}
+        onClose={() => {
+          setOpen(false)
+          setSearch('')
+        }}
+        title="Chọn chủ đề ngữ cảnh"
+        subtitle={`${rows.length} chủ đề khả dụng`}
+        maxHeightRatio={0.82}
+      >
+        <View className="flex-row items-center bg-surfaceSubtle rounded-2xl px-3.5 h-11 border border-border mb-3">
+          <Search size={15} color={colors.textTertiary} />
+          <TextInput
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Tìm chủ đề (hỗ trợ không dấu)..."
+            placeholderTextColor={colors.textDisabled}
+            className="flex-1 text-xs font-semibold text-textPrimary ml-2"
+          />
+          {search ? (
+            <TouchableOpacity onPress={() => setSearch('')}>
+              <X size={15} color={colors.textTertiary} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        <View className="gap-1.5 pb-4">
+          <AnimatedPressable
+            scaleTo={0.985}
+            onPress={() => handleSelect('')}
+            className={`flex-row items-center justify-between px-3.5 py-3 rounded-2xl border ${
+              !value ? 'bg-primarySoft border-primary/40' : 'bg-surface border-border/70'
+            }`}
+          >
+            <Text className={`text-xs font-extrabold ${!value ? 'text-primary' : 'text-textPrimary'}`}>
+              Tất cả chủ đề
+            </Text>
+            <View
+              className={`w-5 h-5 rounded-md items-center justify-center border ${
+                !value ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border'
+              }`}
+            >
+              {!value ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : null}
+            </View>
+          </AnimatedPressable>
+
+          {query.isPending ? (
+            <View className="py-8 items-center">
+              <ActivityIndicator size="small" color={colors.primary} />
+            </View>
+          ) : rows.length === 0 ? (
+            <Text className="text-xs text-textTertiary text-center py-6">
+              Không tìm thấy chủ đề phù hợp.
+            </Text>
+          ) : (
+            rows.map((row) => {
+              const selected = value === row.id
+              return (
+                <AnimatedPressable
                   key={row.id}
-                  label={row.label}
-                  onPress={() => select(row.id)}
-                />
-              ))
-            )}
-            {!query.isPending && !rows.length && (
-              <Text className="text-textSecondary">
-                Không có chủ đề phù hợp.
-              </Text>
-            )}
-          </ScrollView>
-        </SafeAreaView>
-      </Modal>
+                  scaleTo={0.985}
+                  onPress={() => handleSelect(row.id)}
+                  className={`flex-row items-center justify-between px-3.5 py-3 rounded-2xl border ${
+                    selected ? 'bg-primarySoft border-primary/40' : 'bg-surface border-border/70'
+                  }`}
+                >
+                  <Text
+                    className={`flex-1 mr-2 text-xs font-bold ${
+                      selected ? 'text-primary' : 'text-textPrimary'
+                    }`}
+                  >
+                    {row.label}
+                  </Text>
+                  <View
+                    className={`w-5 h-5 rounded-md items-center justify-center border ${
+                      selected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border'
+                    }`}
+                  >
+                    {selected ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : null}
+                  </View>
+                </AnimatedPressable>
+              )
+            })
+          )}
+        </View>
+      </AppBottomSheet>
     </View>
   )
 }
