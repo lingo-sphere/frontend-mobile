@@ -1,4 +1,4 @@
-// Interactive Adaptive Learning Engine Runner trên Mobile (Hỗ trợ 7 chế độ học, Server-side Grading, Typo Feedback)
+// Trình chạy phiên học từ vựng thích ứng đa chế độ trên di động với thẻ Flashcard 3D mượt mà
 import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   View,
@@ -7,11 +7,11 @@ import {
   TextInput,
   ScrollView,
   ActivityIndicator,
-  Animated,
-  Easing,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useTranslation } from 'react-i18next'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
@@ -28,10 +28,11 @@ import {
   Bookmark,
 } from 'lucide-react-native'
 import { AppModal } from '@/components/ui/modal/app.modal'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { FlashcardStageView } from '@/features/vocabulary/components/flashcard.stage.view'
 import type {
   ExerciseMode,
   QuestionPrompt,
@@ -39,7 +40,7 @@ import type {
   FeedbackState,
   LearningResult,
   WeakVocabularyItem,
-} from '../types/vocabulary.session'
+} from '@/features/vocabulary/types/vocabulary.session'
 
 interface VocabularyLearningSessionProps {
   sourceType?: 'DECK' | 'TOPIC' | 'WRONG_WORDS' | 'DUE_SRS'
@@ -60,6 +61,8 @@ export function VocabularyLearningSession({
   onExit,
 }: VocabularyLearningSessionProps) {
   const { t, i18n } = useTranslation()
+  const { colors } = useTheme()
+  const insets = useSafeAreaInsets()
   const isEn = i18n.language === 'en'
 
   const user = useAuthStore((state) => state.user)
@@ -106,10 +109,24 @@ export function VocabularyLearningSession({
 
   const { playPronunciation } = useImperativeAudioPlayer()
 
-  // Timer & Flip Animations
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
-  const startTimeRef = useRef<number>(Date.now())
-  const flipAnimation = useRef(new Animated.Value(0)).current
+  const [questionRevision, setQuestionRevision] = useState(0)
+  const startTimeRef = useRef<number>(0)
+  const elapsedSecondsRef = useRef<number>(0)
+  const wrongItemsRef = useRef<WeakVocabularyItem[]>([])
+  const progressBarWidth = useSharedValue(0)
+
+  const progressAnimatedStyle = useAnimatedStyle(() => ({
+    width: `${progressBarWidth.value}%`,
+  }))
+
+  useEffect(() => {
+    elapsedSecondsRef.current = elapsedSeconds
+  }, [elapsedSeconds])
+
+  useEffect(() => {
+    wrongItemsRef.current = wrongItems
+  }, [wrongItems])
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -138,38 +155,55 @@ export function VocabularyLearningSession({
   }
 
   const flipCard = () => {
-    const nextFlipped = !isFlipped
-    setIsFlipped(nextFlipped)
-    flipAnimation.stopAnimation()
-    Animated.timing(flipAnimation, {
-      toValue: nextFlipped ? 180 : 0,
-      duration: 320,
-      easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: true,
-    }).start()
+    setIsFlipped((prev) => !prev)
   }
 
-  const frontInterpolate = flipAnimation.interpolate({
-    inputRange: [0, 180],
-    outputRange: ['0deg', '180deg'],
-  })
+  const handleFinishSession = useCallback(
+    async (activeSessionId: string) => {
+      try {
+        const summary = await vocabularyService.completeLearningSession(activeSessionId)
+        const totalWords = Math.max(1, summary.total_words || 1)
+        const correctAnswers = Math.min(totalWords, Math.max(0, summary.correct_count ?? 0))
+        const accuracy = Math.min(100, Math.max(0, summary.accuracy_percent ?? 0))
 
-  const frontOpacity = flipAnimation.interpolate({
-    inputRange: [0, 89, 90, 180],
-    outputRange: [1, 1, 0, 0],
-  })
+        const result: LearningResult = {
+          totalWords,
+          totalItems: summary.total_items ?? totalWords,
+          correctAnswers,
+          firstTryCorrectCount: summary.first_try_correct_count ?? correctAnswers,
+          recoveredCount: summary.recovered_count ?? 0,
+          recoveryBonusXp: summary.recovery_bonus_xp ?? 0,
+          firstTryAccuracy: summary.accuracy_percent ?? accuracy,
+          assessmentType: summary.assessment_type || 'TESTED',
+          accuracy,
+          xpEarned: summary.xp_earned,
+          durationSeconds: summary.duration_seconds || elapsedSecondsRef.current,
+          skillBreakdown: {
+            meaning: accuracy,
+            spelling: Math.min(100, Math.max(0, Math.round(accuracy * 0.95))),
+            listening: Math.min(100, Math.max(0, Math.round(accuracy * 1.05))),
+            context: accuracy,
+          },
+          weakWords: wrongItemsRef.current,
+        }
 
-  const backInterpolate = flipAnimation.interpolate({
-    inputRange: [0, 180],
-    outputRange: ['180deg', '360deg'],
-  })
+        showToast({
+          type: 'success',
+          title: isEn ? 'Session Completed!' : 'Hoàn thành phiên học! 🎉',
+          message: isEn
+            ? `You achieved ${accuracy}% accuracy.`
+            : `Bạn đạt ${accuracy}% độ chính xác.`,
+        })
 
-  const backOpacity = flipAnimation.interpolate({
-    inputRange: [0, 89, 90, 180],
-    outputRange: [0, 0, 1, 1],
-  })
+        onComplete(result)
+      } catch (err) {
+        console.error('Lỗi khi chốt phiên học:', err)
+        onExit()
+      }
+    },
+    [isEn, onComplete, onExit],
+  )
 
-  // 1. Khởi tạo phiên học từ Backend Learning Engine
   const fetchNextQuestion = useCallback(
     async (activeSessionId: string, requestedMode?: string, targetVocabId?: string) => {
       setIsLoading(true)
@@ -177,7 +211,6 @@ export function VocabularyLearningSession({
       setUserInput('')
       setSelectedOptionId(null)
       setIsFlipped(false)
-      flipAnimation.setValue(0)
       startTimeRef.current = Date.now()
 
       try {
@@ -208,6 +241,7 @@ export function VocabularyLearningSession({
           options: q.options || [],
           progress: q.progress,
         })
+        setQuestionRevision((prev) => prev + 1)
 
         if (q.progress) {
           setResolvedCount(q.progress.resolved)
@@ -238,51 +272,8 @@ export function VocabularyLearningSession({
         setIsLoading(false)
       }
     },
-    [isEn, playPronunciation, selectedMode],
+    [handleFinishSession, isEn, playPronunciation, selectedMode],
   )
-
-  const handleFinishSession = async (activeSessionId: string) => {
-    try {
-      const summary = await vocabularyService.completeLearningSession(activeSessionId)
-      const totalWords = Math.max(1, summary.total_words || 1)
-      const correctAnswers = Math.min(totalWords, Math.max(0, summary.correct_count ?? 0))
-      const accuracy = Math.min(100, Math.max(0, summary.accuracy_percent ?? 0))
-
-      const result: LearningResult = {
-        totalWords,
-        totalItems: summary.total_items ?? totalWords,
-        correctAnswers,
-        firstTryCorrectCount: summary.first_try_correct_count ?? correctAnswers,
-        recoveredCount: summary.recovered_count ?? 0,
-        recoveryBonusXp: summary.recovery_bonus_xp ?? 0,
-        firstTryAccuracy: summary.accuracy_percent ?? accuracy,
-        assessmentType: summary.assessment_type || 'TESTED',
-        accuracy,
-        xpEarned: summary.xp_earned,
-        durationSeconds: summary.duration_seconds || elapsedSeconds,
-        skillBreakdown: {
-          meaning: accuracy,
-          spelling: Math.min(100, Math.max(0, Math.round(accuracy * 0.95))),
-          listening: Math.min(100, Math.max(0, Math.round(accuracy * 1.05))),
-          context: accuracy,
-        },
-        weakWords: wrongItems,
-      }
-
-      showToast({
-        type: 'success',
-        title: isEn ? 'Session Completed!' : 'Hoàn thành phiên học! 🎉',
-        message: isEn
-          ? `You achieved ${accuracy}% accuracy.`
-          : `Bạn đạt ${accuracy}% độ chính xác.`,
-      })
-
-      onComplete(result)
-    } catch (err) {
-      console.error('Lỗi khi chốt phiên học:', err)
-      onExit()
-    }
-  }
 
   useEffect(() => {
     let isMounted = true
@@ -448,9 +439,20 @@ export function VocabularyLearningSession({
   }
 
   const progressPercent = Math.min(100, Math.round((resolvedCount / Math.max(1, totalCount)) * 100))
+
+  useEffect(() => {
+    progressBarWidth.set(
+      withTiming(progressPercent, {
+        duration: 320,
+        easing: Easing.out(Easing.cubic),
+      }),
+    )
+  }, [progressPercent, progressBarWidth])
+
   const prompt = currentQuestion?.prompt || {}
   const options = currentQuestion?.options || []
   const mode = currentQuestion?.mode || 'FLASHCARD'
+  const cardTransitionKey = `${currentQuestion?.lexical_item_id || 'card'}-${questionRevision}`
 
   const getModeLabel = (m: string) => {
     switch (m) {
@@ -474,7 +476,7 @@ export function VocabularyLearningSession({
   if (isLoading && !currentQuestion) {
     return (
       <View className="flex-1 bg-background items-center justify-center p-6">
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text className="text-xs font-semibold text-textSecondary mt-3">
           {isEn ? 'Preparing adaptive session...' : 'Đang chuẩn bị phiên học thích ứng...'}
         </Text>
@@ -487,19 +489,14 @@ export function VocabularyLearningSession({
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       className="flex-1 bg-background"
     >
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Header Bar */}
+      <View className="px-4 pt-3 pb-2">
         <View className="flex-row items-center justify-between mb-3">
           <TouchableOpacity
             onPress={handleInitiateExit}
-            className="w-10 h-10 rounded-2xl bg-surfaceSubtle border border-border/70 items-center justify-center"
+            className="w-10 h-10 rounded-2xl bg-surface border border-border items-center justify-center shadow-2xs"
             activeOpacity={0.7}
           >
-            <X size={18} color={theme.colors.textPrimary} />
+            <X size={18} color={colors.textPrimary} />
           </TouchableOpacity>
 
           <View className="flex-row items-center gap-2">
@@ -513,66 +510,83 @@ export function VocabularyLearningSession({
                 : `Câu ${currentIndex}/${totalCount}`}
             </Text>
 
-            {/* Resolved Count Badge */}
-            <View className="flex-row items-center gap-1 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
-              <Check size={12} color={theme.colors.success} />
+            <View className="flex-row items-center gap-1 bg-successSoft border border-success/30 px-2.5 py-0.5 rounded-full">
+              <Check size={12} color={colors.success} strokeWidth={2.6} />
               <Text className="text-[11px] font-black text-success">{resolvedCount}</Text>
             </View>
 
-            {/* Relearning Badge */}
             {isRelearning && (
-              <View className="flex-row items-center gap-1 bg-amber-500/15 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
+              <View className="flex-row items-center gap-1 bg-warningSoft border border-warning/30 px-2.5 py-0.5 rounded-full">
                 <RotateCcw size={11} color="#d97706" />
-                <Text className="text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
-                  {isEn ? '⚡ Active Recall' : '⚡ Chinh phục lại'}
+                <Text className="text-[10px] font-extrabold text-warning">
+                  {isEn ? 'Recall' : 'Ôn lại'}
                 </Text>
               </View>
             )}
           </View>
 
-          {/* Timer Stopwatch */}
           <View className="flex-row items-center gap-1.5 bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20">
-            <Timer size={13} color={theme.colors.primary} />
+            <Timer size={13} color={colors.primary} />
             <Text className="text-xs font-mono font-bold text-primary">
               {formatTimer(elapsedSeconds)}
             </Text>
           </View>
         </View>
 
-        {/* Progress Bar & Streak */}
-        <View className="mb-4">
-          <View className="h-2 w-full bg-surfaceSubtle rounded-full overflow-hidden border border-border/40">
-            <View
-              className="h-full rounded-full bg-primary"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </View>
-
-          <View className="flex-row justify-between items-center mt-1.5 px-0.5">
-            <TouchableOpacity
-              className="flex-row items-center gap-1"
-              onPress={() => setShowModeModal(true)}
-              activeOpacity={0.7}
-            >
-              <Brain size={12} color={theme.colors.primary} />
-              <Text className="text-[11px] font-bold text-primary">{getModeLabel(mode)}</Text>
-              <ChevronDown size={12} color={theme.colors.primary} />
-            </TouchableOpacity>
-
-            {correctStreak > 1 && (
-              <View className="flex-row items-center gap-1">
-                <Sparkles size={12} color="#f59e0b" />
-                <Text className="text-[11px] font-black text-amber-600 dark:text-amber-400">
-                  {correctStreak} streak!
-                </Text>
-              </View>
-            )}
-          </View>
+        <View className="h-2 w-full bg-surfaceSubtle rounded-full overflow-hidden border border-border/50">
+          <Animated.View
+            className="h-full rounded-full bg-primary"
+            style={progressAnimatedStyle}
+          />
         </View>
 
-        {/* WORKSPACE CARDS BY MODE */}
+        <View className="flex-row justify-between items-center mt-2 px-0.5">
+          <TouchableOpacity
+            className="flex-row items-center gap-1.5 bg-surface px-3 py-1.5 rounded-full border border-border/80"
+            onPress={() => setShowModeModal(true)}
+            activeOpacity={0.75}
+          >
+            <Brain size={13} color={colors.primary} />
+            <Text className="text-[11.5px] font-extrabold text-primary">{getModeLabel(mode)}</Text>
+            <ChevronDown size={13} color={colors.primary} />
+          </TouchableOpacity>
+
+          {correctStreak > 1 ? (
+            <View className="flex-row items-center gap-1 bg-warningSoft px-2.5 py-1 rounded-full border border-warning/25">
+              <Sparkles size={12} color="#f59e0b" />
+              <Text className="text-[11px] font-black text-warning">
+                {correctStreak} streak!
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+
+      {mode === 'FLASHCARD' ? (
+        <FlashcardStageView
+          cardKey={cardTransitionKey}
+          prompt={prompt}
+          isEn={isEn}
+          isFlipped={isFlipped}
+          isSaved={isSaved}
+          isSaving={isSaving}
+          isSubmitting={isSubmitting}
+          isLoadingNext={isLoading}
+          feedback={feedback}
+          bottomInset={insets.bottom}
+          onFlip={flipCard}
+          onPlayAudio={(accent) => handlePlayAudio(accent)}
+          onToggleSave={handleToggleSave}
+          onSubmitRating={(rating) => handleSubmitAnswer(rating)}
+          onContinue={handleNextStep}
+        />
+      ) : (
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 24) + 16 }}
+        showsVerticalScrollIndicator={false}
+      >
         <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-xs mb-4">
-          {/* Quick Bookmark Button */}
           <View className="flex-row justify-between items-center mb-3">
             <View className="bg-surfaceSubtle px-2.5 py-1 rounded-lg border border-border/60">
               <Text className="text-[10px] font-extrabold text-textSecondary uppercase">
@@ -589,139 +603,16 @@ export function VocabularyLearningSession({
               activeOpacity={0.7}
             >
               {isSaving ? (
-                <ActivityIndicator size="small" color={isSaved ? '#ffffff' : theme.colors.primary} />
+                <ActivityIndicator size="small" color={isSaved ? '#ffffff' : colors.primary} />
               ) : (
                 <Bookmark
                   size={14}
-                  color={isSaved ? '#ffffff' : theme.colors.textSecondary}
+                  color={isSaved ? '#ffffff' : colors.textSecondary}
                   fill={isSaved ? '#ffffff' : 'transparent'}
                 />
               )}
             </TouchableOpacity>
           </View>
-
-          {mode === 'FLASHCARD' && (
-            <View className="items-center">
-              <TouchableOpacity
-                onPress={flipCard}
-                activeOpacity={0.95}
-                className="w-full relative"
-              >
-                <Animated.View
-                  pointerEvents={isFlipped ? 'none' : 'auto'}
-                  style={{
-                    backfaceVisibility: 'hidden',
-                    opacity: frontOpacity,
-                    transform: [{ perspective: 1000 }, { rotateY: frontInterpolate }],
-                  }}
-                  className="w-full min-h-[240px] justify-center items-center rounded-3xl p-6 border border-primary/20 bg-primarySoft/30 gap-2"
-                >
-                  <Text className="text-3xl font-black text-textPrimary tracking-tight text-center">
-                    {prompt.word}
-                  </Text>
-                  {prompt.ipa ? (
-                    <Text className="text-sm font-mono text-textTertiary">/{prompt.ipa}/</Text>
-                  ) : null}
-
-                  <View className="flex-row gap-2 mt-2">
-                    <TouchableOpacity
-                      className="flex-row items-center bg-primary px-3 py-1.5 rounded-xl gap-1.5 shadow-2xs"
-                      onPress={(e) => {
-                        e.stopPropagation()
-                        handlePlayAudio('us')
-                      }}
-                      activeOpacity={0.8}
-                    >
-                      <Volume2 size={14} color="#ffffff" />
-                      <Text className="text-xs font-extrabold text-white">US</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      className="flex-row items-center bg-surface border border-primary/30 px-3 py-1.5 rounded-xl gap-1.5"
-                      onPress={(e) => {
-                        e.stopPropagation()
-                        handlePlayAudio('uk')
-                      }}
-                      activeOpacity={0.7}
-                    >
-                      <Volume2 size={14} color={theme.colors.primary} />
-                      <Text className="text-xs font-extrabold text-primary">UK</Text>
-                    </TouchableOpacity>
-                  </View>
-
-                  {prompt.examples && prompt.examples.length > 0 && (
-                    <View className="mt-3 bg-surface/80 p-3 rounded-2xl border border-border/60 w-full">
-                      <Text className="text-xs italic text-textSecondary text-center">
-                        "{prompt.examples[0].e}"
-                      </Text>
-                      {prompt.examples[0].v ? (
-                        <Text className="text-[11px] text-textTertiary text-center mt-1">
-                          {prompt.examples[0].v}
-                        </Text>
-                      ) : null}
-                    </View>
-                  )}
-
-                  <Text className="text-[11px] text-textTertiary font-medium mt-3">
-                    {isEn ? 'Tap to flip card 👆' : 'Chạm vào thẻ để xem nghĩa 👆'}
-                  </Text>
-                </Animated.View>
-
-                <Animated.View
-                  pointerEvents={isFlipped ? 'auto' : 'none'}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    backfaceVisibility: 'hidden',
-                    opacity: backOpacity,
-                    transform: [{ perspective: 1000 }, { rotateY: backInterpolate }],
-                  }}
-                  className="justify-center items-center rounded-3xl p-6 border border-primary/20 bg-primarySoft/30 gap-2"
-                >
-                  <Text className="text-xl font-black text-primary text-center">
-                    {prompt.meaning_vi || (isEn ? 'Meaning' : 'Đang cập nhật nghĩa')}
-                  </Text>
-
-                  <Text className="text-sm font-bold text-textSecondary text-center mt-1">
-                    {prompt.word}
-                  </Text>
-
-                  <Text className="text-[11px] text-textTertiary font-medium mt-4">
-                    {isEn ? 'Tap to flip back' : 'Chạm để lật lại mặt trước'}
-                  </Text>
-                </Animated.View>
-              </TouchableOpacity>
-
-              {/* Flashcard Evaluation Buttons */}
-              <View className="flex-row gap-3 w-full mt-5">
-                <TouchableOpacity
-                  className="flex-1 py-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex-row items-center justify-center gap-2"
-                  onPress={() => handleSubmitAnswer('NO')}
-                  disabled={isSubmitting || Boolean(feedback)}
-                  activeOpacity={0.7}
-                >
-                  <RotateCcw size={15} color={theme.colors.error} />
-                  <Text className="text-xs font-black text-rose-600 dark:text-rose-400">
-                    {isEn ? 'Review Later' : 'Chưa thuộc'}
-                  </Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  className="flex-1 py-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex-row items-center justify-center gap-2"
-                  onPress={() => handleSubmitAnswer('YES')}
-                  disabled={isSubmitting || Boolean(feedback)}
-                  activeOpacity={0.7}
-                >
-                  <Check size={16} color={theme.colors.success} />
-                  <Text className="text-xs font-black text-emerald-700 dark:text-emerald-300">
-                    {isEn ? 'Mastered' : 'Đã thuộc'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
 
           {/* ==================== 2 & 3. MULTIPLE CHOICE & REVERSE ==================== */}
           {(mode === 'MULTIPLE_CHOICE' || mode === 'REVERSE') && (
@@ -751,7 +642,7 @@ export function VocabularyLearningSession({
                     onPress={() => handlePlayAudio('us')}
                     activeOpacity={0.7}
                   >
-                    <Volume2 size={13} color={theme.colors.primary} />
+                    <Volume2 size={13} color={colors.primary} />
                     <Text className="text-[11px] font-extrabold text-primary">en-US</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -759,7 +650,7 @@ export function VocabularyLearningSession({
                     onPress={() => handlePlayAudio('uk')}
                     activeOpacity={0.7}
                   >
-                    <Volume2 size={13} color={theme.colors.primary} />
+                    <Volume2 size={13} color={colors.primary} />
                     <Text className="text-[11px] font-extrabold text-primary">en-UK</Text>
                   </TouchableOpacity>
                 </View>
@@ -805,9 +696,9 @@ export function VocabularyLearningSession({
                     >
                       <Text className={`text-xs flex-1 pr-2 ${textStyle}`}>{opt.text}</Text>
                       {feedback && isCorrect ? (
-                        <Check size={16} color={theme.colors.success} />
+                        <Check size={16} color={colors.success} />
                       ) : feedback && isWrongPick ? (
-                        <X size={16} color={theme.colors.error} />
+                        <X size={16} color={colors.error} />
                       ) : null}
                     </TouchableOpacity>
                   )
@@ -840,7 +731,7 @@ export function VocabularyLearningSession({
               <TextInput
                 className="w-full bg-surfaceSubtle border-2 border-border/80 rounded-2xl p-3.5 text-center text-lg font-black text-textPrimary tracking-wider"
                 placeholder={isEn ? 'Type English word here...' : 'Gõ từ tiếng Anh vào đây...'}
-                placeholderTextColor={theme.colors.textTertiary}
+                placeholderTextColor={colors.textTertiary}
                 value={userInput}
                 onChangeText={setUserInput}
                 autoCapitalize="none"
@@ -891,7 +782,7 @@ export function VocabularyLearningSession({
                     onPress={() => handlePlayAudio('uk')}
                     activeOpacity={0.7}
                   >
-                    <Volume2 size={18} color={theme.colors.textPrimary} />
+                    <Volume2 size={18} color={colors.textPrimary} />
                     <Text className="text-xs font-bold text-textPrimary">en-UK</Text>
                   </TouchableOpacity>
                 </View>
@@ -900,7 +791,7 @@ export function VocabularyLearningSession({
               <TextInput
                 className="w-full bg-surfaceSubtle border-2 border-border/80 rounded-2xl p-3.5 text-center text-lg font-black text-textPrimary tracking-wider"
                 placeholder={isEn ? 'Type what you hear...' : 'Nhập từ nghe được...'}
-                placeholderTextColor={theme.colors.textTertiary}
+                placeholderTextColor={colors.textTertiary}
                 value={userInput}
                 onChangeText={setUserInput}
                 autoCapitalize="none"
@@ -955,7 +846,7 @@ export function VocabularyLearningSession({
               <TextInput
                 className="w-full bg-surfaceSubtle border-2 border-border/80 rounded-2xl p-3.5 text-center text-base font-black text-textPrimary"
                 placeholder={isEn ? 'Fill in the blank...' : 'Điền từ vào chỗ trống...'}
-                placeholderTextColor={theme.colors.textTertiary}
+                placeholderTextColor={colors.textTertiary}
                 value={userInput}
                 onChangeText={setUserInput}
                 autoCapitalize="none"
@@ -1079,8 +970,8 @@ export function VocabularyLearningSession({
           )}
         </View>
       </ScrollView>
+      )}
 
-      {/* Mode Selector Modal */}
       <AppModal
         visible={showModeModal}
         onClose={() => setShowModeModal(false)}
@@ -1166,7 +1057,7 @@ export function VocabularyLearningSession({
                   </Text>
                   <Text className="text-[10px] text-textTertiary mt-0.5">{item.desc}</Text>
                 </View>
-                {isSelected && <Check size={16} color={theme.colors.primary} />}
+                {isSelected && <Check size={16} color={colors.primary} />}
               </TouchableOpacity>
             )
           })}

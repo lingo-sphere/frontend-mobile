@@ -18,7 +18,6 @@ import {
   BookOpen,
   Layers,
   ShieldCheck,
-  ChevronRight,
   Crown,
   FileText,
   Bell,
@@ -30,7 +29,6 @@ import {
   Play,
   CheckCircle2,
   ArrowRight,
-  Star,
   Clock,
   Headphones,
 } from 'lucide-react-native'
@@ -58,7 +56,7 @@ export default function DashboardScreen() {
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null)
 
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>('7d')
-  const { data: courses = [], isLoading: coursesLoading, refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
+  const { data: courses = [], refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
   const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
   const { data: practiceDashboard, refetch: refetchPracticeDashboard } = usePracticeDashboardQuery(selectedPeriod, isAuthenticated)
   const { data: allWeaknesses = [], refetch: refetchWeaknesses } = useSkillsWeaknessesQuery(12, isAuthenticated)
@@ -1187,7 +1185,7 @@ export default function DashboardScreen() {
                   shadowOpacity: isDark ? 0.2 : 0.04,
                   shadowRadius: 6,
                 }}
-                onPress={() => router.push('/toeic')}
+                onPress={() => router.push('/placement-test')}
                 activeOpacity={0.8}
               >
                 <View
@@ -1211,94 +1209,6 @@ export default function DashboardScreen() {
                 </Text>
               </TouchableOpacity>
             </View>
-
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <Text style={{ fontSize: 15, fontWeight: '900', color: colors.textPrimary, letterSpacing: -0.2 }}>
-                {t('dashboard.recommendedCourses')}
-              </Text>
-              <TouchableOpacity onPress={() => router.push('/(tabs)/courses')}>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>{t('common.viewAll')}</Text>
-              </TouchableOpacity>
-            </View>
-
-            {coursesLoading ? (
-              <ActivityIndicator color={colors.primary} style={{ marginVertical: 20 }} />
-            ) : courses.length > 0 ? (
-              courses.slice(0, 3).map((item) => (
-                <TouchableOpacity
-                  key={item._id}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    backgroundColor: colors.surface,
-                    padding: 16,
-                    borderRadius: 20,
-                    borderWidth: 1,
-                    borderColor: colors.borderLight,
-                    marginBottom: 10,
-                    elevation: 2,
-                    shadowColor: '#000000',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: isDark ? 0.2 : 0.04,
-                    shadowRadius: 6,
-                  }}
-                  activeOpacity={0.7}
-                  onPress={() => {
-                    const cId = item._id
-                    if (cId) {
-                      router.push({
-                        pathname: '/course/[courseId]',
-                        params: { courseId: cId },
-                      })
-                    }
-                  }}
-                >
-                  <View style={{ flex: 1, marginRight: 10 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                      <View
-                        style={{
-                          backgroundColor: colors.primarySoft,
-                          paddingHorizontal: 10,
-                          paddingVertical: 2,
-                          borderRadius: 8,
-                        }}
-                      >
-                        <Text style={{ fontSize: 10, fontWeight: '900', color: colors.primary }}>
-                          {item.category || 'TOEIC'}
-                        </Text>
-                      </View>
-                      {item.target_score ? (
-                        <Text style={{ fontSize: 10, fontWeight: '800', color: '#10B981' }}>
-                          {t('courses.targetScoreBadge', { score: item.target_score })}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Text style={{ fontSize: 14, fontWeight: '900', color: colors.textPrimary, lineHeight: 20, marginBottom: 6 }} numberOfLines={2}>
-                      {item.title}
-                    </Text>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                      <Text style={{ fontSize: 11, color: colors.textSecondary }}>
-                        {t('courses.lessonsCount', { count: item.total_lessons })}
-                      </Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        <Star size={12} color="#F59E0B" fill="#F59E0B" />
-                        <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textPrimary }}>
-                          {item.rating_avg || 5}
-                        </Text>
-                      </View>
-                      <Text style={{ fontSize: 11, color: colors.textSecondary }}>
-                        {t('dashboard.studentsCount', { count: item.students_count || 0 })}
-                      </Text>
-                    </View>
-                  </View>
-                  <ChevronRight size={18} color={colors.textDisabled} />
-                </TouchableOpacity>
-              ))
-            ) : (
-              <Text style={{ fontSize: 12, color: colors.textDisabled, textAlign: 'center', marginVertical: 12 }}>
-                {t('dashboard.noCourses')}
-              </Text>
-            )}
           </View>
         </ScrollView>
       </View>

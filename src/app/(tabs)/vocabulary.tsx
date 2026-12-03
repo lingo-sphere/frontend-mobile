@@ -31,9 +31,11 @@ import {
 } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { useDeckManagementActions } from '@/features/vocabulary/hooks/use.deck.management.actions'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useTheme } from '@/contexts/theme.context'
 import { theme } from '@/styles/theme'
 import { CommunityDeckCard } from '@/features/vocabulary/components/community.deck.card'
 import { SystemDeckCard } from '@/features/vocabulary/components/system.deck.card'
+import { buildDistinctDeckVisualMap } from '@/features/vocabulary/utils/deck.visual.utils'
 import { VocabularyDailyGoalCard } from '@/features/vocabulary/components/vocabulary.daily.goal.card'
 import { DeckSortFilterStrip } from '@/features/vocabulary/components/deck.sort.filter.strip'
 import {
@@ -49,6 +51,7 @@ import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 export default function VocabularyScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
+  const { isDark } = useTheme()
   const isVi = i18n.language !== 'en'
   const queryClient = useQueryClient()
   const user = useAuthStore((state) => state.user)
@@ -78,6 +81,11 @@ export default function VocabularyScreen() {
   const systemDecks = useMemo(
     () => decks.filter((d) => d.creator_type !== 'USER'),
     [decks],
+  )
+  const previewSystemDecks = useMemo(() => systemDecks.slice(0, 6), [systemDecks])
+  const previewVisualMap = useMemo(
+    () => buildDistinctDeckVisualMap(previewSystemDecks, isDark),
+    [previewSystemDecks, isDark],
   )
   const enrolledDeckIds = useMemo(
     () => new Set(myEnrolledDecks.map((d) => String(d._id || d.id || '')).filter(Boolean)),
@@ -504,21 +512,24 @@ export default function VocabularyScreen() {
         {decksLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 20 }} />
         ) : systemDecks.length > 0 ? (
-          <View className="gap-3 mb-6">
-            {systemDecks.slice(0, 5).map((deck, idx) => {
+          <View className="flex-row flex-wrap justify-between mb-6">
+            {previewSystemDecks.map((deck, idx) => {
               const currentDeckId = String(deck._id || deck.id || idx)
               return (
-                <SystemDeckCard
-                  key={currentDeckId}
-                  deck={deck}
-                  isEnrolled={enrolledDeckIds.has(currentDeckId)}
-                  onPress={(id) =>
-                    router.push({
-                      pathname: '/vocabulary/[deckId]',
-                      params: { deckId: id },
-                    })
-                  }
-                />
+                <View key={currentDeckId} className="w-[48.3%] mb-3">
+                  <SystemDeckCard
+                    deck={deck}
+                    variant="grid"
+                    isEnrolled={enrolledDeckIds.has(currentDeckId)}
+                    visual={previewVisualMap.get(currentDeckId)}
+                    onPress={(id) =>
+                      router.push({
+                        pathname: '/vocabulary/[deckId]',
+                        params: { deckId: id },
+                      })
+                    }
+                  />
+                </View>
               )
             })}
           </View>

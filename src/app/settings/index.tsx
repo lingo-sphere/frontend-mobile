@@ -1,4 +1,4 @@
-// Màn hình Cài đặt hệ thống tùy chọn thông báo mục tiêu học tập giao diện và bảo mật tài khoản
+// Màn hình Cài đặt hệ thống quản lý giao diện tối, mục tiêu hàng ngày, thông báo, âm thanh, cập nhật và tài khoản
 import { useState } from 'react'
 import {
   View,
@@ -15,47 +15,33 @@ import {
   Bell,
   Clock,
   Volume2,
-  Lock,
-  User,
   Shield,
-  HelpCircle,
   ChevronRight,
   Info,
   LogOut,
   Sparkles,
   Moon,
-  Globe,
   Trash2,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { authService } from '@/features/auth/services/auth.service'
-import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
 import { showAlert, showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
-import { UserEditModal } from '@/features/user/components/user.edit.modal'
 import { triggerManualUpdateCheck } from '@/components/ui/feedback/app.update.modal'
-import { changeLanguage } from '@/i18n/i18n.config'
 
 export default function SettingsScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
   const { colors, isDark, toggleTheme } = useTheme()
-  const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
 
   const isEnglish = Boolean(i18n.language && i18n.language.startsWith('en'))
-  const handleToggleLanguage = async () => {
-    await changeLanguage(isEnglish ? 'vi' : 'en')
-  }
 
   const [dailyGoal, setDailyGoal] = useState<number>(20)
   const [studyReminder, setStudyReminder] = useState<boolean>(true)
   const [examNotification, setExamNotification] = useState<boolean>(true)
   const [autoPlayAudio, setAutoPlayAudio] = useState<boolean>(true)
   const [soundEffects, setSoundEffects] = useState<boolean>(true)
-
-  const [showPasswordModal, setShowPasswordModal] = useState<boolean>(false)
-  const [showEditProfileModal, setShowEditProfileModal] = useState<boolean>(false)
 
   const handleLogout = () => {
     showConfirm({
@@ -132,23 +118,6 @@ export default function SettingsScreen() {
                 onValueChange={toggleTheme}
                 trackColor={{ false: colors.border, true: colors.primary }}
               />
-            </View>
-
-            <View className="flex-row justify-between items-center px-4 py-3.5 border-t border-borderLight">
-              <View className="flex-1 mr-2.5">
-                <Text className="text-xs font-bold text-textPrimary">{t('settings.languageTitle')}</Text>
-                <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.languageDesc')}</Text>
-              </View>
-              <TouchableOpacity
-                onPress={handleToggleLanguage}
-                activeOpacity={0.7}
-                className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-full bg-surfaceSubtle border border-border"
-              >
-                <Globe size={14} color={colors.primary} />
-                <Text className="text-xs font-bold text-textPrimary">
-                  {isEnglish ? 'English' : 'Tiếng Việt'}
-                </Text>
-              </TouchableOpacity>
             </View>
           </View>
         </View>
@@ -247,53 +216,22 @@ export default function SettingsScreen() {
         <View className="gap-2.5">
           <View className="flex-row items-center gap-1.5 px-1">
             <Shield size={15} color={colors.primary} />
-            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.accountSection')}</Text>
+            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">
+              {isEnglish ? 'App & Account' : 'Ứng dụng & Tài khoản'}
+            </Text>
           </View>
           <View className="bg-surface rounded-3xl border border-borderLight shadow-sm overflow-hidden">
             <TouchableOpacity
-              className="flex-row justify-between items-center px-4 py-3.5 border-b border-borderLight"
-              onPress={() => setShowEditProfileModal(true)}
-              activeOpacity={0.7}
-            >
-              <View className="flex-row items-center gap-2.5">
-                <User size={16} color={colors.textSecondary} />
-                <Text className="text-xs font-bold text-textPrimary">{t('settings.editProfile')}</Text>
-              </View>
-              <ChevronRight size={16} color={colors.textTertiary} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="flex-row justify-between items-center px-4 py-3.5 border-b border-borderLight"
-              onPress={() => setShowPasswordModal(true)}
-              activeOpacity={0.7}
-            >
-              <View className="flex-row items-center gap-2.5">
-                <Lock size={16} color={colors.textSecondary} />
-                <Text className="text-xs font-bold text-textPrimary">{t('settings.changePassword')}</Text>
-              </View>
-              <ChevronRight size={16} color={colors.textTertiary} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="flex-row justify-between items-center px-4 py-3.5 border-b border-borderLight"
+              className="flex-row justify-between items-center px-4 py-3.5"
               onPress={() => triggerManualUpdateCheck()}
               activeOpacity={0.7}
             >
-              <View className="flex-row items-center gap-2.5">
+              <View className="flex-row items-center gap-2.5 flex-1 mr-2">
                 <Sparkles size={16} color={colors.primary} />
-                <Text className="text-xs font-bold text-textPrimary">{t('settings.checkForUpdates')}</Text>
-              </View>
-              <ChevronRight size={16} color={colors.textTertiary} />
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              className="flex-row justify-between items-center px-4 py-3.5"
-              onPress={() => router.push('/support')}
-              activeOpacity={0.7}
-            >
-              <View className="flex-row items-center gap-2.5">
-                <HelpCircle size={16} color={colors.textSecondary} />
-                <Text className="text-xs font-bold text-textPrimary">{t('settings.helpCenter')}</Text>
+                <View className="flex-1">
+                  <Text className="text-xs font-bold text-textPrimary">{t('settings.checkForUpdates')}</Text>
+                  <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.checkForUpdatesDesc')}</Text>
+                </View>
               </View>
               <ChevronRight size={16} color={colors.textTertiary} />
             </TouchableOpacity>
@@ -327,19 +265,6 @@ export default function SettingsScreen() {
           </Text>
         </View>
       </ScrollView>
-
-      {user && (
-        <ChangePasswordModal
-          visible={showPasswordModal}
-          userId={user.user_id}
-          onClose={() => setShowPasswordModal(false)}
-        />
-      )}
-
-      <UserEditModal
-        visible={showEditProfileModal}
-        onClose={() => setShowEditProfileModal(false)}
-      />
     </SafeAreaView>
   )
 }

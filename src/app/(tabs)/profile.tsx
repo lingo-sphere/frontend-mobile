@@ -71,7 +71,11 @@ export default function ProfileScreen() {
   }
 
   const isPremium = Boolean(user?.is_premium)
-  const targetScore = user?.target_toeic_score ?? user?.target_score ?? 650
+  const is4SkillsTarget = user?.placement_skills_type === '4SKILLS'
+  const rawActiveTarget = is4SkillsTarget
+    ? user?.target_toeic_4skills_score ?? user?.target_toeic_score ?? 0
+    : user?.target_toeic_2skills_score ?? user?.target_toeic_score ?? 0
+  const targetScore = rawActiveTarget > 0 ? rawActiveTarget : null
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
@@ -182,7 +186,16 @@ export default function ProfileScreen() {
               <Target size={18} color={colors.primary} />
             </View>
             <View>
-              <Text className="text-base font-black text-primary leading-snug">{targetScore}+</Text>
+              <View className="flex-row items-center gap-1.5">
+                <Text className="text-base font-black text-primary leading-snug">
+                  {targetScore ? `${targetScore}+` : i18n.language === 'en' ? 'Set Goal' : 'Chưa đặt'}
+                </Text>
+                <View className="bg-primarySoft px-1.5 py-0.5 rounded-md border border-primary/20">
+                  <Text className="text-[9px] font-black text-primary">
+                    {is4SkillsTarget ? '4 KN' : '2 KN'}
+                  </Text>
+                </View>
+              </View>
               <Text className="text-[10px] font-bold text-primary">{t('profile.editTargetScore')}</Text>
             </View>
           </TouchableOpacity>
@@ -281,7 +294,9 @@ export default function ProfileScreen() {
               </View>
               <Text className="text-xs font-extrabold text-textPrimary text-center">{t('profile.badgeTarget')}</Text>
               <View className="bg-successSoft px-2.5 py-0.5 rounded-full mt-1.5 border border-success/25">
-                <Text className="text-[10px] font-black text-success">{targetScore}+ TOEIC</Text>
+                <Text className="text-[10px] font-black text-success">
+                  {targetScore ? `${targetScore}+ TOEIC` : is4SkillsTarget ? 'TOEIC 4 KN' : 'TOEIC 2 KN'}
+                </Text>
               </View>
             </View>
           </View>

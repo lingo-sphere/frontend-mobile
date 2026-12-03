@@ -39,8 +39,12 @@ export interface User {
   level?: string | null
   target_score?: number | null
   target_toeic_score?: number | null
+  target_toeic_2skills_score?: number | null
+  target_toeic_4skills_score?: number | null
   current_estimated_score?: number | null
   placement_test_score?: number | null
+  placement_2skills_test_score?: number | null
+  placement_4skills_test_score?: number | null
   placement_listening_score?: number | null
   placement_reading_score?: number | null
   placement_speaking_score?: number | null
@@ -85,6 +89,8 @@ export interface UpdateUserProfilePayload {
   gender?: 'MALE' | 'FEMALE' | 'OTHER' | string
   date_of_birth?: string
   target_toeic_score?: number
+  target_toeic_2skills_score?: number
+  target_toeic_4skills_score?: number
   current_estimated_score?: number
   placement_test_score?: number
   placement_listening_score?: number
