@@ -9,45 +9,33 @@ import {
   Modal,
   ActivityIndicator,
 } from 'react-native'
-import { Image as ExpoImage } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated'
 import { useLocalSearchParams, useRouter, usePreventRemove } from 'expo-router'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import {
-  ArrowLeft,
-  Clock,
-  LayoutGrid,
-  Play,
-  Pause,
-  ChevronLeft,
-  ChevronRight,
   CheckCircle2,
   XCircle,
   Award,
   AlertCircle,
   HelpCircle,
   RefreshCw,
-  Volume2,
-  Bookmark,
   BookOpen,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useToeicExamDetailQuery } from '@/features/toeic/hooks/use.toeic.query'
 import { examService, type ExamResult } from '@/features/toeic/services/exam.service'
-import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { UserScoreUpgradeModal } from '@/features/user/components/user.score.upgrade.modal'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { userService } from '@/features/user/services/user.service'
 import type { UpdateUserProfilePayload } from '@/types/api.types'
 import { resolveMediaUrl } from '@/lib/media.utils'
-import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
-import {
-  MOTION_DURATION,
-  MOTION_EASING,
-  useMotionReduced,
-} from '@/components/ui/motion/motion.tokens'
+import { ensurePlaybackAudioMode } from '@/lib/audio.playback'
+import { ExamRoomHeader } from '@/components/exam/exam.room.header'
+import { ExamAudioBar } from '@/components/exam/exam.audio.bar'
+import { ExamQuestionCard } from '@/components/exam/exam.question.card'
+import { ExamBottomDock } from '@/components/exam/exam.bottom.dock'
+import { ExamPaletteSheet } from '@/components/exam/exam.palette.sheet'
 
 interface FlatQuestion {
   id: string
@@ -75,7 +63,7 @@ export default function ToeicExamRoomScreen() {
   const [attemptId, setAttemptId] = useState<string | null>(null)
   const [, setLastSyncedAt] = useState<string | null>(null)
   const [isPaletteVisible, setIsPaletteVisible] = useState(false)
-  const [, setIsSubmitting] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [examResult, setExamResult] = useState<ExamResult | null>(null)
   const user = useAuthStore((state) => state.user)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
@@ -183,7 +171,10 @@ export default function ToeicExamRoomScreen() {
   const currentQuestion = flatQuestions[currentIndex] || null
   const rawAudio = currentQuestion?.audioUrl || exam?.audio_full_url || exam?.audio_url || null
   const audioSource = rawAudio ? resolveMediaUrl(rawAudio) : null
-  const player = useAudioPlayer(audioSource)
+  const player = useAudioPlayer(audioSource, {
+    updateInterval: 250,
+    allowsExternalPlayback: false,
+  })
   const playerStatus = useAudioPlayerStatus(player)
 
   useEffect(() => {
@@ -297,7 +288,9 @@ export default function ToeicExamRoomScreen() {
     if (playerStatus.playing) {
       player.pause()
     } else {
-      player.play()
+      void ensurePlaybackAudioMode().then(() => {
+        player.play()
+      })
     }
   }
 
@@ -310,7 +303,6 @@ export default function ToeicExamRoomScreen() {
   }
 
   const [navDirection, setNavDirection] = useState<'next' | 'prev'>('next')
-  const reducedMotion = useMotionReduced()
 
   const handleNext = () => {
     if (currentIndex < flatQuestions.length - 1) {
@@ -506,146 +498,67 @@ export default function ToeicExamRoomScreen() {
     )
   }
 
+  const partBadgeLabel = (() => {
+    if (!currentQuestion) return 'TOEIC'
+    const partPrefix = `PART ${currentQuestion.partNumber}`
+    const title = (currentQuestion.partTitle || '').trim()
+    if (!title || title.toLowerCase() === `part ${currentQuestion.partNumber}`) {
+      return partPrefix
+    }
+    return `${partPrefix} · ${title}`
+  })()
+
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
-        <TouchableOpacity onPress={() => router.back()} className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60" activeOpacity={0.7}>
-          <ArrowLeft size={18} color={theme.colors.textPrimary} />
-        </TouchableOpacity>
+    <View className="flex-1 bg-background">
+      <ExamRoomHeader
+        title={exam.title || 'TOEIC Exam'}
+        timerText={formatTimer(timeLeft)}
+        isUrgent={timeLeft < 300}
+        answeredCount={answeredCount}
+        totalQuestions={totalQuestions}
+        submitLabel={t('toeic.submitExam')}
+        isSubmitting={isSubmitting}
+        onBack={() => router.back()}
+        onSubmit={confirmSubmit}
+      />
 
-        <View className="flex-row items-center gap-1.5 bg-surfaceSubtle px-3 py-1.5 rounded-full border border-border/60">
-          <Clock size={14} color={timeLeft < 300 ? theme.colors.error : theme.colors.primary} />
-          <Text className={`text-xs font-black ${timeLeft < 300 ? 'text-error' : 'text-textPrimary'}`}>
-            {formatTimer(timeLeft)}
-          </Text>
-        </View>
+      {(exam.audio_full_url || exam.audio_url || currentQuestion?.audioUrl) ? (
+        <ExamAudioBar
+          label={`ETS Audio Listening · Part ${currentQuestion?.partNumber || 1}`}
+          isPlaying={playerStatus.playing}
+          currentTime={playerStatus.currentTime}
+          duration={playerStatus.duration}
+          onToggle={toggleAudio}
+        />
+      ) : null}
 
-        <TouchableOpacity className="bg-primary px-3.5 py-1.5 rounded-xl shadow-sm" onPress={confirmSubmit} activeOpacity={0.85}>
-          <Text className="text-xs font-extrabold text-primaryForeground">{t('toeic.submitExam')}</Text>
-        </TouchableOpacity>
-      </View>
-
-      {(exam.audio_full_url || exam.audio_url || currentQuestion?.audioUrl) && (
-        <View className="flex-row items-center bg-primarySoft/60 px-4 py-2 border-b border-primary/20 gap-2.5">
-          <TouchableOpacity className="w-8 h-8 rounded-xl bg-primary items-center justify-center shadow-sm" onPress={toggleAudio} activeOpacity={0.85}>
-            {playerStatus.playing ? (
-              <Pause size={14} color="#ffffff" />
-            ) : (
-              <Play size={14} color="#ffffff" className="ml-0.5" />
-            )}
-          </TouchableOpacity>
-          <View className="flex-1">
-            <Text className="text-[10px] font-extrabold text-primary mb-1 uppercase tracking-wide">
-              ETS Audio Listening (Part {currentQuestion?.partNumber || 1})
-            </Text>
-            <View className="h-1.5 bg-black/10 rounded-full overflow-hidden">
-              <View
-                className="h-full bg-primary rounded-full"
-                style={{
-                  width: `${playerStatus.duration > 0 ? (playerStatus.currentTime / playerStatus.duration) * 100 : 0}%`,
-                }}
-              />
-            </View>
-          </View>
-          <Volume2 size={16} color={theme.colors.primary} />
-        </View>
-      )}
-
-      <ScrollView contentContainerClassName="p-4 pb-44" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
+        showsVerticalScrollIndicator={false}
+      >
         {currentQuestion ? (
-          <Animated.View
-            key={`toeic-q-${currentQuestion.questionNumber}`}
-            entering={
-              reducedMotion
-                ? undefined
-                : (navDirection === 'next' ? FadeInRight : FadeInLeft)
-                    .duration(MOTION_DURATION.fast)
-                    .easing(MOTION_EASING.enter)
+          <ExamQuestionCard
+            questionKey={`toeic-q-${currentQuestion.questionNumber}`}
+            badgeLabel={partBadgeLabel}
+            counterLabel={t('courseExam.questionCounter', {
+              current: currentQuestion.questionNumber,
+              total: totalQuestions,
+            })}
+            questionText={currentQuestion.questionText}
+            imageUrl={currentQuestion.imageUrl}
+            options={currentQuestion.options}
+            selectedOption={answers[currentQuestion.questionNumber]}
+            isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
+            flagLabel={
+              flaggedQuestions[currentQuestion.questionNumber]
+                ? t('toeicExam.flagged')
+                : t('toeic.markQuestion')
             }
-            className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm"
-          >
-            <View className="flex-row items-center justify-between mb-3.5">
-              <View className="bg-primarySoft px-2.5 py-1 rounded-lg border border-primary/20">
-                <Text className="text-[10px] font-extrabold text-primary">
-                  PART {currentQuestion.partNumber}: {currentQuestion.partTitle || 'Section'}
-                </Text>
-              </View>
-              <View className="flex-row items-center gap-2">
-                <TouchableOpacity
-                  className={`flex-row items-center gap-1 px-2.5 py-1 rounded-full border ${
-                    flaggedQuestions[currentQuestion.questionNumber]
-                      ? 'bg-amber-500/10 border-amber-500/30'
-                      : 'bg-surfaceSubtle border-border/60'
-                  }`}
-                  onPress={() => toggleFlag(currentQuestion.questionNumber)}
-                  activeOpacity={0.7}
-                >
-                  <Bookmark
-                    size={12}
-                    color={flaggedQuestions[currentQuestion.questionNumber] ? theme.colors.streak : theme.colors.textDisabled}
-                    fill={flaggedQuestions[currentQuestion.questionNumber] ? theme.colors.streak : 'transparent'}
-                  />
-                  <Text
-                    className={`text-[11px] font-bold ${
-                      flaggedQuestions[currentQuestion.questionNumber] ? 'text-streak' : 'text-textTertiary'
-                    }`}
-                  >
-                    {flaggedQuestions[currentQuestion.questionNumber] ? t('toeicExam.flagged') : t('toeic.markQuestion')}
-                  </Text>
-                </TouchableOpacity>
-                <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/50">
-                  <Text className="text-[11px] font-semibold text-textTertiary">
-                    {t('courseExam.questionCounter', { current: currentQuestion.questionNumber, total: totalQuestions })}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            {currentQuestion.imageUrl ? (
-              <View className="w-full h-[200px] rounded-2xl mb-4 overflow-hidden bg-surfaceSubtle border border-border/60 items-center justify-center">
-                <ExpoImage
-                  source={{ uri: currentQuestion.imageUrl }}
-                  style={{ width: '100%', height: '100%' }}
-                  contentFit="contain"
-                  transition={200}
-                  cachePolicy="memory-disk"
-                />
-              </View>
-            ) : null}
-
-            {currentQuestion.questionText ? (
-              <Text className="text-sm font-bold text-textPrimary leading-6 mb-4">{currentQuestion.questionText}</Text>
-            ) : null}
-
-            <View className="gap-2.5">
-              {currentQuestion.options.map((opt) => {
-                const isSelected = answers[currentQuestion.questionNumber] === opt.key
-                return (
-                  <AnimatedPressable
-                    key={opt.key}
-                    scaleTo={0.975}
-                    className={`flex-row items-center p-3.5 rounded-2xl border ${
-                      isSelected ? 'bg-primarySoft/80 border-primary' : 'bg-surfaceSubtle border-border/70'
-                    }`}
-                    onPress={() => handleSelectOption(opt.key)}
-                  >
-                    <View className={`w-6 h-6 rounded-full items-center justify-center mr-3 border ${
-                      isSelected ? 'bg-primary border-primary' : 'bg-surface border-border'
-                    }`}>
-                      <Text className={`text-xs font-black ${isSelected ? 'text-primaryForeground' : 'text-textSecondary'}`}>
-                        {opt.key}
-                      </Text>
-                    </View>
-                    <Text className={`flex-1 text-xs leading-5 ${
-                      isSelected ? 'font-bold text-primary' : 'text-textPrimary font-medium'
-                    }`}>
-                      {typeof opt.text === 'string' ? opt.text : String(opt.text ?? '')}
-                    </Text>
-                  </AnimatedPressable>
-                )
-              })}
-            </View>
-          </Animated.View>
+            navDirection={navDirection}
+            onSelectOption={handleSelectOption}
+            onToggleFlag={() => toggleFlag(currentQuestion.questionNumber)}
+          />
         ) : (
           <View className="p-8 items-center bg-surface rounded-3xl border border-border/80 shadow-sm">
             <Text className="text-xs text-textSecondary text-center leading-5">
@@ -655,127 +568,44 @@ export default function ToeicExamRoomScreen() {
         )}
       </ScrollView>
 
-      <View className="absolute bottom-0 left-0 right-0 bg-surface border-t border-border/80 px-4 pt-2.5 pb-7 shadow-lg">
-        <View className="flex-row items-center justify-between mb-2.5">
-          <TouchableOpacity
-            className={`w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 ${currentIndex === 0 ? 'opacity-40' : ''}`}
-            onPress={handlePrev}
-            disabled={currentIndex === 0}
-            activeOpacity={0.7}
-          >
-            <ChevronLeft size={18} color={currentIndex === 0 ? theme.colors.textTertiary : theme.colors.textPrimary} />
-          </TouchableOpacity>
+      <ExamBottomDock
+        currentIndex={currentIndex}
+        totalQuestions={flatQuestions.length}
+        paletteLabel={`${t('toeicExam.question', { number: currentIndex + 1 })} (${answeredCount}/${totalQuestions})`}
+        optionKeys={currentQuestion?.options.map((opt) => opt.key) || ['A', 'B', 'C', 'D']}
+        selectedOption={currentQuestion ? answers[currentQuestion.questionNumber] : undefined}
+        onPrev={handlePrev}
+        onNext={handleNext}
+        onOpenPalette={() => setIsPaletteVisible(true)}
+        onSelectOption={handleSelectOption}
+      />
 
-          <TouchableOpacity
-            className="flex-row items-center gap-1.5 bg-primarySoft px-4 py-1.5 rounded-full border border-primary/20"
-            onPress={() => setIsPaletteVisible(true)}
-            activeOpacity={0.85}
-          >
-            <LayoutGrid size={14} color={theme.colors.primary} />
-            <Text className="text-xs font-black text-primary">
-              {t('toeicExam.question', { number: currentIndex + 1 })} ({answeredCount}/{totalQuestions})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className={`w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 ${currentIndex >= flatQuestions.length - 1 ? 'opacity-40' : ''}`}
-            onPress={handleNext}
-            disabled={currentIndex >= flatQuestions.length - 1}
-            activeOpacity={0.7}
-          >
-            <ChevronRight
-              size={18}
-              color={currentIndex >= flatQuestions.length - 1 ? theme.colors.textTertiary : theme.colors.textPrimary}
-            />
-          </TouchableOpacity>
-        </View>
-
-        <View className="flex-row gap-2">
-          {['A', 'B', 'C', 'D'].map((key) => {
-            const isSelected = currentQuestion ? answers[currentQuestion.questionNumber] === key : false
-            return (
-              <AnimatedPressable
-                key={key}
-                scaleTo={0.93}
-                containerStyle={{ flex: 1 }}
-                className={`h-11 rounded-2xl border items-center justify-center shadow-sm ${
-                  isSelected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/80'
-                }`}
-                onPress={() => handleSelectOption(key)}
-              >
-                <Text className={`text-sm font-black ${isSelected ? 'text-primaryForeground' : 'text-textPrimary'}`}>
-                  {key}
-                </Text>
-              </AnimatedPressable>
-            )
-          })}
-        </View>
-      </View>
-
-      <AppBottomSheet
+      <ExamPaletteSheet
         visible={isPaletteVisible}
         onClose={() => setIsPaletteVisible(false)}
         title={t('toeicExam.answerPalette')}
-        subtitle={t('toeicExam.answeredCountProgress', { answered: answeredCount, total: totalQuestions })}
-      >
-        <View className="pb-4">
-          <View className="flex-row items-center justify-around py-2 mb-3 bg-surfaceSubtle rounded-2xl border border-border/60">
-            <View className="flex-row items-center gap-1.5">
-              <View className="w-2.5 h-2.5 rounded-full bg-primary" />
-              <Text className="text-[10px] font-semibold text-textSecondary">{t('toeicExam.answered')}</Text>
-            </View>
-            <View className="flex-row items-center gap-1.5">
-              <View className="w-2.5 h-2.5 rounded-full bg-surface border border-border" />
-              <Text className="text-[10px] font-semibold text-textSecondary">{t('toeicExam.notAnswered')}</Text>
-            </View>
-            <View className="flex-row items-center gap-1.5">
-              <View className="w-2.5 h-2.5 rounded-full border-2 border-warning bg-surface" />
-              <Text className="text-[10px] font-semibold text-textSecondary">{t('toeicExam.currentViewing')}</Text>
-            </View>
-            <View className="flex-row items-center gap-1.5">
-              <View className="w-2.5 h-2.5 rounded-full bg-streak" />
-              <Text className="text-[10px] font-semibold text-textSecondary">{t('toeicExam.flagged', { count: Object.values(flaggedQuestions).filter(Boolean).length })}</Text>
-            </View>
-          </View>
-
-          <View className="flex-row flex-wrap gap-2">
-            {flatQuestions.map((q, idx) => {
-              const isAnswered = Boolean(answers[q.questionNumber])
-              const isFlagged = Boolean(flaggedQuestions[q.questionNumber])
-              const isCurrent = idx === currentIndex
-              return (
-                <TouchableOpacity
-                  key={q.id}
-                  className={`w-[17%] aspect-square rounded-xl items-center justify-center relative border ${
-                    isCurrent
-                      ? 'border-2 border-warning bg-surface'
-                      : isAnswered
-                        ? 'bg-primary border-primary'
-                        : 'bg-surfaceSubtle border-border'
-                  }`}
-                  onPress={() => handleJumpToQuestion(idx)}
-                  activeOpacity={0.75}
-                >
-                  {isFlagged && (
-                    <View className="absolute top-1 right-1 w-2 h-2 rounded-full bg-streak" />
-                  )}
-                  <Text
-                    className={`text-xs font-black ${
-                      isCurrent
-                        ? 'text-warning'
-                        : isAnswered
-                          ? 'text-primaryForeground'
-                          : 'text-textPrimary'
-                    }`}
-                  >
-                    {q.questionNumber}
-                  </Text>
-                </TouchableOpacity>
-              )
-            })}
-          </View>
-        </View>
-      </AppBottomSheet>
+        subtitle={t('toeicExam.answeredCountProgress', {
+          answered: answeredCount,
+          total: totalQuestions,
+        })}
+        items={flatQuestions.map((q) => ({
+          id: q.id,
+          questionNumber: q.questionNumber,
+          isAnswered: Boolean(answers[q.questionNumber]),
+          isFlagged: Boolean(flaggedQuestions[q.questionNumber]),
+        }))}
+        currentIndex={currentIndex}
+        showFlagLegend
+        labels={{
+          answered: t('toeicExam.answered'),
+          notAnswered: t('toeicExam.notAnswered'),
+          currentViewing: t('toeicExam.currentViewing'),
+          flagged: t('toeicExam.flagged', {
+            count: Object.values(flaggedQuestions).filter(Boolean).length,
+          }),
+        }}
+        onSelectIndex={handleJumpToQuestion}
+      />
 
       {examResult && (
         <Modal visible={Boolean(examResult)} animationType="fade">
@@ -862,6 +692,6 @@ export default function ToeicExamRoomScreen() {
           onConfirm={handleConfirmUpgrade}
         />
       )}
-    </SafeAreaView>
+    </View>
   )
 }

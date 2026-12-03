@@ -11,23 +11,17 @@ import {
   ScrollView,
   ActivityIndicator,
 } from 'react-native'
-import { Image as ExpoImage } from 'expo-image'
 import { useLocalSearchParams, useRouter, usePreventRemove } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
-  Clock,
   CheckCircle2,
   XCircle,
-  ChevronLeft,
-  ChevronRight,
   Sparkles,
   Bot,
   BookOpen,
-  LayoutGrid,
   Lock,
-  Volume2,
 } from 'lucide-react-native'
 import {
   useCourseDetailQuery,
@@ -38,7 +32,11 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { courseService } from '@/features/courses/services/course.service'
 import { theme } from '@/styles/theme'
 import { AppModal } from '@/components/ui/modal/app.modal'
-import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
+import { ExamRoomHeader } from '@/components/exam/exam.room.header'
+import { ExamAudioBar } from '@/components/exam/exam.audio.bar'
+import { ExamQuestionCard } from '@/components/exam/exam.question.card'
+import { ExamBottomDock } from '@/components/exam/exam.bottom.dock'
+import { ExamPaletteSheet } from '@/components/exam/exam.palette.sheet'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
 
@@ -118,7 +116,9 @@ export default function CourseExamScreen() {
   const hasAccess = isEnrolled || isFree
 
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [navDirection, setNavDirection] = useState<'next' | 'prev'>('next')
   const [answers, setAnswers] = useState<Record<number, string>>({})
+  const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({})
   const [timeLeft, setTimeLeft] = useState(45 * 60)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPaletteVisible, setIsPaletteVisible] = useState(false)
@@ -168,11 +168,42 @@ export default function CourseExamScreen() {
   } | null>(null)
   const [isAiModalVisible, setIsAiModalVisible] = useState(false)
 
-  const { playUrl } = useImperativeAudioPlayer()
+  const { playUrl, stop, status: audioStatus, isPlaying: isAudioPlaying } = useImperativeAudioPlayer()
 
-  const handlePlayAudio = (url?: string) => {
+  const handleToggleQuestionAudio = (url?: string) => {
     if (!url) return
+    if (isAudioPlaying) {
+      stop()
+      return
+    }
     void playUrl(url)
+  }
+
+  const handleToggleFlag = (qNum: number) => {
+    setFlaggedQuestions((prev) => ({
+      ...prev,
+      [qNum]: !prev[qNum],
+    }))
+  }
+
+  const handlePrevQuestion = () => {
+    if (currentIndex > 0) {
+      setNavDirection('prev')
+      setCurrentIndex((prev) => prev - 1)
+    }
+  }
+
+  const handleNextQuestion = () => {
+    if (currentIndex < questions.length - 1) {
+      setNavDirection('next')
+      setCurrentIndex((prev) => prev + 1)
+    }
+  }
+
+  const handleJumpToQuestion = (index: number) => {
+    setNavDirection(index >= currentIndex ? 'next' : 'prev')
+    setCurrentIndex(index)
+    setIsPaletteVisible(false)
   }
 
   const questions: QuestionItem[] = useMemo(() => {
@@ -660,7 +691,6 @@ export default function CourseExamScreen() {
         : t('courseExam.finalExamHeader')
 
   const answeredCount = Object.keys(answers).length
-  const progressPercent = Math.round((answeredCount / questions.length) * 100)
 
   const handleConfirmSubmit = () => {
     if (questions.length === 0 || !hasAccess || isSubmitting || !sessionId) return
@@ -699,227 +729,130 @@ export default function CourseExamScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
-      <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
-        <TouchableOpacity onPress={() => router.back()} className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60">
-          <ArrowLeft size={18} color={theme.colors.textPrimary} />
-        </TouchableOpacity>
+    <View className="flex-1 bg-background">
+      <ExamRoomHeader
+        title={examTitle}
+        timerText={formatTimer(timeLeft)}
+        isUrgent={timeLeft < 300}
+        answeredCount={answeredCount}
+        totalQuestions={questions.length}
+        submitLabel={t('courseExam.submitExamBtn')}
+        isSubmitting={isSubmitting}
+        onBack={() => router.back()}
+        onSubmit={handleConfirmSubmit}
+      />
 
-        <View className="items-center">
-          <Text className="text-xs font-extrabold text-textPrimary" numberOfLines={1}>
-            {examTitle}
-          </Text>
-          <View className="flex-row items-center mt-0.5 gap-1 bg-warningSoft/80 px-2.5 py-0.5 rounded-full border border-warning/30">
-            <Clock size={11} color={theme.colors.warning} />
-            <Text className="text-[11px] font-extrabold text-warning">{formatTimer(timeLeft)}</Text>
-          </View>
-        </View>
+      {currentQuestion?.audioUrl ? (
+        <ExamAudioBar
+          label={t('toeicExam.listenQuestionAudio')}
+          isPlaying={isAudioPlaying}
+          currentTime={audioStatus.currentTime}
+          duration={audioStatus.duration}
+          onToggle={() => handleToggleQuestionAudio(currentQuestion.audioUrl)}
+        />
+      ) : null}
 
-        <TouchableOpacity
-          className="bg-primary px-3 py-1.5 rounded-xl shadow-sm"
-          onPress={handleConfirmSubmit}
-          disabled={isSubmitting}
-          activeOpacity={0.85}
-        >
-          {isSubmitting ? (
-            <ActivityIndicator size="small" color="#ffffff" />
-          ) : (
-            <Text className="text-primaryForeground text-xs font-extrabold">{t('courseExam.submitExamBtn')}</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-
-      <View className="h-1 bg-surfaceSubtle">
-        <View className="h-full bg-primary" style={{ width: `${progressPercent}%` }} />
-      </View>
-
-      <ScrollView contentContainerClassName="p-4" showsVerticalScrollIndicator={false}>
-        {awaitingGrading && (
-          <View className="mb-3 rounded-xl border border-warning p-3">
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 12 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {awaitingGrading ? (
+          <View className="rounded-2xl border border-warning bg-surface p-4 gap-1">
             <Text className="font-bold text-textPrimary">{t('courseExam.submittedAwaitingGrading')}</Text>
-            <Text className="text-textSecondary">{t('courseExam.submittedAwaitingGradingDesc')}</Text>
-            <TouchableOpacity disabled={isSubmitting} onPress={handleConfirmRestart} className="mt-2 p-2">
-              <Text className="font-bold text-primary">{t('courseExam.restartAttempt')}</Text>
+            <Text className="text-xs text-textSecondary">{t('courseExam.submittedAwaitingGradingDesc')}</Text>
+            <TouchableOpacity disabled={isSubmitting} onPress={handleConfirmRestart} className="mt-2 self-start">
+              <Text className="font-bold text-primary text-xs">{t('courseExam.restartAttempt')}</Text>
             </TouchableOpacity>
           </View>
-        )}
-        {sessionId && (['SPEAKING', 'WRITING'] as const).map(skill => {
-          const prompt = skill === 'SPEAKING' ? skillPrompts.speaking : skillPrompts.writing
-          return prompt ? <CourseSkillAssessment key={`${sessionId}:${skill}`} courseId={courseId} sessionId={sessionId} skill={skill} prompt={prompt} initial={skillSubmissions.find(item => item.skill === skill)} locked={awaitingGrading || timeLeft <= 0} onResult={result => setSkillSubmissions(previous => [...previous.filter(item => item.skill !== skill), result])} /> : null
-        })}
+        ) : null}
 
-        <View className="flex-row items-center justify-between mb-3">
-          <View className="flex-row items-center gap-1.5">
-            <View className="bg-primarySoft px-2.5 py-0.5 rounded-md">
-              <Text className="text-xs font-extrabold text-primary">
-                {t('courseExam.questionCounter', { current: currentIndex + 1, total: questions.length })}
-              </Text>
-            </View>
-            {currentQuestion?.category ? (
-              <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md">
-                <Text className="text-[10px] font-semibold text-textTertiary">
-                  {currentQuestion.category}
-                </Text>
-              </View>
-            ) : null}
-          </View>
+        {sessionId
+          ? (['SPEAKING', 'WRITING'] as const).map((skill) => {
+              const prompt = skill === 'SPEAKING' ? skillPrompts.speaking : skillPrompts.writing
+              return prompt ? (
+                <CourseSkillAssessment
+                  key={`${sessionId}:${skill}`}
+                  courseId={courseId}
+                  sessionId={sessionId}
+                  skill={skill}
+                  prompt={prompt}
+                  initial={skillSubmissions.find((item) => item.skill === skill)}
+                  locked={awaitingGrading || timeLeft <= 0}
+                  onResult={(result) =>
+                    setSkillSubmissions((previous) => [
+                      ...previous.filter((item) => item.skill !== skill),
+                      result,
+                    ])
+                  }
+                />
+              ) : null
+            })
+          : null}
 
-          <TouchableOpacity
-            className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-xl border border-border/60"
-            onPress={() => setIsPaletteVisible(true)}
-          >
-            <LayoutGrid size={13} color={theme.colors.textSecondary} />
-            <Text className="text-[11px] font-bold text-textSecondary">
-              {t('courseExam.answeredCounter', { answered: answeredCount, total: questions.length })}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
-          <Text className="text-sm font-bold text-textPrimary leading-6 mb-5">
-            {currentQuestion?.questionText}
-          </Text>
-
-          {currentQuestion?.imageUrl ? (
-            <View className="w-full h-44 rounded-2xl mb-4 overflow-hidden bg-surfaceSubtle border border-border/60 items-center justify-center">
-              <ExpoImage
-                source={{ uri: currentQuestion.imageUrl }}
-                style={{ width: '100%', height: '100%' }}
-                contentFit="contain"
-                transition={200}
-                cachePolicy="memory-disk"
-              />
-            </View>
-          ) : null}
-
-          {currentQuestion?.audioUrl ? (
-            <TouchableOpacity
-              className="flex-row items-center bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20 gap-1.5 self-start mb-4"
-              onPress={() => handlePlayAudio(currentQuestion.audioUrl)}
-              activeOpacity={0.7}
-            >
-              <Volume2 size={15} color={theme.colors.primary} />
-              <Text className="text-xs font-bold text-primary">{t('toeicExam.listenQuestionAudio')}</Text>
-            </TouchableOpacity>
-          ) : null}
-
-          <View className="gap-2.5">
-            {currentQuestion?.options.map((opt) => {
-              const isSelected = answers[currentQuestion.questionNumber] === opt.key
-              return (
-                <TouchableOpacity
-                  key={opt.key}
-                  className={`flex-row items-center p-3.5 rounded-2xl border ${
-                    isSelected ? 'border-primary bg-primarySoft/80' : 'border-border/70 bg-surfaceSubtle'
-                  }`}
-                  onPress={() => handleSelectAnswer(opt.key)}
-                  activeOpacity={0.8}
-                >
-                  <View
-                    className={`w-6 h-6 rounded-full items-center justify-center mr-3 border ${
-                      isSelected ? 'border-primary bg-primary' : 'border-border bg-surface'
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-extrabold ${
-                        isSelected ? 'text-primaryForeground' : 'text-textSecondary'
-                      }`}
-                    >
-                      {opt.key}
-                    </Text>
-                  </View>
-                  <Text
-                    className={`text-xs flex-1 leading-5 ${
-                      isSelected ? 'font-bold text-primary' : 'text-textPrimary font-medium'
-                    }`}
-                  >
-                    {typeof opt.text === 'string' ? opt.text : String(opt.text ?? '')}
-                  </Text>
-                </TouchableOpacity>
-              )
+        {currentQuestion ? (
+          <ExamQuestionCard
+            questionKey={`course-exam-q-${currentQuestion.questionNumber}`}
+            badgeLabel={currentQuestion.category || examTitle}
+            counterLabel={t('courseExam.questionCounter', {
+              current: currentIndex + 1,
+              total: questions.length,
             })}
-          </View>
-        </View>
+            questionText={currentQuestion.questionText}
+            imageUrl={currentQuestion.imageUrl}
+            options={currentQuestion.options}
+            selectedOption={answers[currentQuestion.questionNumber]}
+            isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
+            flagLabel={
+              flaggedQuestions[currentQuestion.questionNumber]
+                ? t('toeicExam.flagged')
+                : t('toeic.markQuestion')
+            }
+            navDirection={navDirection}
+            onSelectOption={handleSelectAnswer}
+            onToggleFlag={() => handleToggleFlag(currentQuestion.questionNumber)}
+          />
+        ) : null}
       </ScrollView>
 
-      <View className="flex-row items-center justify-between p-3.5 bg-surface border-t border-border/70 gap-3">
-        <TouchableOpacity
-          className={`flex-row items-center px-4 py-2.5 rounded-xl bg-surfaceSubtle border border-border/70 ${
-            currentIndex === 0 ? 'opacity-40' : ''
-          }`}
-          onPress={() => setCurrentIndex((prev) => Math.max(0, prev - 1))}
-          disabled={currentIndex === 0}
-          activeOpacity={0.7}
-        >
-          <ChevronLeft size={16} color={theme.colors.textPrimary} />
-          <Text className="text-xs font-bold text-textPrimary ml-1">{t('courseExam.prevQuestion')}</Text>
-        </TouchableOpacity>
+      <ExamBottomDock
+        currentIndex={currentIndex}
+        totalQuestions={questions.length}
+        paletteLabel={`${t('toeicExam.question', { number: currentIndex + 1 })} (${answeredCount}/${questions.length})`}
+        optionKeys={currentQuestion?.options.map((opt) => opt.key) || ['A', 'B', 'C', 'D']}
+        selectedOption={currentQuestion ? answers[currentQuestion.questionNumber] : undefined}
+        onPrev={handlePrevQuestion}
+        onNext={handleNextQuestion}
+        onOpenPalette={() => setIsPaletteVisible(true)}
+        onSelectOption={handleSelectAnswer}
+      />
 
-        {currentIndex === questions.length - 1 ? (
-          <TouchableOpacity
-            className="flex-1 flex-row items-center justify-center py-2.5 px-4 rounded-xl bg-primary shadow-sm"
-            onPress={handleConfirmSubmit}
-            disabled={isSubmitting}
-            activeOpacity={0.85}
-          >
-            <Text className="text-xs font-extrabold text-primaryForeground">{t('courseExam.submitExamCard')}</Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            className="flex-1 flex-row items-center justify-center py-2.5 px-4 rounded-xl bg-primary shadow-sm gap-1"
-            onPress={() => setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1))}
-            activeOpacity={0.85}
-          >
-            <Text className="text-xs font-extrabold text-primaryForeground">{t('courseExam.nextQuestion')}</Text>
-            <ChevronRight size={16} color="#ffffff" />
-          </TouchableOpacity>
-        )}
-      </View>
-
-      <AppBottomSheet
+      <ExamPaletteSheet
         visible={isPaletteVisible}
         onClose={() => setIsPaletteVisible(false)}
-        title={t("toeicExam.answerPalette")}
-        subtitle={t("courseExam.questionPaletteSubtitle", { answered: answeredCount, total: questions.length })}
-      >
-        <View className="flex-row flex-wrap gap-2 pb-4">
-          {questions.map((q, idx) => {
-            const isAnswered = Boolean(answers[q.questionNumber])
-            const isCurrent = idx === currentIndex
-            return (
-              <TouchableOpacity
-                key={q.id}
-                className={`w-[17%] aspect-square rounded-xl items-center justify-center border ${
-                  isCurrent
-                    ? 'border-2 border-primary bg-primarySoft'
-                    : isAnswered
-                      ? 'bg-primary border-primary'
-                      : 'bg-surfaceSubtle border-border'
-                }`}
-                onPress={() => {
-                  setCurrentIndex(idx)
-                  setIsPaletteVisible(false)
-                }}
-                activeOpacity={0.75}
-              >
-                <Text
-                  className={`text-xs font-extrabold ${
-                    isCurrent
-                      ? 'text-primary'
-                      : isAnswered
-                        ? 'text-white'
-                        : 'text-textPrimary'
-                  }`}
-                >
-                  {q.questionNumber}
-                </Text>
-              </TouchableOpacity>
-            )
-          })}
-        </View>
-      </AppBottomSheet>
-
-
-    </SafeAreaView>
+        title={t('toeicExam.answerPalette')}
+        subtitle={t('courseExam.questionPaletteSubtitle', {
+          answered: answeredCount,
+          total: questions.length,
+        })}
+        items={questions.map((q) => ({
+          id: q.id,
+          questionNumber: q.questionNumber,
+          isAnswered: Boolean(answers[q.questionNumber]),
+          isFlagged: Boolean(flaggedQuestions[q.questionNumber]),
+        }))}
+        currentIndex={currentIndex}
+        showFlagLegend
+        labels={{
+          answered: t('toeicExam.answered'),
+          notAnswered: t('toeicExam.notAnswered'),
+          currentViewing: t('toeicExam.currentViewing'),
+          flagged: t('toeicExam.flagged', {
+            count: Object.values(flaggedQuestions).filter(Boolean).length,
+          }),
+        }}
+        onSelectIndex={handleJumpToQuestion}
+      />
+    </View>
   )
 }

@@ -2,7 +2,6 @@
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native'
 import { Search, X, Sparkles } from 'lucide-react-native'
 import Svg, { Defs, LinearGradient, Stop, Rect, Circle } from 'react-native-svg'
-import { theme } from '@/styles/theme'
 
 interface SupportHeroProps {
   searchQuery: string
@@ -95,10 +94,10 @@ export function SupportHero({
           style={{
             flexDirection: 'row',
             alignItems: 'center',
+            height: 46,
             backgroundColor: '#ffffff',
             borderRadius: 16,
             paddingHorizontal: 14,
-            paddingVertical: 10,
             shadowColor: '#000000',
             shadowOffset: { width: 0, height: 2 },
             shadowOpacity: 0.08,
@@ -112,13 +111,17 @@ export function SupportHero({
             onChangeText={onSearchChange}
             placeholder={isEnglish ? 'Search questions, issues, topics...' : 'Tìm câu hỏi, sự cố, hướng dẫn...'}
             placeholderTextColor="#94A3B8"
+            textAlignVertical="center"
             style={{
               flex: 1,
+              height: '100%',
               marginLeft: 10,
-              fontSize: 13,
+              fontSize: 13.5,
               fontWeight: '600',
               color: '#0F172A',
-              paddingVertical: 0,
+              paddingTop: 0,
+              paddingBottom: 0,
+              includeFontPadding: false,
             }}
           />
           {searchQuery.length > 0 && (
