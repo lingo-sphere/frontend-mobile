@@ -22,7 +22,9 @@ import {
   BookOpen,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useQueryClient } from '@tanstack/react-query'
 import { useToeicExamDetailQuery } from '@/features/toeic/hooks/use.toeic.query'
+import { toeicKeys } from '@/features/toeic/keys/toeic.keys'
 import { examService, type ExamResult } from '@/features/toeic/services/exam.service'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { UserScoreUpgradeModal } from '@/features/user/components/user.score.upgrade.modal'
@@ -53,6 +55,7 @@ interface FlatQuestion {
 export default function ToeicExamRoomScreen() {
   const { t } = useTranslation()
   const router = useRouter()
+  const queryClient = useQueryClient()
   const { examId } = useLocalSearchParams<{ examId: string }>()
   const { data: exam, isLoading, isError, refetch } = useToeicExamDetailQuery(examId || '')
 
@@ -404,6 +407,9 @@ export default function ToeicExamRoomScreen() {
       const res = await examService.submitExamAttempt(attemptId, formattedAnswers, Math.max(0, timeSpent))
       setExamResult(res)
       checkScoreUpgrade(res)
+      void queryClient.invalidateQueries({ queryKey: ['toeic-placement-exams'] })
+      void queryClient.invalidateQueries({ queryKey: toeicKeys.all })
+      void queryClient.invalidateQueries({ queryKey: ['toeic-profile'] })
     } catch {
       showToast({ type: 'error', message: t('toeic.submitFailed') })
     } finally {

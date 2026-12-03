@@ -162,7 +162,7 @@ export function PlacementExamCard({
           <View className="flex-row items-center gap-1.5 flex-1 justify-center">
             <Award size={14} color={theme.colors.streak} />
             <Text className="text-xs font-extrabold text-textPrimary">
-              {exam.attempts_count ?? 0} {t('toeic.attemptsUnit')}
+              {exam.total_attempts ?? 0} {t('toeic.attemptsUnit')}
             </Text>
           </View>
         </View>

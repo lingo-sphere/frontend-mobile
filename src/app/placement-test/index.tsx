@@ -1,5 +1,5 @@
 // Màn hình đánh giá năng lực đầu vào TOEIC chuẩn ETS với hồ sơ baseline, danh sách đề thi và quy trình định vị trình độ trên di động
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import {
   ChevronLeft,
@@ -94,6 +94,12 @@ export default function PlacementTestScreen() {
   const [refreshing, setRefreshing] = useState(false)
 
   const { data: rawExams = [], isLoading, refetch } = useActivePlacementExamsQuery()
+
+  useFocusEffect(
+    useCallback(() => {
+      void refetch()
+    }, [refetch]),
+  )
 
   const placementExams = useMemo(() => {
     const list = (Array.isArray(rawExams) ? rawExams : []).filter(

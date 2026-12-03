@@ -38,7 +38,8 @@ export const BackendToeicExamSchema = z.object({
   is_system_placement: z.boolean().nullable().optional(),
   skills_enabled: z.string().nullable().optional(),
   placement_type: z.string().nullable().optional(),
-  attempts_count: z.number().nullable().optional(),
+  total_attempts: z.number().default(0),
+  avg_score: z.number().nullable().optional(),
   parts: z.array(ExamPartSchema).nullable().optional(),
   questions: z.array(z.record(z.string(), z.unknown())).nullable().optional(),
 }).passthrough()
