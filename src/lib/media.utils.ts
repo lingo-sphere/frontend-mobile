@@ -7,7 +7,6 @@ const EXTERNAL_TRUSTED_HOSTS = [
   'lh3.googleusercontent.com',
   'avatars.githubusercontent.com',
   'res.cloudinary.com',
-  'r2.dev',
   'dict.youdao.com',
 ]
 
@@ -74,7 +73,11 @@ export function resolveMediaUrl(urlOrPath?: string | null): string {
   if (!cleanKey) return ''
 
   const base = (API_CONFIG.BASE_URL ?? '').replace(/\/+$/, '')
-  return `${base}/media/stream/${cleanKey}`
+  const encodedKey = cleanKey
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/')
+  return `${base}/media/stream/${encodedKey}`
 }
 
 export const resolveAudioUrl = resolveMediaUrl
