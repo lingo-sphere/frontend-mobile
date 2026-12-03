@@ -30,7 +30,7 @@ import {
   PracticeSkillBentoTile,
   PracticeUtilityBentoTile,
   type BentoTone,
-} from '@/features/practice/components/practice-hub-cards'
+} from '@/features/practice/components/practice.hub.cards'
 
 type PracticeModuleId =
   | 'listening'

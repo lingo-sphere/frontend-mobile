@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '@/services/api.client'
-import { SpeakingResultView } from '@/features/practice/components/speaking-result-view'
+import { SpeakingResultView } from '@/features/practice/components/speaking.result.view'
 import type { SpeakingAttempt } from '@/features/practice/types/speaking'
 
 export default function SpeakingResultScreen() {

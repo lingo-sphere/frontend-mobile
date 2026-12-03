@@ -5,16 +5,16 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams, type Href } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { useWritingReviewSession } from '@/features/practice/hooks/use-writing-srs'
+import { useWritingReviewSession } from '@/features/practice/hooks/use.writing.srs'
 import { useWritingExerciseDetailQuery } from '@/features/practice/hooks/use.writing.query'
-import { WritingWorkspace } from '@/features/practice/components/writing-workspace'
-import { WritingResultModal } from '@/features/practice/components/writing-result-modal'
+import { WritingWorkspace } from '@/features/practice/components/writing.workspace'
+import { WritingResultModal } from '@/features/practice/components/writing.result.modal'
 import {
   WritingAction,
   WritingError,
-} from '@/features/practice/components/writing-ui'
-import { routeId } from '@/features/practice/lib/writing-mobile'
-import type { WritingSubmission } from '@/features/practice/types/writing-practice'
+} from '@/features/practice/components/writing.ui'
+import { routeId } from '@/features/practice/lib/writing.mobile'
+import type { WritingSubmission } from '@/features/practice/types/writing.practice'
 
 export default function WritingReviewScreen() {
   const { t } = useTranslation()

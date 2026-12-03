@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/services/api.client";
-import type { AIEvaluation } from '../types/writing-practice';
+import type { AIEvaluation } from '@/features/practice/types/writing.practice';
 
 export type ReviewSkill = "SPEAKING" | "WRITING";
 export interface PracticeReviewResult {

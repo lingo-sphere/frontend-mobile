@@ -36,12 +36,12 @@ import type {
   SpeakingProgress,
   SpeakingAttempt,
 } from '@/features/practice/types/speaking'
-import { SpeakingHome } from '@/features/practice/components/speaking-home'
-import { SpeakingExerciseList } from '@/features/practice/components/speaking-exercise-list'
-import { SpeakingMonologueWorkspace } from '@/features/practice/components/speaking-monologue-workspace'
-import { SpeakingDialogueWorkspace } from '@/features/practice/components/speaking-dialogue-workspace'
-import { SpeakingHistoryView } from '@/features/practice/components/speaking-history-view'
-import { SpeakingResultView } from '@/features/practice/components/speaking-result-view'
+import { SpeakingHome } from '@/features/practice/components/speaking.home'
+import { SpeakingExerciseList } from '@/features/practice/components/speaking.exercise.list'
+import { SpeakingMonologueWorkspace } from '@/features/practice/components/speaking.monologue.workspace'
+import { SpeakingDialogueWorkspace } from '@/features/practice/components/speaking.dialogue.workspace'
+import { SpeakingHistoryView } from '@/features/practice/components/speaking.history.view'
+import { SpeakingResultView } from '@/features/practice/components/speaking.result.view'
 
 type SpeakingTab = 'home' | 'list' | 'workspace' | 'history'
 

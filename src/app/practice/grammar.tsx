@@ -1,1 +1,1 @@
-export { default } from '@/features/practice/components/grammar-practice-screen'
+export { default } from '@/features/practice/components/grammar.practice.screen'

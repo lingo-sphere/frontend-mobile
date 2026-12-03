@@ -1,15 +1,15 @@
 import { AppState } from 'react-native'
-import { readSkillDraft, writeSkillDraft } from '../lib/skill-draft'
+import { readSkillDraft, writeSkillDraft } from '@/features/practice/lib/skill.draft'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { listeningLifecycleService as service } from '../services/listening-lifecycle.service'
+import { listeningLifecycleService as service } from '@/features/practice/services/listening.lifecycle.service'
 import type {
   ListeningDraft,
   ListeningKind,
   ListeningPracticeSession,
   ListeningResult,
-} from '../types/listening-lifecycle'
+} from '@/features/practice/types/listening.lifecycle'
 
 const emptyDraft = (): ListeningDraft => ({
   revision: 0,

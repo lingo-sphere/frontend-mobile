@@ -47,13 +47,13 @@ import {
   useSkillsWeaknessesQuery,
   useVocabularyDashboardQuery,
 } from '@/features/progress/hooks/use.progress.query'
-import { SkillsOverviewTab } from '@/features/progress/components/skills-overview.tab'
+import { SkillsOverviewTab } from '@/features/progress/components/skills.overview.tab'
 import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
 import { AnimatedProgressBar } from '@/components/ui/motion/animated.skeleton'
-import { SkillDetailTab } from '@/features/progress/components/skill-detail.tab'
-import { VocabularyIntelligenceTab } from '@/features/progress/components/vocabulary-intelligence.tab'
-import { PronunciationDetailTab } from '@/features/progress/components/pronunciation-detail.tab'
-import { resolveSkillPracticeRoute } from '@/features/progress/utils/progress-sync.utils'
+import { SkillDetailTab } from '@/features/progress/components/skill.detail.tab'
+import { VocabularyIntelligenceTab } from '@/features/progress/components/vocabulary.intelligence.tab'
+import { PronunciationDetailTab } from '@/features/progress/components/pronunciation.detail.tab'
+import { resolveSkillPracticeRoute } from '@/features/progress/utils/progress.sync.utils'
 import { useMyEnrollmentsQuery, useAllCoursesQuery } from '@/features/courses/hooks/use.courses.query'
 import type {
   UserCourseProgressItem,

@@ -1,7 +1,7 @@
 // Service xử lý API các bài tập luyện nghe nói viết và nhật ký tiếng Anh
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
-import { waitForPracticeGrade } from '../lib/wait-for-practice-grade'
+import { waitForPracticeGrade } from '@/features/practice/lib/wait.for.practice.grade'
 import {
   BackendListeningExerciseSchema,
   BackendListeningExerciseListSchema,

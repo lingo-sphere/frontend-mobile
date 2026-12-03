@@ -1,12 +1,12 @@
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { writingSrsKey } from '../types/writing-srs'
+import { writingSrsKey } from '@/features/practice/types/writing.srs'
 /**
  * @file use.writing.query.ts
  * @description React Query hooks cho phân hệ Luyện Viết (Writing Practice) trên Mobile
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { writingPracticeService } from '../services/writing-practice.service'
+import { writingPracticeService } from '@/features/practice/services/writing.practice.service'
 import { practiceKeys } from '../keys/practice.keys'
 import type {
   WritingExercise,
@@ -14,7 +14,7 @@ import type {
   SubmissionComparison,
   WritingRecommendationResponse,
   SubmitWritingSubmissionPayload,
-} from '../types/writing-practice'
+} from '@/features/practice/types/writing.practice'
 
 /**
  * Hook lấy danh sách bài tập viết theo bộ lọc

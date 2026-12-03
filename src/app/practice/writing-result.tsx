@@ -4,12 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useWritingSubmissionDetailQuery } from '@/features/practice/hooks/use.writing.query'
-import { WritingResultModal } from '@/features/practice/components/writing-result-modal'
+import { WritingResultModal } from '@/features/practice/components/writing.result.modal'
 import {
   WritingAction,
   WritingError,
-} from '@/features/practice/components/writing-ui'
-import { routeId } from '@/features/practice/lib/writing-mobile'
+} from '@/features/practice/components/writing.ui'
+import { routeId } from '@/features/practice/lib/writing.mobile'
 
 export default function WritingResultScreen() {
   const { t } = useTranslation()

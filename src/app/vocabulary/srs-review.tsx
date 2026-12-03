@@ -5,8 +5,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { showToast } from '@/components/ui/feedback/feedback.service'
-import { VocabularyLearningSession } from '@/features/vocabulary/components/vocabulary-learning-session'
-import { LearningResultView } from '@/features/vocabulary/components/learning-result-view'
+import { VocabularyLearningSession } from '@/features/vocabulary/components/vocabulary.learning.session'
+import { LearningResultView } from '@/features/vocabulary/components/learning.result.view'
 import type {
   ExerciseMode,
   LearningResult,

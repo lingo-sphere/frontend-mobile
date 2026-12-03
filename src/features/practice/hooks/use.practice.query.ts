@@ -6,7 +6,7 @@ import {
   type BackendSpeakingExercise,
   type BackendWritingExercise,
 } from '@/features/practice/services/practice.service'
-import { listeningPracticeService } from '@/features/practice/services/listening-practice.service'
+import { listeningPracticeService } from '@/features/practice/services/listening.practice.service'
 import { practiceKeys } from '@/features/practice/keys/practice.keys'
 import type { SpeakingAttempt, UserSpeakingProfile } from '@/features/practice/types/speaking'
 import type {
@@ -16,7 +16,7 @@ import type {
   Part4Item,
   DictationItem,
   PaginatedResponse,
-} from '@/features/practice/types/listening-practice'
+} from '@/features/practice/types/listening.practice'
 
 export function useListeningExercisesQuery(params?: { part?: number; level?: string }, enabled = true) {
   return useQuery<BackendListeningExercise[]>({

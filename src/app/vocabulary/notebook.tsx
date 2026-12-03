@@ -35,7 +35,7 @@ import {
   AddSavedWordsToDeckModal,
   MIN_DECK_WORDS,
   MAX_DECK_WORDS,
-} from '@/features/vocabulary/components/add-saved-words-to-deck-modal'
+} from '@/features/vocabulary/components/add.saved.words.to.deck.modal'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 const ITEMS_PER_PAGE = 50

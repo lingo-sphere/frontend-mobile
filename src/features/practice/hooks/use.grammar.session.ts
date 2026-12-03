@@ -2,13 +2,13 @@ import { AppState } from 'react-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { practiceKeys } from '../keys/practice.keys'
-import { grammarPracticeService } from '../services/grammar-practice.service'
-import { readSkillDraft, writeSkillDraft } from '../lib/skill-draft'
+import { grammarPracticeService } from '@/features/practice/services/grammar.practice.service'
+import { readSkillDraft, writeSkillDraft } from '@/features/practice/lib/skill.draft'
 import type {
   GrammarFeedback,
   GrammarSession,
   SubmitGrammarSessionParams,
-} from '../types/grammar-practice'
+} from '@/features/practice/types/grammar.practice'
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 

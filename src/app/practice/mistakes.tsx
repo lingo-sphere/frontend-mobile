@@ -11,7 +11,7 @@ import {
   Image,
 } from 'react-native'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
-import { useWritingImage } from '@/features/practice/hooks/use-writing-image'
+import { useWritingImage } from '@/features/practice/hooks/use.writing.image'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
 import {
@@ -41,9 +41,9 @@ import {
   MistakeStatus,
   type UserMistakeItem,
 } from '@/features/practice/types/mistake'
-import { MobileSpeakingMistakesView } from '@/features/practice/components/mobile-speaking-mistakes-view'
-import { WritingSrsView } from '@/features/practice/components/writing-srs-view'
-import { ListeningMistakeReview } from '@/features/practice/components/listening-mistake-review'
+import { MobileSpeakingMistakesView } from '@/features/practice/components/mobile.speaking.mistakes.view'
+import { WritingSrsView } from '@/features/practice/components/writing.srs.view'
+import { ListeningMistakeReview } from '@/features/practice/components/listening.mistake.review'
 
 type MainSection = 'OBJECTIVE' | 'SPEAKING' | 'WRITING'
 

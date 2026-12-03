@@ -25,8 +25,8 @@ import { usePhonemeMasteryQuery } from '@/features/practice/hooks/use.pronunciat
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { BackendIpaSymbol } from '@/features/vocabulary/services/vocabulary.service'
 import { resolveAudioUrl } from '@/lib/media.utils'
-import { PhonemeDetailModal } from '@/features/practice/components/phoneme-detail-modal'
-import { IpaPracticeModal } from '@/features/practice/components/ipa-practice-modal'
+import { PhonemeDetailModal } from '@/features/practice/components/phoneme.detail.modal'
+import { IpaPracticeModal } from '@/features/practice/components/ipa.practice.modal'
 
 interface IpaCardProps {
   item: BackendIpaSymbol
