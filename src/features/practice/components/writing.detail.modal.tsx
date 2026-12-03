@@ -1,40 +1,46 @@
+// Modal xem chi tiết đề bài luyện viết, hình ảnh/email tham khảo và chọn chế độ thời gian trước khi bắt đầu
+import { useState } from 'react'
+import {
+  Modal,
+  Platform,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Image as ExpoImage } from 'expo-image'
+import {
+  Award,
+  CheckCircle2,
+  Clock,
+  Feather,
+  HelpCircle,
+  Image as ImageIcon,
+  Mail,
+  Maximize2,
+  Minimize2,
+  PenTool,
+  Play,
+  Sparkles,
+  Target,
+  X,
+  Zap,
+} from 'lucide-react-native'
+import { useTheme } from '@/contexts/theme.context'
 import {
   practiceDifficultyLabel,
   resolvePracticeDifficulty,
 } from '@/features/practice/lib/practice.difficulty'
 import { writingTimeOptions } from '@/features/practice/lib/writing.time.mode'
-/**
- * @file writing-detail-modal.tsx
- * @description Modal xem chi tiết đề bài luyện viết (Preview Prompt, Email, Image, Rubric)
- *              và lựa chọn Presets thời gian trước khi vào Workspace trên Mobile.
- */
-
-import { useState } from 'react'
-import {
-  View,
-  Text,
-  Modal,
-  ScrollView,
-  TouchableOpacity,
-  Image,
-  ActivityIndicator,
-} from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import {
-  X,
-  Clock,
-  PenTool,
-  Image as ImageIcon,
-  Mail,
-  Sparkles,
-  HelpCircle,
-  CheckCircle2,
-  Play,
-} from 'lucide-react-native'
-import { theme } from '@/styles/theme'
 import { useWritingImage } from '@/features/practice/hooks/use.writing.image'
 import { WritingError } from '@/features/practice/components/writing.ui'
-import { type WritingExercise, type TimeMode } from '@/features/practice/types/writing.practice'
+import { getWritingFormatMeta } from '@/features/practice/components/writing.exercise.card'
+import type {
+  TimeMode,
+  WritingExercise,
+} from '@/features/practice/types/writing.practice'
+import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { AnimatedSkeleton } from '@/components/ui/motion/animated.skeleton'
 
 interface WritingDetailModalProps {
   visible: boolean
@@ -43,190 +49,538 @@ interface WritingDetailModalProps {
   onStart: (exercise: WritingExercise, timeLimitSeconds: number) => void
 }
 
+const TIME_MODES: ReadonlyArray<{
+  mode: TimeMode
+  label: string
+  description: string
+  icon: typeof Zap
+  accent: string
+}> = [
+  {
+    mode: 'fast',
+    label: 'Nhanh',
+    description: 'Luyện tốc độ phản xạ và xử lý áp lực thời gian.',
+    icon: Zap,
+    accent: '#D97706',
+  },
+  {
+    mode: 'normal',
+    label: 'Tiêu chuẩn',
+    description: 'Nhịp thời gian chuẩn theo bài thi thực tế.',
+    icon: Target,
+    accent: '#2B35CE',
+  },
+  {
+    mode: 'slow',
+    label: 'Chậm',
+    description: 'Tập trung trau chuốt cấu trúc ngữ pháp và từ vựng.',
+    icon: Feather,
+    accent: '#059669',
+  },
+]
+
 export function WritingDetailModal({
   visible,
   exercise,
   onClose,
   onStart,
 }: WritingDetailModalProps) {
+  const { colors, isDark } = useTheme()
+  const insets = useSafeAreaInsets()
   const [selectedMode, setSelectedMode] = useState<TimeMode>('normal')
+  const [fitContain, setFitContain] = useState(false)
 
   const image = useWritingImage(
     exercise?.prompt_image_id || exercise?.media_id,
     visible,
   )
+
   if (!exercise) return null
 
+  const formatMeta = getWritingFormatMeta(exercise.exercise_type)
+  const FormatIcon = formatMeta.icon
+  const difficultyLabel = practiceDifficultyLabel(
+    resolvePracticeDifficulty(
+      exercise.difficulty_level,
+      exercise.writing_level,
+      exercise.cefr_level,
+    ),
+    true,
+  )
+  const cefr = exercise.cefr_level || 'B1'
   const timeConfigs = writingTimeOptions(
     exercise.exercise_type,
     exercise.estimated_minutes,
   )
-
   const selectedSeconds = timeConfigs[selectedMode] || timeConfigs.normal
+  const selectedMinutes = Math.max(1, Math.round(selectedSeconds / 60))
+  const activeModeMeta =
+    TIME_MODES.find((item) => item.mode === selectedMode) ?? TIME_MODES[1]
 
   const imageUrl = image.data
-
   const incomingEmail = exercise.incoming_email
+  const directions = exercise.directions_vi || exercise.directions || []
+  const guidingQuestions =
+    exercise.guiding_questions_vi || exercise.guiding_questions || []
+
+  const headerTopPadding = Math.max(
+    insets.top + 8,
+    Platform.OS === 'ios' ? 54 : 18,
+  )
+  const footerBottomPadding = Math.max(insets.bottom, 14)
 
   return (
     <Modal
       visible={visible}
       animationType="slide"
       transparent={false}
+      statusBarTranslucent
+      presentationStyle="fullScreen"
       onRequestClose={onClose}
     >
-      <SafeAreaView className="flex-1 bg-surfaceSubtle">
-        {/* Top Header */}
-        <View className="px-5 py-3.5 bg-surface border-b border-border/80 flex-row items-center justify-between shadow-xs">
-          <View className="flex-1 pr-3">
-            <Text
-              className="text-base font-black text-textPrimary"
-              numberOfLines={1}
-            >
-              {exercise.title_vi || exercise.title}
-            </Text>
-            <Text className="text-xs text-textTertiary font-medium">
-              {exercise.exercise_type.replace(/_/g, ' ')} •{' '}
-              {practiceDifficultyLabel(
-                resolvePracticeDifficulty(
-                  exercise.difficulty_level,
-                  exercise.writing_level,
-                  exercise.cefr_level,
-                ),
-                true,
-              )}{' '}
-              · {exercise.cefr_level || 'B1'}
-            </Text>
-          </View>
-          <TouchableOpacity
-            onPress={onClose}
-            className="w-9 h-9 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
-            activeOpacity={0.7}
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <View
+          style={{
+            backgroundColor: '#2B35CE',
+            paddingTop: headerTopPadding,
+            paddingBottom: 16,
+            paddingHorizontal: 16,
+            borderBottomLeftRadius: 26,
+            borderBottomRightRadius: 26,
+            shadowColor: '#1E2594',
+            shadowOffset: { width: 0, height: 6 },
+            shadowOpacity: 0.22,
+            shadowRadius: 14,
+            elevation: 6,
+            gap: 10,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
           >
-            <X size={18} color={theme.colors.textSecondary} />
-          </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 10,
+                  paddingVertical: 5,
+                  borderRadius: 999,
+                  backgroundColor: 'rgba(255, 255, 255, 0.18)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(255, 255, 255, 0.25)',
+                }}
+              >
+                <FormatIcon size={12} color="#FFFFFF" />
+                <Text style={{ fontSize: 11, fontWeight: '800', color: '#FFFFFF' }}>
+                  {formatMeta.label}
+                </Text>
+              </View>
+
+              <View
+                style={{
+                  paddingHorizontal: 9,
+                  paddingVertical: 5,
+                  borderRadius: 999,
+                  backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                }}
+              >
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#E0E7FF' }}>
+                  {difficultyLabel} · {cefr}
+                </Text>
+              </View>
+            </View>
+
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel="Đóng chi tiết đề bài"
+              onPress={onClose}
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 13,
+                backgroundColor: 'rgba(255, 255, 255, 0.18)',
+                borderWidth: 1,
+                borderColor: 'rgba(255, 255, 255, 0.24)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <X size={19} color="#FFFFFF" />
+            </AnimatedPressable>
+          </View>
+
+          <Text
+            numberOfLines={2}
+            style={{
+              fontSize: 18,
+              fontWeight: '800',
+              lineHeight: 24,
+              color: '#FFFFFF',
+              letterSpacing: -0.2,
+            }}
+          >
+            {exercise.title_vi || exercise.title}
+          </Text>
         </View>
 
         <ScrollView
-          className="flex-1 px-4 py-4"
+          style={{ flex: 1 }}
           showsVerticalScrollIndicator={false}
-          contentContainerClassName="pb-10"
+          contentContainerStyle={{
+            paddingHorizontal: 16,
+            paddingTop: 14,
+            paddingBottom: 28,
+            gap: 14,
+          }}
         >
-          {/* Quick Metrics Bar */}
-          <View className="flex-row items-center justify-between bg-surface rounded-2xl p-3.5 border border-border/80 mb-4 shadow-2xs">
-            <View className="items-center flex-1">
-              <Text className="text-[10px] font-bold text-textTertiary uppercase">
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: colors.surface,
+              borderRadius: 20,
+              borderWidth: 1,
+              borderColor: colors.border,
+              paddingVertical: 13,
+              paddingHorizontal: 10,
+              shadowColor: '#0F172A',
+              shadowOffset: { width: 0, height: 3 },
+              shadowOpacity: isDark ? 0.2 : 0.05,
+              shadowRadius: 10,
+              elevation: 2,
+            }}
+          >
+            <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+              <Award size={15} color={formatMeta.accent} />
+              <Text
+                style={{
+                  fontSize: 10,
+                  fontWeight: '700',
+                  color: colors.textTertiary,
+                  textTransform: 'uppercase',
+                }}
+              >
                 Cấp độ
               </Text>
-              <Text className="text-xs font-black text-orange-600 mt-0.5">
-                {practiceDifficultyLabel(
-                  resolvePracticeDifficulty(
-                    exercise.difficulty_level,
-                    exercise.writing_level,
-                    exercise.cefr_level,
-                  ),
-                  true,
-                )}{' '}
-                · {exercise.cefr_level || 'B1'}
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: 12,
+                  fontWeight: '800',
+                  color: formatMeta.accent,
+                }}
+              >
+                {difficultyLabel} · {cefr}
               </Text>
             </View>
 
-            <View className="w-px h-6 bg-border/60" />
+            <View
+              style={{
+                width: 1,
+                height: 32,
+                backgroundColor: colors.border,
+              }}
+            />
 
-            <View className="items-center flex-1">
-              <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                Số từ yêu cầu
+            <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+              <Target size={15} color={colors.primary} />
+              <Text
+                style={{
+                  fontSize: 10,
+                  fontWeight: '700',
+                  color: colors.textTertiary,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Độ dài
               </Text>
-              <Text className="text-xs font-black text-textPrimary mt-0.5">
-                {exercise.min_words ?? 0} - {exercise.max_words || '∞'} từ
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: 12,
+                  fontWeight: '800',
+                  color: colors.textPrimary,
+                }}
+              >
+                {exercise.min_words ?? 0}–{exercise.max_words || '∞'} từ
               </Text>
             </View>
 
-            <View className="w-px h-6 bg-border/60" />
+            <View
+              style={{
+                width: 1,
+                height: 32,
+                backgroundColor: colors.border,
+              }}
+            />
 
-            <View className="items-center flex-1">
-              <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                Thời gian chuẩn
+            <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+              <Clock size={15} color="#D97706" />
+              <Text
+                style={{
+                  fontSize: 10,
+                  fontWeight: '700',
+                  color: colors.textTertiary,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Chuẩn thi
               </Text>
-              <Text className="text-xs font-black text-textPrimary mt-0.5">
-                {Math.round(timeConfigs.normal / 60)} phút
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: 12,
+                  fontWeight: '800',
+                  color: colors.textPrimary,
+                }}
+              >
+                {Math.max(1, Math.round(timeConfigs.normal / 60))} phút
               </Text>
             </View>
           </View>
 
-          {!!image.isFetching && <ActivityIndicator />}
-          {!!image.isError && (
+          {image.isFetching && !imageUrl ? (
+            <AnimatedSkeleton height={210} borderRadius={20} />
+          ) : null}
+
+          {image.isError ? (
             <WritingError
               message="Không tải được ảnh đề bài."
               onRetry={() => void image.refetch()}
             />
-          )}
-          {/* PART 1: IMAGE PREVIEW (IF AVAILABLE) */}
+          ) : null}
+
           {imageUrl ? (
-            <View className="bg-surface rounded-3xl p-4 border border-border/80 mb-4 shadow-xs">
-              <View className="flex-row items-center gap-1.5 mb-2.5">
-                <ImageIcon size={14} color="#059669" />
-                <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
-                  Hình ảnh đề bài
-                </Text>
+            <View
+              style={{
+                backgroundColor: colors.surface,
+                borderRadius: 22,
+                borderWidth: 1,
+                borderColor: colors.border,
+                padding: 12,
+                gap: 10,
+                shadowColor: '#0F172A',
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: isDark ? 0.22 : 0.06,
+                shadowRadius: 12,
+                elevation: 2,
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <ImageIcon size={15} color="#059669" />
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: '800',
+                      letterSpacing: 0.4,
+                      color: colors.textPrimary,
+                    }}
+                  >
+                    HÌNH ẢNH ĐỀ BÀI
+                  </Text>
+                </View>
+
+                <AnimatedPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    fitContain ? 'Lấp đầy khung hình' : 'Xem toàn bộ ảnh'
+                  }
+                  onPress={() => setFitContain((prev) => !prev)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    paddingHorizontal: 9,
+                    paddingVertical: 5,
+                    borderRadius: 999,
+                    backgroundColor: colors.surfaceSubtle,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                  }}
+                >
+                  {fitContain ? (
+                    <Maximize2 size={11} color={colors.textSecondary} />
+                  ) : (
+                    <Minimize2 size={11} color={colors.textSecondary} />
+                  )}
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '700',
+                      color: colors.textSecondary,
+                    }}
+                  >
+                    {fitContain ? 'Phóng vừa' : 'Toàn ảnh'}
+                  </Text>
+                </AnimatedPressable>
               </View>
-              <View className="rounded-2xl overflow-hidden bg-black/5 aspect-4/3 items-center justify-center border border-border/50">
-                <Image
+
+              <View
+                style={{
+                  borderRadius: 16,
+                  overflow: 'hidden',
+                  backgroundColor: colors.surfaceSubtle,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                <ExpoImage
+                  accessibilityLabel="Hình ảnh đề bài luyện viết"
                   source={{ uri: imageUrl }}
-                  className="w-full h-full"
-                  resizeMode="contain"
+                  style={{ width: '100%', height: fitContain ? 240 : 205 }}
+                  contentFit={fitContain ? 'contain' : 'cover'}
+                  transition={180}
                 />
               </View>
             </View>
           ) : null}
 
-          {/* PART 2: INCOMING EMAIL BOX (IF AVAILABLE) */}
           {incomingEmail ? (
-            <View className="bg-surface rounded-3xl p-4 border border-border/80 mb-4 shadow-xs">
-              <View className="flex-row items-center gap-1.5 mb-2.5">
-                <Mail size={14} color="#2563eb" />
-                <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
-                  Email cần phản hồi
+            <View
+              style={{
+                backgroundColor: colors.surface,
+                borderRadius: 22,
+                borderWidth: 1,
+                borderColor: colors.border,
+                padding: 15,
+                gap: 10,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Mail size={15} color="#2563EB" />
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '800',
+                    letterSpacing: 0.4,
+                    color: colors.textPrimary,
+                  }}
+                >
+                  EMAIL CẦN PHẢN HỒI
                 </Text>
               </View>
 
-              <View className="bg-blue-500/5 rounded-2xl p-3.5 border border-blue-500/20 gap-1.5">
+              <View
+                style={{
+                  borderRadius: 15,
+                  padding: 13,
+                  backgroundColor: isDark
+                    ? 'rgba(59, 130, 246, 0.12)'
+                    : '#EFF6FF',
+                  borderWidth: 1,
+                  borderColor: isDark
+                    ? 'rgba(59, 130, 246, 0.28)'
+                    : '#BFDBFE',
+                  gap: 6,
+                }}
+              >
                 {incomingEmail.from ? (
-                  <View className="flex-row items-center gap-1.5">
-                    <Text className="text-[11px] font-bold text-blue-950 w-12">
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Text
+                      style={{
+                        width: 52,
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: isDark ? '#93C5FD' : '#1D4ED8',
+                      }}
+                    >
                       Từ:
                     </Text>
-                    <Text className="text-xs font-medium text-textPrimary flex-1">
+                    <Text
+                      style={{
+                        flex: 1,
+                        fontSize: 12,
+                        fontWeight: '600',
+                        color: colors.textPrimary,
+                      }}
+                    >
                       {incomingEmail.from}
                     </Text>
                   </View>
                 ) : null}
 
                 {incomingEmail.to ? (
-                  <View className="flex-row items-center gap-1.5">
-                    <Text className="text-[11px] font-bold text-blue-950 w-12">
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Text
+                      style={{
+                        width: 52,
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: isDark ? '#93C5FD' : '#1D4ED8',
+                      }}
+                    >
                       Đến:
                     </Text>
-                    <Text className="text-xs font-medium text-textPrimary flex-1">
+                    <Text
+                      style={{
+                        flex: 1,
+                        fontSize: 12,
+                        fontWeight: '600',
+                        color: colors.textPrimary,
+                      }}
+                    >
                       {incomingEmail.to}
                     </Text>
                   </View>
                 ) : null}
 
                 {incomingEmail.subject ? (
-                  <View className="flex-row items-center gap-1.5">
-                    <Text className="text-[11px] font-bold text-blue-950 w-12">
-                      Tiêu đề:
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Text
+                      style={{
+                        width: 52,
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: isDark ? '#93C5FD' : '#1D4ED8',
+                      }}
+                    >
+                      Chủ đề:
                     </Text>
-                    <Text className="text-xs font-black text-blue-900 flex-1">
+                    <Text
+                      style={{
+                        flex: 1,
+                        fontSize: 12,
+                        fontWeight: '800',
+                        color: isDark ? '#DBEAFE' : '#1E3A8A',
+                      }}
+                    >
                       {incomingEmail.subject}
                     </Text>
                   </View>
                 ) : null}
 
                 {incomingEmail.body ? (
-                  <View className="mt-2 pt-2 border-t border-blue-500/15">
-                    <Text className="text-xs text-textSecondary leading-5 font-medium">
+                  <View
+                    style={{
+                      marginTop: 6,
+                      paddingTop: 10,
+                      borderTopWidth: 1,
+                      borderTopColor: isDark
+                        ? 'rgba(59, 130, 246, 0.25)'
+                        : '#BFDBFE',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        lineHeight: 20,
+                        color: colors.textSecondary,
+                      }}
+                    >
                       {incomingEmail.body}
                     </Text>
                   </View>
@@ -235,251 +589,384 @@ export function WritingDetailModal({
             </View>
           ) : null}
 
-          {/* PROMPT & CONTEXT SECTION */}
-          <View className="bg-surface rounded-3xl p-4 border border-border/80 mb-4 shadow-xs">
-            <View className="flex-row items-center gap-1.5 mb-2">
-              <PenTool size={14} color="#ea580c" />
-              <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
-                Yêu Cầu Bài Viết
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderRadius: 22,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: 15,
+              gap: 8,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <PenTool size={15} color="#EA580C" />
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '800',
+                  letterSpacing: 0.4,
+                  color: colors.textPrimary,
+                }}
+              >
+                YÊU CẦU BÀI VIẾT
               </Text>
             </View>
 
-            <Text className="text-sm font-bold text-textPrimary leading-5 mb-1.5">
+            <Text
+              style={{
+                fontSize: 14,
+                fontWeight: '700',
+                lineHeight: 21,
+                color: colors.textPrimary,
+              }}
+            >
               {exercise.prompt_vi || exercise.prompt_en || exercise.title}
             </Text>
 
             {!!exercise.prompt_en && exercise.prompt_vi ? (
-              <Text className="text-xs text-textSecondary leading-4 italic mb-2">
+              <Text
+                style={{
+                  fontSize: 12,
+                  lineHeight: 18,
+                  fontStyle: 'italic',
+                  color: colors.textSecondary,
+                }}
+              >
                 {exercise.prompt_en}
               </Text>
             ) : null}
 
-            {/* Background context */}
             {exercise.background_context_vi || exercise.background_context ? (
-              <View className="mt-2 p-3 bg-surfaceSubtle rounded-xl border border-border/60">
-                <Text className="text-[11px] font-bold text-textPrimary mb-1">
-                  Bối cảnh:
+              <View
+                style={{
+                  marginTop: 4,
+                  padding: 12,
+                  borderRadius: 14,
+                  backgroundColor: colors.surfaceSubtle,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  gap: 4,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '800',
+                    color: colors.textPrimary,
+                  }}
+                >
+                  Bối cảnh
                 </Text>
-                <Text className="text-xs text-textSecondary leading-4">
-                  {exercise.background_context_vi ||
-                    exercise.background_context}
+                <Text
+                  style={{
+                    fontSize: 12,
+                    lineHeight: 18,
+                    color: colors.textSecondary,
+                  }}
+                >
+                  {exercise.background_context_vi || exercise.background_context}
                 </Text>
               </View>
             ) : null}
           </View>
 
-          {/* TARGET KEYWORDS IF PART 1 OR KEYWORDS EXIST */}
           {!!exercise.keywords && exercise.keywords.length > 0 ? (
-            <View className="bg-surface rounded-3xl p-4 border border-border/80 mb-4 shadow-xs">
-              <View className="flex-row items-center gap-1.5 mb-2.5">
-                <Sparkles size={14} color="#ea580c" />
-                <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
-                  Từ Khóa Bắt Buộc Sử Dụng
+            <View
+              style={{
+                backgroundColor: colors.surface,
+                borderRadius: 22,
+                borderWidth: 1,
+                borderColor: colors.border,
+                padding: 15,
+                gap: 10,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Sparkles size={15} color="#EA580C" />
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '800',
+                    letterSpacing: 0.4,
+                    color: colors.textPrimary,
+                  }}
+                >
+                  TỪ KHÓA BẮT BUỘC ({exercise.keywords.length})
                 </Text>
               </View>
 
-              <View className="flex-row flex-wrap gap-2">
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                 {exercise.keywords.map((kw, idx) => (
                   <View
-                    key={idx}
-                    className="bg-orange-500/10 px-3 py-1.5 rounded-xl border border-orange-500/30 flex-row items-center gap-1.5"
+                    key={`${kw}-${idx}`}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 5,
+                      paddingHorizontal: 11,
+                      paddingVertical: 7,
+                      borderRadius: 12,
+                      backgroundColor: isDark
+                        ? 'rgba(249, 115, 22, 0.16)'
+                        : '#FFF7ED',
+                      borderWidth: 1,
+                      borderColor: isDark
+                        ? 'rgba(249, 115, 22, 0.32)'
+                        : '#FED7AA',
+                    }}
                   >
-                    <CheckCircle2 size={13} color="#ea580c" />
-                    <Text className="text-xs font-black text-orange-950">
+                    <CheckCircle2 size={13} color="#EA580C" />
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        fontWeight: '800',
+                        color: isDark ? '#FDBA74' : '#9A3412',
+                      }}
+                    >
                       {kw}
                     </Text>
                   </View>
                 ))}
               </View>
-              <Text className="text-[10px] text-textTertiary mt-2 font-medium">
-                * Bạn cần lồng ghép chính xác các từ khóa này vào câu văn hoặc
-                bài viết của mình.
+
+              <Text style={{ fontSize: 11, color: colors.textTertiary }}>
+                Hãy lồng ghép chính xác các từ khóa trên vào bài viết của bạn.
               </Text>
             </View>
           ) : null}
 
-          {/* DIRECTIONS & GUIDING QUESTIONS */}
-          {((exercise.directions && exercise.directions.length > 0) ||
-            (exercise.guiding_questions &&
-              exercise.guiding_questions.length > 0)) && (
-            <View className="bg-surface rounded-3xl p-4 border border-border/80 mb-4 shadow-xs">
-              <View className="flex-row items-center gap-1.5 mb-2">
-                <HelpCircle size={14} color={theme.colors.primary} />
-                <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
-                  Hướng Dẫn Trả Lời
+          {directions.length > 0 || guidingQuestions.length > 0 ? (
+            <View
+              style={{
+                backgroundColor: colors.surface,
+                borderRadius: 22,
+                borderWidth: 1,
+                borderColor: colors.border,
+                padding: 15,
+                gap: 10,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <HelpCircle size={15} color={colors.primary} />
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '800',
+                    letterSpacing: 0.4,
+                    color: colors.textPrimary,
+                  }}
+                >
+                  HƯỚNG DẪN TRẢ LỜI
                 </Text>
               </View>
 
-              <View className="gap-2">
-                {(exercise.directions_vi || exercise.directions || []).map(
-                  (dir, idx) => (
-                    <View key={idx} className="flex-row items-start gap-2">
-                      <Text className="text-xs font-black text-primary">•</Text>
-                      <Text className="text-xs text-textSecondary leading-4 flex-1">
-                        {dir}
-                      </Text>
-                    </View>
-                  ),
-                )}
+              <View style={{ gap: 8 }}>
+                {directions.map((dir, idx) => (
+                  <View
+                    key={`d-${idx}`}
+                    style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}
+                  >
+                    <View
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor: colors.primary,
+                        marginTop: 7,
+                      }}
+                    />
+                    <Text
+                      style={{
+                        flex: 1,
+                        fontSize: 13,
+                        lineHeight: 20,
+                        color: colors.textSecondary,
+                      }}
+                    >
+                      {dir}
+                    </Text>
+                  </View>
+                ))}
 
-                {(
-                  exercise.guiding_questions_vi ||
-                  exercise.guiding_questions ||
-                  []
-                ).map((q, idx) => (
-                  <View key={`q-${idx}`} className="flex-row items-start gap-2">
-                    <Text className="text-xs font-black text-orange-600">
+                {guidingQuestions.map((question, idx) => (
+                  <View
+                    key={`q-${idx}`}
+                    style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 13,
+                        fontWeight: '800',
+                        color: '#EA580C',
+                      }}
+                    >
                       ?
                     </Text>
-                    <Text className="text-xs text-textSecondary leading-4 flex-1">
-                      {q}
+                    <Text
+                      style={{
+                        flex: 1,
+                        fontSize: 13,
+                        lineHeight: 20,
+                        color: colors.textSecondary,
+                      }}
+                    >
+                      {question}
                     </Text>
                   </View>
                 ))}
               </View>
             </View>
-          )}
+          ) : null}
 
-          {/* TIME MODE SELECTOR */}
-          <View className="bg-surface rounded-3xl p-4 border border-border/80 mb-4 shadow-xs">
-            <View className="flex-row items-center gap-1.5 mb-3">
-              <Clock size={14} color="#ea580c" />
-              <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
-                Chọn Chế Độ Thời Gian
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderRadius: 22,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: 15,
+              gap: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Clock size={15} color={colors.primary} />
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '800',
+                  letterSpacing: 0.4,
+                  color: colors.textPrimary,
+                }}
+              >
+                CHỌN CHẾ ĐỘ THỜI GIAN
               </Text>
             </View>
 
-            <View className="gap-2.5">
-              {/* Fast mode */}
-              <TouchableOpacity
-                onPress={() => setSelectedMode('fast')}
-                className={`p-3 rounded-2xl border flex-row items-center justify-between ${
-                  selectedMode === 'fast'
-                    ? 'bg-orange-500/10 border-orange-500'
-                    : 'bg-surfaceSubtle border-border/60'
-                }`}
-                activeOpacity={0.8}
-              >
-                <View>
-                  <Text
-                    className={`text-xs font-black ${
-                      selectedMode === 'fast'
-                        ? 'text-orange-950'
-                        : 'text-textPrimary'
-                    }`}
-                  >
-                    Nhanh ({Math.round(timeConfigs.fast / 60)} phút)
-                  </Text>
-                  <Text className="text-[10px] text-textTertiary font-medium mt-0.5">
-                    Luyện tốc độ phản xạ & xử lý áp lực
-                  </Text>
-                </View>
-                <View
-                  className={`w-4 h-4 rounded-full border items-center justify-center ${
-                    selectedMode === 'fast'
-                      ? 'border-orange-600 bg-orange-600'
-                      : 'border-border'
-                  }`}
-                >
-                  {selectedMode === 'fast' ? (
-                    <View className="w-1.5 h-1.5 rounded-full bg-white" />
-                  ) : null}
-                </View>
-              </TouchableOpacity>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {TIME_MODES.map((item) => {
+                const isSelected = selectedMode === item.mode
+                const Icon = item.icon
+                const minutes = Math.max(1, Math.round(timeConfigs[item.mode] / 60))
 
-              {/* Normal mode */}
-              <TouchableOpacity
-                onPress={() => setSelectedMode('normal')}
-                className={`p-3 rounded-2xl border flex-row items-center justify-between ${
-                  selectedMode === 'normal'
-                    ? 'bg-orange-500/10 border-orange-500'
-                    : 'bg-surfaceSubtle border-border/60'
-                }`}
-                activeOpacity={0.8}
-              >
-                <View>
-                  <Text
-                    className={`text-xs font-black ${
-                      selectedMode === 'normal'
-                        ? 'text-orange-950'
-                        : 'text-textPrimary'
-                    }`}
+                return (
+                  <AnimatedPressable
+                    key={item.mode}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={`${item.label} ${minutes} phút`}
+                    onPress={() => setSelectedMode(item.mode)}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 12,
+                      paddingHorizontal: 8,
+                      borderRadius: 16,
+                      alignItems: 'center',
+                      gap: 6,
+                      backgroundColor: isSelected
+                        ? isDark
+                          ? 'rgba(99, 102, 241, 0.2)'
+                          : '#EEF2FF'
+                        : colors.surfaceSubtle,
+                      borderWidth: 1.5,
+                      borderColor: isSelected ? item.accent : colors.border,
+                    }}
                   >
-                    Tiêu Chuẩn ({Math.round(timeConfigs.normal / 60)} phút)
-                  </Text>
-                  <Text className="text-[10px] text-textTertiary font-medium mt-0.5">
-                    Thời gian chuẩn theo bài thi thật
-                  </Text>
-                </View>
-                <View
-                  className={`w-4 h-4 rounded-full border items-center justify-center ${
-                    selectedMode === 'normal'
-                      ? 'border-orange-600 bg-orange-600'
-                      : 'border-border'
-                  }`}
-                >
-                  {selectedMode === 'normal' ? (
-                    <View className="w-1.5 h-1.5 rounded-full bg-white" />
-                  ) : null}
-                </View>
-              </TouchableOpacity>
-
-              {/* Slow mode */}
-              <TouchableOpacity
-                onPress={() => setSelectedMode('slow')}
-                className={`p-3 rounded-2xl border flex-row items-center justify-between ${
-                  selectedMode === 'slow'
-                    ? 'bg-orange-500/10 border-orange-500'
-                    : 'bg-surfaceSubtle border-border/60'
-                }`}
-                activeOpacity={0.8}
-              >
-                <View>
-                  <Text
-                    className={`text-xs font-black ${
-                      selectedMode === 'slow'
-                        ? 'text-orange-950'
-                        : 'text-textPrimary'
-                    }`}
-                  >
-                    Chậm ({Math.round(timeConfigs.slow / 60)} phút)
-                  </Text>
-                  <Text className="text-[10px] text-textTertiary font-medium mt-0.5">
-                    Tập trung trau chuốt cấu trúc ngữ pháp & từ vựng
-                  </Text>
-                </View>
-                <View
-                  className={`w-4 h-4 rounded-full border items-center justify-center ${
-                    selectedMode === 'slow'
-                      ? 'border-orange-600 bg-orange-600'
-                      : 'border-border'
-                  }`}
-                >
-                  {selectedMode === 'slow' ? (
-                    <View className="w-1.5 h-1.5 rounded-full bg-white" />
-                  ) : null}
-                </View>
-              </TouchableOpacity>
+                    <View
+                      style={{
+                        width: 32,
+                        height: 32,
+                        borderRadius: 11,
+                        backgroundColor: isSelected
+                          ? item.accent
+                          : colors.surface,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Icon
+                        size={16}
+                        color={isSelected ? '#FFFFFF' : item.accent}
+                      />
+                    </View>
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '800',
+                        color: isSelected ? item.accent : colors.textPrimary,
+                      }}
+                    >
+                      {item.label}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: colors.textSecondary,
+                      }}
+                    >
+                      {minutes} phút
+                    </Text>
+                  </AnimatedPressable>
+                )
+              })}
             </View>
+
+            <Text
+              style={{
+                fontSize: 12,
+                lineHeight: 18,
+                color: colors.textSecondary,
+                textAlign: 'center',
+              }}
+            >
+              {activeModeMeta.description}
+            </Text>
           </View>
         </ScrollView>
 
-        {/* Start Practice Bottom Bar */}
-        <View className="p-4 bg-surface border-t border-border/80 shadow-md">
-          <TouchableOpacity
-            onPress={() => {
-              onStart(exercise, selectedSeconds)
+        <View
+          style={{
+            backgroundColor: colors.surface,
+            borderTopWidth: 1,
+            borderTopColor: colors.border,
+            paddingHorizontal: 16,
+            paddingTop: 12,
+            paddingBottom: footerBottomPadding,
+            shadowColor: '#0F172A',
+            shadowOffset: { width: 0, height: -4 },
+            shadowOpacity: isDark ? 0.28 : 0.08,
+            shadowRadius: 12,
+            elevation: 8,
+          }}
+        >
+          <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={`Bắt đầu viết ${selectedMinutes} phút`}
+            onPress={() => onStart(exercise, selectedSeconds)}
+            style={{
+              minHeight: 52,
+              borderRadius: 16,
+              backgroundColor: colors.primary,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              shadowColor: colors.primary,
+              shadowOffset: { width: 0, height: 5 },
+              shadowOpacity: 0.28,
+              shadowRadius: 10,
+              elevation: 4,
             }}
-            className="w-full py-4 rounded-2xl bg-orange-600 flex-row items-center justify-center gap-2 shadow-sm"
-            activeOpacity={0.85}
           >
-            <Play size={16} color="#ffffff" fill="#ffffff" />
-            <Text className="text-xs font-black text-white uppercase tracking-wider">
-              Bắt Đầu Viết ({Math.round(selectedSeconds / 60)} Phút)
+            <Play size={17} color="#FFFFFF" fill="#FFFFFF" />
+            <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>
+              Bắt đầu viết ({selectedMinutes} phút)
             </Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
-      </SafeAreaView>
+      </View>
     </Modal>
   )
 }

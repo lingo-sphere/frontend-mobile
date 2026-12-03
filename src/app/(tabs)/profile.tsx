@@ -42,6 +42,7 @@ import { ChangePasswordModal } from '@/features/user/components/change.password.
 import { useMyAchievementsQuery } from '@/features/user/hooks/use.user.query'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { useFloatingActionsStore } from '@/stores/floating.actions.store'
+import { AnimatedSwitch } from '@/components/ui/motion/animated.switch'
 
 export default function ProfileScreen() {
   const router = useRouter()
@@ -65,9 +66,11 @@ export default function ProfileScreen() {
     setRefreshing(false)
   }
 
-  const handleToggleLanguage = async () => {
-    const nextLang = i18n.language && i18n.language.startsWith('en') ? 'vi' : 'en'
-    await changeLanguage(nextLang)
+  const isEnglish = Boolean(i18n.language && i18n.language.startsWith('en'))
+
+  const handleToggleLanguage = async (nextIsEnglish?: boolean) => {
+    const targetIsEnglish = typeof nextIsEnglish === 'boolean' ? nextIsEnglish : !isEnglish
+    await changeLanguage(targetIsEnglish ? 'en' : 'vi')
   }
 
   const isPremium = Boolean(user?.is_premium)
@@ -80,7 +83,7 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 120 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -438,26 +441,38 @@ export default function ProfileScreen() {
             <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
           </TouchableOpacity>
 
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 border-b border-borderLight active:bg-surfaceSubtle"
-            onPress={handleToggleLanguage}
-            activeOpacity={0.7}
-          >
+          <View className="flex-row items-center justify-between p-3.5 border-b border-borderLight">
             <View className="flex-row items-center flex-1 mr-2">
               <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-infoSoft border border-info/20 shadow-2xs">
                 <Globe size={18} color="#0284c7" />
               </View>
-              <Text className="text-[13px] font-bold text-textPrimary">{t('profile.displayLanguage')}</Text>
-            </View>
-            <View className="flex-row items-center gap-1.5">
-              <View className="bg-surfaceSubtle px-2.5 py-0.5 rounded-full border border-border">
-                <Text className="text-[11px] font-bold text-textSecondary">
-                  {i18n.language && i18n.language.startsWith('en') ? 'English' : 'Tiếng Việt'}
+              <View className="flex-1">
+                <Text className="text-[13px] font-bold text-textPrimary">{t('profile.displayLanguage')}</Text>
+                <Text className="text-[11px] font-medium text-textTertiary mt-0.5">
+                  {isEnglish ? 'English' : 'Tiếng Việt'}
                 </Text>
               </View>
-              <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
             </View>
-          </TouchableOpacity>
+            <View className="flex-row items-center gap-2">
+              <Text
+                className="text-[11px] font-extrabold"
+                style={{ color: !isEnglish ? colors.primary : colors.textTertiary }}
+              >
+                VI
+              </Text>
+              <AnimatedSwitch
+                value={isEnglish}
+                onValueChange={(next) => void handleToggleLanguage(next)}
+                accessibilityLabel={t('profile.displayLanguage')}
+              />
+              <Text
+                className="text-[11px] font-extrabold"
+                style={{ color: isEnglish ? colors.primary : colors.textTertiary }}
+              >
+                EN
+              </Text>
+            </View>
+          </View>
 
           <TouchableOpacity
             className="flex-row items-center justify-between p-3.5 active:bg-surfaceSubtle"
@@ -474,7 +489,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <Text className="text-[11px] text-textTertiary text-center mb-6">{t('profile.versionInfo')}</Text>
+        <Text className="text-[11px] text-textTertiary text-center mb-2">{t('profile.versionInfo')}</Text>
       </ScrollView>
 
       {user && (
