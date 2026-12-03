@@ -17,70 +17,89 @@ import {
   Info,
   X,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import {
   feedbackService,
   type ToastPayload,
   type ToastType,
 } from '@/components/ui/feedback/feedback.service'
 
-const TOAST_ICONS: Record<ToastType, React.ReactNode> = {
-  success: <CheckCircle2 size={18} color={theme.colors.success} />,
-  error: <AlertCircle size={18} color={theme.colors.error} />,
-  warning: <AlertTriangle size={18} color={theme.colors.warning} />,
-  info: <Info size={18} color={theme.colors.info} />,
-}
-
-const TOAST_THEMES: Record<
+const TOAST_ACCENTS: Record<
   ToastType,
-  { borderColor: string; iconBg: string }
+  {
+    color: string
+    lightBorder: string
+    lightIconBg: string
+    darkBorder: string
+    darkIconBg: string
+  }
 > = {
   success: {
-    borderColor: '#a7f3d0',
-    iconBg: '#ecfdf5',
+    color: '#10B981',
+    lightBorder: '#A7F3D0',
+    lightIconBg: '#ECFDF5',
+    darkBorder: 'rgba(16, 185, 129, 0.35)',
+    darkIconBg: 'rgba(16, 185, 129, 0.18)',
   },
   error: {
-    borderColor: '#fecdd3',
-    iconBg: '#fff1f2',
+    color: '#E11D48',
+    lightBorder: '#FECDD3',
+    lightIconBg: '#FFF1F2',
+    darkBorder: 'rgba(244, 63, 94, 0.35)',
+    darkIconBg: 'rgba(244, 63, 94, 0.18)',
   },
   warning: {
-    borderColor: '#fde68a',
-    iconBg: '#fffbeb',
+    color: '#D97706',
+    lightBorder: '#FDE68A',
+    lightIconBg: '#FFFBEB',
+    darkBorder: 'rgba(245, 158, 11, 0.35)',
+    darkIconBg: 'rgba(245, 158, 11, 0.18)',
   },
   info: {
-    borderColor: '#bae6fd',
-    iconBg: '#f0f9ff',
+    color: '#0284C7',
+    lightBorder: '#BAE6FD',
+    lightIconBg: '#F0F9FF',
+    darkBorder: 'rgba(14, 165, 233, 0.35)',
+    darkIconBg: 'rgba(14, 165, 233, 0.18)',
   },
 }
 
 const styles = StyleSheet.create({
   card: {
     width: '100%',
-    maxWidth: 420,
+    maxWidth: 400,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     borderRadius: 16,
-    backgroundColor: '#ffffff',
     borderWidth: 1,
-    gap: 12,
+    gap: 10,
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 8 },
+    shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 8,
+    shadowRadius: 14,
+    elevation: 6,
   },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
 })
 
+function renderToastIcon(type: ToastType, color: string): React.ReactNode {
+  if (type === 'success') return <CheckCircle2 size={17} color={color} />
+  if (type === 'error') return <AlertCircle size={17} color={color} />
+  if (type === 'warning') return <AlertTriangle size={17} color={color} />
+  return <Info size={17} color={color} />
+}
+
 export function AppToast() {
   const insets = useSafeAreaInsets()
+  const { colors, isDark } = useTheme()
   const [currentToast, setCurrentToast] = useState<ToastPayload | null>(null)
   const translateYAnim = useRef(new Animated.Value(-120)).current
   const opacityAnim = useRef(new Animated.Value(0)).current
@@ -146,14 +165,14 @@ export function AppToast() {
   if (!currentToast) return null
 
   const toastType = currentToast.type || 'info'
-  const styleConfig = TOAST_THEMES[toastType]
+  const accent = TOAST_ACCENTS[toastType]
 
   return (
     <Animated.View
       pointerEvents="box-none"
       className="absolute left-0 right-0 z-[9999] items-center px-4"
       style={{
-        top: Math.max(insets.top, Platform.OS === 'android' ? 12 : 20),
+        top: Math.max(insets.top, Platform.OS === 'android' ? 12 : 18),
         transform: [{ translateY: translateYAnim }],
         opacity: opacityAnim,
       }}
@@ -161,12 +180,21 @@ export function AppToast() {
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={dismiss}
-        style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: styleConfig.borderColor }]}
+        style={[
+          styles.card,
+          {
+            backgroundColor: colors.surface,
+            borderColor: isDark ? accent.darkBorder : accent.lightBorder,
+          },
+        ]}
       >
         <View
-          style={[styles.iconBox, { backgroundColor: styleConfig.iconBg }]}
+          style={[
+            styles.iconBox,
+            { backgroundColor: isDark ? accent.darkIconBg : accent.lightIconBg },
+          ]}
         >
-          {TOAST_ICONS[toastType]}
+          {renderToastIcon(toastType, accent.color)}
         </View>
 
         <View className="flex-1 pr-1">
@@ -188,10 +216,10 @@ export function AppToast() {
 
         <TouchableOpacity
           onPress={dismiss}
-          className="w-7 h-7 rounded-full bg-surfaceSubtle items-center justify-center"
+          className="w-6 h-6 rounded-full bg-surfaceSubtle items-center justify-center"
           activeOpacity={0.7}
         >
-          <X size={13} color={theme.colors.textTertiary} />
+          <X size={12} color={colors.textTertiary} />
         </TouchableOpacity>
       </TouchableOpacity>
     </Animated.View>

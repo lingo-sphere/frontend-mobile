@@ -26,7 +26,7 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { AppModal } from '@/components/ui/modal/app.modal'
-import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 import {
   vocabularyService,
   type SavedMeaningItem,
@@ -173,18 +173,11 @@ export function AddSavedWordsToDeckModal({
           removedIds,
         })
       } else {
-        showToast({
-          type: 'success',
-          title: isEn ? 'Cards Added' : 'Đã thêm từ vựng',
-          message: isEn
-            ? `Added ${selectedCount} words to deck successfully!`
-            : `Đã thêm thành công ${selectedCount} từ vào bộ thẻ!`,
-        })
         onSuccess(removedIds)
         handleClose()
       }
-    } catch (err: unknown) {
-      showAlert({
+    } catch {
+      showToast({
         title: isEn ? 'Error' : 'Lỗi',
         message:
           isEn

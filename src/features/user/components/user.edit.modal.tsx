@@ -16,7 +16,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { userService } from '@/features/user/services/user.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { AppModal } from '@/components/ui/modal/app.modal'
-import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 import {
   ZaloImagePickerModal,
   type SelectedPhoto,
@@ -128,10 +128,6 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
         throw new Error('EMPTY_STORAGE_KEY')
       }
       setAvatarUrl(storageKey)
-      showToast({
-        type: 'success',
-        message: t('modals.uploadAvatarSuccess'),
-      })
     } catch {
       setLocalPreviewUri(previousPreview)
       showToast({
@@ -154,7 +150,7 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
     if (isUploadingAvatar) return
 
     if (!fullName.trim() || fullName.trim().length < 2) {
-      showAlert({
+      showToast({
         type: 'warning',
         title: t('modals.invalidNameTitle'),
         message: t('modals.invalidNameMessage'),
@@ -179,10 +175,6 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
         })
       }
 
-      showToast({
-        type: 'success',
-        message: t('modals.updateProfileSuccess'),
-      })
       onClose()
     } catch {
       showToast({

@@ -7,7 +7,7 @@ import { vocabularyService } from '@/features/vocabulary/services/vocabulary.ser
 import { vocabularyKeys } from '@/features/vocabulary/keys/vocabulary.keys'
 import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { isDeckOwnedByUser } from '@/features/vocabulary/utils/deck.filter.utils'
-import { showAlert, showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
+import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 
 export function useDeckManagementActions() {
   const { i18n } = useTranslation()
@@ -21,18 +21,11 @@ export function useDeckManagementActions() {
     async (deck: Deck, targetVis: 'PUBLIC' | 'PRIVATE') => {
       const deckId = String(deck._id || deck.id || '')
       if (!deckId) return
-      const title = isVi && deck.name_vi ? deck.name_vi : deck.name || deck.title || ''
 
       try {
         setBusyDeckId(deckId)
         await vocabularyService.updateDeck(deckId, { visibility: targetVis })
         await queryClient.invalidateQueries({ queryKey: vocabularyKeys.all })
-        showToast({
-          type: 'success',
-          message: isVi
-            ? `Đã chuyển "${title}" sang ${targetVis === 'PUBLIC' ? 'Công khai' : 'Riêng tư'}`
-            : `Updated "${title}" to ${targetVis === 'PUBLIC' ? 'Public' : 'Private'}`,
-        })
       } catch {
         showToast({
           type: 'error',
@@ -128,14 +121,8 @@ export function useDeckManagementActions() {
           onConfirm: async () => {
             try {
               setBusyDeckId(deckId)
-              const result = await vocabularyService.deleteDeck(deckId)
+              await vocabularyService.deleteDeck(deckId)
               await queryClient.invalidateQueries({ queryKey: vocabularyKeys.all })
-              showToast({
-                type: 'info',
-                message:
-                  result?.message ||
-                  (isVi ? `Đã xóa bộ thẻ "${title}"` : `Deleted deck "${title}"`),
-              })
               onAfterRemove?.()
             } catch {
               showToast({
@@ -165,12 +152,6 @@ export function useDeckManagementActions() {
             setBusyDeckId(deckId)
             await vocabularyService.unenrollDeck(deckId)
             await queryClient.invalidateQueries({ queryKey: vocabularyKeys.all })
-            showToast({
-              type: 'info',
-              message: isVi
-                ? `Đã gỡ bộ thẻ "${title}" khỏi danh sách của bạn`
-                : `Removed "${title}" from your library`,
-            })
             onAfterRemove?.()
           } catch {
             showToast({
@@ -193,7 +174,7 @@ export function useDeckManagementActions() {
       const deckId = String(deck._id || deck.id || '')
       if (!deckId) return
       if (!userId) {
-        showAlert({
+        showToast({
           title: isVi ? 'Đăng nhập' : 'Sign in',
           message: isVi
             ? 'Vui lòng đăng nhập để lưu bộ thẻ cộng đồng.'
@@ -202,17 +183,10 @@ export function useDeckManagementActions() {
         })
         return
       }
-      const title = isVi && deck.name_vi ? deck.name_vi : deck.name || deck.title || ''
       try {
         setBusyDeckId(deckId)
         await vocabularyService.enrollDeck(deckId)
         await queryClient.invalidateQueries({ queryKey: vocabularyKeys.all })
-        showToast({
-          type: 'success',
-          message: isVi
-            ? `Đã lưu bộ thẻ "${title}" vào Bộ thẻ của tôi`
-            : `Saved "${title}" to your decks`,
-        })
       } catch {
         showToast({
           type: 'error',

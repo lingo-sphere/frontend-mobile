@@ -26,7 +26,7 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
-import { showAlert } from '@/components/ui/feedback/feedback.service'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 
 export default function WrongWordsScreen() {
   const { t } = useTranslation()
@@ -70,7 +70,7 @@ export default function WrongWordsScreen() {
         })
       }
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: 'Không thể khởi tạo phiên ôn tập từ sai. Vui lòng thử lại sau.',
         type: 'error',

@@ -169,11 +169,6 @@ export default function WishlistScreen() {
   const handleRemove = async (courseId: string) => {
     try {
       await removeFromWishlist(courseId)
-      showToast({
-        type: 'info',
-        title: t('wishlist.removeSuccess'),
-        message: t('wishlist.removeSuccess'),
-      })
     } catch {
       showToast({
         type: 'error',

@@ -50,7 +50,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import type { Lesson, CourseModule, LessonQuestion } from '@/types/api.types'
 import { theme } from '@/styles/theme'
-import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function CourseLearnScreen() {
   const { t } = useTranslation()
@@ -235,13 +235,8 @@ export default function CourseLearnScreen() {
         is_completed: true,
       })
       setCompletedLessons((prev) => new Set(prev).add(lesId))
-      showToast({
-        type: 'success',
-        title: t('courses.lessonCompletedTitle'),
-        message: t('courses.lessonCompletedMsg'),
-      })
     } catch {
-      showAlert({
+      showToast({
         title: t('common.notice', { defaultValue: 'Notice' }),
         message: t('courses.progressUpdateError'),
         type: 'error',
@@ -263,13 +258,8 @@ export default function CourseLearnScreen() {
       })
       setLessonNotes((prev) => [created, ...prev])
       setNewNoteContent('')
-      showToast({
-        type: 'success',
-        title: t('common.success'),
-        message: t('courses.noteAddedSuccess'),
-      })
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('courses.noteAddError'),
         type: 'error',
@@ -283,13 +273,8 @@ export default function CourseLearnScreen() {
     try {
       await courseService.deleteCourseNote(noteId)
       setLessonNotes((prev) => prev.filter((n) => n._id !== noteId))
-      showToast({
-        type: 'success',
-        title: t('common.success'),
-        message: t('courses.noteDeletedSuccess'),
-      })
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('notes.deleteError'),
         type: 'error',
@@ -310,13 +295,8 @@ export default function CourseLearnScreen() {
       setLessonQnA((prev) => [created, ...prev])
       setNewQnATitle('')
       setNewQnABody('')
-      showToast({
-        type: 'success',
-        title: t('common.success'),
-        message: t('courseLearn.qnaSubmitted'),
-      })
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('courseLearn.qnaSubmitError'),
         type: 'error',
@@ -355,13 +335,8 @@ export default function CourseLearnScreen() {
       )
       setReplyText('')
       setReplyingQnAId(null)
-      showToast({
-        type: 'success',
-        title: t('common.success'),
-        message: t('courseLearn.replySubmitted'),
-      })
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('courseLearn.replySubmitError'),
         type: 'error',
@@ -668,7 +643,7 @@ export default function CourseLearnScreen() {
                       ((currentModule.lessons || []).some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
                     )
                     if (!hasChallenge) {
-                      showAlert({
+                      showToast({
                         title: t('courseDetail.challengeUpdatingTitle'),
                         message: t('courseDetail.challengeUpdatingMsg'),
                         type: 'info',
@@ -714,7 +689,7 @@ export default function CourseLearnScreen() {
                       ((currentModule.lessons || []).some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
                     )
                     if (!hasPostMini) {
-                      showAlert({
+                      showToast({
                         title: t('courseDetail.postMiniTestUpdatingTitle'),
                         message: t('courseDetail.postMiniTestUpdatingMsg'),
                         type: 'info',

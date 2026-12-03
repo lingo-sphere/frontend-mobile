@@ -7,9 +7,9 @@ import {
   ScrollView,
   Modal,
   ActivityIndicator,
-  Alert,
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { showConfirm } from '@/components/ui/feedback/feedback.service'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -242,22 +242,21 @@ export function IpaPracticeModal({
     }
   }
 
-  // Xác nhận thoát khi đang làm
   const handleRequestClose = () => {
-    if (isCompleted || !isAnswered && currentIndex === 0) {
+    if (isCompleted || (!isAnswered && currentIndex === 0)) {
       onClose()
       return
     }
-    Alert.alert(
-      isVietnamese ? 'Tạm dừng luyện tập?' : 'Pause Practice?',
-      isVietnamese
+    showConfirm({
+      title: isVietnamese ? 'Tạm dừng luyện tập?' : 'Pause Practice?',
+      message: isVietnamese
         ? 'Các câu bạn đã hoàn thành sẽ được lưu vào hồ sơ ngữ âm. Bạn có chắc muốn dừng bài tập?'
         : 'Your answered questions have been recorded. Do you want to exit?',
-      [
-        { text: isVietnamese ? 'Làm tiếp' : 'Continue', style: 'cancel' },
-        { text: isVietnamese ? 'Thoát' : 'Exit', style: 'destructive', onPress: onClose },
-      ]
-    )
+      confirmText: isVietnamese ? 'Thoát' : 'Exit',
+      cancelText: isVietnamese ? 'Làm tiếp' : 'Continue',
+      variant: 'destructive',
+      onConfirm: onClose,
+    })
   }
 
   return (

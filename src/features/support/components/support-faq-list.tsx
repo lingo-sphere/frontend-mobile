@@ -55,17 +55,7 @@ export function SupportFaqList({ searchQuery, isEnglish }: SupportFaqListProps) 
 
     setPendingFaqId(faqId)
     try {
-      const updated = await voteMutation.mutateAsync({ faqId, voteType })
-      showToast({
-        type: 'success',
-        message: updated.user_vote
-          ? isEnglish
-            ? 'Thank you for your feedback!'
-            : 'Đã lưu đánh giá của bạn!'
-          : isEnglish
-            ? 'Your vote has been removed.'
-            : 'Đã hủy đánh giá của bạn.',
-      })
+      await voteMutation.mutateAsync({ faqId, voteType })
     } catch {
       showToast({
         type: 'error',

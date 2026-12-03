@@ -42,7 +42,7 @@ import { VoucherSelectorModal } from '@/features/vouchers/components/voucher.sel
 import { VietQrPaymentContent } from '@/features/upgrade/components/vietqr.payment.content'
 import type { UserVoucher } from '@/features/vouchers/types/voucher'
 import { AppModal } from '@/components/ui/modal/app.modal'
-import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 function getItemEffectivePrice(item: CartItem): number {
   const rawPrice = item.price || 0
@@ -186,7 +186,6 @@ export default function CartScreen() {
       setCart(updated)
       setSelectedCourseIds((prev) => prev.filter((id) => id !== courseId))
       await queryClient.invalidateQueries({ queryKey: cartKeys.all })
-      showToast({ type: 'success', message: t('cart.removeItemSuccess') })
     } catch {
       showToast({ type: 'error', message: t('cart.removeItemError') })
     }
@@ -206,7 +205,6 @@ export default function CartScreen() {
           setSelectedCourseIds([])
           setSelectedVoucher(null)
           await queryClient.invalidateQueries({ queryKey: cartKeys.all })
-          showToast({ type: 'success', message: t('cart.clearCartSuccess') })
         } catch {
           showToast({ type: 'error', message: t('cart.clearCartError') })
         }
@@ -234,7 +232,7 @@ export default function CartScreen() {
       })
       setOrder(newOrder)
     } catch {
-      showAlert({
+      showToast({
         type: 'error',
         title: t('common.error'),
         message: t('errors.serverErrorDesc'),

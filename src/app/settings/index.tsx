@@ -26,7 +26,7 @@ import {
 import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { authService } from '@/features/auth/services/auth.service'
-import { showAlert, showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
+import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { triggerManualUpdateCheck } from '@/components/ui/feedback/app.update.modal'
 
 export default function SettingsScreen() {
@@ -69,12 +69,8 @@ export default function SettingsScreen() {
         try {
           await authService.deleteAccount()
           await logout()
-          showToast({
-            type: 'success',
-            message: isEnglish ? 'Your account has been deleted.' : 'Tài khoản của bạn đã được xóa thành công.',
-          })
         } catch {
-          showAlert({
+          showToast({
             type: 'error',
             title: t('common.error'),
             message: isEnglish ? 'Failed to delete account. Please try again later.' : 'Không thể xóa tài khoản. Vui lòng thử lại sau.',

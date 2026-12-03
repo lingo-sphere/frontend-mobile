@@ -36,7 +36,7 @@ import {
   MIN_DECK_WORDS,
   MAX_DECK_WORDS,
 } from '@/features/vocabulary/components/add-saved-words-to-deck-modal'
-import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 const ITEMS_PER_PAGE = 50
 
@@ -202,7 +202,7 @@ export default function VocabularyNotebookScreen() {
       setSavedItems(res.items || [])
       setTotalItems(res.pagination?.total || 0)
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('vocabExtra.cannotLoadSavedWords'),
         type: 'error',
@@ -270,7 +270,7 @@ export default function VocabularyNotebookScreen() {
 
   const handleUnsave = (item: SavedMeaningItem) => {
     if (!userId) {
-      showAlert({
+      showToast({
         title: t('auth.login'),
         message: t('vocabExtra.loginRequired'),
         type: 'info',
@@ -299,13 +299,8 @@ export default function VocabularyNotebookScreen() {
             return next
           })
           setTotalItems((prev) => Math.max(0, prev - 1))
-          showToast({
-            type: 'info',
-            title: t('common.deleted', { defaultValue: 'Deleted' }),
-            message: t('vocabExtra.unsavedSuccessMsg', { word: item.word }),
-          })
         } catch {
-          showAlert({
+          showToast({
             title: t('common.error'),
             message: t('vocabExtra.cannotUnsaveWord'),
             type: 'error',

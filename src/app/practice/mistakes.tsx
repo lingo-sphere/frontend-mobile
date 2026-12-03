@@ -36,7 +36,7 @@ import {
   useDeleteMistakeMutation,
   useSpeakingMistakesQuery,
 } from '@/features/practice/hooks/use.mistake.query'
-import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showConfirm } from '@/components/ui/feedback/feedback.service'
 import {
   MistakeStatus,
   type UserMistakeItem,
@@ -140,15 +140,7 @@ export default function MistakesScreen() {
       cancelText: t('common.cancel'),
       variant: 'destructive',
       onConfirm: () => {
-        deleteMutation.mutate(id, {
-          onSuccess: () => {
-            showToast({
-              type: 'info',
-              title: t('common.deleted', { defaultValue: 'Deleted' }),
-              message: t('practice.deleteSuccessMsg'),
-            })
-          },
-        })
+        deleteMutation.mutate(id)
       },
     })
   }

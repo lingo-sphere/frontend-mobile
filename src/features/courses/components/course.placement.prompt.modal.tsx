@@ -35,7 +35,7 @@ import { theme } from '@/styles/theme'
 import { userService } from '@/features/user/services/user.service'
 import { examService } from '@/features/toeic/services/exam.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true)
@@ -253,7 +253,7 @@ export function CoursePlacementPromptModal({
     const r = Number(readingScore)
 
     if (isNaN(l) || l < 0 || l > 495) {
-      showAlert({
+      showToast({
         title: t('courses.invalidScoreTitle'),
         message: t('courses.invalidListeningScore'),
         type: 'warning',
@@ -261,7 +261,7 @@ export function CoursePlacementPromptModal({
       return
     }
     if (isNaN(r) || r < 0 || r > 495) {
-      showAlert({
+      showToast({
         title: t('courses.invalidScoreTitle'),
         message: t('courses.invalidReadingScore'),
         type: 'warning',
@@ -275,7 +275,7 @@ export function CoursePlacementPromptModal({
       s = Number(speakingScore)
       w = Number(writingScore)
       if (isNaN(s) || s < 0 || s > 200) {
-        showAlert({
+        showToast({
           title: t('courses.invalidScoreTitle'),
           message: t('courses.invalidSpeakingScore'),
           type: 'warning',
@@ -283,7 +283,7 @@ export function CoursePlacementPromptModal({
         return
       }
       if (isNaN(w) || w < 0 || w > 200) {
-        showAlert({
+        showToast({
           title: t('courses.invalidScoreTitle'),
           message: t('courses.invalidWritingScore'),
           type: 'warning',
@@ -294,7 +294,7 @@ export function CoursePlacementPromptModal({
 
     const { isAuthenticated, user, setUser } = useAuthStore.getState()
     if (!isAuthenticated) {
-      showAlert({
+      showToast({
         title: t('auth.login'),
         message: t('courses.loginToSaveScore'),
         type: 'info',
@@ -327,14 +327,9 @@ export function CoursePlacementPromptModal({
         })
       }
 
-      showToast({
-        type: 'success',
-        title: t('common.success'),
-        message: t('courses.saveScoreSuccess'),
-      })
       handleCloseInternal(onProceedPurchase)
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('courses.saveScoreError'),
         type: 'error',

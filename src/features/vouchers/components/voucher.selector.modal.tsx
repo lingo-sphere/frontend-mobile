@@ -15,7 +15,6 @@ import { theme } from '@/styles/theme'
 import { useMyVouchersQuery } from '@/features/vouchers/hooks/use.vouchers.query'
 import { voucherService } from '@/features/vouchers/services/voucher.service'
 import type { UserVoucher } from '@/features/vouchers/types/voucher'
-import { showToast } from '@/components/ui/feedback/feedback.service'
 
 export interface VoucherSelectorModalProps {
   open: boolean
@@ -57,10 +56,6 @@ export function VoucherSelectorModal({
       setErrorMessage(null)
       const res = await voucherService.validateVoucher(v.code, orderType, totalAmount)
       onApplyVoucher(res.voucher, res.discountAmount)
-      showToast({
-        type: 'success',
-        message: `Đã áp dụng giảm giá ${res.voucher.discount_percent}% (${res.discountAmount.toLocaleString('vi-VN')} đ)`,
-      })
       onClose()
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Thẻ ưu đãi không hợp lệ'
@@ -78,10 +73,6 @@ export function VoucherSelectorModal({
       setErrorMessage(null)
       const res = await voucherService.validateVoucher(code, orderType, totalAmount)
       onApplyVoucher(res.voucher, res.discountAmount)
-      showToast({
-        type: 'success',
-        message: `Đã áp dụng giảm giá ${res.voucher.discount_percent}% (${res.discountAmount.toLocaleString('vi-VN')} đ)`,
-      })
       setInputCode('')
       onClose()
     } catch (err: unknown) {

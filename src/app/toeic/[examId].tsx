@@ -378,7 +378,6 @@ export default function ToeicExamRoomScreen() {
     if (currentUser) {
       useAuthStore.getState().setUser({ ...currentUser, ...payload, ...(updatedUser || {}) })
     }
-    showToast({ type: 'success', message: t('toeic.newRecordSaved', { score: upgradeData.newTotal }) })
   }
 
   const submitExam = async () => {

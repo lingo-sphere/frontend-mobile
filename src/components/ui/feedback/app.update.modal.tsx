@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next'
 import { theme } from '@/styles/theme'
 import { systemService } from '@/services/system.service'
 import { isUpdateAvailable, isMandatoryUpdate } from '@/lib/version.utils'
-import { showAlert } from '@/components/ui/feedback/feedback.service'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 import { checkOtaUpdateManual } from '@/components/ui/feedback/ota.update.checker'
 import type { AppVersionInfo } from '@/types/api.types'
 
@@ -98,14 +98,14 @@ export function AppUpdateModal() {
 
         const hasOta = await checkOtaUpdateManual()
         if (!hasOta) {
-          showAlert({
+          showToast({
             title: i18n.t('appUpdate.latestVersionTitle'),
             message: i18n.t('appUpdate.latestVersionMsg', { platform: isIos ? 'iOS' : 'Android', version: currentVersion }),
             type: 'success',
           })
         }
       } catch {
-        showAlert({
+        showToast({
           title: i18n.t('appUpdate.networkErrorTitle'),
           message: i18n.t('appUpdate.networkErrorMsg'),
           type: 'error',

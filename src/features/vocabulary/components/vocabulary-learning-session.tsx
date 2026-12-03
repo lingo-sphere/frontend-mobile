@@ -31,7 +31,7 @@ import { AppModal } from '@/components/ui/modal/app.modal'
 import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
-import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 import { FlashcardStageView } from '@/features/vocabulary/components/flashcard.stage.view'
 import type {
   ExerciseMode,
@@ -187,21 +187,13 @@ export function VocabularyLearningSession({
           weakWords: wrongItemsRef.current,
         }
 
-        showToast({
-          type: 'success',
-          title: isEn ? 'Session Completed!' : 'Hoàn thành phiên học! 🎉',
-          message: isEn
-            ? `You achieved ${accuracy}% accuracy.`
-            : `Bạn đạt ${accuracy}% độ chính xác.`,
-        })
-
         onComplete(result)
       } catch (err) {
         console.error('Lỗi khi chốt phiên học:', err)
         onExit()
       }
     },
-    [isEn, onComplete, onExit],
+    [onComplete, onExit],
   )
 
   const fetchNextQuestion = useCallback(
@@ -263,7 +255,7 @@ export function VocabularyLearningSession({
         }
       } catch (err) {
         console.error('Lỗi khi tải câu hỏi kế tiếp:', err)
-        showAlert({
+        showToast({
           title: isEn ? 'Error' : 'Lỗi',
           message: isEn ? 'Failed to fetch next question.' : 'Không thể tải câu hỏi kế tiếp.',
           type: 'error',
@@ -295,7 +287,7 @@ export function VocabularyLearningSession({
         await fetchNextQuestion(res.session_id)
       } catch (err) {
         console.error('Không thể khởi tạo phiên học:', err)
-        showAlert({
+        showToast({
           title: isEn ? 'Error' : 'Lỗi',
           message: isEn
             ? 'Failed to start learning session.'
@@ -328,7 +320,7 @@ export function VocabularyLearningSession({
 
   const handleToggleSave = async () => {
     if (!userId) {
-      showAlert({
+      showToast({
         title: t('auth.login'),
         message: isEn ? 'Please login to save words' : 'Vui lòng đăng nhập để lưu từ vựng',
         type: 'info',
@@ -342,22 +334,12 @@ export function VocabularyLearningSession({
       if (isSaved) {
         await vocabularyService.unsaveVocabulary(userId, currentQuestion.lexical_item_id, 0)
         setIsSaved(false)
-        showToast({
-          type: 'info',
-          title: isEn ? 'Unsaved' : 'Đã bỏ lưu',
-          message: isEn ? 'Removed from notebook' : 'Đã bỏ lưu khỏi sổ tay',
-        })
       } else {
         await vocabularyService.saveVocabulary(userId, currentQuestion.lexical_item_id, 0)
         setIsSaved(true)
-        showToast({
-          type: 'success',
-          title: isEn ? 'Saved' : 'Đã lưu',
-          message: isEn ? 'Saved word to notebook' : 'Đã lưu từ vào sổ tay',
-        })
       }
     } catch {
-      showAlert({
+      showToast({
         title: isEn ? 'Error' : 'Lỗi',
         message: isEn ? 'Failed to update saved status' : 'Không thể cập nhật trạng thái lưu từ',
         type: 'error',

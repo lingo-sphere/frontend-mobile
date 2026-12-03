@@ -29,7 +29,7 @@ import { isDeckOwnedByUser } from '@/features/vocabulary/utils/deck.filter.utils
 import { getCardDisplayInfo, type LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 import { theme } from '@/styles/theme'
 
 export default function DeckDetailScreen() {
@@ -116,7 +116,7 @@ export default function DeckDetailScreen() {
 
   const handleToggleSaveWord = async (item: LexicalItem) => {
     if (!userId) {
-      showAlert({
+      showToast({
         title: t('auth.login'),
         message: t('vocabulary.loginToSaveWords'),
         type: 'info',
@@ -133,7 +133,6 @@ export default function DeckDetailScreen() {
 
     if (!lexId) return
 
-    const cardInfo = getCardDisplayInfo(item)
     const isSaved = savedWordIds.has(lexId)
     setSavingWordId(lexId)
 
@@ -145,22 +144,12 @@ export default function DeckDetailScreen() {
           next.delete(lexId)
           return next
         })
-        showToast({
-          type: 'info',
-          title: t('vocabulary.unsavedTitle'),
-          message: t('vocabulary.unsavedMsg', { word: cardInfo.word }),
-        })
       } else {
         await vocabularyService.saveVocabulary(userId, lexId, 0)
         setSavedWordIds((prev) => new Set(prev).add(lexId))
-        showToast({
-          type: 'success',
-          title: t('vocabulary.savedTitle'),
-          message: t('vocabulary.savedMsg', { word: cardInfo.word }),
-        })
       }
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('vocabulary.updateWordStatusError'),
         type: 'error',
@@ -172,7 +161,7 @@ export default function DeckDetailScreen() {
 
   const handleToggleEnrollDeck = async () => {
     if (!userId) {
-      showAlert({
+      showToast({
         title: t('auth.login'),
         message: t('vocabulary.loginToSaveDeck'),
         type: 'info',
@@ -184,22 +173,12 @@ export default function DeckDetailScreen() {
       setIsEnrolling(true)
       if (isEnrolled) {
         await vocabularyService.unenrollDeck(deckId)
-        showToast({
-          type: 'info',
-          title: t('vocabulary.deckRemovedTitle'),
-          message: t('vocabulary.deckRemovedMsg'),
-        })
       } else {
         await vocabularyService.enrollDeck(deckId)
-        showToast({
-          type: 'success',
-          title: t('vocabulary.deckEnrolledTitle'),
-          message: t('vocabulary.deckEnrolledMsg'),
-        })
       }
       refetchEnrollments()
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('vocabulary.updateDeckStatusError'),
         type: 'error',

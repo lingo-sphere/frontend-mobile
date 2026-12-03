@@ -120,7 +120,6 @@ export default function NotesScreen() {
           setIsDeletingId(note._id)
           await courseService.deleteCourseNote(note._id)
           setNotes((prev) => prev.filter((item) => item._id !== note._id))
-          showToast({ type: 'success', message: t('notes.deleteSuccess') })
         } catch {
           showToast({ type: 'error', message: t('notes.deleteError') })
         } finally {

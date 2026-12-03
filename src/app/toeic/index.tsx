@@ -22,7 +22,7 @@ import {
 } from '@/features/toeic/hooks/use.toeic.query'
 import type { BackendToeicExam } from '@/features/toeic/schemas/exam.schema'
 import { PlacementExamCard } from '@/features/toeic/components/placement.exam.card'
-import { showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 
 function getQuestionCount(exam: BackendToeicExam): number {
   if (Array.isArray(exam.parts) && exam.parts.length > 0) {
@@ -74,7 +74,7 @@ export default function ToeicExamListScreen() {
 
   const handleStartExam = (exam: BackendToeicExam) => {
     if (!isExamReady(exam)) {
-      showAlert({
+      showToast({
         title: t('toeic.examUpdatingTitle'),
         message: t('toeic.examUpdatingMsg'),
         type: 'info',

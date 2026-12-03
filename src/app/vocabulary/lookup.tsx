@@ -25,7 +25,7 @@ import {
   vocabularyService,
   type LookupResultItem,
 } from '@/features/vocabulary/services/vocabulary.service'
-import { showToast, showAlert } from '@/components/ui/feedback/feedback.service'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 
 export default function DictionaryLookupScreen() {
   const { t } = useTranslation()
@@ -101,7 +101,7 @@ export default function DictionaryLookupScreen() {
 
   const handleToggleSave = async (item: LookupResultItem) => {
     if (!userId) {
-      showAlert({
+      showToast({
         title: t('auth.login'),
         message: t('vocabExtra.loginToSave'),
         type: 'info',
@@ -120,22 +120,12 @@ export default function DictionaryLookupScreen() {
           next.delete(item.id)
           return next
         })
-        showToast({
-          type: 'info',
-          title: t('vocabExtra.unsavedTitle'),
-          message: t('vocabExtra.removedWordMsg', { word: item.word }),
-        })
       } else {
         await vocabularyService.saveVocabulary(userId, item.id, 0)
         setSavedIds((prev) => new Set(prev).add(item.id))
-        showToast({
-          type: 'success',
-          title: t('vocabExtra.savedTitle'),
-          message: t('vocabExtra.savedWordMsg', { word: item.word }),
-        })
       }
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('vocabExtra.cannotUpdateSaveStatus'),
         type: 'error',

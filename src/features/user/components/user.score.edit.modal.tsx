@@ -146,12 +146,6 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
         })
       }
 
-      showToast({
-        type: 'success',
-        message: isVi
-          ? `Đã lưu mục tiêu TOEIC ${is4Skills ? '4 kỹ năng' : '2 kỹ năng'}: ${activeSelectedScore}+`
-          : `Saved TOEIC ${is4Skills ? '4-Skills' : '2-Skills'} target: ${activeSelectedScore}+`,
-      })
       handleClose()
     } catch {
       showToast({

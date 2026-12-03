@@ -81,10 +81,6 @@ export function VocabularyDailyGoalCard({
         queryClient.invalidateQueries({ queryKey: ['vocabulary', 'settings', userId] }),
         queryClient.invalidateQueries({ queryKey: ['vocabulary', 'daily-progress', userId] }),
       ])
-      showToast({
-        type: 'success',
-        message: isVi ? `Đã lưu mục tiêu ${nextGoal} từ/ngày` : `Saved goal: ${nextGoal} words/day`,
-      })
     } catch {
       showToast({
         type: 'error',

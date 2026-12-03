@@ -35,7 +35,7 @@ import { VoucherSelectorModal } from '@/features/vouchers/components/voucher.sel
 import { VietQrPaymentContent } from '@/features/upgrade/components/vietqr.payment.content'
 import type { UserVoucher } from '@/features/vouchers/types/voucher'
 import { AppModal } from '@/components/ui/modal/app.modal'
-import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export interface DisplayPlan {
   slug: string
@@ -185,7 +185,7 @@ export default function UpgradeVipScreen() {
       })
       setOrder(res)
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('errors.serverErrorDesc'),
         type: 'error',
@@ -208,16 +208,11 @@ export default function UpgradeVipScreen() {
         try {
           setIsCancelling(true)
           await subscriptionService.cancelSubscription('User requested cancel from mobile app')
-          showToast({
-            type: 'success',
-            title: t('common.success'),
-            message: t('upgrade.cancelSuccess'),
-          })
           if (user) {
             setUser({ ...user, is_premium: false })
           }
         } catch {
-          showAlert({
+          showToast({
             title: t('common.error'),
             message: t('upgrade.cancelError'),
             type: 'error',

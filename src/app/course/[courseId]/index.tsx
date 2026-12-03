@@ -63,7 +63,7 @@ import { AppModal } from '@/components/ui/modal/app.modal'
 import { AnimatedHeartButton } from '@/components/ui/animated.heart.button'
 import { AnimatedCartButton } from '@/components/ui/animated.cart.button'
 import { AnimatedHeaderCartButton } from '@/components/ui/animated.header.cart.button'
-import { showToast, showAlert, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
 export default function CourseDetailScreen() {
   const { t, i18n } = useTranslation()
@@ -223,7 +223,7 @@ export default function CourseDetailScreen() {
       })
       setPaymentOrder(order)
     } catch {
-      showAlert({
+      showToast({
         title: t('courseDetail.paymentErrorTitle'),
         message: t('courseDetail.paymentErrorMsg'),
         type: 'error',
@@ -292,7 +292,7 @@ export default function CourseDetailScreen() {
         })
       },
       onError: (msg) => {
-        showAlert({
+        showToast({
           title: t('common.error'),
           message: msg || t('courseDetail.cannotAddToCart'),
           type: 'error',
@@ -311,13 +311,8 @@ export default function CourseDetailScreen() {
       })
       if (res?.schedule) setSchedule(res.schedule)
       setScheduleModalVisible(false)
-      showToast({
-        type: 'success',
-        title: t('common.success'),
-        message: t('courseDetail.savedSchedule'),
-      })
     } catch {
-      showAlert({
+      showToast({
         title: t('common.error'),
         message: t('courseDetail.cannotSaveSchedule'),
         type: 'error',
@@ -340,11 +335,6 @@ export default function CourseDetailScreen() {
       }
       setReviewModalVisible(false)
       setReviewContent('')
-      showToast({
-        type: 'success',
-        title: t('courseDetail.thankYou'),
-        message: t('courseDetail.reviewSubmitted'),
-      })
     } catch {
     } finally {
       setSubmittingReview(false)
@@ -559,7 +549,7 @@ export default function CourseDetailScreen() {
                 ))
               )
               if (!hasFinalQuestions) {
-                showAlert({
+                showToast({
                   title: t('courseDetail.examUpdatingTitle'),
                   message: t('courseDetail.exitExamUpdatingMsg'),
                   type: 'info',
@@ -689,7 +679,7 @@ export default function CourseDetailScreen() {
                           (lessons.some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
                         )
                         if (!hasChallengeQuestions) {
-                          showAlert({
+                          showToast({
                             title: t('courseDetail.challengeUpdatingTitle'),
                             message: t('courseDetail.challengeUpdatingMsg'),
                             type: 'info',
@@ -741,7 +731,7 @@ export default function CourseDetailScreen() {
                           (lessons.some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
                         )
                         if (!hasPostMiniQuestions) {
-                          showAlert({
+                          showToast({
                             title: t('courseDetail.postMiniTestUpdatingTitle'),
                             message: t('courseDetail.postMiniTestUpdatingMsg'),
                             type: 'info',

@@ -27,7 +27,7 @@ import {
   aiService,
   type TranslationResponse,
 } from '@/features/ai-learning/services/ai.service'
-import { showAlert } from '@/components/ui/feedback/feedback.service'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 
 export default function AiTranslationScreen() {
   const { t } = useTranslation()
@@ -75,7 +75,7 @@ export default function AiTranslationScreen() {
         setResult(res)
       }
     } catch {
-      showAlert({
+      showToast({
         title: t('aiScreen.translateErrorTitle'),
         message: t('aiScreen.translateErrorMsg'),
         type: 'error',

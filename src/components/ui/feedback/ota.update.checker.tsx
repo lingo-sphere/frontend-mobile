@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 import * as Updates from 'expo-updates'
-import { showAlert } from '@/components/ui/feedback/feedback.service'
+import { showConfirm } from '@/components/ui/feedback/feedback.service'
 import i18n from '@/i18n/i18n.config'
 
 let isPendingUpdateDownloaded = false
@@ -95,8 +95,7 @@ export function OtaUpdateChecker() {
 
     notifiedUpdateIdRef.current = pendingUpdateId
 
-    showAlert({
-      type: 'info',
+    showConfirm({
       title: i18n.t('ota.updateReadyTitle'),
       message: i18n.t('ota.updateReadyMessage'),
       confirmText: i18n.t('ota.restartNow'),

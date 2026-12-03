@@ -260,11 +260,6 @@ export default function CommunityScreen() {
       variant: 'destructive',
       onConfirm: () => {
         deleteMessage(messageId)
-        showToast({
-          type: 'info',
-          title: t('common.deleted', { defaultValue: 'Deleted' }),
-          message: t('communityExtra.deletedMsgNotice'),
-        })
       },
     })
   }
