@@ -144,8 +144,11 @@ export const authService = {
   },
 
   async isAuthenticated(): Promise<boolean> {
-    const token = await storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN)
-    return Boolean(token)
+    const [accessToken, refreshToken] = await Promise.all([
+      storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN),
+      storage.secure.get(STORAGE_KEYS.REFRESH_TOKEN),
+    ])
+    return Boolean(accessToken || refreshToken)
   },
 
   async getStoredUser(): Promise<User | null> {

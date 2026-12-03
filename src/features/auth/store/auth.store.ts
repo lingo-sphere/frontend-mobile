@@ -4,7 +4,7 @@ import i18n from '@/i18n/i18n.config'
 import { authService } from '@/features/auth/services/auth.service'
 import { userService } from '@/features/user/services/user.service'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
-import { onUnauthorized, onSessionTerminated } from '@/services/api.client'
+import { isUnauthorizedError, onUnauthorized, onSessionTerminated } from '@/services/api.client'
 import { stopSessionStream } from '@/services/session.stream'
 import { getQueryClient } from '@/config/query.config'
 import type { User, LoginPayload, RegisterPayload, SocialLoginPayload } from '@/types/api.types'
@@ -345,13 +345,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         await storage.set(STORAGE_KEYS.USER, finalUser)
         set({ user: finalUser, isAuthenticated: true, isHydrated: true, isLoading: false })
       } catch (profileErr: unknown) {
-        const isAuthError =
-          profileErr instanceof Error &&
-          (profileErr.message.includes('401') ||
-            profileErr.message.includes('Unauthorized') ||
-            profileErr.message.includes('h\u1ebft h\u1ea1n') ||
-            profileErr.message.includes('kh\u00f4ng ch\u00ednh x\u00e1c'))
-        if (isAuthError) {
+        if (isUnauthorizedError(profileErr)) {
           await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
           await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
           await storage.remove(STORAGE_KEYS.USER)
@@ -359,7 +353,7 @@ export const useAuthStore = create<AuthState>((set) => ({
         } else if (cachedUser) {
           set({ user: cachedUser, isAuthenticated: true, isHydrated: true, isLoading: false })
         } else {
-          set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
+          set({ isAuthenticated: true, isHydrated: true, isLoading: false })
         }
       }
     } catch {

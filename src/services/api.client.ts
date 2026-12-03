@@ -1,10 +1,47 @@
-// Cấu hình Axios API client kết nối Gateway xử lý xác thực và kiểm chứng dữ liệu bằng Zod cho ứng dụng di động
+// Cấu hình Axios API client kết nối Gateway xử lý xác thực, làm mới token an toàn và kiểm chứng dữ liệu bằng Zod cho ứng dụng di động.
 import axios, { AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios'
 import i18n from '@/i18n/i18n.config'
 import { API_CONFIG } from '@/config/api.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import type { ApiResponse } from '@/types/api.types'
 import type { ZodType } from 'zod'
+
+export class ApiRequestError extends Error {
+  public readonly status?: number
+
+  constructor(message: string, status?: number) {
+    super(message)
+    this.name = 'ApiRequestError'
+    this.status = status
+  }
+}
+
+export function getErrorStatus(error: unknown): number | undefined {
+  if (error instanceof ApiRequestError) {
+    return error.status
+  }
+  if (axios.isAxiosError(error)) {
+    return error.response?.status
+  }
+  return undefined
+}
+
+export function isUnauthorizedError(error: unknown): boolean {
+  const status = getErrorStatus(error)
+  return status === 401 || status === 403
+}
+
+function isKickoutMessage(message: string): boolean {
+  return /(?:thi\u1ebft b\u1ecb kh\u00e1c|\u0111\u0103ng nh\u1eadp tr\u00ean m\u1ed9t thi\u1ebft b\u1ecb|another device)/i.test(message)
+}
+
+function extractRefreshErrorMessage(error: unknown): string {
+  if (axios.isAxiosError<{ message?: string | string[]; error?: string }>(error)) {
+    const rawMsg = error.response?.data?.message ?? error.response?.data?.error ?? error.message
+    return Array.isArray(rawMsg) ? rawMsg.join(', ') : String(rawMsg || '')
+  }
+  return error instanceof Error ? error.message : ''
+}
 
 type UnauthorizedListener = (message?: string) => void
 const unauthorizedListeners = new Set<UnauthorizedListener>()
@@ -76,10 +113,15 @@ const processQueue = (error: unknown, token: string | null = null): void => {
   failedQueue = []
 }
 
-export async function refreshAccessToken(): Promise<string | null> {
+export async function refreshAccessToken(failedAccessToken?: string | null): Promise<string | null> {
+  const currentAccessToken = await storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN)
+  if (currentAccessToken && failedAccessToken && currentAccessToken !== failedAccessToken) {
+    return currentAccessToken
+  }
+
   const storedRefreshToken = await storage.secure.get(STORAGE_KEYS.REFRESH_TOKEN)
   if (!storedRefreshToken) {
-    return null
+    throw new ApiRequestError('Missing refresh token', 401)
   }
 
   const refreshHeaders: Record<string, string> = {
@@ -123,7 +165,7 @@ apiClient.interceptors.response.use(
     if (error.response?.status === 401 && originalRequest) {
       const rawMsg = error.response.data?.message
       const errorMsg = Array.isArray(rawMsg) ? rawMsg.join(', ') : (rawMsg || '')
-      const isKickout = /(?:thi\u1ebft b\u1ecb kh\u00e1c|\u0111\u0103ng nh\u1eadp tr\u00ean m\u1ed9t thi\u1ebft b\u1ecb|another device)/i.test(errorMsg)
+      const isKickout = isKickoutMessage(errorMsg)
 
       const isAuthEndpoint =
         originalRequest.url?.includes(API_CONFIG.ENDPOINTS.AUTH.LOGIN) ||
@@ -139,11 +181,11 @@ apiClient.interceptors.response.use(
         await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
         await storage.remove(STORAGE_KEYS.USER)
         emitSessionTerminated(errorMsg || i18n.t('common.sessionTerminatedDesc'))
-        return Promise.reject(new Error(errorMsg || i18n.t('common.sessionTerminatedDesc')))
+        return Promise.reject(new ApiRequestError(errorMsg || i18n.t('common.sessionTerminatedDesc'), 401))
       }
 
       if (isAuthEndpoint) {
-        return Promise.reject(new Error(errorMsg || i18n.t('errors.invalidCredentials', { defaultValue: 'Invalid credentials' })))
+        return Promise.reject(new ApiRequestError(errorMsg || i18n.t('errors.invalidCredentials', { defaultValue: 'Invalid credentials' }), 401))
       }
 
       if (!originalRequest._retry) {
@@ -163,8 +205,14 @@ apiClient.interceptors.response.use(
         originalRequest._retry = true
         isRefreshing = true
 
+        const authHeader = originalRequest.headers?.Authorization
+        const failedAccessToken =
+          typeof authHeader === 'string' && authHeader.startsWith('Bearer ')
+            ? authHeader.slice(7)
+            : null
+
         try {
-          const newAccessToken = await refreshAccessToken()
+          const newAccessToken = await refreshAccessToken(failedAccessToken)
           if (newAccessToken) {
             if (originalRequest.headers) {
               originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
@@ -172,15 +220,44 @@ apiClient.interceptors.response.use(
             processQueue(null, newAccessToken)
             return apiClient(originalRequest)
           } else {
-            throw new Error('Invalid token response structure')
+            throw new ApiRequestError('Invalid token response structure', 401)
           }
-        } catch (refreshErr) {
-          processQueue(refreshErr, null)
-          await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
-          await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
-          await storage.remove(STORAGE_KEYS.USER)
-          emitUnauthorized(i18n.t('common.sessionExpired', { defaultValue: 'Session expired' }))
-          return Promise.reject(refreshErr)
+        } catch (refreshErr: unknown) {
+          const refreshMsg = extractRefreshErrorMessage(refreshErr)
+          const refreshStatus = getErrorStatus(refreshErr)
+
+          if (isKickoutMessage(refreshMsg)) {
+            const kickoutError = new ApiRequestError(
+              refreshMsg || i18n.t('common.sessionTerminatedDesc'),
+              401,
+            )
+            processQueue(kickoutError, null)
+            await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+            await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+            await storage.remove(STORAGE_KEYS.USER)
+            emitSessionTerminated(kickoutError.message)
+            return Promise.reject(kickoutError)
+          }
+
+          if (isUnauthorizedError(refreshErr)) {
+            const expiredError = new ApiRequestError(
+              i18n.t('common.sessionExpired', { defaultValue: 'Session expired' }),
+              401,
+            )
+            processQueue(expiredError, null)
+            await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+            await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+            await storage.remove(STORAGE_KEYS.USER)
+            emitUnauthorized(expiredError.message)
+            return Promise.reject(expiredError)
+          }
+
+          const transientError = new ApiRequestError(
+            refreshMsg || i18n.t('errors.networkErrorDesc'),
+            refreshStatus,
+          )
+          processQueue(transientError, null)
+          return Promise.reject(transientError)
         } finally {
           isRefreshing = false
         }
@@ -212,7 +289,7 @@ apiClient.interceptors.response.use(
       cleanMessage = i18n.t('errors.notFoundDesc')
     }
 
-    return Promise.reject(new Error(cleanMessage))
+    return Promise.reject(new ApiRequestError(cleanMessage, error.response?.status))
   },
 )
 
