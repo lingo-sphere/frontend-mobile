@@ -1,24 +1,140 @@
+// Bộ thẻ hiển thị bài tập viết, bản nháp đang dở, lịch sử nộp bài và khung tải cho màn hình Luyện viết Writing
+import { Text, View } from 'react-native'
+import {
+  ArrowRight,
+  Award,
+  Clock,
+  FileEdit,
+  FileText,
+  Image as ImageIcon,
+  Layers,
+  Mail,
+  PenTool,
+  Play,
+  Sparkles,
+  Target,
+} from 'lucide-react-native'
+import type { LucideIcon } from 'lucide-react-native'
+import { useTheme } from '@/contexts/theme.context'
+import type {
+  WritingExercise,
+  WritingSubmission,
+} from '@/features/practice/types/writing.practice'
 import {
   practiceDifficultyLabel,
   resolvePracticeDifficulty,
 } from '@/features/practice/lib/practice.difficulty'
-/**
- * @file writing-exercise-card.tsx
- * @description Thẻ hiển thị bài tập viết phân theo dạng bài TOEIC & Cấp độ CEFR trên Mobile
- */
+import { writingScoreLabel } from '@/features/practice/lib/writing.mobile'
+import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { AnimatedSkeleton } from '@/components/ui/motion/animated.skeleton'
 
-import { View, Text, TouchableOpacity } from 'react-native'
-import {
-  Image as ImageIcon,
-  Mail,
-  PenTool,
-  FileText,
-  Target,
-  ChevronRight,
-  Sparkles,
-} from 'lucide-react-native'
-import { theme } from '@/styles/theme'
-import type { WritingExercise } from '@/features/practice/types/writing.practice'
+export interface WritingFormatMeta {
+  key: string
+  label: string
+  shortLabel: string
+  accent: string
+  softLight: string
+  softDark: string
+  icon: LucideIcon
+}
+
+const FORMAT_LABELS: Record<string, string> = {
+  DESCRIBE_PICTURE: 'Mô tả tranh',
+  WRITE_EMAIL: 'Phản hồi email',
+  EXPRESS_OPINION: 'Viết bài luận',
+  SENTENCE_COMPLETION: 'Hoàn thành câu',
+  SENTENCE_ARRANGEMENT: 'Sắp xếp câu',
+  PARAPHRASING: 'Diễn đạt lại',
+  KEYWORD_WRITING: 'Viết theo từ khóa',
+  TOPIC_WRITING: 'Viết theo chủ đề',
+  DIARY: 'Nhật ký',
+}
+
+export function getWritingFormatMeta(type: string): WritingFormatMeta {
+  switch (type) {
+    case 'DESCRIBE_PICTURE':
+      return {
+        key: type,
+        label: 'Mô tả tranh',
+        shortLabel: 'Mô tả tranh',
+        accent: '#059669',
+        softLight: '#ECFDF5',
+        softDark: 'rgba(16, 185, 129, 0.18)',
+        icon: ImageIcon,
+      }
+    case 'WRITE_EMAIL':
+      return {
+        key: type,
+        label: 'Phản hồi email',
+        shortLabel: 'Email',
+        accent: '#2563EB',
+        softLight: '#EFF6FF',
+        softDark: 'rgba(59, 130, 246, 0.18)',
+        icon: Mail,
+      }
+    case 'EXPRESS_OPINION':
+      return {
+        key: type,
+        label: 'Viết bài luận',
+        shortLabel: 'Bài luận',
+        accent: '#EA580C',
+        softLight: '#FFF7ED',
+        softDark: 'rgba(249, 115, 22, 0.18)',
+        icon: PenTool,
+      }
+    case '':
+      return {
+        key: '',
+        label: 'Tất cả dạng bài',
+        shortLabel: 'Tất cả',
+        accent: '#2B35CE',
+        softLight: '#EEF2FF',
+        softDark: 'rgba(99, 102, 241, 0.2)',
+        icon: Layers,
+      }
+    default:
+      return {
+        key: type,
+        label: FORMAT_LABELS[type] || 'Bài viết',
+        shortLabel: FORMAT_LABELS[type] || 'Bài viết',
+        accent: '#7C3AED',
+        softLight: '#F5F3FF',
+        softDark: 'rgba(139, 92, 246, 0.18)',
+        icon: FileText,
+      }
+  }
+}
+
+function getCefrPalette(level: string, isDark: boolean) {
+  switch (level.toUpperCase()) {
+    case 'A1':
+    case 'A2':
+      return {
+        bg: isDark ? 'rgba(16, 185, 129, 0.18)' : '#ECFDF5',
+        border: isDark ? 'rgba(16, 185, 129, 0.35)' : '#A7F3D0',
+        text: isDark ? '#34D399' : '#047857',
+      }
+    case 'B2':
+      return {
+        bg: isDark ? 'rgba(245, 158, 11, 0.18)' : '#FFFBEB',
+        border: isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A',
+        text: isDark ? '#FBBF24' : '#B45309',
+      }
+    case 'C1':
+    case 'C2':
+      return {
+        bg: isDark ? 'rgba(244, 63, 94, 0.18)' : '#FFF1F2',
+        border: isDark ? 'rgba(244, 63, 94, 0.35)' : '#FECDD3',
+        text: isDark ? '#FB7185' : '#BE123C',
+      }
+    default:
+      return {
+        bg: isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+        border: isDark ? 'rgba(129, 140, 248, 0.35)' : '#C7D2FE',
+        text: isDark ? '#A5B4FC' : '#2B35CE',
+      }
+  }
+}
 
 interface WritingExerciseCardProps {
   exercise: WritingExercise
@@ -29,77 +145,19 @@ export function WritingExerciseCard({
   exercise,
   onSelect,
 }: WritingExerciseCardProps) {
-  const getFormatMeta = (type: string) => {
-    switch (type) {
-      case 'DESCRIBE_PICTURE':
-        return {
-          icon: ImageIcon,
-          tag: 'Mô tả tranh',
-          bg: 'bg-emerald-500/10',
-          text: 'text-emerald-700',
-          border: 'border-emerald-500/25',
-          iconColor: '#059669',
-        }
-      case 'WRITE_EMAIL':
-        return {
-          icon: Mail,
-          tag: 'Phản hồi email',
-          bg: 'bg-blue-500/10',
-          text: 'text-blue-700',
-          border: 'border-blue-500/25',
-          iconColor: '#2563eb',
-        }
-      case 'EXPRESS_OPINION':
-        return {
-          icon: PenTool,
-          tag: 'Bài luận quan điểm',
-          bg: 'bg-orange-500/10',
-          text: 'text-orange-700',
-          border: 'border-orange-500/25',
-          iconColor: '#ea580c',
-        }
-      default:
-        return {
-          icon: FileText,
-          tag:
-            (
-              {
-                SENTENCE_ARRANGEMENT: 'Sắp xếp câu',
-                SENTENCE_COMPLETION: 'Hoàn thành câu',
-                PARAPHRASING: 'Diễn đạt lại',
-                KEYWORD_WRITING: 'Viết theo từ khóa',
-                TOPIC_WRITING: 'Viết theo chủ đề',
-                DIARY: 'Nhật ký',
-              } as Record<string, string>
-            )[type] || 'Bài viết',
-          bg: 'bg-purple-500/10',
-          text: 'text-purple-700',
-          border: 'border-purple-500/25',
-          iconColor: '#9333ea',
-        }
-    }
-  }
-
-  const meta = getFormatMeta(exercise.exercise_type)
+  const { colors, isDark } = useTheme()
+  const meta = getWritingFormatMeta(exercise.exercise_type)
   const TypeIcon = meta.icon
-
-  const getCefrColor = (level?: string) => {
-    switch (level?.toUpperCase()) {
-      case 'A1':
-      case 'A2':
-        return 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30'
-      case 'B1':
-        return 'bg-blue-500/10 text-blue-700 border-blue-500/30'
-      case 'B2':
-        return 'bg-amber-500/10 text-amber-800 border-amber-500/30'
-      case 'C1':
-      case 'C2':
-        return 'bg-rose-500/10 text-rose-700 border-rose-500/30'
-      default:
-        return 'bg-surfaceSubtle text-textSecondary border-border'
-    }
-  }
-
+  const cefr = exercise.cefr_level || 'B1'
+  const cefrTone = getCefrPalette(cefr, isDark)
+  const difficultyLabel = practiceDifficultyLabel(
+    resolvePracticeDifficulty(
+      exercise.difficulty_level,
+      exercise.writing_level,
+      exercise.cefr_level,
+    ),
+    true,
+  )
   const snippet =
     exercise.prompt_vi ||
     exercise.prompt_en ||
@@ -109,99 +167,483 @@ export function WritingExerciseCard({
     ''
 
   return (
-    <TouchableOpacity
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityLabel={`Mở bài viết ${exercise.title_vi || exercise.title}`}
       onPress={() => onSelect(exercise)}
-      className="bg-surface rounded-3xl p-4 mb-3 border border-border/80 shadow-xs active:border-orange-500/50"
-      activeOpacity={0.8}
+      style={{
+        backgroundColor: colors.surface,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: colors.border,
+        overflow: 'hidden',
+        flexDirection: 'row',
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 5 },
+        shadowOpacity: isDark ? 0.25 : 0.06,
+        shadowRadius: 14,
+        elevation: 2,
+      }}
     >
-      {/* Header Tag & CEFR Badge */}
-      <View className="flex-row items-center justify-between mb-2">
+      <View style={{ width: 4.5, backgroundColor: meta.accent }} />
+
+      <View style={{ flex: 1, padding: 15, gap: 10 }}>
         <View
-          className={`flex-row items-center gap-1.5 px-2.5 py-0.5 rounded-full border ${meta.bg} ${meta.border}`}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+          }}
         >
-          <TypeIcon size={12} color={meta.iconColor} />
-          <Text
-            className={`text-[10px] font-black uppercase tracking-wider ${meta.text}`}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              flexWrap: 'wrap',
+              flex: 1,
+            }}
           >
-            {meta.tag}
-          </Text>
-        </View>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                paddingHorizontal: 9,
+                paddingVertical: 4,
+                borderRadius: 999,
+                backgroundColor: isDark ? meta.softDark : meta.softLight,
+              }}
+            >
+              <TypeIcon size={12} color={meta.accent} />
+              <Text
+                style={{
+                  fontSize: 11,
+                  fontWeight: '800',
+                  color: meta.accent,
+                }}
+              >
+                {meta.label}
+              </Text>
+            </View>
 
-        <View
-          className={`px-2 py-0.5 rounded-md border ${getCefrColor(
-            exercise.cefr_level,
-          )}`}
-        >
-          <Text className="text-[10px] font-black uppercase">
-            {practiceDifficultyLabel(
-              resolvePracticeDifficulty(
-                exercise.difficulty_level,
-                exercise.writing_level,
-                exercise.cefr_level,
-              ),
-              true,
-            )}{' '}
-            · {exercise.cefr_level || 'B1'}
-          </Text>
-        </View>
-      </View>
-
-      <Text className="text-[10px] font-bold text-textSecondary mb-1">
-        {exercise.grading_standard === 'TOEIC'
-          ? 'TOEIC Writing'
-          : 'Giao tiếp thực tế'}
-      </Text>
-      {/* Title */}
-      <Text className="text-sm font-black text-textPrimary leading-5 mb-1">
-        {exercise.title_vi || exercise.title}
-      </Text>
-
-      {/* Snippet / Prompt preview */}
-      {snippet ? (
-        <Text
-          className="text-xs text-textSecondary leading-4 mb-3"
-          numberOfLines={2}
-        >
-          {snippet}
-        </Text>
-      ) : null}
-
-      {/* Details Footer */}
-      <View className="flex-row items-center justify-between pt-2.5 border-t border-border/50">
-        <View className="flex-row items-center gap-3">
-          {/* Word limits */}
-          <View className="flex-row items-center gap-1">
-            <Target size={11} color={theme.colors.textTertiary} />
-            <Text className="text-[11px] font-bold text-textTertiary">
-              {exercise.min_words ?? 0} - {exercise.max_words || '∞'} từ
-            </Text>
+            <View
+              style={{
+                paddingHorizontal: 8,
+                paddingVertical: 3,
+                borderRadius: 8,
+                backgroundColor: colors.surfaceSubtle,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 10,
+                  fontWeight: '700',
+                  color: colors.textSecondary,
+                }}
+              >
+                {exercise.grading_standard === 'TOEIC'
+                  ? 'TOEIC Writing'
+                  : 'Giao tiếp thực tế'}
+              </Text>
+            </View>
           </View>
 
-          {/* Keywords count if any */}
-          {!!exercise.keywords && exercise.keywords.length > 0 ? (
-            <View className="flex-row items-center gap-1">
-              <Sparkles size={11} color="#ea580c" />
-              <Text className="text-[11px] font-bold text-orange-700">
-                {exercise.keywords.length} từ khóa
-              </Text>
-            </View>
-          ) : null}
-
-          {/* Avg Score if available */}
-          {typeof exercise.avg_score === 'number' && exercise.avg_score > 0 ? (
-            <View className="flex-row items-center gap-1">
-              <Text className="text-[11px] font-black text-emerald-600">
-                TB: {Math.round(exercise.avg_score)}%
-              </Text>
-            </View>
-          ) : null}
+          <View
+            style={{
+              paddingHorizontal: 8,
+              paddingVertical: 3,
+              borderRadius: 8,
+              backgroundColor: cefrTone.bg,
+              borderWidth: 1,
+              borderColor: cefrTone.border,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 10,
+                fontWeight: '800',
+                color: cefrTone.text,
+              }}
+            >
+              {difficultyLabel} · {cefr}
+            </Text>
+          </View>
         </View>
 
-        {/* Action arrow */}
-        <View className="w-7 h-7 rounded-full bg-surfaceSubtle items-center justify-center border border-border/60">
-          <ChevronRight size={14} color={theme.colors.textSecondary} />
+        <Text
+          numberOfLines={2}
+          style={{
+            fontSize: 15,
+            fontWeight: '800',
+            lineHeight: 21,
+            color: colors.textPrimary,
+            letterSpacing: -0.2,
+          }}
+        >
+          {exercise.title_vi || exercise.title}
+        </Text>
+
+        {snippet ? (
+          <View
+            style={{
+              paddingHorizontal: 11,
+              paddingVertical: 9,
+              borderRadius: 12,
+              backgroundColor: colors.surfaceSubtle,
+              borderWidth: 1,
+              borderColor: isDark
+                ? 'rgba(148, 163, 184, 0.12)'
+                : 'rgba(148, 163, 184, 0.16)',
+            }}
+          >
+            <Text
+              numberOfLines={2}
+              style={{
+                fontSize: 12,
+                lineHeight: 18,
+                color: colors.textSecondary,
+              }}
+            >
+              {snippet}
+            </Text>
+          </View>
+        ) : null}
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingTop: 4,
+            gap: 8,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 10,
+              flexWrap: 'wrap',
+              flex: 1,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Target size={12} color={colors.textTertiary} />
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '600',
+                  color: colors.textSecondary,
+                }}
+              >
+                {exercise.min_words ?? 0}–{exercise.max_words || '∞'} từ
+              </Text>
+            </View>
+
+            {!!exercise.keywords && exercise.keywords.length > 0 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Sparkles size={12} color="#EA580C" />
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '700',
+                    color: isDark ? '#FB923C' : '#C2410C',
+                  }}
+                >
+                  {exercise.keywords.length} từ khóa
+                </Text>
+              </View>
+            ) : null}
+
+            {typeof exercise.avg_score === 'number' && exercise.avg_score > 0 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                <Award size={12} color="#10B981" />
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: '800',
+                    color: '#10B981',
+                  }}
+                >
+                  {Math.round(exercise.avg_score)}%
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              paddingHorizontal: 13,
+              paddingVertical: 8,
+              borderRadius: 999,
+              backgroundColor: meta.accent,
+              shadowColor: meta.accent,
+              shadowOffset: { width: 0, height: 3 },
+              shadowOpacity: 0.25,
+              shadowRadius: 6,
+              elevation: 2,
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
+              Viết ngay
+            </Text>
+            <ArrowRight size={13} color="#FFFFFF" />
+          </View>
         </View>
       </View>
-    </TouchableOpacity>
+    </AnimatedPressable>
+  )
+}
+
+export function WritingDraftCard({
+  title,
+  wordCount,
+  onResume,
+}: {
+  title: string
+  wordCount: number
+  onResume: () => void
+}) {
+  const { colors, isDark } = useTheme()
+  return (
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityLabel={`Tiếp tục bản nháp ${title}`}
+      onPress={onResume}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        padding: 13,
+        borderRadius: 18,
+        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
+        borderWidth: 1,
+        borderColor: isDark ? 'rgba(245, 158, 11, 0.32)' : '#FDE68A',
+      }}
+    >
+      <View
+        style={{
+          width: 40,
+          height: 40,
+          borderRadius: 13,
+          backgroundColor: isDark ? 'rgba(245, 158, 11, 0.22)' : '#FEF3C7',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <FileEdit size={18} color="#D97706" />
+      </View>
+
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text
+          style={{
+            fontSize: 11,
+            fontWeight: '700',
+            color: isDark ? '#FBBF24' : '#B45309',
+          }}
+        >
+          Bản nháp trên máy · {wordCount} từ
+        </Text>
+        <Text
+          numberOfLines={1}
+          style={{
+            fontSize: 14,
+            fontWeight: '700',
+            color: colors.textPrimary,
+          }}
+        >
+          {title}
+        </Text>
+      </View>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 4,
+          paddingHorizontal: 11,
+          paddingVertical: 7,
+          borderRadius: 999,
+          backgroundColor: '#D97706',
+        }}
+      >
+        <Play size={11} color="#FFFFFF" fill="#FFFFFF" />
+        <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
+          Viết tiếp
+        </Text>
+      </View>
+    </AnimatedPressable>
+  )
+}
+
+export function WritingHistoryCard({
+  row,
+  onOpen,
+}: {
+  row: WritingSubmission
+  onOpen: () => void
+}) {
+  const { colors, isDark } = useTheme()
+  const scoreText = writingScoreLabel(row)
+  const numericScore =
+    typeof row.overall_score === 'number'
+      ? row.overall_score
+      : typeof row.raw_score === 'number' &&
+          typeof row.max_score === 'number' &&
+          row.max_score > 0
+        ? (row.raw_score / row.max_score) * 100
+        : null
+
+  const tone =
+    numericScore === null
+      ? { color: colors.primary, bg: isDark ? 'rgba(99, 102, 241, 0.18)' : '#EEF2FF' }
+      : numericScore >= 80
+        ? { color: '#10B981', bg: isDark ? 'rgba(16, 185, 129, 0.16)' : '#ECFDF5' }
+        : numericScore >= 50
+          ? { color: '#F59E0B', bg: isDark ? 'rgba(245, 158, 11, 0.16)' : '#FFFBEB' }
+          : { color: '#F43F5E', bg: isDark ? 'rgba(244, 63, 94, 0.16)' : '#FFF1F2' }
+
+  const title =
+    row.exercise?.title_vi ||
+    row.exercise?.title ||
+    row.task_snapshot?.title ||
+    'Bài viết đã lưu'
+
+  return (
+    <AnimatedPressable
+      accessibilityRole="button"
+      accessibilityLabel={`Xem chi tiết ${title}`}
+      onPress={onOpen}
+      style={{
+        backgroundColor: colors.surface,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: colors.border,
+        padding: 15,
+        gap: 10,
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isDark ? 0.2 : 0.05,
+        shadowRadius: 10,
+        elevation: 2,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View
+          style={{
+            minWidth: 58,
+            height: 46,
+            paddingHorizontal: 10,
+            borderRadius: 14,
+            backgroundColor: tone.bg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontSize: 14, fontWeight: '800', color: tone.color }}>
+            {scoreText}
+          </Text>
+        </View>
+
+        <View style={{ flex: 1, gap: 3 }}>
+          <Text
+            numberOfLines={2}
+            style={{
+              fontSize: 14,
+              fontWeight: '800',
+              lineHeight: 20,
+              color: colors.textPrimary,
+            }}
+          >
+            {title}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary }}>
+              {row.word_count} từ
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+              <Clock size={11} color={colors.textTertiary} />
+              <Text style={{ fontSize: 11, color: colors.textTertiary }}>
+                {new Date(row.created_at).toLocaleDateString('vi-VN')}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 12,
+            backgroundColor: colors.surfaceSubtle,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <ArrowRight size={16} color={colors.textSecondary} />
+        </View>
+      </View>
+
+      {row.content ? (
+        <View
+          style={{
+            paddingHorizontal: 11,
+            paddingVertical: 8,
+            borderRadius: 12,
+            backgroundColor: colors.surfaceSubtle,
+          }}
+        >
+          <Text
+            numberOfLines={2}
+            style={{
+              fontSize: 12,
+              lineHeight: 18,
+              color: colors.textSecondary,
+            }}
+          >
+            {row.content}
+          </Text>
+        </View>
+      ) : null}
+    </AnimatedPressable>
+  )
+}
+
+export function WritingListSkeleton() {
+  const { colors } = useTheme()
+  return (
+    <View style={{ gap: 12 }}>
+      {[0, 1, 2].map((item) => (
+        <View
+          key={item}
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: 22,
+            borderWidth: 1,
+            borderColor: colors.border,
+            padding: 16,
+            gap: 12,
+          }}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <AnimatedSkeleton width={110} height={24} borderRadius={999} />
+            <AnimatedSkeleton width={84} height={22} borderRadius={8} />
+          </View>
+          <AnimatedSkeleton width="86%" height={18} borderRadius={8} />
+          <AnimatedSkeleton width="100%" height={46} borderRadius={12} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <AnimatedSkeleton width={140} height={18} borderRadius={8} />
+            <AnimatedSkeleton width={92} height={34} borderRadius={999} />
+          </View>
+        </View>
+      ))}
+    </View>
   )
 }
