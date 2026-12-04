@@ -1,4 +1,4 @@
-// Component modal thông báo kết thúc phiên đăng nhập khi phát hiện đăng nhập từ thiết bị khác
+// Component modal thông báo kết thúc phiên đăng nhập do tài khoản bị tạm khóa hoặc đăng nhập từ thiết bị khác.
 import { useEffect, useRef } from 'react'
 import {
   View,
@@ -9,15 +9,18 @@ import {
   Easing,
   StyleSheet,
 } from 'react-native'
-import { LogOut } from 'lucide-react-native'
+import { Ban, LogOut } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { theme } from '@/styles/theme'
 
 export function SessionKickoutModal() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isVi = i18n.language === 'vi'
   const kickoutMessage = useAuthStore((state) => state.kickoutMessage)
+  const kickoutReason = useAuthStore((state) => state.kickoutReason)
   const clearKickout = useAuthStore((state) => state.clearKickout)
+  const isAccountBlocked = kickoutReason === 'ACCOUNT_BLOCKED'
 
   const fadeAnim = useRef(new Animated.Value(0)).current
   const scaleAnim = useRef(new Animated.Value(0.9)).current
@@ -149,7 +152,11 @@ export function SessionKickoutModal() {
                 justifyContent: 'center',
               }}
             >
-              <LogOut size={26} color={theme.colors.error} />
+              {isAccountBlocked ? (
+                <Ban size={26} color={theme.colors.error} />
+              ) : (
+                <LogOut size={26} color={theme.colors.error} />
+              )}
             </View>
           </View>
 
@@ -157,7 +164,11 @@ export function SessionKickoutModal() {
             className="text-[17px] font-black text-textPrimary text-center mb-2 tracking-tight px-1"
             style={{ letterSpacing: -0.3 }}
           >
-            {t('common.sessionTerminatedTitle')}
+            {isAccountBlocked
+              ? isVi
+                ? 'Tài khoản đã bị tạm khóa'
+                : 'Account Suspended'
+              : t('common.sessionTerminatedTitle')}
           </Text>
 
           <Text className="text-[13px] text-textSecondary text-center leading-relaxed mb-6 px-1 font-medium">
@@ -167,12 +178,18 @@ export function SessionKickoutModal() {
           <View className="w-full">
             <TouchableOpacity
               className="w-full h-12 rounded-2xl items-center justify-center shadow-xs active:opacity-85"
-              style={{ backgroundColor: theme.colors.primary }}
+              style={{
+                backgroundColor: isAccountBlocked ? theme.colors.error : theme.colors.primary,
+              }}
               onPress={handleAcknowledge}
               activeOpacity={0.85}
             >
               <Text className="text-sm font-bold text-white">
-                {t('common.understandAndReLogin')}
+                {isAccountBlocked
+                  ? isVi
+                    ? 'Quay lại đăng nhập'
+                    : 'Back to Login'
+                  : t('common.understandAndReLogin')}
               </Text>
             </TouchableOpacity>
           </View>

@@ -4,7 +4,13 @@ import i18n from '@/i18n/i18n.config'
 import { authService } from '@/features/auth/services/auth.service'
 import { userService } from '@/features/user/services/user.service'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
-import { isUnauthorizedError, onUnauthorized, onSessionTerminated } from '@/services/api.client'
+import {
+  isAccountBlockedMessage,
+  isUnauthorizedError,
+  onUnauthorized,
+  onSessionTerminated,
+  type SessionKickoutReason,
+} from '@/services/api.client'
 import { stopSessionStream } from '@/services/session.stream'
 import { getQueryClient } from '@/config/query.config'
 import type { User, LoginPayload, RegisterPayload, SocialLoginPayload } from '@/types/api.types'
@@ -17,6 +23,7 @@ interface AuthState {
   isLoading: boolean
   error: string | null
   kickoutMessage: string | null
+  kickoutReason: SessionKickoutReason
   setUser: (user: User | null) => void
   login: (payload: LoginPayload) => Promise<void>
   socialLogin: (payload: SocialLoginPayload) => Promise<void>
@@ -28,7 +35,7 @@ interface AuthState {
   logout: () => Promise<void>
   checkAuth: () => Promise<void>
   clearError: () => void
-  triggerKickout: (message?: string) => Promise<void>
+  triggerKickout: (message?: string, reason?: SessionKickoutReason) => Promise<void>
   clearKickout: () => void
 }
 
@@ -93,6 +100,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   isLoading: true,
   error: null,
   kickoutMessage: null,
+  kickoutReason: 'OTHER_DEVICE',
 
   setUser: (user) => {
     if (user?.role === 'ADMIN') {
@@ -273,19 +281,27 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
     } finally {
       getQueryClient().clear()
-      set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false, error: null, kickoutMessage: null })
+      set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false, error: null, kickoutMessage: null, kickoutReason: 'OTHER_DEVICE' })
     }
   },
 
-  triggerKickout: async (message?: string) => {
+  triggerKickout: async (message?: string, reason?: SessionKickoutReason) => {
     stopSessionStream()
     getQueryClient().clear()
     await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
     await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
     await storage.remove(STORAGE_KEYS.USER)
+    const isBlocked = reason === 'ACCOUNT_BLOCKED' || isAccountBlockedMessage(message || '')
+    const resolvedReason: SessionKickoutReason = isBlocked ? 'ACCOUNT_BLOCKED' : 'OTHER_DEVICE'
+    const resolvedMessage = isBlocked
+      ? message && message.toLowerCase().includes('khóa')
+        ? message
+        : 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
+      : message || i18n.t('common.sessionTerminatedDesc')
     set({
       user: null,
-      kickoutMessage: message || i18n.t('common.sessionTerminatedDesc'),
+      kickoutReason: resolvedReason,
+      kickoutMessage: resolvedMessage,
       error: null,
     })
   },
@@ -293,6 +309,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   clearKickout: () => {
     set({
       kickoutMessage: null,
+      kickoutReason: 'OTHER_DEVICE',
       isAuthenticated: false,
       user: null,
     })
@@ -367,6 +384,6 @@ onUnauthorized(() => {
   useAuthStore.setState({ user: null, isAuthenticated: false, isHydrated: true, error: null })
 })
 
-onSessionTerminated((message) => {
-  useAuthStore.getState().triggerKickout(message)
+onSessionTerminated((message, reason) => {
+  useAuthStore.getState().triggerKickout(message, reason)
 })

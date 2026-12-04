@@ -2,7 +2,7 @@
 import { AppState, type AppStateStatus } from 'react-native'
 import { API_CONFIG } from '@/config/api.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
-import { apiClient, emitSessionTerminated } from '@/services/api.client'
+import { apiClient, emitSessionTerminated, type SessionKickoutReason } from '@/services/api.client'
 
 let activeXhr: XMLHttpRequest | null = null
 let activeEventSource: EventSource | null = null
@@ -113,10 +113,14 @@ export const startSessionStream = async (shouldCheckSession?: () => boolean): Pr
 
       es.onmessage = (event) => {
         try {
-          const data = JSON.parse(event.data) as { type?: string; message?: string }
+          const data = JSON.parse(event.data) as {
+            type?: string
+            message?: string
+            reason?: SessionKickoutReason
+          }
           if (data.type === 'SESSION_TERMINATED') {
             stopSessionStream()
-            emitSessionTerminated(data.message)
+            emitSessionTerminated(data.message, data.reason)
           }
         } catch {}
       }
@@ -153,10 +157,14 @@ export const startSessionStream = async (shouldCheckSession?: () => boolean): Pr
         if (trimmed.startsWith('data:')) {
           const payloadStr = trimmed.slice(5).trim()
           try {
-            const data = JSON.parse(payloadStr) as { type?: string; message?: string }
+            const data = JSON.parse(payloadStr) as {
+              type?: string
+              message?: string
+              reason?: SessionKickoutReason
+            }
             if (data.type === 'SESSION_TERMINATED') {
               stopSessionStream()
-              emitSessionTerminated(data.message)
+              emitSessionTerminated(data.message, data.reason)
             }
           } catch {}
         }

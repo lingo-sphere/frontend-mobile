@@ -31,8 +31,23 @@ export function isUnauthorizedError(error: unknown): boolean {
   return status === 401 || status === 403
 }
 
+export type SessionKickoutReason = 'ACCOUNT_BLOCKED' | 'OTHER_DEVICE'
+
+export function isAccountBlockedMessage(message: string): boolean {
+  const lower = message.toLowerCase()
+  return (
+    lower.includes('không còn hoạt động') ||
+    lower.includes('bị tạm khóa') ||
+    lower.includes('bị khóa') ||
+    lower.includes('account blocked')
+  )
+}
+
 function isKickoutMessage(message: string): boolean {
-  return /(?:thi\u1ebft b\u1ecb kh\u00e1c|\u0111\u0103ng nh\u1eadp tr\u00ean m\u1ed9t thi\u1ebft b\u1ecb|another device)/i.test(message)
+  return (
+    /(?:thi\u1ebft b\u1ecb kh\u00e1c|\u0111\u0103ng nh\u1eadp tr\u00ean m\u1ed9t thi\u1ebft b\u1ecb|another device)/i.test(message) ||
+    isAccountBlockedMessage(message)
+  )
 }
 
 function extractRefreshErrorMessage(error: unknown): string {
@@ -57,7 +72,7 @@ export const emitUnauthorized = (message?: string): void => {
   unauthorizedListeners.forEach((listener) => listener(message))
 }
 
-type SessionTerminatedListener = (message?: string) => void
+type SessionTerminatedListener = (message?: string, reason?: SessionKickoutReason) => void
 const sessionTerminatedListeners = new Set<SessionTerminatedListener>()
 
 export const onSessionTerminated = (listener: SessionTerminatedListener): (() => void) => {
@@ -67,8 +82,8 @@ export const onSessionTerminated = (listener: SessionTerminatedListener): (() =>
   }
 }
 
-export const emitSessionTerminated = (message?: string): void => {
-  sessionTerminatedListeners.forEach((listener) => listener(message))
+export const emitSessionTerminated = (message?: string, reason?: SessionKickoutReason): void => {
+  sessionTerminatedListeners.forEach((listener) => listener(message, reason))
 }
 
 export const apiClient: AxiosInstance = axios.create({
@@ -176,12 +191,16 @@ apiClient.interceptors.response.use(
         originalRequest.url?.includes(API_CONFIG.ENDPOINTS.AUTH.RESET_PASSWORD) ||
         originalRequest.url?.includes(API_CONFIG.ENDPOINTS.AUTH.REFRESH_TOKEN)
 
-      if (isKickout) {
+      if (isKickout && !isAuthEndpoint) {
+        const isBlocked = isAccountBlockedMessage(errorMsg)
+        const resolvedMsg = isBlocked
+          ? 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
+          : errorMsg || i18n.t('common.sessionTerminatedDesc')
         await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
         await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
         await storage.remove(STORAGE_KEYS.USER)
-        emitSessionTerminated(errorMsg || i18n.t('common.sessionTerminatedDesc'))
-        return Promise.reject(new ApiRequestError(errorMsg || i18n.t('common.sessionTerminatedDesc'), 401))
+        emitSessionTerminated(resolvedMsg, isBlocked ? 'ACCOUNT_BLOCKED' : 'OTHER_DEVICE')
+        return Promise.reject(new ApiRequestError(resolvedMsg, 401))
       }
 
       if (isAuthEndpoint) {
@@ -227,15 +246,18 @@ apiClient.interceptors.response.use(
           const refreshStatus = getErrorStatus(refreshErr)
 
           if (isKickoutMessage(refreshMsg)) {
+            const isBlocked = isAccountBlockedMessage(refreshMsg)
             const kickoutError = new ApiRequestError(
-              refreshMsg || i18n.t('common.sessionTerminatedDesc'),
+              isBlocked
+                ? 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
+                : refreshMsg || i18n.t('common.sessionTerminatedDesc'),
               401,
             )
             processQueue(kickoutError, null)
             await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
             await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
             await storage.remove(STORAGE_KEYS.USER)
-            emitSessionTerminated(kickoutError.message)
+            emitSessionTerminated(kickoutError.message, isBlocked ? 'ACCOUNT_BLOCKED' : 'OTHER_DEVICE')
             return Promise.reject(kickoutError)
           }
 
