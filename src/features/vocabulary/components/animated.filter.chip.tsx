@@ -97,61 +97,63 @@ export function AnimatedFilterChip({
   }))
 
   return (
-    <Animated.View layout={CHIP_LAYOUT_TRANSITION} style={containerStyle}>
-      <Pressable
-        onPress={onPress}
-        onPressIn={() => {
-          pressScale.set(withSpring(0.92, { damping: 18, stiffness: 360 }))
-        }}
-        onPressOut={() => {
-          pressScale.set(withSpring(1, { damping: 15, stiffness: 280 }))
-        }}
-      >
-        <Animated.View
-          style={[
-            {
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingHorizontal: 11.5,
-              paddingVertical: 6.5,
-              borderRadius: 11,
-              borderWidth: 1,
-              shadowColor: activeBackgroundColor,
-              shadowOffset: { width: 0, height: 2 },
-              shadowRadius: 6,
-              elevation: active ? 2 : 0,
-            },
-            pillStyle,
-          ]}
+    <Animated.View layout={CHIP_LAYOUT_TRANSITION}>
+      <Animated.View collapsable={false} style={containerStyle}>
+        <Pressable
+          onPress={onPress}
+          onPressIn={() => {
+            pressScale.set(withSpring(0.92, { damping: 18, stiffness: 360 }))
+          }}
+          onPressOut={() => {
+            pressScale.set(withSpring(1, { damping: 15, stiffness: 280 }))
+          }}
         >
-          {showCheck ? (
-            <Animated.View
-              style={[
-                {
-                  overflow: 'hidden',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                },
-                checkContainerStyle,
-              ]}
-            >
-              <Check size={10.5} color="#ffffff" strokeWidth={2.9} />
-            </Animated.View>
-          ) : null}
-          <Animated.Text
+          <Animated.View
             style={[
               {
-                fontSize: 11.5,
-                fontWeight: active ? '800' : '600',
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: 11.5,
+                paddingVertical: 6.5,
+                borderRadius: 11,
+                borderWidth: 1,
+                shadowColor: activeBackgroundColor,
+                shadowOffset: { width: 0, height: 2 },
+                shadowRadius: 6,
+                elevation: active ? 2 : 0,
               },
-              textStyle,
+              pillStyle,
             ]}
-            numberOfLines={1}
           >
-            {label}
-          </Animated.Text>
-        </Animated.View>
-      </Pressable>
+            {showCheck ? (
+              <Animated.View
+                style={[
+                  {
+                    overflow: 'hidden',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                  checkContainerStyle,
+                ]}
+              >
+                <Check size={10.5} color="#ffffff" strokeWidth={2.9} />
+              </Animated.View>
+            ) : null}
+            <Animated.Text
+              style={[
+                {
+                  fontSize: 11.5,
+                  fontWeight: active ? '800' : '600',
+                },
+                textStyle,
+              ]}
+              numberOfLines={1}
+            >
+              {label}
+            </Animated.Text>
+          </Animated.View>
+        </Pressable>
+      </Animated.View>
     </Animated.View>
   )
 }
@@ -174,21 +176,22 @@ export function AnimatedSelectedTag({ label, onRemove }: AnimatedSelectedTagProp
       entering={ZoomIn.duration(200).springify().damping(16).stiffness(280)}
       exiting={ZoomOut.duration(140)}
       layout={CHIP_LAYOUT_TRANSITION}
-      style={scaleStyle}
     >
-      <Pressable
-        onPress={onRemove}
-        onPressIn={() => {
-          scale.set(withSpring(0.92, { damping: 18, stiffness: 360 }))
-        }}
-        onPressOut={() => {
-          scale.set(withSpring(1, { damping: 15, stiffness: 280 }))
-        }}
-        className="flex-row items-center gap-1 px-2.5 py-1 rounded-xl bg-primarySoft border border-primary/25"
-      >
-        <Text className="text-[11px] font-extrabold text-primary">{label}</Text>
-        <X size={11} color={colors.primary} strokeWidth={2.5} />
-      </Pressable>
+      <Animated.View collapsable={false} style={scaleStyle}>
+        <Pressable
+          onPress={onRemove}
+          onPressIn={() => {
+            scale.set(withSpring(0.92, { damping: 18, stiffness: 360 }))
+          }}
+          onPressOut={() => {
+            scale.set(withSpring(1, { damping: 15, stiffness: 280 }))
+          }}
+          className="flex-row items-center gap-1 px-2.5 py-1 rounded-xl bg-primarySoft border border-primary/25"
+        >
+          <Text className="text-[11px] font-extrabold text-primary">{label}</Text>
+          <X size={11} color={colors.primary} strokeWidth={2.5} />
+        </Pressable>
+      </Animated.View>
     </Animated.View>
   )
 }
