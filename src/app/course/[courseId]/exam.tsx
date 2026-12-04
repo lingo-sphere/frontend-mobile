@@ -39,6 +39,7 @@ import { ExamBottomDock } from '@/components/exam/exam.bottom.dock'
 import { ExamPaletteSheet } from '@/components/exam/exam.palette.sheet'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { getListeningMaskMode } from '@/lib/listening.mask'
 
 interface QuestionItem {
   id: string
@@ -48,6 +49,8 @@ interface QuestionItem {
   correctAnswer?: string
   explanation?: string
   category?: string
+  partNumber?: number | string
+  skillType?: string
   imageUrl?: string
   audioUrl?: string
 }
@@ -241,6 +244,11 @@ export default function CourseExamScreen() {
           correctAnswer: q.correct_answer ? String(q.correct_answer) : 'A',
           explanation: q.explanation ? String(q.explanation) : undefined,
           category: q.category ? String(q.category) : undefined,
+          partNumber:
+            typeof rawQ.part_number === 'number' || typeof rawQ.part_number === 'string'
+              ? rawQ.part_number
+              : undefined,
+          skillType: typeof rawQ.skill_type === 'string' ? rawQ.skill_type : undefined,
           imageUrl: img ? resolveMediaUrl(String(img)) : undefined,
           audioUrl: aud ? resolveMediaUrl(String(aud)) : undefined,
         })
@@ -287,6 +295,11 @@ export default function CourseExamScreen() {
             correctAnswer: q.correct_answer ? String(q.correct_answer) : 'A',
             explanation: q.explanation ? String(q.explanation) : undefined,
             category: q.category ? String(q.category) : undefined,
+            partNumber:
+              typeof rawQ.part_number === 'number' || typeof rawQ.part_number === 'string'
+                ? rawQ.part_number
+                : undefined,
+            skillType: typeof rawQ.skill_type === 'string' ? rawQ.skill_type : undefined,
             imageUrl: img ? resolveMediaUrl(String(img)) : undefined,
             audioUrl: aud ? resolveMediaUrl(String(aud)) : undefined,
           })
@@ -318,6 +331,11 @@ export default function CourseExamScreen() {
                 options: opts,
                 correctAnswer: q.correct_answer ? String(q.correct_answer) : 'A',
                 explanation: q.explanation || undefined,
+                partNumber:
+                  typeof rawQ.part_number === 'number' || typeof rawQ.part_number === 'string'
+                    ? rawQ.part_number
+                    : undefined,
+                skillType: typeof rawQ.skill_type === 'string' ? rawQ.skill_type : undefined,
                 imageUrl: img ? resolveMediaUrl(String(img)) : undefined,
                 audioUrl: aud ? resolveMediaUrl(String(aud)) : undefined,
               })
@@ -803,6 +821,13 @@ export default function CourseExamScreen() {
             options={currentQuestion.options}
             selectedOption={answers[currentQuestion.questionNumber]}
             isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
+            listeningMaskMode={getListeningMaskMode({
+              partNumber: currentQuestion.partNumber,
+              skillType: currentQuestion.skillType,
+              hasAudio: Boolean(currentQuestion.audioUrl),
+              hasImage: Boolean(currentQuestion.imageUrl),
+              questionText: currentQuestion.questionText,
+            })}
             flagLabel={
               flaggedQuestions[currentQuestion.questionNumber]
                 ? t('toeicExam.questionFlagged')

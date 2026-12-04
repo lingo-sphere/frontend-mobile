@@ -40,6 +40,7 @@ import { ExamBottomDock } from '@/components/exam/exam.bottom.dock'
 import { ExamPaletteSheet } from '@/components/exam/exam.palette.sheet'
 import { ApiRequestError } from '@/services/api.client'
 import { getToeicQuestionId } from '@/features/toeic/lib/exam.question.id'
+import { getListeningMaskMode } from '@/lib/listening.mask'
 
 interface FlatQuestion {
   id: string
@@ -566,6 +567,12 @@ export default function ToeicExamRoomScreen() {
             options={currentQuestion.options}
             selectedOption={answers[currentQuestion.questionNumber]}
             isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
+            listeningMaskMode={getListeningMaskMode({
+              partNumber: currentQuestion.partNumber,
+              hasAudio: Boolean(rawAudio),
+              hasImage: Boolean(currentQuestion.imageUrl),
+              questionText: currentQuestion.questionText,
+            })}
             flagLabel={
               flaggedQuestions[currentQuestion.questionNumber]
                 ? t('toeicExam.questionFlagged')

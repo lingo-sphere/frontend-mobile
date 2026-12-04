@@ -938,14 +938,114 @@ export function ListeningWorkspace({
                               color: colors.textPrimary,
                             }}
                           >
-                            {q.text.trim()
-                              ? q.text
-                              : kind === 'part1'
-                                ? 'Chọn đáp án mô tả đúng nhất bức tranh'
-                                : 'Chọn đáp án phù hợp nhất'}
+                            {kind === 'part1'
+                              ? 'Nghe và chọn mô tả phù hợp nhất với bức ảnh'
+                              : kind === 'part2'
+                                ? 'Nghe câu hỏi và chọn câu trả lời phù hợp nhất'
+                                : q.text.trim()
+                                  ? q.text
+                                  : 'Chọn đáp án phù hợp nhất'}
                           </Text>
                         </View>
 
+                        {kind === 'part1' || kind === 'part2' ? (
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              flexWrap: 'wrap',
+                              gap: 10,
+                            }}
+                          >
+                            {q.options.map((option) => {
+                              const isSelected = selectedKey === option.key
+                              const isThreeCols = q.options.length === 3
+                              return (
+                                <AnimatedPressable
+                                  key={option.key}
+                                  accessibilityRole="radio"
+                                  accessibilityState={{
+                                    selected: isSelected,
+                                    disabled: optionsDisabled,
+                                  }}
+                                  accessibilityLabel={`Đáp án ${option.key}`}
+                                  disabled={optionsDisabled}
+                                  onPress={() =>
+                                    state.update({
+                                      answers: {
+                                        ...state.draft.answers,
+                                        [q.key]: option.key,
+                                      },
+                                    })
+                                  }
+                                  style={{
+                                    width: isThreeCols ? '31%' : '48%',
+                                    flexGrow: 1,
+                                    minHeight: 56,
+                                    flexDirection: 'row',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: 10,
+                                    paddingHorizontal: 12,
+                                    paddingVertical: 11,
+                                    borderRadius: 15,
+                                    borderWidth: 1.5,
+                                    borderColor: isSelected
+                                      ? colors.primary
+                                      : colors.border,
+                                    backgroundColor: isSelected
+                                      ? isDark
+                                        ? 'rgba(99, 102, 241, 0.22)'
+                                        : '#EEF2FF'
+                                      : colors.surfaceSubtle,
+                                    opacity: optionsDisabled && !isSelected ? 0.6 : 1,
+                                  }}
+                                >
+                                  <View
+                                    style={{
+                                      width: 32,
+                                      height: 32,
+                                      borderRadius: 10,
+                                      backgroundColor: isSelected
+                                        ? colors.primary
+                                        : colors.surface,
+                                      borderWidth: isSelected ? 0 : 1,
+                                      borderColor: colors.border,
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                    }}
+                                  >
+                                    <Text
+                                      style={{
+                                        fontSize: 14,
+                                        fontWeight: '900',
+                                        color: isSelected
+                                          ? '#FFFFFF'
+                                          : colors.textPrimary,
+                                      }}
+                                    >
+                                      {option.key}
+                                    </Text>
+                                  </View>
+
+                                  {isSelected ? (
+                                    <View
+                                      style={{
+                                        width: 20,
+                                        height: 20,
+                                        borderRadius: 10,
+                                        backgroundColor: colors.primary,
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                      }}
+                                    >
+                                      <Check size={12} color="#FFFFFF" strokeWidth={3} />
+                                    </View>
+                                  ) : null}
+                                </AnimatedPressable>
+                              )
+                            })}
+                          </View>
+                        ) : (
                         <View style={{ gap: 8 }}>
                           {q.options.map((option) => {
                             const isSelected = selectedKey === option.key
@@ -1047,6 +1147,7 @@ export function ListeningWorkspace({
                             )
                           })}
                         </View>
+                        )}
                       </View>
                     )
                   })}
