@@ -1,4 +1,14 @@
 {
+  "mistakeVaultUI": {
+    "eyebrow": "SỔ TAY TIẾN BỘ",
+    "headline": "Mỗi lỗi sai, một bước tiến.",
+    "description": "Ôn lại điều chưa vững, ghi nhớ điều đã học.",
+    "reviewList": "Góc ôn tập của bạn",
+    "explanation": "Ghi nhớ cách dùng",
+    "nextReview": "Lần ôn tiếp: {{date}}",
+    "streak": "Đúng liên tiếp: {{count}} lần",
+    "practice": "Luyện thêm kỹ năng này"
+  },
   "progressWebNotice": {
     "linkUnavailable": "Liên kết xem tiến độ trên web hiện chưa sẵn sàng. Vui lòng thử lại sau.",
     "openWeb": "Mở trang web",

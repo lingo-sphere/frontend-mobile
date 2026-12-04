@@ -1,4 +1,4 @@
-// Màn hình Cài đặt hệ thống quản lý giao diện tối, mục tiêu hàng ngày, thông báo, âm thanh, cập nhật và tài khoản
+// Màn hình Cài đặt hệ thống quản lý mục tiêu hàng ngày, thông báo, âm thanh, cập nhật và tài khoản
 import { useState } from 'react'
 import {
   View,
@@ -19,7 +19,6 @@ import {
   Info,
   LogOut,
   Sparkles,
-  Moon,
   Trash2,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
@@ -34,7 +33,7 @@ import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 export default function SettingsScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
-  const { colors, isDark, toggleTheme } = useTheme()
+  const { colors } = useTheme()
   const logout = useAuthStore((state) => state.logout)
 
   const isEnglish = Boolean(i18n.language && i18n.language.startsWith('en'))
@@ -100,26 +99,6 @@ export default function SettingsScreen() {
       </View>
 
       <ScrollView contentContainerClassName="p-4 gap-4 pb-12" showsVerticalScrollIndicator={false}>
-        <View className="gap-2.5">
-          <View className="flex-row items-center gap-1.5 px-1">
-            <Moon size={15} color={colors.primary} />
-            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">{t('settings.appearanceSection')}</Text>
-          </View>
-          <View className="bg-surface rounded-3xl border border-borderLight shadow-sm overflow-hidden">
-            <View className="flex-row justify-between items-center px-4 py-3.5">
-              <View className="flex-1 mr-2.5">
-                <Text className="text-xs font-bold text-textPrimary">{t('settings.themeModeTitle')}</Text>
-                <Text className="text-[11px] text-textTertiary mt-0.5">{t('settings.themeModeDesc')}</Text>
-              </View>
-              <AnimatedSwitch
-                value={isDark}
-                onValueChange={toggleTheme}
-                accessibilityLabel={t('settings.themeModeTitle')}
-              />
-            </View>
-          </View>
-        </View>
-
         <View className="gap-2.5">
           <View className="flex-row items-center gap-1.5 px-1">
             <Clock size={15} color={colors.primary} />

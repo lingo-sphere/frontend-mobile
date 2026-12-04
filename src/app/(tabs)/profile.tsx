@@ -33,6 +33,8 @@ import {
   Sparkles,
   ShieldCheck,
   Camera,
+  Moon,
+  Sun,
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { changeLanguage } from '@/i18n/i18n.config'
@@ -48,7 +50,7 @@ import { AnimatedSwitch } from '@/components/ui/motion/animated.switch'
 export default function ProfileScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
-  const { colors } = useTheme()
+  const { colors, isDark, setTheme } = useTheme()
   const user = useAuthStore((s) => s.user)
   const checkAuth = useAuthStore((s) => s.checkAuth)
   const avatarUri = resolveMediaUrl(user?.avatar_url)
@@ -443,35 +445,42 @@ export default function ProfileScreen() {
           </TouchableOpacity>
 
           <View className="flex-row items-center justify-between p-3.5 border-b border-borderLight">
-            <View className="flex-row items-center flex-1 mr-2">
+            <View className="flex-row items-center flex-1 min-w-0 mr-3">
+              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-primarySoft border border-primary/20">
+                {isDark ? <Moon size={18} color={colors.primary} /> : <Sun size={18} color={colors.primary} />}
+              </View>
+              <View className="flex-1 min-w-0">
+                <Text className="text-[13px] font-bold text-textPrimary">{t('settings.themeModeTitle')}</Text>
+                <Text className="text-[11px] font-medium text-textTertiary mt-0.5">{t('settings.themeModeDesc')}</Text>
+              </View>
+            </View>
+            <View style={{ width: 50, flexShrink: 0 }}>
+              <AnimatedSwitch
+                value={isDark}
+                onValueChange={(enabled) => setTheme(enabled ? 'dark' : 'light')}
+                accessibilityLabel={t('settings.themeModeTitle')}
+              />
+            </View>
+          </View>
+
+          <View className="flex-row items-center justify-between p-3.5 border-b border-borderLight">
+            <View className="flex-row items-center flex-1 min-w-0 mr-3">
               <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-infoSoft border border-info/20 shadow-2xs">
                 <Globe size={18} color="#0284c7" />
               </View>
               <View className="flex-1">
                 <Text className="text-[13px] font-bold text-textPrimary">{t('profile.displayLanguage')}</Text>
                 <Text className="text-[11px] font-medium text-textTertiary mt-0.5">
-                  {isEnglish ? 'English' : 'Tiếng Việt'}
+                  {isEnglish ? 'EN · English' : 'VI · Tiếng Việt'}
                 </Text>
               </View>
             </View>
-            <View className="flex-row items-center gap-2">
-              <Text
-                className="text-[11px] font-extrabold"
-                style={{ color: !isEnglish ? colors.primary : colors.textTertiary }}
-              >
-                VI
-              </Text>
+            <View style={{ width: 50, flexShrink: 0 }}>
               <AnimatedSwitch
                 value={isEnglish}
                 onValueChange={(next) => void handleToggleLanguage(next)}
                 accessibilityLabel={t('profile.displayLanguage')}
               />
-              <Text
-                className="text-[11px] font-extrabold"
-                style={{ color: isEnglish ? colors.primary : colors.textTertiary }}
-              >
-                EN
-              </Text>
             </View>
           </View>
 

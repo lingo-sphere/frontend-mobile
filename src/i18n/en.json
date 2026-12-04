@@ -1,4 +1,14 @@
 {
+  "mistakeVaultUI": {
+    "eyebrow": "YOUR LEARNING NOTEBOOK",
+    "headline": "Every mistake is a step forward.",
+    "description": "Revisit tricky questions. Make what you learn stick.",
+    "reviewList": "Your review corner",
+    "explanation": "Learning note",
+    "nextReview": "Next review: {{date}}",
+    "streak": "Correct in a row: {{count}}",
+    "practice": "Practice this skill"
+  },
   "progressWebNotice": {
     "linkUnavailable": "The web progress link is currently unavailable. Please try again later.",
     "openWeb": "Open website",

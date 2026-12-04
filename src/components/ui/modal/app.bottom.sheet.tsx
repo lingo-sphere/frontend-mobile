@@ -1,6 +1,6 @@
 // Component Bottom Sheet dùng chung trượt từ đáy màn hình chạy trên UI thread Reanimated và tương thích Dark Mode
 import type React from 'react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   View,
   Text,
@@ -66,7 +66,13 @@ export function AppBottomSheet({
 
   const [isAnimatingOut, setIsAnimatingOut] = useState(false)
   const [keyboardHeight, setKeyboardHeight] = useState(0)
+  const closingRef = useRef(false)
+  const onCloseRef = useRef(onClose)
   const modalVisible = visible || isAnimatingOut
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
 
   const backdropOpacity = useSharedValue(0)
   const translateY = useSharedValue(screenHeight)
@@ -90,16 +96,18 @@ export function AppBottomSheet({
 
   const finishClose = useCallback(
     (shouldNotify: boolean) => {
-      setIsAnimatingOut(false)
       if (shouldNotify) {
-        onClose()
+        onCloseRef.current()
       }
+      closingRef.current = false
+      setIsAnimatingOut(false)
     },
-    [onClose],
+    [],
   )
 
   useEffect(() => {
     if (visible) {
+      if (closingRef.current) return
       if (reducedMotion) {
         backdropOpacity.set(1)
         translateY.set(0)
@@ -145,6 +153,8 @@ export function AppBottomSheet({
   }, [visible, isAnimatingOut, reducedMotion, screenHeight, backdropOpacity, translateY, finishClose])
 
   const handleDismiss = () => {
+    if (closingRef.current) return
+    closingRef.current = true
     Keyboard.dismiss()
     if (reducedMotion) {
       backdropOpacity.set(0)
