@@ -104,8 +104,8 @@ export default function ToeicExamRoomScreen() {
       exam.parts.forEach((part) => {
         part.questions.forEach((q) => {
           const rawQ = q as Record<string, unknown>
-          const rawImg = q.image_url || rawQ.media_url
-          const rawAud = q.audio_url || rawQ.media_url
+          const rawImg = q.image_url
+          const rawAud = part.part_number <= 4 ? (q.audio_url || rawQ.media_url) : undefined
           list.push({
             id: getToeicQuestionId(q, q.question_number),
             questionNumber: q.question_number,
@@ -175,8 +175,27 @@ export default function ToeicExamRoomScreen() {
               return { key: fallbackKey, text: String(opt ?? '') }
             })
 
-        const rawImg = typeof q.image_url === 'string' ? q.image_url : (typeof q.media_url === 'string' ? q.media_url : undefined)
-        const rawAud = typeof q.audio_url === 'string' ? q.audio_url : (typeof q.media_url === 'string' ? q.media_url : undefined)
+        const resolvedSkillType = isWriting
+          ? 'WRITING'
+          : isSpeaking
+            ? 'SPEAKING'
+            : skillType === 'READING'
+              ? 'READING'
+              : skillType === 'LISTENING'
+                ? 'LISTENING'
+                : typeof partNum === 'number' && partNum >= 5
+                  ? 'READING'
+                  : 'LISTENING'
+
+        const rawImg = typeof q.image_url === 'string' && q.image_url.trim() ? q.image_url.trim() : undefined
+        const rawAud =
+          resolvedSkillType === 'READING'
+            ? undefined
+            : typeof q.audio_url === 'string' && q.audio_url.trim()
+              ? q.audio_url.trim()
+              : typeof q.media_url === 'string' && q.media_url.trim()
+                ? q.media_url.trim()
+                : undefined
 
         list.push({
           id: getToeicQuestionId(q, qNum),
@@ -188,7 +207,7 @@ export default function ToeicExamRoomScreen() {
               ? 'Speaking'
               : String(q.part_title || `Part ${partNum}`),
           questionType: isWriting ? 'WRITING' : isSpeaking ? 'SPEAKING' : 'MULTIPLE_CHOICE',
-          skillType: isWriting ? 'WRITING' : isSpeaking ? 'SPEAKING' : skillType,
+          skillType: resolvedSkillType,
           imageUrl: rawImg ? resolveMediaUrl(rawImg) : undefined,
           audioUrl: rawAud ? resolveMediaUrl(rawAud) : undefined,
           questionText: typeof q.question_text === 'string' ? q.question_text : undefined,
@@ -205,7 +224,20 @@ export default function ToeicExamRoomScreen() {
   }, [exam])
 
   const currentQuestion = flatQuestions[currentIndex] || null
-  const rawAudio = currentQuestion?.audioUrl || exam?.audio_full_url || exam?.audio_url || null
+  const isListeningQuestion = Boolean(
+    currentQuestion &&
+      (currentQuestion.skillType === 'LISTENING' ||
+        (currentQuestion.questionType === 'MULTIPLE_CHOICE' &&
+          currentQuestion.skillType !== 'READING' &&
+          typeof currentQuestion.partNumber === 'number' &&
+          currentQuestion.partNumber >= 1 &&
+          currentQuestion.partNumber <= 4)),
+  )
+  const rawAudio = isListeningQuestion
+    ? currentQuestion?.audioUrl || exam?.audio_full_url || exam?.audio_url || null
+    : currentQuestion?.skillType === 'READING'
+      ? null
+      : currentQuestion?.audioUrl || null
   const audioSource = rawAudio ? resolveMediaUrl(rawAudio) : null
   const player = useAudioPlayer(audioSource, {
     updateInterval: 250,
@@ -623,7 +655,7 @@ export default function ToeicExamRoomScreen() {
         onSubmit={confirmSubmit}
       />
 
-      {(exam.audio_full_url || exam.audio_url || currentQuestion?.audioUrl) ? (
+      {rawAudio ? (
         <ExamAudioBar
           label={`ETS Audio Listening · Part ${currentQuestion?.partNumber || 1}`}
           isPlaying={playerStatus.playing}
