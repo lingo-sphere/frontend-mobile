@@ -2,6 +2,7 @@
 import { CourseSkillAssessment } from '@/features/courses/components/course.skill.assessment'
 import type { CourseSkillSubmission } from '@/features/courses/services/course.service'
 import { useState, useEffect, useMemo } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n/i18n.config'
 import {
@@ -40,6 +41,7 @@ import { ExamPaletteSheet } from '@/components/exam/exam.palette.sheet'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { getListeningMaskMode } from '@/lib/listening.mask'
+import { progressKeys } from '@/features/progress/keys/progress.keys'
 
 interface QuestionItem {
   id: string
@@ -101,6 +103,8 @@ function parseQuestionText(raw: unknown, defaultIndex: number): string {
 export default function CourseExamScreen() {
   const { t } = useTranslation()
   const router = useRouter()
+  const queryClient = useQueryClient()
+  const [isLeavingAfterSubmit, setIsLeavingAfterSubmit] = useState(false)
   const params = useLocalSearchParams<{ courseId: string; moduleId?: string; type?: string }>()
   const courseId = params.courseId || ''
   const moduleId = params.moduleId || ''
@@ -384,24 +388,32 @@ export default function CourseExamScreen() {
     finally { setIsSubmitting(false) }
   }
 
-  const handleSubmit = async () => {
-    if (questions.length === 0 || !hasAccess || isSubmitting || !sessionId) return
-    if (timeLeft > 0 && !awaitingGrading && (skillPrompts.speaking || skillPrompts.writing) && ['SPEAKING', 'WRITING'].some(skill => !skillSubmissions.some(item => item.skill === skill))) {
-      showToast({ type: 'info', message: t('courseExam.submitSpeakingWritingFirst') }); return
+  const handleSubmit = async (options?: { silent?: boolean }): Promise<boolean> => {
+    if (questions.length === 0 || !hasAccess || isSubmitting || !sessionId) return false
+    if (!options?.silent && timeLeft > 0 && !awaitingGrading && (skillPrompts.speaking || skillPrompts.writing) && ['SPEAKING', 'WRITING'].some(skill => !skillSubmissions.some(item => item.skill === skill))) {
+      showToast({ type: 'info', message: t('courseExam.submitSpeakingWritingFirst') }); return false
     }
     setIsSubmitting(true)
     try {
       const payload = { session_id: sessionId, answers: questions.map((q, index) => ({ question_index: index, question_id: q.id, selected_index: answers[q.questionNumber] ? answers[q.questionNumber].charCodeAt(0) - 65 : -1 })) }
       const result = examType === 'challenge' && moduleId ? await courseService.submitModuleChallenge(courseId, moduleId, payload) : examType === 'post-mini' && moduleId ? await courseService.submitModulePostMini(courseId, moduleId, payload) : await courseService.submitCourseFinalTest(courseId, payload)
+      void queryClient.invalidateQueries({ queryKey: progressKeys.testAttempts() })
+      void queryClient.invalidateQueries({ queryKey: progressKeys.all })
       setSkillScores(result.skill_scores || {})
+      if (options?.silent) {
+        showToast({ type: 'success', message: 'Đã tự động nộp bài và lưu vào Lịch sử bài kiểm tra.' })
+        return true
+      }
       if (result.assessment_status === 'AWAITING_GRADING') {
-        setAwaitingGrading(true); showToast({ type: 'info', message: result.message }); return
+        setAwaitingGrading(true); showToast({ type: 'info', message: result.message }); return true
       }
       const score = 'final_test_score' in result ? result.final_test_score : 'score' in result ? result.score : undefined
       if (typeof score !== 'number') throw new Error(t('courseExam.invalidServerResult'))
       setExamResult({ score, passed: !!result.is_passed, correctCount: result.correct_count || 0, totalQuestions: result.total_questions ?? questions.length })
+      return true
     } catch (error) {
       showToast({ type: 'error', message: error instanceof Error ? error.message : t('courseExam.saveResultError') })
+      return false
     } finally { setIsSubmitting(false) }
   }
 
@@ -411,7 +423,7 @@ export default function CourseExamScreen() {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timer)
-          handleSubmit()
+          void handleSubmit()
           return 0
         }
         return prev - 1
@@ -421,15 +433,23 @@ export default function CourseExamScreen() {
     return () => clearInterval(timer)
   }, [examResult, questions.length, awaitingGrading, sessionId])
 
-  const shouldPreventRemove = !examResult
+  const shouldPreventRemove = !examResult && !isLeavingAfterSubmit
   usePreventRemove(shouldPreventRemove, ({ repeat }) => {
+    const currentAnsweredCount = Object.keys(answers).length
+    const canAutoSubmitOnExit = currentAnsweredCount > 0 && Boolean(sessionId) && !awaitingGrading
     showConfirm({
       title: t('toeicExam.leaveExamTitle'),
-      message: t('toeicExam.leaveExamMsg'),
-      confirmText: t('toeicExam.leaveExamConfirm'),
+      message: canAutoSubmitOnExit
+        ? `Bạn đã trả lời ${currentAnsweredCount}/${questions.length} câu. Nếu thoát ngay bây giờ, hệ thống sẽ tự động nộp bài và lưu kết quả vào Lịch sử bài kiểm tra.`
+        : t('toeicExam.leaveExamMsg'),
+      confirmText: canAutoSubmitOnExit ? 'Nộp bài & Thoát' : t('toeicExam.leaveExamConfirm'),
       cancelText: t('toeicExam.continueExam'),
-      variant: 'destructive',
-      onConfirm: () => {
+      variant: canAutoSubmitOnExit ? 'primary' : 'destructive',
+      onConfirm: async () => {
+        if (canAutoSubmitOnExit) {
+          await handleSubmit({ silent: true })
+        }
+        setIsLeavingAfterSubmit(true)
         repeat()
       },
     })
@@ -731,7 +751,9 @@ export default function CourseExamScreen() {
       confirmText: t('toeicExam.submitExamConfirm'),
       cancelText: t('toeicExam.continueExam'),
       variant: 'primary',
-      onConfirm: handleSubmit,
+      onConfirm: async () => {
+        await handleSubmit()
+      },
     })
   }
 

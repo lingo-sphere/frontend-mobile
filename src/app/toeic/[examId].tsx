@@ -25,6 +25,7 @@ import { theme } from '@/styles/theme'
 import { useQueryClient } from '@tanstack/react-query'
 import { useToeicExamDetailQuery } from '@/features/toeic/hooks/use.toeic.query'
 import { toeicKeys } from '@/features/toeic/keys/toeic.keys'
+import { progressKeys } from '@/features/progress/keys/progress.keys'
 import { examService, type ExamResult } from '@/features/toeic/services/exam.service'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { UserScoreUpgradeModal } from '@/features/user/components/user.score.upgrade.modal'
@@ -45,8 +46,10 @@ import { getListeningMaskMode } from '@/lib/listening.mask'
 interface FlatQuestion {
   id: string
   questionNumber: number
-  partNumber: number
+  partNumber: number | string
   partTitle: string
+  questionType: 'MULTIPLE_CHOICE' | 'SPEAKING' | 'WRITING'
+  skillType?: string
   imageUrl?: string
   audioUrl?: string
   questionText?: string
@@ -71,6 +74,8 @@ export default function ToeicExamRoomScreen() {
   const [isPaletteVisible, setIsPaletteVisible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submissionPending = useRef(false)
+  const submitExamRef = useRef<(options?: { silent?: boolean }) => Promise<boolean>>(async () => false)
+  const [isLeavingAfterSubmit, setIsLeavingAfterSubmit] = useState(false)
   const [examResult, setExamResult] = useState<ExamResult | null>(null)
   const user = useAuthStore((state) => state.user)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
@@ -106,6 +111,8 @@ export default function ToeicExamRoomScreen() {
             questionNumber: q.question_number,
             partNumber: part.part_number,
             partTitle: part.title,
+            questionType: 'MULTIPLE_CHOICE',
+            skillType: part.part_number <= 4 ? 'LISTENING' : 'READING',
             imageUrl: rawImg ? resolveMediaUrl(String(rawImg)) : undefined,
             audioUrl: rawAud ? resolveMediaUrl(String(rawAud)) : undefined,
             questionText: q.question_text,
@@ -136,21 +143,37 @@ export default function ToeicExamRoomScreen() {
       const list: FlatQuestion[] = []
       exam.questions.forEach((rawQ, idx) => {
         const q = rawQ as Record<string, unknown>
-        const partNum = typeof q.part_number === 'number' ? q.part_number : 1
+        const rawPart = q.part_number
+        const rawPartStr = String(rawPart ?? '').toLowerCase()
+        const skillType = typeof q.skill_type === 'string' ? q.skill_type.toUpperCase() : undefined
+        const qTypeRaw = typeof q.question_type === 'string' ? q.question_type.toUpperCase() : undefined
+        const isWriting = qTypeRaw === 'WRITING' || qTypeRaw === 'ESSAY' || skillType === 'WRITING' || rawPartStr.includes('writ')
+        const isSpeaking = !isWriting && (qTypeRaw === 'SPEAKING' || skillType === 'SPEAKING' || rawPartStr.includes('speak'))
+        const partNum: number | string = isWriting
+          ? 'writing'
+          : isSpeaking
+            ? 'speaking'
+            : typeof rawPart === 'number'
+              ? rawPart
+              : /^\d+$/.test(rawPartStr)
+                ? Number(rawPartStr)
+                : 1
         const qNum = typeof q.question_number === 'number' ? q.question_number : idx + 1
         const rawOpts = Array.isArray(q.options) ? q.options : []
-        const parsedOpts = rawOpts.map((opt: unknown, optIdx: number) => {
-          const fallbackKey = String.fromCharCode(65 + optIdx)
-          if (typeof opt === 'string') return { key: fallbackKey, text: opt }
-          if (opt && typeof opt === 'object') {
-            const o = opt as Record<string, unknown>
-            return {
-              key: String(o.key || fallbackKey),
-              text: String(o.text || o.text_en || o.text_vi || o.content || o.label || ''),
-            }
-          }
-          return { key: fallbackKey, text: String(opt ?? '') }
-        })
+        const parsedOpts = isWriting || isSpeaking
+          ? []
+          : rawOpts.map((opt: unknown, optIdx: number) => {
+              const fallbackKey = String.fromCharCode(65 + optIdx)
+              if (typeof opt === 'string') return { key: fallbackKey, text: opt }
+              if (opt && typeof opt === 'object') {
+                const o = opt as Record<string, unknown>
+                return {
+                  key: String(o.key || fallbackKey),
+                  text: String(o.text || o.text_en || o.text_vi || o.content || o.label || ''),
+                }
+              }
+              return { key: fallbackKey, text: String(opt ?? '') }
+            })
 
         const rawImg = typeof q.image_url === 'string' ? q.image_url : (typeof q.media_url === 'string' ? q.media_url : undefined)
         const rawAud = typeof q.audio_url === 'string' ? q.audio_url : (typeof q.media_url === 'string' ? q.media_url : undefined)
@@ -159,7 +182,13 @@ export default function ToeicExamRoomScreen() {
           id: getToeicQuestionId(q, qNum),
           questionNumber: qNum,
           partNumber: partNum,
-          partTitle: String(q.part_title || `Part ${partNum}`),
+          partTitle: isWriting
+            ? 'Writing'
+            : isSpeaking
+              ? 'Speaking'
+              : String(q.part_title || `Part ${partNum}`),
+          questionType: isWriting ? 'WRITING' : isSpeaking ? 'SPEAKING' : 'MULTIPLE_CHOICE',
+          skillType: isWriting ? 'WRITING' : isSpeaking ? 'SPEAKING' : skillType,
           imageUrl: rawImg ? resolveMediaUrl(rawImg) : undefined,
           audioUrl: rawAud ? resolveMediaUrl(rawAud) : undefined,
           questionText: typeof q.question_text === 'string' ? q.question_text : undefined,
@@ -214,8 +243,17 @@ export default function ToeicExamRoomScreen() {
         }
       } catch {}
 
+      const isPlacementExam = Boolean(
+        exam.is_system_placement ||
+        exam.placement_type ||
+        exam.exam_type === 'DIAGNOSTIC_TEST' ||
+        examId.includes('placement'),
+      )
+
       try {
-        const startRes = await examService.startExamAttempt(examId, { mode: 'FULL' })
+        const startRes = await examService.startExamAttempt(examId, {
+          attempt_type: isPlacementExam ? 'PLACEMENT' : 'FULL_TEST',
+        })
         if (startRes?.attempt_id) {
           setAttemptId(startRes.attempt_id)
         }
@@ -229,28 +267,40 @@ export default function ToeicExamRoomScreen() {
   }, [examId, exam, flatQuestions.length])
 
   useEffect(() => {
-    if (flatQuestions.length === 0) return
+    if (flatQuestions.length === 0 || examResult) return
     const timer = setInterval(() => {
       setTimeLeft((prev) => {
         if (prev <= 1) {
           clearInterval(timer)
+          setTimeout(() => {
+            void submitExamRef.current()
+          }, 0)
           return 0
         }
         return prev - 1
       })
     }, 1000)
     return () => clearInterval(timer)
-  }, [flatQuestions.length])
+  }, [flatQuestions.length, examResult])
 
-  const shouldPreventRemove = !examResult && flatQuestions.length > 0
+  const totalQuestions = flatQuestions.length || (exam?.total_questions ?? 200)
+  const answeredCount = Object.values(answers).filter((v) => String(v || '').trim().length > 0).length
+  const shouldPreventRemove = !examResult && !isLeavingAfterSubmit && flatQuestions.length > 0
   usePreventRemove(shouldPreventRemove, ({ repeat }) => {
+    const hasAnswered = answeredCount > 0
     showConfirm({
       title: t('toeicExam.leaveExamTitle'),
-      message: t('toeicExam.leaveExamMsg'),
-      confirmText: t('toeicExam.leaveExamConfirm'),
+      message: hasAnswered
+        ? `Bạn đã trả lời ${answeredCount}/${totalQuestions} câu. Nếu thoát ngay bây giờ, hệ thống sẽ tự động nộp bài và lưu kết quả vào Lịch sử bài kiểm tra.`
+        : t('toeicExam.leaveExamMsg'),
+      confirmText: hasAnswered ? 'Nộp bài & Thoát' : t('toeicExam.leaveExamConfirm'),
       cancelText: t('toeicExam.continueExam'),
-      variant: 'destructive',
-      onConfirm: () => {
+      variant: hasAnswered ? 'primary' : 'destructive',
+      onConfirm: async () => {
+        if (hasAnswered) {
+          await submitExamRef.current({ silent: true })
+        }
+        setIsLeavingAfterSubmit(true)
         repeat()
       },
     })
@@ -286,9 +336,6 @@ export default function ToeicExamRoomScreen() {
       [qNum]: !prev[qNum],
     }))
   }
-
-  const answeredCount = Object.keys(answers).length
-  const totalQuestions = flatQuestions.length || (exam?.total_questions ?? 200)
 
   const toggleAudio = () => {
     if (!audioSource) return
@@ -339,7 +386,9 @@ export default function ToeicExamRoomScreen() {
       confirmText: t('toeic.submitExamNow'),
       cancelText: t('toeic.continueTest'),
       variant: 'primary',
-      onConfirm: submitExam,
+      onConfirm: async () => {
+        await submitExam()
+      },
     })
   }
 
@@ -392,41 +441,74 @@ export default function ToeicExamRoomScreen() {
     }
   }
 
-  const submitExam = async () => {
-    if (submissionPending.current || examResult) return
+  const submitExam = async (options?: { silent?: boolean }): Promise<boolean> => {
+    if (submissionPending.current || examResult) return false
     submissionPending.current = true
     setIsSubmitting(true)
     try {
       const timeSpent = (exam?.duration_minutes ? exam.duration_minutes * 60 : 120 * 60) - timeLeft
       const formattedAnswers = flatQuestions
-        .filter((q) => answers[q.questionNumber])
+        .filter((q) => String(answers[q.questionNumber] || '').trim().length > 0)
         .map((q) => ({
           question_id: q.id,
-          selected_option: answers[q.questionNumber],
+          selected_option: String(answers[q.questionNumber]).trim(),
         }))
 
-      if (!attemptId) {
-        showToast({ type: 'error', message: t('toeic.noValidSession') })
-        return
+      let resolvedAttemptId = attemptId
+      if (!resolvedAttemptId && examId && exam) {
+        const isPlacementExam = Boolean(
+          exam.is_system_placement ||
+          exam.placement_type ||
+          exam.exam_type === 'DIAGNOSTIC_TEST' ||
+          examId.includes('placement'),
+        )
+        const startRes = await examService.startExamAttempt(examId, {
+          attempt_type: isPlacementExam ? 'PLACEMENT' : 'FULL_TEST',
+        })
+        if (startRes?.attempt_id) {
+          resolvedAttemptId = startRes.attempt_id
+          setAttemptId(startRes.attempt_id)
+        }
       }
 
-      const res = await examService.submitExamAttempt(attemptId, formattedAnswers, Math.max(0, timeSpent))
-      setExamResult(res)
-      checkScoreUpgrade(res)
+      if (!resolvedAttemptId) {
+        showToast({ type: 'error', message: t('toeic.noValidSession') })
+        return false
+      }
+
+      const res = await examService.submitExamAttempt(resolvedAttemptId, formattedAnswers, Math.max(0, timeSpent))
       void queryClient.invalidateQueries({ queryKey: ['toeic-placement-exams'] })
       void queryClient.invalidateQueries({ queryKey: toeicKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['toeic-profile'] })
+      void queryClient.invalidateQueries({ queryKey: progressKeys.testAttempts() })
+
+      if (options?.silent) {
+        showToast({
+          type: 'success',
+          message: 'Đã tự động nộp bài và lưu vào Lịch sử bài kiểm tra.',
+        })
+        return true
+      }
+
+      setExamResult(res)
+      checkScoreUpgrade(res)
+      return true
     } catch (error) {
       console.error('[TOEIC] Exam submission failed', error)
       showToast({
         type: 'error',
         message: error instanceof ApiRequestError ? error.message : t('toeic.submitFailed'),
       })
+      return false
     } finally {
       submissionPending.current = false
       setIsSubmitting(false)
     }
   }
+
+  useEffect(() => {
+    submitExamRef.current = submitExam
+  })
 
   const formatTimer = (secs: number) => {
     const hours = Math.floor(secs / 3600)
@@ -517,6 +599,8 @@ export default function ToeicExamRoomScreen() {
 
   const partBadgeLabel = (() => {
     if (!currentQuestion) return 'TOEIC'
+    if (currentQuestion.questionType === 'SPEAKING') return 'SPEAKING'
+    if (currentQuestion.questionType === 'WRITING') return 'WRITING'
     const partPrefix = `PART ${currentQuestion.partNumber}`
     const title = (currentQuestion.partTitle || '').trim()
     if (!title || title.toLowerCase() === `part ${currentQuestion.partNumber}`) {
@@ -567,8 +651,10 @@ export default function ToeicExamRoomScreen() {
             options={currentQuestion.options}
             selectedOption={answers[currentQuestion.questionNumber]}
             isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
+            questionType={currentQuestion.questionType}
             listeningMaskMode={getListeningMaskMode({
               partNumber: currentQuestion.partNumber,
+              skillType: currentQuestion.skillType,
               hasAudio: Boolean(rawAudio),
               hasImage: Boolean(currentQuestion.imageUrl),
               questionText: currentQuestion.questionText,
@@ -596,6 +682,7 @@ export default function ToeicExamRoomScreen() {
         totalQuestions={flatQuestions.length}
         paletteLabel={`${t('toeicExam.question', { number: currentIndex + 1 })} (${answeredCount}/${totalQuestions})`}
         optionKeys={currentQuestion?.options.map((opt) => opt.key) || ['A', 'B', 'C', 'D']}
+        showQuickOptions={currentQuestion?.questionType === 'MULTIPLE_CHOICE'}
         selectedOption={currentQuestion ? answers[currentQuestion.questionNumber] : undefined}
         onPrev={handlePrev}
         onNext={handleNext}

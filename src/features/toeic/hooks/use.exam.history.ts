@@ -29,6 +29,7 @@ export interface UnifiedTestAttempt {
   listeningScore?: number
   readingScore?: number
   isBestAttempt?: boolean
+  status?: string
 }
 
 export type ExamHistoryTab = 'ALL' | 'PLACEMENT' | 'CHAPTER_TEST' | 'FINAL_TEST'
@@ -72,7 +73,7 @@ export function useExamHistory() {
   const unifiedList = useMemo<UnifiedTestAttempt[]>(() => {
     const list: UnifiedTestAttempt[] = []
 
-    toeicAttempts.forEach((attempt) => {
+    toeicAttempts.forEach((attempt, idx) => {
       const isPlacement = Boolean(
         attempt.is_system_placement ||
         attempt.attempt_type === 'PLACEMENT' ||
@@ -83,7 +84,7 @@ export function useExamHistory() {
       )
 
       list.push({
-        id: String(attempt._id || `toeic_${attempt.exam_id || Math.random()}`),
+        id: String(attempt._id || `toeic_${attempt.exam_id || idx}`),
         sourceType: 'TOEIC',
         testType: isPlacement ? 'PLACEMENT' : (attempt.exam_type || 'FULL_TEST'),
         title: isPlacement
@@ -104,11 +105,12 @@ export function useExamHistory() {
         listeningScore: attempt.listening_scaled_score,
         readingScore: attempt.reading_scaled_score,
         isBestAttempt: attempt.is_best_attempt,
+        status: attempt.status,
       })
     })
 
-    courseAttempts.forEach((c) => {
-      let testType = c.test_type
+    courseAttempts.forEach((c, idx) => {
+      const testType = c.test_type
       let testName = t('toeic.testGeneric')
 
       if (c.test_type === 'final-test') {
@@ -122,7 +124,7 @@ export function useExamHistory() {
       const correctQ = c.correct_count ?? Math.round(((c.score || 0) / 100) * totalQ)
 
       list.push({
-        id: String(c.attempt_id || `course_${c.module_id || c.course_id || Math.random()}`),
+        id: String(c.attempt_id || `course_${c.module_id || c.course_id || idx}`),
         sourceType: 'COURSE',
         testType,
         title: testName,
@@ -143,7 +145,7 @@ export function useExamHistory() {
 
     list.sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())
     return list
-  }, [toeicAttempts, courseAttempts, courseTitleMap])
+  }, [toeicAttempts, courseAttempts, courseTitleMap, t])
 
   const filteredList = useMemo(() => {
     let result = [...unifiedList]

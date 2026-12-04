@@ -1,5 +1,5 @@
 // Màn hình Lịch sử bài kiểm tra và thi thử tổng hợp cho học viên trên ứng dụng di động
-import { useState, useRef, useMemo } from 'react'
+import { useState, useRef, useMemo, useCallback } from 'react'
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
@@ -70,6 +70,12 @@ export default function ExamHistoryScreen() {
 
   const flatListRef = useRef<FlatList>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
+
+  useFocusEffect(
+    useCallback(() => {
+      void refetch()
+    }, [refetch]),
+  )
 
   const handlePageChange = (page: number) => {
     if (page < 1 || page > totalPages || page === currentPage) return
@@ -193,6 +199,11 @@ export default function ExamHistoryScreen() {
               {item.isBestAttempt ? (
                 <View className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
                   <Text className="text-[10px] font-bold text-amber-600">{t('examHistory.highestScore')}</Text>
+                </View>
+              ) : null}
+              {item.status === 'EXPIRED' ? (
+                <View className="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300">
+                  <Text className="text-[10px] font-bold text-amber-700">Hết giờ</Text>
                 </View>
               ) : null}
             </View>

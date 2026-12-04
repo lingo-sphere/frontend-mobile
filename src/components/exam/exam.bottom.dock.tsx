@@ -10,6 +10,7 @@ interface ExamBottomDockProps {
   totalQuestions: number
   paletteLabel: string
   optionKeys: string[]
+  showQuickOptions?: boolean
   selectedOption?: string
   onPrev: () => void
   onNext: () => void
@@ -22,6 +23,7 @@ export function ExamBottomDock({
   totalQuestions,
   paletteLabel,
   optionKeys,
+  showQuickOptions = true,
   selectedOption,
   onPrev,
   onNext,
@@ -140,45 +142,47 @@ export function ExamBottomDock({
         </AnimatedPressable>
       </View>
 
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {quickKeys.map((key) => {
-          const isSelected = selectedOption === key
-          return (
-            <AnimatedPressable
-              key={key}
-              accessibilityRole="button"
-              accessibilityLabel={`Chọn đáp án ${key}`}
-              scaleTo={0.94}
-              onPress={() => onSelectOption(key)}
-              style={{
-                flex: 1,
-                height: 46,
-                borderRadius: 14,
-                borderWidth: 1.5,
-                borderColor: isSelected ? colors.primary : colors.border,
-                backgroundColor: isSelected ? colors.primary : colors.surfaceSubtle,
-                alignItems: 'center',
-                justifyContent: 'center',
-                shadowColor: isSelected ? colors.primary : 'transparent',
-                shadowOffset: { width: 0, height: 3 },
-                shadowOpacity: isSelected ? 0.25 : 0,
-                shadowRadius: 6,
-                elevation: isSelected ? 3 : 0,
-              }}
-            >
-              <Text
+      {showQuickOptions ? (
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {quickKeys.map((key) => {
+            const isSelected = selectedOption === key
+            return (
+              <AnimatedPressable
+                key={key}
+                accessibilityRole="button"
+                accessibilityLabel={`Chọn đáp án ${key}`}
+                scaleTo={0.94}
+                onPress={() => onSelectOption(key)}
                 style={{
-                  fontSize: 15,
-                  fontWeight: '900',
-                  color: isSelected ? '#FFFFFF' : colors.textPrimary,
+                  flex: 1,
+                  height: 46,
+                  borderRadius: 14,
+                  borderWidth: 1.5,
+                  borderColor: isSelected ? colors.primary : colors.border,
+                  backgroundColor: isSelected ? colors.primary : colors.surfaceSubtle,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  shadowColor: isSelected ? colors.primary : 'transparent',
+                  shadowOffset: { width: 0, height: 3 },
+                  shadowOpacity: isSelected ? 0.25 : 0,
+                  shadowRadius: 6,
+                  elevation: isSelected ? 3 : 0,
                 }}
               >
-                {key}
-              </Text>
-            </AnimatedPressable>
-          )
-        })}
-      </View>
+                <Text
+                  style={{
+                    fontSize: 15,
+                    fontWeight: '900',
+                    color: isSelected ? '#FFFFFF' : colors.textPrimary,
+                  }}
+                >
+                  {key}
+                </Text>
+              </AnimatedPressable>
+            )
+          })}
+        </View>
+      ) : null}
     </View>
   )
 }

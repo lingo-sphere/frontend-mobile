@@ -1,10 +1,10 @@
 // Thẻ câu hỏi phòng thi thống nhất có hiệu ứng trượt mượt, khung ảnh ambient blur phóng to và lựa chọn đáp án đồng bộ
 import { useState } from 'react'
-import { Modal, Platform, Text, View } from 'react-native'
+import { Modal, Platform, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated'
 import { Image as ExpoImage } from 'expo-image'
-import { Bookmark, Check, Headphones, Maximize2, X } from 'lucide-react-native'
+import { Bookmark, Check, Headphones, Maximize2, Mic, PenTool, X } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 import type { ListeningMaskMode } from '@/lib/listening.mask'
@@ -29,6 +29,7 @@ interface ExamQuestionCardProps {
   selectedOption?: string
   isFlagged?: boolean
   flagLabel?: string
+  questionType?: 'MULTIPLE_CHOICE' | 'SPEAKING' | 'WRITING'
   listeningMaskMode?: ListeningMaskMode
   navDirection: 'next' | 'prev'
   onSelectOption: (optionKey: string) => void
@@ -45,6 +46,7 @@ export function ExamQuestionCard({
   selectedOption,
   isFlagged = false,
   flagLabel,
+  questionType = 'MULTIPLE_CHOICE',
   listeningMaskMode = null,
   navDirection,
   onSelectOption,
@@ -300,7 +302,67 @@ export function ExamQuestionCard({
           </Text>
         ) : null}
 
-        {listeningMaskMode ? (
+        {questionType === 'WRITING' || questionType === 'SPEAKING' ? (
+          <View style={{ gap: 10 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {questionType === 'SPEAKING' ? (
+                  <Mic size={14} color={colors.primary} />
+                ) : (
+                  <PenTool size={14} color={colors.primary} />
+                )}
+                <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
+                  {questionType === 'SPEAKING'
+                    ? 'Nhập nội dung trả lời phần Nói (Speaking)'
+                    : 'Nhập bài viết của bạn (Writing)'}
+                </Text>
+              </View>
+              <Text
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: '700',
+                  color: colors.textTertiary,
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {(selectedOption || '').trim()
+                  ? `${(selectedOption || '').trim().split(/\s+/).length} từ`
+                  : '0 từ'}
+              </Text>
+            </View>
+            <TextInput
+              multiline
+              textAlignVertical="top"
+              value={selectedOption || ''}
+              onChangeText={onSelectOption}
+              placeholder={
+                questionType === 'SPEAKING'
+                  ? 'Ghi lại nội dung bạn muốn trình bày cho câu hỏi nói này...'
+                  : 'Viết câu trả lời tiếng Anh của bạn tại đây...'
+              }
+              placeholderTextColor={colors.textTertiary}
+              style={{
+                minHeight: 148,
+                borderRadius: 16,
+                borderWidth: 1.5,
+                borderColor: (selectedOption || '').trim() ? colors.primary : colors.border,
+                backgroundColor: colors.surfaceSubtle,
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                fontSize: 14,
+                lineHeight: 21,
+                color: colors.textPrimary,
+              }}
+            />
+          </View>
+        ) : listeningMaskMode ? (
           <View style={{ gap: 10 }}>
             {listeningMaskMode === 'part1' ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
