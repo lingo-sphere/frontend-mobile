@@ -346,6 +346,18 @@ export function AppAlertDialog() {
             <View className="h-3" />
           )}
 
+          {currentAlert.link && (
+            <TouchableOpacity
+              accessibilityRole="link"
+              accessibilityLabel={currentAlert.link.label}
+              onPress={() => void currentAlert.link?.onPress()}
+              className="mb-5 min-h-11 w-full items-center justify-center rounded-xl bg-primarySoft px-3 py-2"
+            >
+              <Text className="text-center text-sm font-semibold text-primary underline">
+                {currentAlert.link.label}
+              </Text>
+            </TouchableOpacity>
+          )}
           {isConfirm ? (
             isStacked ? (
               <View className="w-full gap-2.5">

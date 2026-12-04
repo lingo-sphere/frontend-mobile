@@ -1,4 +1,5 @@
 // Màn hình Trung tâm Luyện tập dạng lưới Bento 4 kỹ năng, ngữ pháp trọng điểm, phòng thi ETS và công cụ phân tích
+import { showProgressWebNotice } from '@/features/progress/services/progress.web.notice'
 import { useMemo, useState } from 'react'
 import {
   View,
@@ -219,7 +220,7 @@ export default function PracticeScreen() {
     } else if (id === 'mistakes') {
       router.push('/practice/mistakes')
     } else if (id === 'progress') {
-      router.push('/progress')
+      showProgressWebNotice()
     }
   }
 

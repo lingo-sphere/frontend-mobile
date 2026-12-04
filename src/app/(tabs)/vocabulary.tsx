@@ -1,4 +1,5 @@
 // Màn hình sổ từ vựng, mục tiêu học hàng ngày và các bộ thẻ flashcard SRS trên ứng dụng di động
+import { showProgressWebNotice } from '@/features/progress/services/progress.web.notice'
 import { useMemo, useState } from 'react'
 import {
   View,
@@ -279,12 +280,7 @@ export default function VocabularyScreen() {
 
         <TouchableOpacity
           className="flex-row items-center justify-between bg-primarySoft/60 p-4 rounded-3xl border border-primary/25 mb-6 shadow-2xs"
-          onPress={() =>
-            router.push({
-              pathname: '/progress',
-              params: { tab: 'SKILLS', subTab: 'vocabulary' },
-            })
-          }
+          onPress={showProgressWebNotice}
           activeOpacity={0.85}
         >
           <View className="flex-row items-center gap-3.5 flex-1 pr-2">

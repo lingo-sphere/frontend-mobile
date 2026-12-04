@@ -14,6 +14,7 @@ export interface ToastPayload {
 export type AlertType = 'success' | 'error' | 'warning' | 'info' | 'confirm'
 
 export interface AlertPayload {
+  link?: { label: string; onPress: () => void | Promise<void> }
   type?: AlertType
   title: string
   message?: string

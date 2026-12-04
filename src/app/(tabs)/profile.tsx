@@ -1,4 +1,5 @@
 // Màn hình hồ sơ học viên hiển thị thông tin tài khoản, thống kê điểm số và các tùy chọn cài đặt
+import { showProgressWebNotice } from '@/features/progress/services/progress.web.notice'
 import { useState } from 'react'
 import {
   View,
@@ -317,7 +318,7 @@ export default function ProfileScreen() {
         <View className="bg-surface rounded-3xl border border-border mb-5 overflow-hidden shadow-xs">
           <TouchableOpacity
             className="flex-row items-center justify-between p-3.5 border-b border-borderLight active:bg-surfaceSubtle"
-            onPress={() => router.push('/progress')}
+            onPress={showProgressWebNotice}
             activeOpacity={0.7}
           >
             <View className="flex-row items-center flex-1 mr-2">

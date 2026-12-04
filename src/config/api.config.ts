@@ -1,11 +1,13 @@
 // Cấu hình các endpoint API và biến môi trường cho frontend-mobile
 const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL
+const webBaseUrl = process.env.EXPO_PUBLIC_WEB_BASE_URL
 if (!apiBaseUrl) {
   throw new Error('Missing required environment variable: EXPO_PUBLIC_API_BASE_URL')
 }
 
 export const API_CONFIG = {
   BASE_URL: apiBaseUrl,
+  WEB_BASE_URL: webBaseUrl,
   GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '',
   GOOGLE_ANDROID_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || '',
   APP_NAME: 'LingoSphere',

@@ -1,4 +1,5 @@
 // Màn hình tổng quan trang chủ phong cách FinPay hiển thị chuỗi streak, trình độ và tiến độ học tập
+import { showProgressWebNotice } from '@/features/progress/services/progress.web.notice'
 import { useState, useMemo } from 'react'
 import {
   View,
@@ -475,7 +476,7 @@ export default function DashboardScreen() {
                   shadowOpacity: isDark ? 0.2 : 0.04,
                   shadowRadius: 6,
                 }}
-                onPress={() => router.push('/progress')}
+                onPress={showProgressWebNotice}
                 activeOpacity={0.8}
               >
                 <View

@@ -1,4 +1,5 @@
 // Component hiển thị Mốc thời gian, Nhật ký luyện tập hôm nay và Lỗi sai cần ôn tập (6 kỹ năng + theo chủ đề) trên Home mobile.
+import { showProgressWebNotice } from '@/features/progress/services/progress.web.notice'
 import { useState, useMemo } from 'react'
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -114,7 +115,7 @@ export function HomePracticeMistakesCard({
           {isVi ? 'Thống kê luyện tập' : 'Practice Summary'}
         </Text>
         <TouchableOpacity
-          onPress={() => router.push({ pathname: '/progress', params: { tab: 'SKILLS' } })}
+          onPress={showProgressWebNotice}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
           activeOpacity={0.7}
         >
@@ -217,7 +218,7 @@ export function HomePracticeMistakesCard({
             {isVi ? 'Lỗi sai cần ôn tập' : 'Mistakes to Review'}
           </Text>
           <TouchableOpacity
-            onPress={() => router.push({ pathname: '/progress', params: { tab: 'SKILLS' } })}
+            onPress={showProgressWebNotice}
             activeOpacity={0.7}
           >
             <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
