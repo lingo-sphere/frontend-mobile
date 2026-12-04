@@ -7,6 +7,8 @@ export const ExamQuestionOptionSchema = z.object({
 }).passthrough()
 
 export const ExamPartQuestionSchema = z.object({
+  id: z.string().optional(),
+  _id: z.string().optional(),
   question_number: z.number(),
   image_url: z.string().optional(),
   audio_url: z.string().optional(),

@@ -1,5 +1,5 @@
 // Màn hình phòng thi TOEIC 120 phút với bảng câu hỏi Floating Answer Palette và chấm điểm 990
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -38,6 +38,8 @@ import { ExamAudioBar } from '@/components/exam/exam.audio.bar'
 import { ExamQuestionCard } from '@/components/exam/exam.question.card'
 import { ExamBottomDock } from '@/components/exam/exam.bottom.dock'
 import { ExamPaletteSheet } from '@/components/exam/exam.palette.sheet'
+import { ApiRequestError } from '@/services/api.client'
+import { getToeicQuestionId } from '@/features/toeic/lib/exam.question.id'
 
 interface FlatQuestion {
   id: string
@@ -67,6 +69,7 @@ export default function ToeicExamRoomScreen() {
   const [, setLastSyncedAt] = useState<string | null>(null)
   const [isPaletteVisible, setIsPaletteVisible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const submissionPending = useRef(false)
   const [examResult, setExamResult] = useState<ExamResult | null>(null)
   const user = useAuthStore((state) => state.user)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
@@ -98,7 +101,7 @@ export default function ToeicExamRoomScreen() {
           const rawImg = q.image_url || rawQ.media_url
           const rawAud = q.audio_url || rawQ.media_url
           list.push({
-            id: `${part.part_number}_${q.question_number}`,
+            id: getToeicQuestionId(q, q.question_number),
             questionNumber: q.question_number,
             partNumber: part.part_number,
             partTitle: part.title,
@@ -152,7 +155,7 @@ export default function ToeicExamRoomScreen() {
         const rawAud = typeof q.audio_url === 'string' ? q.audio_url : (typeof q.media_url === 'string' ? q.media_url : undefined)
 
         list.push({
-          id: String(q._id || `${partNum}_${qNum}`),
+          id: getToeicQuestionId(q, qNum),
           questionNumber: qNum,
           partNumber: partNum,
           partTitle: String(q.part_title || `Part ${partNum}`),
@@ -389,6 +392,8 @@ export default function ToeicExamRoomScreen() {
   }
 
   const submitExam = async () => {
+    if (submissionPending.current || examResult) return
+    submissionPending.current = true
     setIsSubmitting(true)
     try {
       const timeSpent = (exam?.duration_minutes ? exam.duration_minutes * 60 : 120 * 60) - timeLeft
@@ -410,9 +415,14 @@ export default function ToeicExamRoomScreen() {
       void queryClient.invalidateQueries({ queryKey: ['toeic-placement-exams'] })
       void queryClient.invalidateQueries({ queryKey: toeicKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['toeic-profile'] })
-    } catch {
-      showToast({ type: 'error', message: t('toeic.submitFailed') })
+    } catch (error) {
+      console.error('[TOEIC] Exam submission failed', error)
+      showToast({
+        type: 'error',
+        message: error instanceof ApiRequestError ? error.message : t('toeic.submitFailed'),
+      })
     } finally {
+      submissionPending.current = false
       setIsSubmitting(false)
     }
   }
@@ -558,7 +568,7 @@ export default function ToeicExamRoomScreen() {
             isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
             flagLabel={
               flaggedQuestions[currentQuestion.questionNumber]
-                ? t('toeicExam.flagged')
+                ? t('toeicExam.questionFlagged')
                 : t('toeic.markQuestion')
             }
             navDirection={navDirection}

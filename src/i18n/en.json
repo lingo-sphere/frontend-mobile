@@ -1435,6 +1435,7 @@
     "notAnswered": "Unanswered",
     "currentViewing": "Current",
     "flagged": "Flagged ({{count}})",
+    "questionFlagged": "Flagged",
     "question": "Question {{number}}",
     "resultTitle": "ETS TOEIC Exam Results",
     "totalScoreOver990": "TOTAL SCORE / 990",

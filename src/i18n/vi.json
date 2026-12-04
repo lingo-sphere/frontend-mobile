@@ -1435,6 +1435,7 @@
     "notAnswered": "Chưa làm",
     "currentViewing": "Đang xem",
     "flagged": "Ghim ({{count}})",
+    "questionFlagged": "Đã ghim",
     "question": "Câu {{number}}",
     "resultTitle": "Kết Quả Thi TOEIC ETS",
     "totalScoreOver990": "ĐIỂM TỔNG / 990",

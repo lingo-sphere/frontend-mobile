@@ -805,7 +805,7 @@ export default function CourseExamScreen() {
             isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
             flagLabel={
               flaggedQuestions[currentQuestion.questionNumber]
-                ? t('toeicExam.flagged')
+                ? t('toeicExam.questionFlagged')
                 : t('toeic.markQuestion')
             }
             navDirection={navDirection}
