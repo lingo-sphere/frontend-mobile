@@ -1,6 +1,15 @@
-// Nút bấm giỏ hàng có hiệu ứng đàn hồi, vòng tỏa sáng và truyền tọa độ để kích hoạt hiệu ứng khóa học nhảy vào giỏ
-import { type RefObject, useEffect, useRef, useState } from 'react'
-import { TouchableOpacity, Text, View, type ViewInstance, StyleSheet, type StyleProp, type ViewStyle } from 'react-native'
+// Nút bấm giỏ hàng trên thẻ khóa học có nền chuyển sắc, hiệu ứng nhấn đàn hồi và kích hoạt khóa học bay vào giỏ.
+import { type RefObject, useEffect, useId, useRef, useState } from 'react'
+import {
+  Pressable,
+  Text,
+  View,
+  type ViewInstance,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import Animated, {
   Easing,
   Extrapolation,
@@ -13,6 +22,8 @@ import Animated, {
 } from 'react-native-reanimated'
 import { ShoppingCart, Check, Plus } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
+import { useTheme } from '@/contexts/theme.context'
+import { MOTION_SCALE, MOTION_SPRING, useMotionReduced } from '@/components/ui/motion/motion.tokens'
 
 interface AnimatedCartButtonProps {
   onPress: (sourceRef: RefObject<ViewInstance | null>) => unknown | Promise<unknown>
@@ -31,15 +42,19 @@ export function AnimatedCartButton({
   isInCart = false,
   variant = 'icon',
   size = 18,
-  buttonSize = 40,
+  buttonSize = 42,
   label = '',
   successLabel = '',
   style,
   disabled = false,
 }: AnimatedCartButtonProps) {
   const { t } = useTranslation()
+  const { colors, isDark } = useTheme()
+  const reducedMotion = useMotionReduced()
+  const gradId = `cartBtnGrad-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const measureRef = useRef<ViewInstance>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pressScale = useSharedValue(1)
   const scale = useSharedValue(1)
   const burstProgress = useSharedValue(0)
   const [isSuccess, setIsSuccess] = useState(false)
@@ -51,17 +66,21 @@ export function AnimatedCartButton({
     }
   }, [])
 
+  const pressAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pressScale.get() }],
+  }))
+
   const iconAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.get() }],
   }))
 
   const burstAnimatedStyle = useAnimatedStyle(() => {
     const progressValue = burstProgress.get()
-    const burstScale = interpolate(progressValue, [0, 1], [0.55, 1.75], Extrapolation.CLAMP)
+    const burstScale = interpolate(progressValue, [0, 1], [0.58, 1.85], Extrapolation.CLAMP)
     const burstOpacity = interpolate(
       progressValue,
       [0, 0.2, 1],
-      [0, 0.55, 0],
+      [0, 0.58, 0],
       Extrapolation.CLAMP,
     )
     return {
@@ -74,32 +93,36 @@ export function AnimatedCartButton({
     if (disabled || isBusy) return
 
     if (isInCart) {
-      scale.set(
-        withSequence(
-          withTiming(0.92, { duration: 75, easing: Easing.out(Easing.quad) }),
-          withSpring(1, { damping: 12, stiffness: 260 }),
-        ),
-      )
+      if (!reducedMotion) {
+        scale.set(
+          withSequence(
+            withTiming(0.9, { duration: 70, easing: Easing.out(Easing.quad) }),
+            withSpring(1, { damping: 12, stiffness: 260 }),
+          ),
+        )
+      }
       await onPress(measureRef)
       return
     }
 
     setIsBusy(true)
-    scale.set(
-      withSequence(
-        withTiming(0.8, { duration: 75, easing: Easing.out(Easing.quad) }),
-        withSpring(1.22, { damping: 7, stiffness: 320, mass: 0.65 }),
-        withSpring(1, { damping: 10, stiffness: 240 }),
-      ),
-    )
+    if (!reducedMotion) {
+      scale.set(
+        withSequence(
+          withTiming(0.78, { duration: 70, easing: Easing.out(Easing.quad) }),
+          withSpring(1.26, { damping: 6.5, stiffness: 340, mass: 0.6 }),
+          withSpring(1, { damping: 10, stiffness: 240 }),
+        ),
+      )
 
-    burstProgress.set(0)
-    burstProgress.set(
-      withTiming(1, {
-        duration: 420,
-        easing: Easing.out(Easing.cubic),
-      }),
-    )
+      burstProgress.set(0)
+      burstProgress.set(
+        withTiming(1, {
+          duration: 440,
+          easing: Easing.out(Easing.cubic),
+        }),
+      )
+    }
 
     try {
       const outcome = await onPress(measureRef)
@@ -118,41 +141,87 @@ export function AnimatedCartButton({
   }
 
   const isHighlighted = isInCart || isSuccess
+  const gradStart = isHighlighted
+    ? isDark
+      ? 'rgba(16, 185, 129, 0.24)'
+      : '#ECFDF5'
+    : isDark
+      ? 'rgba(99, 102, 241, 0.24)'
+      : '#F5F7FF'
+  const gradEnd = isHighlighted
+    ? isDark
+      ? 'rgba(5, 150, 105, 0.14)'
+      : '#D1FAE5'
+    : isDark
+      ? 'rgba(43, 53, 206, 0.14)'
+      : '#E0E7FF'
+  const borderColor = isHighlighted
+    ? isDark
+      ? 'rgba(52, 211, 153, 0.45)'
+      : '#6EE7B7'
+    : isDark
+      ? 'rgba(129, 140, 248, 0.45)'
+      : '#C7D2FE'
+  const foregroundColor = isHighlighted
+    ? isDark
+      ? '#34D399'
+      : '#059669'
+    : isDark
+      ? '#A5B4FC'
+      : '#2B35CE'
 
   if (variant === 'pill') {
     return (
       <View ref={measureRef} collapsable={false} style={styles.pillContainer}>
-        <TouchableOpacity
-          onPress={handlePress}
-          disabled={disabled || isBusy}
-          activeOpacity={0.85}
-          style={[
-            styles.pillButton,
-            {
-              backgroundColor: isHighlighted ? '#ECFDF5' : '#EEF2FF',
-              borderColor: isHighlighted ? '#6EE7B7' : '#C7D2FE',
-            },
-            style,
-          ]}
-        >
-          <Animated.View style={[styles.pillContent, iconAnimatedStyle]}>
-            <ShoppingCart
-              size={size}
-              color={isHighlighted ? '#059669' : '#2B35CE'}
-              strokeWidth={2.2}
-            />
-            <Text
-              style={[
-                styles.pillText,
-                { color: isHighlighted ? '#059669' : '#2B35CE' },
-              ]}
-            >
-              {isHighlighted
-                ? successLabel || t('courses.inCart', { defaultValue: 'Đã trong giỏ' })
-                : label || t('courses.addToCart', { defaultValue: 'Thêm vào giỏ' })}
-            </Text>
-          </Animated.View>
-        </TouchableOpacity>
+        <Animated.View style={pressAnimatedStyle}>
+          <Pressable
+            onPress={handlePress}
+            onPressIn={() => {
+              if (!reducedMotion) {
+                pressScale.set(withSpring(MOTION_SCALE.pressButton, MOTION_SPRING.snappy))
+              }
+            }}
+            onPressOut={() => {
+              if (!reducedMotion) {
+                pressScale.set(withSpring(1, MOTION_SPRING.snappy))
+              }
+            }}
+            disabled={disabled || isBusy}
+            accessibilityRole="button"
+            style={[
+              styles.pillButton,
+              {
+                borderColor,
+                shadowColor: isHighlighted ? '#10B981' : '#2B35CE',
+              },
+              style,
+            ]}
+          >
+            <View style={styles.pillGradientClip} pointerEvents="none">
+              <Svg width="100%" height="100%">
+                <Defs>
+                  <LinearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                    <Stop offset="0%" stopColor={gradStart} />
+                    <Stop offset="100%" stopColor={gradEnd} />
+                  </LinearGradient>
+                </Defs>
+                <Rect width="100%" height="100%" fill={`url(#${gradId})`} />
+              </Svg>
+            </View>
+            <Animated.View style={[styles.pillContent, iconAnimatedStyle]}>
+              <ShoppingCart
+                size={size}
+                color={foregroundColor}
+                strokeWidth={2.25}
+              />
+              <Text style={[styles.pillText, { color: foregroundColor }]}>
+                {isHighlighted
+                  ? successLabel || t('courses.inCart', { defaultValue: 'Đã trong giỏ' })
+                  : label || t('courses.addToCart', { defaultValue: 'Thêm vào giỏ' })}
+              </Text>
+            </Animated.View>
+          </Pressable>
+        </Animated.View>
       </View>
     )
   }
@@ -166,44 +235,69 @@ export function AnimatedCartButton({
           {
             width: buttonSize,
             height: buttonSize,
-            borderRadius: Math.round(buttonSize * 0.32),
+            borderRadius: Math.round(buttonSize * 0.34),
           },
           burstAnimatedStyle,
         ]}
       />
-      <TouchableOpacity
-        onPress={handlePress}
-        disabled={disabled || isBusy}
-        activeOpacity={0.82}
-        style={[
-          styles.iconButton,
-          {
-            width: buttonSize,
-            height: buttonSize,
-            backgroundColor: isHighlighted ? '#ECFDF5' : '#EEF2FF',
-            borderColor: isHighlighted ? '#6EE7B7' : '#C7D2FE',
-            shadowColor: isHighlighted ? '#10B981' : '#2B35CE',
-          },
-          style,
-        ]}
-      >
-        <Animated.View style={iconAnimatedStyle}>
-          <ShoppingCart
-            size={size}
-            color={isHighlighted ? '#059669' : '#2B35CE'}
-            strokeWidth={2.3}
-          />
-        </Animated.View>
-        {isHighlighted ? (
-          <View style={styles.badgeSuccess}>
-            <Check size={9} color="#ffffff" strokeWidth={3.5} />
+      <Animated.View style={pressAnimatedStyle}>
+        <Pressable
+          onPress={handlePress}
+          onPressIn={() => {
+            if (!reducedMotion) {
+              pressScale.set(withSpring(MOTION_SCALE.pressIcon, MOTION_SPRING.snappy))
+            }
+          }}
+          onPressOut={() => {
+            if (!reducedMotion) {
+              pressScale.set(withSpring(1, MOTION_SPRING.snappy))
+            }
+          }}
+          disabled={disabled || isBusy}
+          accessibilityRole="button"
+          style={[
+            styles.iconButton,
+            {
+              width: buttonSize,
+              height: buttonSize,
+              borderColor,
+              shadowColor: isHighlighted ? '#10B981' : '#2B35CE',
+            },
+            style,
+          ]}
+        >
+          <View style={styles.iconGradientClip} pointerEvents="none">
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                  <Stop offset="0%" stopColor={gradStart} />
+                  <Stop offset="100%" stopColor={gradEnd} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill={`url(#${gradId})`} />
+            </Svg>
+            {!isDark ? <View style={styles.specularEdge} /> : null}
           </View>
-        ) : (
-          <View style={styles.badgeAdd}>
-            <Plus size={9} color="#ffffff" strokeWidth={3.5} />
-          </View>
-        )}
-      </TouchableOpacity>
+
+          <Animated.View style={iconAnimatedStyle}>
+            <ShoppingCart
+              size={size}
+              color={foregroundColor}
+              strokeWidth={2.3}
+            />
+          </Animated.View>
+
+          {isHighlighted ? (
+            <View style={[styles.badgeSuccess, { borderColor: colors.surface }]}>
+              <Check size={9} color="#ffffff" strokeWidth={3.5} />
+            </View>
+          ) : (
+            <View style={[styles.badgeAdd, { borderColor: colors.surface }]}>
+              <Plus size={9} color="#ffffff" strokeWidth={3.5} />
+            </View>
+          )}
+        </Pressable>
+      </Animated.View>
     </View>
   )
 }
@@ -224,15 +318,32 @@ const styles = StyleSheet.create({
     borderColor: '#10B981',
   },
   iconButton: {
-    borderRadius: 14,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    elevation: 3,
+    borderWidth: 1.3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    elevation: 4,
     position: 'relative',
+  },
+  iconGradientClip: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  specularEdge: {
+    position: 'absolute',
+    top: 0,
+    left: 4,
+    right: 4,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
   },
   pillButton: {
     flexDirection: 'row',
@@ -241,7 +352,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 16,
-    borderWidth: 1.5,
+    borderWidth: 1.4,
+    position: 'relative',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  pillGradientClip: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 14.5,
+    overflow: 'hidden',
   },
   pillContent: {
     flexDirection: 'row',
@@ -256,12 +381,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -4,
     right: -4,
-    width: 17,
-    height: 17,
+    width: 18,
+    height: 18,
     borderRadius: 9,
     backgroundColor: '#10B981',
     borderWidth: 2,
-    borderColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 4,
@@ -270,12 +394,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -4,
     right: -4,
-    width: 17,
-    height: 17,
+    width: 18,
+    height: 18,
     borderRadius: 9,
     backgroundColor: '#2B35CE',
     borderWidth: 2,
-    borderColor: '#ffffff',
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 4,

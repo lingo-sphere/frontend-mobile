@@ -20,7 +20,6 @@ import {
   BookOpen,
   Award,
   AlertCircle,
-  Heart,
   Sparkles,
   Headphones,
 } from 'lucide-react-native'
@@ -33,6 +32,7 @@ import { cartKeys } from '@/features/cart/keys/cart.keys'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { CourseCatalogCard } from '@/features/courses/components/course.catalog.card'
 import { AnimatedHeaderCartButton } from '@/components/ui/animated.header.cart.button'
+import { AnimatedHeaderWishlistButton } from '@/components/ui/animated.header.wishlist.button'
 import type { Course } from '@/types/api.types'
 import { useTheme } from '@/contexts/theme.context'
 import { showToast } from '@/components/ui/feedback/feedback.service'
@@ -128,6 +128,7 @@ export default function CoursesScreen() {
         isWishlisted={isWishlisted}
         isOwned={isOwned}
         isInCart={isInCart}
+        enableFlyToWishlist={Boolean(user)}
         onNavigate={() => {
           if (courseId) {
             router.push({
@@ -178,35 +179,21 @@ export default function CoursesScreen() {
           </View>
 
           <View style={styles.headerActions}>
-            <TouchableOpacity
+            <AnimatedHeaderWishlistButton
+              count={wishlistCount}
               onPress={() => router.push(user ? '/wishlist' : '/(auth)/login')}
-              style={[
-                styles.headerIconBtn,
-                {
-                  backgroundColor: isDark ? colors.surfaceSubtle : '#F8FAFC',
-                  borderColor: isDark ? colors.border : '#E2E8F0',
-                },
-              ]}
-              activeOpacity={0.75}
-            >
-              <Heart size={18} color={colors.textSecondary} strokeWidth={2.1} />
-              {wishlistCount > 0 ? (
-                <View style={[styles.badge, styles.wishlistBadge]}>
-                  <Text style={styles.badgeText}>{wishlistCount}</Text>
-                </View>
-              ) : null}
-            </TouchableOpacity>
+              iconSize={19}
+              accessibilityLabel={t('wishlist.title')}
+            />
 
             <AnimatedHeaderCartButton
               count={cartData?.total_items || 0}
               onPress={() => router.push(user ? '/cart' : '/(auth)/login')}
-              iconSize={18}
-              iconColor={colors.primary}
+              variant="elevated"
+              iconSize={19}
+              iconColor={isDark ? '#A5B4FC' : colors.primary}
               badgeColor={colors.primary}
-              style={{
-                backgroundColor: isDark ? colors.surfaceSubtle : '#EEF2FF',
-                borderColor: isDark ? colors.border : '#C7D2FE',
-              }}
+              accessibilityLabel={t('cart.title')}
             />
           </View>
         </View>
@@ -402,37 +389,7 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-  },
-  headerIconBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    borderWidth: 1.2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: '#ffffff',
-  },
-  wishlistBadge: {
-    backgroundColor: '#F43F5E',
-  },
-  badgeText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: '#ffffff',
+    gap: 10,
   },
   searchBar: {
     flexDirection: 'row',

@@ -27,6 +27,7 @@ interface CourseCatalogCardProps {
   isWishlisted: boolean
   isOwned: boolean
   isInCart: boolean
+  enableFlyToWishlist?: boolean
   onNavigate: () => void
   onToggleWishlist: () => void
   onQuickAddToCart: (sourceRef: RefObject<ViewInstance | null>) => Promise<unknown> | unknown
@@ -37,6 +38,7 @@ export function CourseCatalogCard({
   isWishlisted,
   isOwned,
   isInCart,
+  enableFlyToWishlist = false,
   onNavigate,
   onToggleWishlist,
   onQuickAddToCart,
@@ -134,10 +136,14 @@ export function CourseCatalogCard({
               <AnimatedHeartButton
                 isLiked={isWishlisted}
                 onPress={onToggleWishlist}
-                size={16}
+                size={17}
                 activeColor="#FF3B5C"
                 inactiveColor="#ffffff"
-                className="w-9 h-9 rounded-full bg-slate-950/45 items-center justify-center border border-white/25"
+                enableFlyToHeader={enableFlyToWishlist}
+                style={[
+                  styles.heartOverlayBtn,
+                  isWishlisted ? styles.heartOverlayBtnLiked : styles.heartOverlayBtnIdle,
+                ]}
               />
             </View>
 
@@ -416,6 +422,29 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     fontWeight: '900',
     color: '#ffffff',
+  },
+  heartOverlayBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1.25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.28,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  heartOverlayBtnIdle: {
+    backgroundColor: 'rgba(15, 23, 42, 0.52)',
+    borderColor: 'rgba(255, 255, 255, 0.34)',
+  },
+  heartOverlayBtnLiked: {
+    backgroundColor: 'rgba(255, 241, 245, 0.94)',
+    borderColor: 'rgba(255, 59, 92, 0.45)',
+    shadowColor: '#F43F5E',
+    shadowOpacity: 0.4,
   },
   bottomOverlay: {
     position: 'absolute',

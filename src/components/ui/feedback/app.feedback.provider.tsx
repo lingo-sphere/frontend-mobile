@@ -7,6 +7,7 @@ import { AppUpdateModal } from '@/components/ui/feedback/app.update.modal'
 import { OtaUpdateChecker } from '@/components/ui/feedback/ota.update.checker'
 import { StreakCelebrationModal } from '@/components/ui/feedback/streak.celebration.modal'
 import { CartFlyOverlay } from '@/components/ui/cart.fly.overlay'
+import { WishlistFlyOverlay } from '@/components/ui/wishlist.fly.overlay'
 
 export interface AppFeedbackProviderProps {
   children: React.ReactNode
@@ -17,6 +18,7 @@ export function AppFeedbackProvider({ children }: AppFeedbackProviderProps) {
     <>
       {children}
       <CartFlyOverlay />
+      <WishlistFlyOverlay />
       <AppToast />
       <AppAlertDialog />
       <SessionKickoutModal />

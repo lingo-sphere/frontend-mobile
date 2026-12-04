@@ -411,28 +411,39 @@ export default function CourseDetailScreen() {
         <Text className="text-sm font-extrabold text-textPrimary flex-1 text-center mx-2" numberOfLines={1}>
           {course.title}
         </Text>
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row items-center gap-2.5">
           <AnimatedHeartButton
             isLiked={isWishlisted}
             onPress={() => toggleWishlist(courseId)}
             size={18}
-            activeColor={theme.colors.error}
+            activeColor="#F43F5E"
             inactiveColor={theme.colors.textSecondary}
-            className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
+            style={{
+              width: 42,
+              height: 42,
+              borderRadius: 14,
+              backgroundColor: isWishlisted ? '#FFF1F5' : theme.colors.surfaceSubtle,
+              borderWidth: 1.2,
+              borderColor: isWishlisted ? '#FECDD3' : theme.colors.borderLight,
+              shadowColor: isWishlisted ? '#F43F5E' : '#0F172A',
+              shadowOffset: { width: 0, height: 3 },
+              shadowOpacity: isWishlisted ? 0.18 : 0.06,
+              shadowRadius: 6,
+              elevation: 3,
+            }}
           />
           <AnimatedHeaderCartButton
             count={cartData?.total_items || 0}
             onPress={() => router.push(isAuthenticated ? '/cart' : '/(auth)/login')}
+            variant="elevated"
             iconSize={18}
             iconColor={theme.colors.primary}
             badgeColor={theme.colors.primary}
             accessibilityLabel={t('cart.title')}
             style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              backgroundColor: theme.colors.surfaceSubtle,
-              borderColor: theme.colors.borderLight,
+              width: 42,
+              height: 42,
+              borderRadius: 14,
             }}
           />
         </View>
