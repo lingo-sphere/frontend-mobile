@@ -1248,18 +1248,13 @@
     "amountLabel": "Amount:",
     "transferContentLabel": "Transfer note:",
     "subtotal": "Subtotal:",
-    "discount": "Student Discount:",
     "securePayment": "Secure & Instant 24/7 Activation",
     "lifetimeAccess": "Lifetime course access",
     "waitingPayment": "Waiting for automatic payment...",
     "orderSummary": "Order Summary",
     "selectAll": "Select all",
     "selectedCount": "Selected {{selected}}/{{total}} courses",
-    "selectCoursePrompt": "Please select at least 1 course to checkout",
-    "voucherPlaceholder": "Select or enter voucher code",
-    "voucherApplied": "Voucher: {{code}} (-{{percent}}%)",
-    "changeVoucher": "Change",
-    "selectVoucher": "Select"
+    "selectCoursePrompt": "Please select at least 1 course to checkout"
   },
   "paymentQr": {
     "expiresIn": "Expires in {{time}} (at {{at}})",

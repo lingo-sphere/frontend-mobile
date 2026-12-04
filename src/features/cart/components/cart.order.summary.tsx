@@ -1,55 +1,34 @@
-// Thẻ tóm tắt đơn hàng phong cách hóa đơn kèm ô chọn Voucher và tính toán tiết kiệm thực tế
+// Thẻ tóm tắt đơn hàng phong cách hóa đơn và tính toán tiết kiệm từ giá khóa học
 import { Text, View } from 'react-native'
 import {
-  ChevronRight,
   Receipt,
   Sparkles,
   Tag,
-  Ticket,
-  X,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
-import type { UserVoucher } from '@/features/vouchers/types/voucher'
-import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 
 interface CartOrderSummaryProps {
   selectedCount: number
   originalTotal: number
   selectedSubtotal: number
-  discountAmount: number
-  finalAmount: number
-  selectedVoucher: UserVoucher | null
   locale: string
   labels: {
     orderSummary: string
-    voucherPlaceholder: string
-    voucherApplied: string
-    selectVoucher: string
-    changeVoucher: string
     subtotal: string
-    discount: string
     totalPayment: string
     currency: string
   }
-  onOpenVoucher: () => void
-  onClearVoucher: () => void
 }
 
 export function CartOrderSummary({
   selectedCount,
   originalTotal,
   selectedSubtotal,
-  discountAmount,
-  finalAmount,
-  selectedVoucher,
   locale,
   labels,
-  onOpenVoucher,
-  onClearVoucher,
 }: CartOrderSummaryProps) {
   const { colors, isDark } = useTheme()
   const coursePromoSavings = Math.max(0, originalTotal - selectedSubtotal)
-  const totalSavings = coursePromoSavings + discountAmount
 
   return (
     <View
@@ -114,97 +93,6 @@ export function CartOrderSummary({
         </View>
       </View>
 
-      <AnimatedPressable
-        accessibilityRole="button"
-        accessibilityLabel={labels.selectVoucher}
-        onPress={onOpenVoucher}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-          paddingHorizontal: 13,
-          paddingVertical: 12,
-          borderRadius: 16,
-          backgroundColor: selectedVoucher
-            ? isDark
-              ? 'rgba(99, 102, 241, 0.16)'
-              : '#EEF2FF'
-            : colors.surfaceSubtle,
-          borderWidth: 1.2,
-          borderStyle: selectedVoucher ? 'solid' : 'dashed',
-          borderColor: selectedVoucher
-            ? colors.primary
-            : isDark
-              ? 'rgba(129, 140, 248, 0.45)'
-              : 'rgba(43, 53, 206, 0.35)',
-        }}
-      >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 }}>
-          <View
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 10,
-              backgroundColor: selectedVoucher
-                ? colors.primary
-                : isDark
-                  ? 'rgba(99, 102, 241, 0.2)'
-                  : '#E0E7FF',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ticket size={16} color={selectedVoucher ? '#FFFFFF' : colors.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text
-              numberOfLines={1}
-              style={{
-                fontSize: 12.5,
-                fontWeight: '800',
-                color: selectedVoucher ? colors.primary : colors.textPrimary,
-              }}
-            >
-              {selectedVoucher ? labels.voucherApplied : labels.voucherPlaceholder}
-            </Text>
-            {selectedVoucher ? (
-              <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textSecondary }}>
-                Giảm thêm {selectedVoucher.discount_percent}%
-              </Text>
-            ) : null}
-          </View>
-        </View>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {selectedVoucher ? (
-            <AnimatedPressable
-              accessibilityRole="button"
-              accessibilityLabel="Gỡ voucher"
-              onPress={onClearVoucher}
-              style={{
-                width: 26,
-                height: 26,
-                borderRadius: 9,
-                backgroundColor: colors.surface,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              <X size={13} color={colors.textSecondary} />
-            </AnimatedPressable>
-          ) : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-            <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
-              {selectedVoucher ? labels.changeVoucher : labels.selectVoucher}
-            </Text>
-            <ChevronRight size={14} color={colors.primary} />
-          </View>
-        </View>
-      </AnimatedPressable>
-
       <View style={{ gap: 8 }}>
         {coursePromoSavings > 0 ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -240,24 +128,6 @@ export function CartOrderSummary({
             {selectedSubtotal.toLocaleString(locale)} {labels.currency}
           </Text>
         </View>
-
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ fontSize: 12.5, fontWeight: '600', color: colors.textSecondary }}>
-            {labels.discount}
-          </Text>
-          <Text
-            style={{
-              fontSize: 12.5,
-              fontWeight: '800',
-              color: discountAmount > 0 ? '#F43F5E' : colors.textTertiary,
-              fontVariant: ['tabular-nums'],
-            }}
-          >
-            {discountAmount > 0
-              ? `-${discountAmount.toLocaleString(locale)} ${labels.currency}`
-              : `0 ${labels.currency}`}
-          </Text>
-        </View>
       </View>
 
       <View
@@ -282,11 +152,11 @@ export function CartOrderSummary({
               fontVariant: ['tabular-nums'],
             }}
           >
-            {finalAmount.toLocaleString(locale)} {labels.currency}
+            {selectedSubtotal.toLocaleString(locale)} {labels.currency}
           </Text>
         </View>
 
-        {totalSavings > 0 ? (
+        {coursePromoSavings > 0 ? (
           <View
             style={{
               flexDirection: 'row',
@@ -316,7 +186,7 @@ export function CartOrderSummary({
                   fontVariant: ['tabular-nums'],
                 }}
               >
-                {totalSavings.toLocaleString(locale)} {labels.currency}
+                {coursePromoSavings.toLocaleString(locale)} {labels.currency}
               </Text>
             </View>
           </View>

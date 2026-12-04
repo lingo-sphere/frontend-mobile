@@ -1248,18 +1248,13 @@
     "amountLabel": "Số tiền:",
     "transferContentLabel": "Nội dung CK:",
     "subtotal": "Tạm tính:",
-    "discount": "Ưu đãi học viên:",
     "securePayment": "Bảo mật & Kích hoạt tức thì 24/7",
     "lifetimeAccess": "Mở khóa học trọn đời",
     "waitingPayment": "Đang chờ thanh toán tự động...",
     "orderSummary": "Tóm tắt đơn hàng",
     "selectAll": "Chọn tất cả",
     "selectedCount": "Đã chọn {{selected}}/{{total}} khóa học",
-    "selectCoursePrompt": "Vui lòng chọn ít nhất 1 khóa học để thanh toán",
-    "voucherPlaceholder": "Chọn hoặc nhập thẻ ưu đãi (Voucher)",
-    "voucherApplied": "Ưu đãi: {{code}} (-{{percent}}%)",
-    "changeVoucher": "Đổi thẻ",
-    "selectVoucher": "Chọn thẻ"
+    "selectCoursePrompt": "Vui lòng chọn ít nhất 1 khóa học để thanh toán"
   },
   "paymentQr": {
     "expiresIn": "Hết hạn sau {{time}} (lúc {{at}})",

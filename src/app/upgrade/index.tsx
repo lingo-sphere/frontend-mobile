@@ -19,8 +19,6 @@ import {
   Zap,
   BookOpen,
   Headphones,
-  Ticket,
-  Tag,
   RefreshCw,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
@@ -31,9 +29,7 @@ import {
 } from '@/features/upgrade/services/subscription.service'
 import { useSubscriptionPlansQuery } from '@/features/upgrade/hooks/use.subscription.query'
 import type { SubscriptionPlanDto } from '@/features/upgrade/schemas/subscription.schema'
-import { VoucherSelectorModal } from '@/features/vouchers/components/voucher.selector.modal'
 import { VietQrPaymentContent } from '@/features/upgrade/components/vietqr.payment.content'
-import type { UserVoucher } from '@/features/vouchers/types/voucher'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
@@ -137,10 +133,7 @@ export default function UpgradeVipScreen() {
     return plans.find((p: DisplayPlan) => p.slug === selectedPlanSlug) || plans[0] || null
   }, [plans, selectedPlanSlug])
 
-  const [selectedVoucher, setSelectedVoucher] = useState<UserVoucher | null>(null)
-  const [discountAmount, setDiscountAmount] = useState<number>(0)
-  const [showVoucherModal, setShowVoucherModal] = useState<boolean>(false)
-  const finalAmount = Math.max(0, (selectedPlan?.price || 0) - discountAmount)
+  const finalAmount = selectedPlan?.price ?? 0
   const [isProcessing, setIsProcessing] = useState(false)
   const [order, setOrder] = useState<PaymentOrderResponse | null>(null)
   const [isPaid, setIsPaid] = useState(false)
@@ -181,7 +174,6 @@ export default function UpgradeVipScreen() {
         billing_cycle: selectedPlan.billing_cycle,
         order_type: 'SUBSCRIPTION',
         amount: finalAmount,
-        voucher_code: selectedVoucher?.code,
       })
       setOrder(res)
     } catch {
@@ -359,8 +351,6 @@ export default function UpgradeVipScreen() {
                     }`}
                     onPress={() => {
                       setSelectedPlanSlug(plan.slug)
-                      setSelectedVoucher(null)
-                      setDiscountAmount(0)
                     }}
                     activeOpacity={0.8}
                   >
@@ -390,37 +380,10 @@ export default function UpgradeVipScreen() {
 
         {selectedPlan && (
           <View className="bg-surface rounded-2xl p-4 border border-border gap-3 shadow-xs">
-            <TouchableOpacity
-              onPress={() => setShowVoucherModal(true)}
-              activeOpacity={0.7}
-              className="flex-row items-center justify-between p-3 rounded-xl bg-surfaceSubtle border border-dashed border-primary/50"
-            >
-              <View className="flex-row items-center gap-2 flex-1 mr-2">
-                <Ticket size={16} color={theme.colors.primary} />
-                <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>
-                  {selectedVoucher
-                    ? `Ưu đãi: ${selectedVoucher.code} (-${selectedVoucher.discount_percent}%)`
-                    : 'Chọn hoặc nhập thẻ ưu đãi (Voucher)'}
-                </Text>
-              </View>
-              <Text className="text-xs font-bold text-primary">
-                {selectedVoucher ? 'Đổi thẻ' : 'Chọn thẻ'}
-              </Text>
-            </TouchableOpacity>
-
             <View className="flex-row justify-between items-center">
               <Text className="text-xs font-semibold text-textSecondary">Giá gói VIP</Text>
               <Text className="text-xs font-bold text-textPrimary">{selectedPlan.priceLabel}</Text>
             </View>
-
-            {discountAmount > 0 && (
-              <View className="flex-row justify-between items-center">
-                <Text className="text-xs font-semibold text-textSecondary">Giảm giá ưu đãi</Text>
-                <Text className="text-xs font-bold text-rose-500">
-                  -{discountAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
-                </Text>
-              </View>
-            )}
 
             <View className="h-px bg-border my-0.5" />
 
@@ -494,20 +457,6 @@ export default function UpgradeVipScreen() {
           )}
         </AppModal>
       ) : null}
-
-      {selectedPlan && (
-        <VoucherSelectorModal
-          open={showVoucherModal}
-          onClose={() => setShowVoucherModal(false)}
-          orderType="SUBSCRIPTION"
-          totalAmount={selectedPlan.price}
-          selectedVoucher={selectedVoucher}
-          onApplyVoucher={(voucher, disc) => {
-            setSelectedVoucher(voucher)
-            setDiscountAmount(disc)
-          }}
-        />
-      )}
     </SafeAreaView>
   )
 }

@@ -1,4 +1,4 @@
-// Màn hình Giỏ hàng phong cách Checkout hiện đại cho phép chọn khóa học, áp dụng Voucher và thanh toán VietQR tự động
+// Màn hình Giỏ hàng phong cách Checkout hiện đại cho phép chọn khóa học và thanh toán VietQR tự động
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -37,9 +37,7 @@ import {
 } from '@/features/upgrade/services/subscription.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { CoursePlacementPromptModal } from '@/features/courses/components/course.placement.prompt.modal'
-import { VoucherSelectorModal } from '@/features/vouchers/components/voucher.selector.modal'
 import { VietQrPaymentContent } from '@/features/upgrade/components/vietqr.payment.content'
-import type { UserVoucher } from '@/features/vouchers/types/voucher'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
@@ -65,8 +63,6 @@ export default function CartScreen() {
   const [isPaid, setIsPaid] = useState(false)
   const [isOrderExpired, setIsOrderExpired] = useState(false)
   const [showPlacementPromptModal, setShowPlacementPromptModal] = useState(false)
-  const [selectedVoucher, setSelectedVoucher] = useState<UserVoucher | null>(null)
-  const [showVoucherModal, setShowVoucherModal] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -146,7 +142,6 @@ export default function CartScreen() {
               )
             }
             await queryClient.invalidateQueries({ queryKey: cartKeys.all })
-            setSelectedVoucher(null)
             void fetchCart()
           } else if (statusRes.status === 'EXPIRED' || statusRes.status === 'CANCELLED') {
             setIsOrderExpired(true)
@@ -181,18 +176,7 @@ export default function CartScreen() {
     [selectedItems],
   )
 
-  const discountAmount = useMemo(() => {
-    if (!selectedVoucher || selectedSubtotal <= 0) return 0
-    return Math.round(selectedSubtotal * (selectedVoucher.discount_percent / 100))
-  }, [selectedVoucher, selectedSubtotal])
-
-  const finalAmount = useMemo(() => {
-    if (selectedSubtotal <= 0) return 0
-    if (!selectedVoucher) return selectedSubtotal
-    return Math.max(1000, selectedSubtotal - discountAmount)
-  }, [selectedSubtotal, selectedVoucher, discountAmount])
-
-  const totalSavings = Math.max(0, originalTotal - selectedSubtotal) + discountAmount
+  const totalSavings = Math.max(0, originalTotal - selectedSubtotal)
 
   const handleToggleSelectItem = (courseId: string) => {
     setSelectedCourseIds((prev) =>
@@ -231,7 +215,6 @@ export default function CartScreen() {
           const updated = await cartService.clearCart()
           setCart(updated)
           setSelectedCourseIds([])
-          setSelectedVoucher(null)
           await queryClient.invalidateQueries({ queryKey: cartKeys.all })
         } catch {
           showToast({ type: 'error', message: t('cart.clearCartError') })
@@ -254,9 +237,8 @@ export default function CartScreen() {
       const newOrder = await subscriptionService.createPaymentOrder({
         order_type: 'COURSE',
         course_ids: courseIds,
-        amount: finalAmount,
+        amount: selectedSubtotal,
         billing_cycle: 'ONCE',
-        voucher_code: selectedVoucher?.code,
       })
       setOrder(newOrder)
     } catch {
@@ -623,34 +605,13 @@ export default function CartScreen() {
                 selectedCount={selectedItems.length}
                 originalTotal={originalTotal}
                 selectedSubtotal={selectedSubtotal}
-                discountAmount={discountAmount}
-                finalAmount={finalAmount}
-                selectedVoucher={selectedVoucher}
                 locale={locale}
                 labels={{
                   orderSummary: t('cart.orderSummary'),
-                  voucherPlaceholder: t('cart.voucherPlaceholder'),
-                  voucherApplied: selectedVoucher
-                    ? t('cart.voucherApplied', {
-                        code: selectedVoucher.code,
-                        percent: selectedVoucher.discount_percent,
-                      })
-                    : '',
-                  selectVoucher: t('cart.selectVoucher'),
-                  changeVoucher: t('cart.changeVoucher'),
                   subtotal: t('cart.subtotal'),
-                  discount: t('cart.discount'),
                   totalPayment: t('cart.totalPayment'),
                   currency: currencyLabel,
                 }}
-                onOpenVoucher={() => {
-                  if (selectedItems.length === 0) {
-                    showToast({ type: 'info', message: t('cart.selectCoursePrompt') })
-                    return
-                  }
-                  setShowVoucherModal(true)
-                }}
-                onClearVoucher={() => setSelectedVoucher(null)}
               />
             }
           />
@@ -724,7 +685,7 @@ export default function CartScreen() {
                   letterSpacing: -0.4,
                 }}
               >
-                {finalAmount.toLocaleString(locale)} {currencyLabel}
+                {selectedSubtotal.toLocaleString(locale)} {currencyLabel}
               </Text>
             </View>
 
@@ -844,17 +805,6 @@ export default function CartScreen() {
         onProceedPurchase={() => {
           setShowPlacementPromptModal(false)
           void proceedToCheckout()
-        }}
-      />
-
-      <VoucherSelectorModal
-        open={showVoucherModal}
-        onClose={() => setShowVoucherModal(false)}
-        orderType="COURSE"
-        totalAmount={selectedSubtotal}
-        selectedVoucher={selectedVoucher}
-        onApplyVoucher={(voucher) => {
-          setSelectedVoucher(voucher)
         }}
       />
     </View>

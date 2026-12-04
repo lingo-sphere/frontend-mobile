@@ -55,10 +55,6 @@ export const API_CONFIG = {
       VOTE_FAQ: (faqId: string) => `/users/support/faqs/${encodeURIComponent(faqId)}/vote`,
     },
 
-    VOUCHERS: {
-      MY: '/users/vouchers/my',
-      VALIDATE: '/users/vouchers/validate',
-    },
 
     SUBSCRIPTION: {
       PLANS: '/users/subscriptions/plans',
