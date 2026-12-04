@@ -8,7 +8,7 @@ import {
   PenTool,
   Clock,
   FileText,
-  Award,
+  Users,
   ArrowRight,
   Layers,
   CheckCircle2,
@@ -140,32 +140,45 @@ export function PlacementExamCard({
           })}
         </View>
 
-        <View className="flex-row items-center justify-between bg-surfaceSubtle rounded-2xl px-3.5 py-3 border border-border/60 mb-4">
-          <View className="flex-row items-center gap-1.5 flex-1 justify-center">
+        <View className="flex-row items-center justify-between bg-surfaceSubtle rounded-2xl px-3 py-3 border border-border/60 mb-4 gap-2">
+          <View className="flex-row items-center gap-1.5 shrink-0">
             <FileText size={14} color={accentColor} />
-            <Text className="text-xs font-extrabold text-textPrimary">
+            <Text className="text-xs font-extrabold text-textPrimary" numberOfLines={1}>
               {questionCount} {t('toeic.questionsFullUnit')}
             </Text>
           </View>
 
           <View className="w-[1px] h-4 bg-border" />
 
-          <View className="flex-row items-center gap-1.5 flex-1 justify-center">
+          <View className="flex-row items-center gap-1.5 shrink-0">
             <Clock size={14} color={accentColor} />
-            <Text className="text-xs font-extrabold text-textPrimary">
+            <Text className="text-xs font-extrabold text-textPrimary" numberOfLines={1}>
               {exam.duration_minutes} {t('toeic.minutesUnit')}
             </Text>
           </View>
 
           <View className="w-[1px] h-4 bg-border" />
 
-          <View className="flex-row items-center gap-1.5 flex-1 justify-center">
-            <Award size={14} color={theme.colors.streak} />
-            <Text className="text-xs font-extrabold text-textPrimary">
-              {exam.total_attempts ?? 0} {t('toeic.attemptsUnit')}
+          <View className="flex-row items-center gap-1.5 flex-1 justify-end">
+            <Users size={14} color={theme.colors.streak} />
+            <Text
+              className="text-xs font-extrabold text-textPrimary"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              {exam.total_participants.toLocaleString()} {t('toeic.participantsUnit')}
             </Text>
           </View>
         </View>
+
+        {exam.total_attempts > exam.total_participants ? (
+          <View className="flex-row items-center justify-end -mt-2 mb-3 px-1">
+            <Text className="text-[11px] font-semibold text-textSecondary">
+              {exam.total_attempts.toLocaleString()} {t('toeic.attemptsUnit')}
+            </Text>
+          </View>
+        ) : null}
 
         <View
           className="w-full py-3.5 rounded-2xl flex-row items-center justify-center gap-2 shadow-xs"

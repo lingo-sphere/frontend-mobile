@@ -534,6 +534,7 @@
     "questionsUnit": "CÂU",
     "minutesUnit": "phút",
     "attemptsUnit": "lượt thi",
+    "participantsUnit": "người đã làm",
     "enterTest": "Vào thi",
     "notAvailable": "Chưa mở",
     "emptyTitle": "Không tìm thấy đề thi phù hợp",

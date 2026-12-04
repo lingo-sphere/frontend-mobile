@@ -534,6 +534,7 @@
     "questionsUnit": "QUESTIONS",
     "minutesUnit": "mins",
     "attemptsUnit": "attempts",
+    "participantsUnit": "participants",
     "enterTest": "Start Test",
     "notAvailable": "Unavailable",
     "emptyTitle": "No matching exams found",
