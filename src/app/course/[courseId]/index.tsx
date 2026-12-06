@@ -132,29 +132,32 @@ export default function CourseDetailScreen() {
   }), [t])
 
   useEffect(() => {
-    if (courseId) {
-      courseService.getCourseReviews(courseId).then((res) => {
-        if (res?.reviews) setReviews(res.reviews)
-      }).catch(() => {})
-
-      courseService.getCourseProgressDetail(courseId).then((res) => {
-        if (res?.completed_lesson_ids) {
-          setCompletedLessons(new Set(res.completed_lesson_ids))
-        }
-      }).catch(() => {})
-
-      courseService.getCourseSchedule(courseId).then((res) => {
-        if (res?.schedule) {
-          setSchedule(res.schedule)
-          setIsReminderEnabled(res.schedule.is_reminder_enabled)
-          setReminderTime(res.schedule.reminder_time || '20:00')
-          if (res.schedule.reminder_days) {
-            setSelectedDays(res.schedule.reminder_days)
-          }
-        }
-      }).catch(() => {})
-    }
+    if (!courseId) return
+    courseService.getCourseReviews(courseId).then((res) => {
+      if (res?.reviews) setReviews(res.reviews)
+    }).catch(() => {})
   }, [courseId])
+
+  useEffect(() => {
+    if (!courseId || !isAuthenticated || !isEnrolled) return
+
+    courseService.getCourseProgressDetail(courseId).then((res) => {
+      if (res?.completed_lesson_ids) {
+        setCompletedLessons(new Set(res.completed_lesson_ids))
+      }
+    }).catch(() => {})
+
+    courseService.getCourseSchedule(courseId).then((res) => {
+      if (res?.schedule) {
+        setSchedule(res.schedule)
+        setIsReminderEnabled(res.schedule.is_reminder_enabled)
+        setReminderTime(res.schedule.reminder_time || '20:00')
+        if (res.schedule.reminder_days) {
+          setSelectedDays(res.schedule.reminder_days)
+        }
+      }
+    }).catch(() => {})
+  }, [courseId, isAuthenticated, isEnrolled])
 
   const toggleModule = (moduleId: string) => {
     setExpandedModules((prev) => ({
