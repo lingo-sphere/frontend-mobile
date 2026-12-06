@@ -4,6 +4,7 @@
  */
 
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { Play, CheckCircle2 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { GrammarTopicItem } from '@/features/practice/types/grammar.practice'
@@ -19,6 +20,9 @@ export function GrammarTopicCard({
   isStarting,
   onStartPractice,
 }: GrammarTopicCardProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+
   return (
     <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm mb-3">
       {/* Top Meta: Category & Questions */}
@@ -34,24 +38,26 @@ export function GrammarTopicCard({
             <CheckCircle2 size={13} color={theme.colors.success} />
           )}
           <Text className="text-[11px] text-textTertiary font-semibold">
-            {topic.total_questions} bài tập
+            {topic.total_questions} {isVi ? 'bài tập' : 'exercises'}
           </Text>
         </View>
       </View>
 
       {/* Titles */}
       <Text className="text-sm font-black text-textPrimary leading-5 mb-0.5">
-        {topic.name_vi || topic.name_en}
+        {isVi ? topic.name_vi || topic.name_en : topic.name_en || topic.name_vi}
       </Text>
-      <Text className="text-xs text-textSecondary font-medium mb-2.5">
-        {topic.name_en}
-      </Text>
+      {isVi ? (
+        <Text className="text-xs text-textSecondary font-medium mb-2.5">
+          {topic.name_en}
+        </Text>
+      ) : null}
 
       {/* Structure Pattern Box */}
       {topic.structure_pattern ? (
         <View className="bg-surfaceSubtle rounded-2xl p-2.5 border border-border/60 mb-3">
           <Text className="text-[9px] font-black text-textTertiary uppercase tracking-wider mb-0.5">
-            Cấu trúc:
+            {isVi ? 'Cấu trúc:' : 'Structure:'}
           </Text>
           <Text
             className="font-mono text-xs font-bold text-primary"
@@ -80,10 +86,16 @@ export function GrammarTopicCard({
             <Play size={14} color="#ffffff" />
             <Text className="text-xs font-black text-primaryForeground">
               {!topic.is_unlocked
-                ? 'Chưa mở khóa'
+                ? isVi
+                  ? 'Chưa mở khóa'
+                  : 'Locked'
                 : topic.total_questions < 6
-                  ? 'Chưa đủ câu hỏi để luyện'
-                  : 'Luyện tập ngay'}
+                  ? isVi
+                    ? 'Chưa đủ câu hỏi để luyện'
+                    : 'Not enough questions yet'
+                  : isVi
+                    ? 'Luyện tập ngay'
+                    : 'Practice Now'}
             </Text>
           </>
         )}

@@ -44,43 +44,74 @@ function getQuestionCount(exam: BackendToeicExam): number {
   return exam.total_questions ?? 0
 }
 
-function getLevelInfo(score: number, tested: boolean) {
+function getLevelInfo(score: number, tested: boolean, isVi: boolean) {
   if (!tested && score === 0) {
-    return { name: 'Chưa đánh giá', color: '#CBD5E1', bg: 'rgba(148, 163, 184, 0.16)', border: 'rgba(148, 163, 184, 0.35)' }
+    return {
+      name: isVi ? 'Chưa đánh giá' : 'Not Assessed',
+      color: '#CBD5E1',
+      bg: 'rgba(148, 163, 184, 0.16)',
+      border: 'rgba(148, 163, 184, 0.35)',
+    }
   }
   if (score < 450) {
-    return { name: 'Sơ cấp (Cơ bản)', color: '#FBBF24', bg: 'rgba(251, 191, 36, 0.16)', border: 'rgba(251, 191, 36, 0.35)' }
+    return {
+      name: isVi ? 'Sơ cấp (Cơ bản)' : 'Beginner (Basic)',
+      color: '#FBBF24',
+      bg: 'rgba(251, 191, 36, 0.16)',
+      border: 'rgba(251, 191, 36, 0.35)',
+    }
   }
   if (score < 650) {
-    return { name: 'Trung cấp (Giao tiếp)', color: '#818CF8', bg: 'rgba(129, 140, 248, 0.18)', border: 'rgba(129, 140, 248, 0.4)' }
+    return {
+      name: isVi ? 'Trung cấp (Giao tiếp)' : 'Intermediate (Conversational)',
+      color: '#818CF8',
+      bg: 'rgba(129, 140, 248, 0.18)',
+      border: 'rgba(129, 140, 248, 0.4)',
+    }
   }
   if (score < 850) {
-    return { name: 'Cao cấp (Chuyên nghiệp)', color: '#60A5FA', bg: 'rgba(96, 165, 250, 0.18)', border: 'rgba(96, 165, 250, 0.4)' }
+    return {
+      name: isVi ? 'Cao cấp (Chuyên nghiệp)' : 'Advanced (Professional)',
+      color: '#60A5FA',
+      bg: 'rgba(96, 165, 250, 0.18)',
+      border: 'rgba(96, 165, 250, 0.4)',
+    }
   }
-  return { name: 'Xuất sắc (Thành thạo)', color: '#C4B5FD', bg: 'rgba(196, 181, 253, 0.18)', border: 'rgba(196, 181, 253, 0.4)' }
+  return {
+    name: isVi ? 'Xuất sắc (Thành thạo)' : 'Proficient (Mastery)',
+    color: '#C4B5FD',
+    bg: 'rgba(196, 181, 253, 0.18)',
+    border: 'rgba(196, 181, 253, 0.4)',
+  }
 }
 
 const ASSESSMENT_STEPS = [
   {
     step: '1',
-    title: 'Chọn bài thi 2 hoặc 4 kỹ năng',
-    desc: 'Làm bài trực tiếp trên ứng dụng với âm thanh chuẩn và đồng hồ bấm giờ tự động.',
+    titleVi: 'Chọn bài thi 2 hoặc 4 kỹ năng',
+    titleEn: 'Choose a 2-skill or 4-skill test',
+    descVi: 'Làm bài trực tiếp trên ứng dụng với âm thanh chuẩn và đồng hồ bấm giờ tự động.',
+    descEn: 'Take the test directly in the app with standard audio and an automatic timer.',
     icon: ClipboardCheck,
     color: '#2B35CE',
     bg: '#EEF2FF',
   },
   {
     step: '2',
-    title: 'Chấm điểm & phân tích AI tức thì',
-    desc: 'Hệ thống quy đổi điểm TOEIC và chỉ rõ điểm mạnh, lỗ hổng kiến thức ở từng kỹ năng.',
+    titleVi: 'Chấm điểm & phân tích AI tức thì',
+    titleEn: 'Instant AI scoring & analysis',
+    descVi: 'Hệ thống quy đổi điểm TOEIC và chỉ rõ điểm mạnh, lỗ hổng kiến thức ở từng kỹ năng.',
+    descEn: 'Automatically converts your TOEIC score and highlights strengths and gaps in each skill.',
     icon: Sparkles,
     color: '#5B21B6',
     bg: '#F3E8FF',
   },
   {
     step: '3',
-    title: 'Mở khóa lộ trình học cá nhân hóa',
-    desc: 'Gợi ý ngay khóa học, bộ từ vựng SRS và bài luyện tập sát mục tiêu điểm của bạn.',
+    titleVi: 'Mở khóa lộ trình học cá nhân hóa',
+    titleEn: 'Unlock your personalized roadmap',
+    descVi: 'Gợi ý ngay khóa học, bộ từ vựng SRS và bài luyện tập sát mục tiêu điểm của bạn.',
+    descEn: 'Get instant course, SRS vocabulary, and practice recommendations tailored to your score goal.',
     icon: Compass,
     color: '#0284C7',
     bg: '#E0F2FE',
@@ -88,7 +119,8 @@ const ASSESSMENT_STEPS = [
 ] as const
 
 export default function PlacementTestScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const user = useAuthStore((state) => state.user)
   const [showEditScoreModal, setShowEditScoreModal] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -112,10 +144,25 @@ export default function PlacementTestScreen() {
     })
   }, [rawExams])
 
-  const userPlacementScore = Number(user?.placement_test_score) || 0
-  const userTargetScore = Number(user?.target_score) || 0
+  const is4Skills = user?.placement_skills_type === '4SKILLS'
+  const userPlacementScore =
+    Number(
+      is4Skills
+        ? user?.placement_4skills_test_score ||
+            user?.placement_test_score ||
+            user?.placement_2skills_test_score
+        : user?.placement_2skills_test_score ||
+            user?.placement_test_score ||
+            user?.placement_4skills_test_score,
+    ) || 0
+  const userTargetScore =
+    Number(
+      (is4Skills
+        ? user?.target_toeic_4skills_score || user?.target_toeic_score
+        : user?.target_toeic_2skills_score || user?.target_toeic_score) || user?.target_score,
+    ) || 0
   const hasTested = Boolean(userPlacementScore > 0 || user?.placement_tested_at)
-  const levelInfo = getLevelInfo(userPlacementScore, hasTested)
+  const levelInfo = getLevelInfo(userPlacementScore, hasTested, isVi)
 
   const skillChips = [
     { label: 'Listening', value: user?.placement_listening_score },
@@ -166,10 +213,10 @@ export default function PlacementTestScreen() {
 
         <View className="flex-1 items-center mx-2">
           <Text className="text-[15px] font-black text-textPrimary tracking-tight">
-            Đánh Giá Năng Lực Đầu Vào
+            {isVi ? 'Đánh Giá Năng Lực Đầu Vào' : 'Placement Assessment'}
           </Text>
           <Text className="text-[11px] text-textSecondary font-medium mt-0.5">
-            Định vị trình độ chuẩn ETS
+            {isVi ? 'Định vị trình độ chuẩn ETS' : 'ETS-Standard Level Placement'}
           </Text>
         </View>
 
@@ -218,7 +265,7 @@ export default function PlacementTestScreen() {
             >
               <Sparkles size={12} color="#A5B4FC" />
               <Text className="text-[11px] font-black text-indigo-200 tracking-wide">
-                Hồ sơ Năng lực Baseline
+                {isVi ? 'Hồ sơ Năng lực Baseline' : 'Baseline Profile'}
               </Text>
             </View>
 
@@ -234,7 +281,11 @@ export default function PlacementTestScreen() {
 
           <View className="flex-row items-baseline justify-between gap-2">
             <Text className="text-2xl font-black text-white tracking-tight">
-              {hasTested ? `${userPlacementScore} / 990 TOEIC` : 'Chưa có kết quả đầu vào'}
+              {hasTested
+                ? `${userPlacementScore} / 990 TOEIC`
+                : isVi
+                  ? 'Chưa có kết quả đầu vào'
+                  : 'No placement score yet'}
             </Text>
           </View>
 
@@ -242,15 +293,21 @@ export default function PlacementTestScreen() {
             <View className="flex-row items-center gap-1.5 mt-2">
               <Target size={13} color="#A5B4FC" />
               <Text className="text-xs font-bold text-indigo-200">
-                Mục tiêu hiện tại: {userTargetScore}+ TOEIC
+                {isVi
+                  ? `Mục tiêu hiện tại: ${userTargetScore}+ TOEIC`
+                  : `Current target: ${userTargetScore}+ TOEIC`}
               </Text>
             </View>
           ) : null}
 
           <Text className="text-xs text-slate-300 mt-1.5 leading-5">
             {hasTested
-              ? 'Điểm xuất phát đã được hệ thống lưu trữ làm căn cứ đo lường mức độ tiến bộ qua từng tuần học.'
-              : 'Hoàn thành bài kiểm tra 2 kỹ năng hoặc 4 kỹ năng bên dưới để định vị chính xác trình độ và mở khóa lộ trình học phù hợp.'}
+              ? isVi
+                ? 'Điểm xuất phát đã được hệ thống lưu trữ làm căn cứ đo lường mức độ tiến bộ qua từng tuần học.'
+                : 'Your baseline score is saved to measure weekly learning progress.'
+              : isVi
+                ? 'Hoàn thành bài kiểm tra 2 kỹ năng hoặc 4 kỹ năng bên dưới để định vị chính xác trình độ và mở khóa lộ trình học phù hợp.'
+                : 'Complete a 2-skill or 4-skill test below to pinpoint your level and unlock a tailored study roadmap.'}
           </Text>
 
           {hasTested && skillChips.length > 0 ? (
@@ -287,7 +344,13 @@ export default function PlacementTestScreen() {
             >
               <Edit3 size={14} color="#E0E7FF" />
               <Text className="text-xs font-extrabold text-white">
-                {hasTested ? 'Điều chỉnh điểm số' : 'Nhập điểm tự đánh giá'}
+                {hasTested
+                  ? isVi
+                    ? 'Điều chỉnh điểm số'
+                    : 'Adjust Score'
+                  : isVi
+                    ? 'Nhập điểm tự đánh giá'
+                    : 'Enter Self-Assessment'}
               </Text>
             </TouchableOpacity>
 
@@ -301,18 +364,22 @@ export default function PlacementTestScreen() {
               }}
             >
               <History size={14} color="#C7D2FE" />
-              <Text className="text-xs font-extrabold text-indigo-100">Lịch sử</Text>
+              <Text className="text-xs font-extrabold text-indigo-100">
+                {isVi ? 'Lịch sử' : 'History'}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
 
         <View className="flex-row items-center justify-between px-1 mb-3">
           <Text className="text-[11px] font-black text-textSecondary uppercase tracking-wider">
-            Danh sách đề thi đánh giá
+            {isVi ? 'Danh sách đề thi đánh giá' : 'Placement Tests'}
           </Text>
           <View className="px-2.5 py-1 rounded-full bg-primarySoft border border-primary/20">
             <Text className="text-[11px] font-extrabold text-primary">
-              {placementExams.length} đề thi
+              {isVi
+                ? `${placementExams.length} đề thi`
+                : `${placementExams.length} ${placementExams.length === 1 ? 'test' : 'tests'}`}
             </Text>
           </View>
         </View>
@@ -321,7 +388,7 @@ export default function PlacementTestScreen() {
           <View className="py-12 items-center justify-center bg-surface rounded-3xl border border-border/80 mb-5">
             <ActivityIndicator size="small" color={theme.colors.primary} />
             <Text className="text-xs text-textSecondary mt-2.5 font-semibold">
-              Đang tải đề thi đầu vào...
+              {isVi ? 'Đang tải đề thi đầu vào...' : 'Loading placement tests...'}
             </Text>
           </View>
         ) : placementExams.length === 0 ? (
@@ -330,7 +397,7 @@ export default function PlacementTestScreen() {
               <FileText size={24} color={theme.colors.textTertiary} />
             </View>
             <Text className="text-sm text-textPrimary font-extrabold text-center">
-              Chưa có đề thi phân loại khả dụng
+              {isVi ? 'Chưa có đề thi phân loại khả dụng' : 'No placement tests available yet'}
             </Text>
             <TouchableOpacity
               onPress={handleRefresh}
@@ -338,7 +405,9 @@ export default function PlacementTestScreen() {
               activeOpacity={0.85}
             >
               <RefreshCw size={14} color="#ffffff" />
-              <Text className="text-xs font-extrabold text-white">Tải lại</Text>
+              <Text className="text-xs font-extrabold text-white">
+                {isVi ? 'Tải lại' : 'Reload'}
+              </Text>
             </TouchableOpacity>
           </View>
         ) : (
@@ -361,7 +430,7 @@ export default function PlacementTestScreen() {
 
         <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-xs mb-4">
           <Text className="text-[11px] font-black text-textSecondary uppercase tracking-wider mb-4">
-            Quy trình định vị năng lực
+            {isVi ? 'Quy trình định vị năng lực' : 'How Placement Works'}
           </Text>
 
           <View className="gap-4">
@@ -384,10 +453,10 @@ export default function PlacementTestScreen() {
 
                   <View className="flex-1 pt-0.5">
                     <Text className="text-[13px] font-extrabold text-textPrimary">
-                      {item.step}. {item.title}
+                      {item.step}. {isVi ? item.titleVi : item.titleEn}
                     </Text>
                     <Text className="text-xs text-textSecondary leading-5 mt-0.5">
-                      {item.desc}
+                      {isVi ? item.descVi : item.descEn}
                     </Text>
                   </View>
                 </View>
@@ -408,9 +477,11 @@ export default function PlacementTestScreen() {
               </View>
               <ChevronRight size={16} color={theme.colors.textTertiary} />
             </View>
-            <Text className="text-xs font-extrabold text-textPrimary">Lịch sử bài thi</Text>
+            <Text className="text-xs font-extrabold text-textPrimary">
+              {isVi ? 'Lịch sử bài thi' : 'Exam History'}
+            </Text>
             <Text className="text-[11px] text-textSecondary mt-0.5 leading-4">
-              Xem lại kết quả & giải thích chi tiết
+              {isVi ? 'Xem lại kết quả & giải thích chi tiết' : 'Review results & detailed explanations'}
             </Text>
           </TouchableOpacity>
 
@@ -428,9 +499,11 @@ export default function PlacementTestScreen() {
               </View>
               <ChevronRight size={16} color={theme.colors.textTertiary} />
             </View>
-            <Text className="text-xs font-extrabold text-textPrimary">Lộ trình mục tiêu</Text>
+            <Text className="text-xs font-extrabold text-textPrimary">
+              {isVi ? 'Lộ trình mục tiêu' : 'Target Roadmap'}
+            </Text>
             <Text className="text-[11px] text-textSecondary mt-0.5 leading-4">
-              Kế hoạch học TOEIC theo trình độ
+              {isVi ? 'Kế hoạch học TOEIC theo trình độ' : 'TOEIC study plan for your level'}
             </Text>
           </TouchableOpacity>
         </View>

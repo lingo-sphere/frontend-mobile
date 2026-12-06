@@ -1,6 +1,7 @@
 // Thẻ câu hỏi phòng thi thống nhất có hiệu ứng trượt mượt, khung ảnh ambient blur phóng to và lựa chọn đáp án đồng bộ
 import { useState } from 'react'
 import { Modal, Platform, Text, TextInput, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated'
 import { Image as ExpoImage } from 'expo-image'
@@ -52,6 +53,8 @@ export function ExamQuestionCard({
   onSelectOption,
   onToggleFlag,
 }: ExamQuestionCardProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const insets = useSafeAreaInsets()
   const reducedMotion = useMotionReduced()
@@ -123,7 +126,7 @@ export function ExamQuestionCard({
             {onToggleFlag ? (
               <AnimatedPressable
                 accessibilityRole="button"
-                accessibilityLabel={flagLabel || 'Ghim câu hỏi'}
+                accessibilityLabel={flagLabel || (isVi ? 'Ghim câu hỏi' : 'Flag question')}
                 onPress={onToggleFlag}
                 style={{
                   flexDirection: 'row',
@@ -157,7 +160,7 @@ export function ExamQuestionCard({
                     color: isFlagged ? '#D97706' : colors.textSecondary,
                   }}
                 >
-                  {flagLabel || 'Ghim'}
+                  {flagLabel || (isVi ? 'Ghim' : 'Flag')}
                 </Text>
               </AnimatedPressable>
             ) : null}
@@ -189,7 +192,7 @@ export function ExamQuestionCard({
         {imageUrl ? (
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="Phóng to hình ảnh câu hỏi"
+            accessibilityLabel={isVi ? 'Phóng to hình ảnh câu hỏi' : 'Zoom question image'}
             scaleTo={0.985}
             onPress={() => setZoomVisible(true)}
             style={{
@@ -245,7 +248,7 @@ export function ExamQuestionCard({
             >
               <Maximize2 size={11} color="#FFFFFF" />
               <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' }}>
-                Phóng to
+                {isVi ? 'Phóng to' : 'Zoom'}
               </Text>
             </View>
           </AnimatedPressable>
@@ -286,7 +289,9 @@ export function ExamQuestionCard({
                 color: colors.textPrimary,
               }}
             >
-              Nghe câu hỏi và các câu trả lời trong audio, sau đó chọn đáp án phù hợp nhất.
+              {isVi
+                ? 'Nghe câu hỏi và các câu trả lời trong audio, sau đó chọn đáp án phù hợp nhất.'
+                : 'Listen to the question and responses in the audio, then choose the best answer.'}
             </Text>
           </View>
         ) : questionText ? (
@@ -320,8 +325,12 @@ export function ExamQuestionCard({
                 )}
                 <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
                   {questionType === 'SPEAKING'
-                    ? 'Nhập nội dung trả lời phần Nói (Speaking)'
-                    : 'Nhập bài viết của bạn (Writing)'}
+                    ? isVi
+                      ? 'Nhập nội dung trả lời phần Nói (Speaking)'
+                      : 'Enter your Speaking response'
+                    : isVi
+                      ? 'Nhập bài viết của bạn (Writing)'
+                      : 'Enter your Writing response'}
                 </Text>
               </View>
               <Text
@@ -333,8 +342,10 @@ export function ExamQuestionCard({
                 }}
               >
                 {(selectedOption || '').trim()
-                  ? `${(selectedOption || '').trim().split(/\s+/).length} từ`
-                  : '0 từ'}
+                  ? `${(selectedOption || '').trim().split(/\s+/).length} ${isVi ? 'từ' : 'words'}`
+                  : isVi
+                    ? '0 từ'
+                    : '0 words'}
               </Text>
             </View>
             <TextInput
@@ -344,8 +355,12 @@ export function ExamQuestionCard({
               onChangeText={onSelectOption}
               placeholder={
                 questionType === 'SPEAKING'
-                  ? 'Ghi lại nội dung bạn muốn trình bày cho câu hỏi nói này...'
-                  : 'Viết câu trả lời tiếng Anh của bạn tại đây...'
+                  ? isVi
+                    ? 'Ghi lại nội dung bạn muốn trình bày cho câu hỏi nói này...'
+                    : 'Write down what you want to say for this speaking prompt...'
+                  : isVi
+                    ? 'Viết câu trả lời tiếng Anh của bạn tại đây...'
+                    : 'Write your English response here...'
               }
               placeholderTextColor={colors.textTertiary}
               style={{
@@ -374,7 +389,9 @@ export function ExamQuestionCard({
                     color: colors.textSecondary,
                   }}
                 >
-                  Nghe audio mô tả bức ảnh và chọn đáp án đúng
+                  {isVi
+                    ? 'Nghe audio mô tả bức ảnh và chọn đáp án đúng'
+                    : 'Listen to the audio describing the photo and choose the correct answer'}
                 </Text>
               </View>
             ) : null}
@@ -394,7 +411,7 @@ export function ExamQuestionCard({
                     key={opt.key}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: isSelected }}
-                    accessibilityLabel={`Đáp án ${opt.key}`}
+                    accessibilityLabel={isVi ? `Đáp án ${opt.key}` : `Option ${opt.key}`}
                     scaleTo={0.96}
                     onPress={() => onSelectOption(opt.key)}
                     style={{
@@ -570,7 +587,7 @@ export function ExamQuestionCard({
             <View style={{ position: 'absolute', top: modalTopInset, right: 16, zIndex: 10 }}>
               <AnimatedPressable
                 accessibilityRole="button"
-                accessibilityLabel="Đóng ảnh phóng to"
+                accessibilityLabel={isVi ? 'Đóng ảnh phóng to' : 'Close zoomed image'}
                 onPress={() => setZoomVisible(false)}
                 style={{
                   width: 42,

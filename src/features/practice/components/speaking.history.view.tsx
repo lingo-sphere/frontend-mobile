@@ -7,6 +7,7 @@
  */
 
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -43,6 +44,8 @@ export function SpeakingHistoryView({
   onSelectAttempt,
   onStartPractice,
 }: SpeakingHistoryViewProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   // Player nghe lại audio trực tiếp trong lịch sử
   const [playingAudioUrl, setPlayingAudioUrl] = useState<string | null>(null)
   const historyPlayer = useAudioPlayer(playingAudioUrl)
@@ -121,21 +124,21 @@ export function SpeakingHistoryView({
           <View className="flex-1 bg-surfaceSubtle p-3 rounded-2xl border border-border/60 items-center">
             <Text className="text-xl font-black text-textPrimary">{avgScore}</Text>
             <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-              Điểm trung bình
+              {isVi ? 'Điểm trung bình' : 'Average Score'}
             </Text>
           </View>
 
           <View className="flex-1 bg-surfaceSubtle p-3 rounded-2xl border border-border/60 items-center">
             <Text className="text-xl font-black text-emerald-600">{bestScore}</Text>
             <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-              Cao nhất
+              {isVi ? 'Cao nhất' : 'Best Score'}
             </Text>
           </View>
 
           <View className="flex-1 bg-surfaceSubtle p-3 rounded-2xl border border-border/60 items-center">
             <Text className="text-xl font-black text-primary">{totalMinutes}m</Text>
             <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-              Tổng phút luyện
+              {isVi ? 'Tổng phút luyện' : 'Total Minutes'}
             </Text>
           </View>
         </View>
@@ -151,7 +154,7 @@ export function SpeakingHistoryView({
           totalCount > 0 ? (
             <View className="flex-row items-center justify-between mb-3">
               <Text className="text-xs font-bold text-textTertiary uppercase tracking-wider">
-                {totalCount} Lượt luyện nói đã lưu
+                {isVi ? `${totalCount} Lượt luyện nói đã lưu` : `${totalCount} Saved Speaking Attempts`}
               </Text>
             </View>
           ) : undefined
@@ -183,7 +186,9 @@ export function SpeakingHistoryView({
                   <View className="flex-1">
                     <View className="flex-row items-center gap-1.5 mb-0.5">
                       <Text className="text-xs font-black text-textPrimary" numberOfLines={1}>
-                        {matchedEx?.title_vi || matchedEx?.title || 'Bài luyện nói Speaking'}
+                        {isVi
+                          ? matchedEx?.title_vi || matchedEx?.title || 'Bài luyện nói Speaking'
+                          : matchedEx?.title || matchedEx?.title_vi || 'Speaking Practice'}
                       </Text>
                       {item.is_best_attempt && (
                         <View className="bg-amber-500/10 px-1.5 py-0.5 rounded-md border border-amber-500/20">
@@ -220,7 +225,8 @@ export function SpeakingHistoryView({
               <View className="flex-row items-center justify-between pt-2.5 border-t border-border/60">
                 <View className="flex-row items-center gap-3">
                   <Text className="text-[11px] font-semibold text-textSecondary">
-                    Phát âm: <Text className="font-bold text-primary">{item.pronunciation_score ? Math.round(item.pronunciation_score) : '--'}</Text>
+                    {isVi ? 'Phát âm:' : 'Pronunciation:'}{' '}
+                    <Text className="font-bold text-primary">{item.pronunciation_score ? Math.round(item.pronunciation_score) : '--'}</Text>
                   </Text>
                   <View className="w-[1px] h-3 bg-border" />
                   <Text className="text-[11px] font-semibold text-textSecondary">
@@ -230,14 +236,17 @@ export function SpeakingHistoryView({
                     <>
                       <View className="w-[1px] h-3 bg-border" />
                       <Text className="text-[11px] font-semibold text-textSecondary">
-                        Ngữ pháp: <Text className="font-bold text-indigo-600">{Math.round(item.grammar_score)}</Text>
+                        {isVi ? 'Ngữ pháp:' : 'Grammar:'}{' '}
+                        <Text className="font-bold text-indigo-600">{Math.round(item.grammar_score)}</Text>
                       </Text>
                     </>
                   ) : null}
                 </View>
 
                 <View className="flex-row items-center gap-0.5">
-                  <Text className="text-[11px] font-bold text-primary">Chi tiết</Text>
+                  <Text className="text-[11px] font-bold text-primary">
+                    {isVi ? 'Chi tiết' : 'Details'}
+                  </Text>
                   <ChevronRight size={13} color={theme.colors.primary} />
                 </View>
               </View>
@@ -250,10 +259,12 @@ export function SpeakingHistoryView({
               <History size={28} color={theme.colors.textTertiary} />
             </View>
             <Text className="text-base font-bold text-textPrimary mb-1">
-              Chưa có lịch sử luyện nói
+              {isVi ? 'Chưa có lịch sử luyện nói' : 'No speaking history yet'}
             </Text>
             <Text className="text-xs text-textSecondary text-center max-w-[260px] leading-5 mb-5">
-              Sau khi bạn hoàn thành và nộp bài luyện nói, các lượt ghi âm và đánh giá AI sẽ xuất hiện tại đây.
+              {isVi
+                ? 'Sau khi bạn hoàn thành và nộp bài luyện nói, các lượt ghi âm và đánh giá AI sẽ xuất hiện tại đây.'
+                : 'Once you complete and submit a speaking exercise, your recordings and AI evaluations will appear here.'}
             </Text>
             <TouchableOpacity
               className="bg-primary px-5 py-2.5 rounded-2xl shadow-sm"
@@ -261,7 +272,7 @@ export function SpeakingHistoryView({
               activeOpacity={0.85}
             >
               <Text className="text-xs font-bold text-primaryForeground">
-                Bắt đầu luyện bài đầu tiên
+                {isVi ? 'Bắt đầu luyện bài đầu tiên' : 'Start your first exercise'}
               </Text>
             </TouchableOpacity>
           </View>

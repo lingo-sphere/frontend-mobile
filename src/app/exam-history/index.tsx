@@ -38,7 +38,8 @@ import {
 } from '@/features/toeic/hooks/use.exam.history'
 
 export default function ExamHistoryScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const {
     isLoading,
     activeTab,
@@ -203,7 +204,9 @@ export default function ExamHistoryScreen() {
               ) : null}
               {item.status === 'EXPIRED' ? (
                 <View className="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300">
-                  <Text className="text-[10px] font-bold text-amber-700">Hết giờ</Text>
+                  <Text className="text-[10px] font-bold text-amber-700">
+                    {isVi ? 'Hết giờ' : 'Time Up'}
+                  </Text>
                 </View>
               ) : null}
             </View>

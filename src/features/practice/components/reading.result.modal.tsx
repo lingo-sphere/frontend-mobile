@@ -18,6 +18,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import {
@@ -74,6 +75,8 @@ export function ReadingResultModal({
   onRetry,
   onReviewMistakes,
 }: ReadingResultModalProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const isPassed = (result?.score_percent || 0) >= 80
   const wrongCount = result?.wrong_count ?? result?.wrong_answers?.length ?? 0
   const defaultTab: TabType = wrongCount > 0 ? 'wrong_answers' : 'passage_review'
@@ -198,7 +201,7 @@ export function ReadingResultModal({
         badgeBg: 'bg-emerald-500/10',
         badgeBorder: 'border-emerald-500/30',
         text: 'text-emerald-700',
-        heroTag: 'Xuất sắc',
+        heroTag: isVi ? 'Xuất sắc' : 'Excellent',
       }
     }
     if (result.score_percent >= 60) {
@@ -206,18 +209,24 @@ export function ReadingResultModal({
         badgeBg: 'bg-amber-500/10',
         badgeBorder: 'border-amber-500/30',
         text: 'text-amber-700',
-        heroTag: 'Khá tốt',
+        heroTag: isVi ? 'Khá tốt' : 'Good',
       }
     }
     return {
       badgeBg: 'bg-rose-500/10',
       badgeBorder: 'border-rose-500/30',
       text: 'text-rose-700',
-      heroTag: 'Cần cải thiện',
+      heroTag: isVi ? 'Cần cải thiện' : 'Needs work',
     }
   }
 
   const scoreTheme = getScoreColor()
+  const contextLabel = isVi
+    ? result.context?.name_vi || result.context?.name_en
+    : result.context?.name_en || result.context?.name_vi
+  const displayPassageTitle = isVi
+    ? result.passage_title_vi || result.passage_title
+    : result.passage_title || result.passage_title_vi
 
   return (
     <Modal
@@ -231,15 +240,19 @@ export function ReadingResultModal({
         <View className="px-4 py-3.5 bg-surface border-b border-border/80 flex-row items-center justify-between">
           <View className="flex-1 pr-3">
             <View className="flex-row items-center gap-1.5">
-              <Text className="text-base font-black text-textPrimary">Kết Quả Luyện Đọc</Text>
+              <Text className="text-base font-black text-textPrimary">
+                {isVi ? 'Kết Quả Luyện Đọc' : 'Reading Result'}
+              </Text>
               {isPassed && (
                 <View className="bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  <Text className="text-[10px] font-bold text-emerald-700">Đạt chuẩn</Text>
+                  <Text className="text-[10px] font-bold text-emerald-700">
+                    {isVi ? 'Đạt chuẩn' : 'Passed'}
+                  </Text>
                 </View>
               )}
             </View>
             <Text className="text-xs text-textTertiary font-medium" numberOfLines={1}>
-              {result.passage_title_vi || result.passage_title || 'Bài tập đọc hiểu'}
+              {displayPassageTitle || (isVi ? 'Bài tập đọc hiểu' : 'Reading Exercise')}
             </Text>
           </View>
           <TouchableOpacity
@@ -270,7 +283,7 @@ export function ReadingResultModal({
                 activeTab === 'wrong_answers' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
             >
-              Câu Sai & AI
+              {isVi ? 'Câu Sai & AI' : 'Mistakes & AI'}
             </Text>
             <View
               className={`px-1.5 py-0.2 rounded-full ${
@@ -312,7 +325,7 @@ export function ReadingResultModal({
                 activeTab === 'passage_review' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
             >
-              Đoạn Văn & Câu
+              {isVi ? 'Đoạn Văn & Câu' : 'Passage & Qs'}
             </Text>
             <View className="bg-surface/80 px-1.5 py-0.2 rounded-full">
               <Text className="text-[9px] font-bold text-textTertiary">
@@ -338,7 +351,7 @@ export function ReadingResultModal({
                 activeTab === 'skill_breakdown' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
             >
-              Kỹ Năng Đọc
+              {isVi ? 'Kỹ Năng Đọc' : 'Skills'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -351,7 +364,7 @@ export function ReadingResultModal({
               {/* Circular SVG Accuracy Gauge */}
               <CircularScoreGauge
                 score={`${result.score_percent}%`}
-                sublabel="CHÍNH XÁC"
+                sublabel={isVi ? 'CHÍNH XÁC' : 'ACCURACY'}
                 percent={result.score_percent}
                 size={84}
                 strokeWidth={7}
@@ -380,25 +393,25 @@ export function ReadingResultModal({
                       </Text>
                     </View>
                   )}
-                  {result.context?.name_vi && (
+                  {contextLabel && (
                     <View className="bg-primary/5 border border-primary/20 px-1.5 py-0.5 rounded-md flex-row items-center gap-1">
                       <Folder size={10} color={theme.colors.primary} />
                       <Text className="text-[10px] font-medium text-primary">
-                        {result.context.name_vi}
+                        {contextLabel}
                       </Text>
                     </View>
                   )}
                   {passage?.word_count ? (
                     <Text className="text-[10px] text-textTertiary font-medium">
-                      · {passage.word_count} từ
+                      · {passage.word_count} {isVi ? 'từ' : 'words'}
                     </Text>
                   ) : null}
                 </View>
 
                 <Text className="text-sm font-black text-textPrimary leading-5" numberOfLines={2}>
-                  {result.passage_title_vi || result.passage_title}
+                  {displayPassageTitle}
                 </Text>
-                {result.passage_title_vi && result.passage_title ? (
+                {isVi && result.passage_title_vi && result.passage_title ? (
                   <Text className="text-xs text-textTertiary mt-0.5" numberOfLines={1}>
                     {result.passage_title}
                   </Text>
@@ -410,7 +423,9 @@ export function ReadingResultModal({
             <View className="flex-row flex-wrap gap-2 mt-4 pt-3 border-t border-border/60">
               <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[10px] font-bold text-textTertiary uppercase">Số câu đúng</Text>
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                    {isVi ? 'Số câu đúng' : 'Correct'}
+                  </Text>
                   <CheckCircle2 size={13} color={theme.colors.success} />
                 </View>
                 <Text className="text-base font-black text-textPrimary mt-0.5">
@@ -420,17 +435,21 @@ export function ReadingResultModal({
 
               <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[10px] font-bold text-textTertiary uppercase">Chưa đúng</Text>
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                    {isVi ? 'Chưa đúng' : 'Incorrect'}
+                  </Text>
                   <AlertTriangle size={13} color={wrongCount > 0 ? theme.colors.error : theme.colors.success} />
                 </View>
                 <Text className={`text-base font-black mt-0.5 ${wrongCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                  {wrongCount} câu
+                  {isVi ? `${wrongCount} câu` : `${wrongCount} Qs`}
                 </Text>
               </View>
 
               <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[10px] font-bold text-textTertiary uppercase">Thời gian</Text>
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                    {isVi ? 'Thời gian' : 'Time'}
+                  </Text>
                   <Clock size={13} color={theme.colors.primary} />
                 </View>
                 <Text className="text-base font-black text-textPrimary mt-0.5">
@@ -440,7 +459,9 @@ export function ReadingResultModal({
 
               <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[10px] font-bold text-textTertiary uppercase">Tỷ lệ đạt</Text>
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                    {isVi ? 'Tỷ lệ đạt' : 'Score'}
+                  </Text>
                   <Trophy size={13} color={result.score_percent >= 80 ? theme.colors.success : theme.colors.warning} />
                 </View>
                 <Text className={`text-base font-black mt-0.5 ${result.score_percent >= 80 ? 'text-emerald-600' : 'text-amber-600'}`}>
@@ -453,20 +474,34 @@ export function ReadingResultModal({
             <View className="mt-3.5 bg-surfaceSubtle p-3 rounded-2xl border border-border/60">
               <Text className="text-xs text-textSecondary leading-5">
                 <Text className="font-bold text-textPrimary">
-                  {isPassed ? '🎉 Đánh giá: ' : '💡 Lời khuyên: '}
+                  {isPassed
+                    ? isVi
+                      ? '🎉 Đánh giá: '
+                      : '🎉 Assessment: '
+                    : isVi
+                      ? '💡 Lời khuyên: '
+                      : '💡 Tip: '}
                 </Text>
                 {isPassed
-                  ? 'Kỹ năng đọc hiểu bài này rất xuất sắc! Tốc độ đọc và khả năng định vị thông tin then chốt rất chính xác.'
+                  ? isVi
+                    ? 'Kỹ năng đọc hiểu bài này rất xuất sắc! Tốc độ đọc và khả năng định vị thông tin then chốt rất chính xác.'
+                    : 'Excellent reading comprehension! Your pacing and ability to locate key details were spot on.'
                   : result.score_percent >= 60
-                  ? 'Bạn đã nắm được nội dung chính của bài đọc, chỉ nhầm lẫn ở một số câu bẫy chi tiết hoặc từ vựng ngữ cảnh. Hãy xem phân tích ở tab bên dưới.'
-                  : 'Bài đọc có nhiều cấu trúc và từ vựng mới làm gián đoạn việc suy luận. Hãy mở tab Đoạn văn để đọc kỹ lại ngữ cảnh.'}
+                    ? isVi
+                      ? 'Bạn đã nắm được nội dung chính của bài đọc, chỉ nhầm lẫn ở một số câu bẫy chi tiết hoặc từ vựng ngữ cảnh. Hãy xem phân tích ở tab bên dưới.'
+                      : 'You grasped the main ideas well, with a few slips on detail traps or contextual vocabulary. Review the breakdown below.'
+                    : isVi
+                      ? 'Bài đọc có nhiều cấu trúc và từ vựng mới làm gián đoạn việc suy luận. Hãy mở tab Đoạn văn để đọc kỹ lại ngữ cảnh.'
+                      : 'Unfamiliar structures and vocabulary made inference harder. Open the Passage tab to reread the context carefully.'}
               </Text>
             </View>
 
             {result.submitted_after_deadline && (
               <View className="mt-2.5 bg-amber-500/10 p-2.5 rounded-xl border border-amber-500/20">
                 <Text className="text-[11px] text-amber-800 leading-4">
-                  ⚠️ Phiên làm bài đã hết hạn thời gian quy định. Điểm số được tính dựa trên đáp án đã gửi lên máy chủ.
+                  {isVi
+                    ? '⚠️ Phiên làm bài đã hết hạn thời gian quy định. Điểm số được tính dựa trên đáp án đã gửi lên máy chủ.'
+                    : '⚠️ Time limit expired. Your score is calculated from answers submitted to the server.'}
                 </Text>
               </View>
             )}
@@ -482,10 +517,14 @@ export function ReadingResultModal({
                     <AlertCircle size={18} color={theme.colors.warning} className="mt-0.5" />
                     <View className="flex-1">
                       <Text className="text-xs font-black text-amber-950">
-                        Đã tự động lưu {wrongCount} câu sai vào Sổ tay lỗi sai SRS
+                        {isVi
+                          ? `Đã tự động lưu ${wrongCount} câu sai vào Sổ tay lỗi sai SRS`
+                          : `Saved ${wrongCount} mistake(s) to your SRS Mistake Vault`}
                       </Text>
                       <Text className="text-[11px] text-amber-900 mt-0.5 font-medium leading-4">
-                        Hệ thống sẽ lên lịch ôn ngắt quãng giúp bạn ghi nhớ bẫy ngữ cảnh lâu dài.
+                        {isVi
+                          ? 'Hệ thống sẽ lên lịch ôn ngắt quãng giúp bạn ghi nhớ bẫy ngữ cảnh lâu dài.'
+                          : 'Spaced repetition will schedule reviews so you master these traps long-term.'}
                       </Text>
                     </View>
                   </View>
@@ -496,7 +535,7 @@ export function ReadingResultModal({
                   >
                     <BookOpen size={13} color={theme.colors.warning} />
                     <Text className="text-xs font-black text-amber-950">
-                      Mở Sổ Tay Lỗi Sai Ôn Tập
+                      {isVi ? 'Mở Sổ Tay Lỗi Sai Ôn Tập' : 'Open Mistake Vault'}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -504,10 +543,14 @@ export function ReadingResultModal({
                 <View className="bg-emerald-500/10 rounded-2xl p-5 border border-emerald-500/25 items-center text-center mb-2">
                   <CheckCircle2 size={36} color={theme.colors.success} className="mb-2" />
                   <Text className="text-sm font-black text-emerald-950 text-center">
-                    Xuất sắc! Bạn không làm sai câu nào 🎉
+                    {isVi
+                      ? 'Xuất sắc! Bạn không làm sai câu nào 🎉'
+                      : 'Perfect score! Zero mistakes 🎉'}
                   </Text>
                   <Text className="text-xs text-emerald-900 text-center mt-1 font-medium leading-4">
-                    Tất cả câu trả lời đều chuẩn xác. Hãy mở tab Đoạn văn để xem lại toàn bài hoặc chuyển sang bài tiếp theo.
+                    {isVi
+                      ? 'Tất cả câu trả lời đều chuẩn xác. Hãy mở tab Đoạn văn để xem lại toàn bài hoặc chuyển sang bài tiếp theo.'
+                      : 'Every answer is spot on. Open the Passage tab to review or move on to the next passage.'}
                   </Text>
                 </View>
               )}
@@ -516,7 +559,9 @@ export function ReadingResultModal({
               {wrongAnswers.length > 0 && (
                 <View className="gap-2.5 mb-3">
                   <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
-                    Chi Tiết Các Câu Cần Lưu Ý ({wrongAnswers.length} câu)
+                    {isVi
+                      ? `Chi Tiết Các Câu Cần Lưu Ý (${wrongAnswers.length} câu)`
+                      : `Questions to Review (${wrongAnswers.length})`}
                   </Text>
                   {wrongAnswers.map((wrong, idx) => {
                     const isExpanded = expandedWrongIndices[idx]
@@ -536,7 +581,7 @@ export function ReadingResultModal({
                             <View className="flex-row items-center gap-1.5 mb-1">
                               <View className="bg-rose-500/10 px-2 py-0.5 rounded-md border border-rose-500/20">
                                 <Text className="text-[10px] font-black text-rose-700">
-                                  Câu {wrong.question_number}
+                                  {isVi ? 'Câu' : 'Q'} {wrong.question_number}
                                 </Text>
                               </View>
                               <Text className="text-[10px] font-bold text-textTertiary uppercase">
@@ -560,14 +605,18 @@ export function ReadingResultModal({
                           <View className="border-t border-border/60 bg-surfaceSubtle/40 p-3.5 gap-2.5">
                             {/* Answer Comparison - Inline UI matching Web */}
                             <View className="flex-row flex-wrap items-center gap-1.5 pt-0.5">
-                              <Text className="text-xs text-textSecondary font-medium">Đáp án của bạn:</Text>
+                              <Text className="text-xs text-textSecondary font-medium">
+                                {isVi ? 'Đáp án của bạn:' : 'Your answer:'}
+                              </Text>
                               <View className="bg-rose-50 px-2 py-0.5 rounded">
                                 <Text className="text-xs text-rose-600 font-medium line-through">
-                                  {wrong.user_answer || '(Chưa chọn)'}
+                                  {wrong.user_answer || (isVi ? '(Chưa chọn)' : '(Unanswered)')}
                                 </Text>
                               </View>
                               <Text className="text-xs text-textTertiary">➔</Text>
-                              <Text className="text-xs text-textSecondary font-medium">Đáp án đúng:</Text>
+                              <Text className="text-xs text-textSecondary font-medium">
+                                {isVi ? 'Đáp án đúng:' : 'Correct:'}
+                              </Text>
                               <View className="bg-emerald-50 px-2 py-0.5 rounded">
                                 <Text className="text-xs text-emerald-800 font-bold">
                                   {wrong.correct_answer}
@@ -581,11 +630,13 @@ export function ReadingResultModal({
                                 <View className="flex-row items-center gap-1">
                                   <Lightbulb size={13} color={theme.colors.warning} />
                                   <Text className="text-[11px] font-black text-textPrimary">
-                                    Giải thích vì sao đúng:
+                                    {isVi ? 'Giải thích vì sao đúng:' : 'Why this is correct:'}
                                   </Text>
                                 </View>
                                 <Text className="text-xs text-textSecondary leading-5">
-                                  {wrong.explanation_vi || wrong.explanation}
+                                  {isVi
+                                    ? wrong.explanation_vi || wrong.explanation
+                                    : wrong.explanation || wrong.explanation_vi}
                                 </Text>
                               </View>
                             ) : null}
@@ -594,7 +645,9 @@ export function ReadingResultModal({
                             {wrong.study_focus ? (
                               <View className="bg-purple-500/5 p-2.5 rounded-xl border border-purple-500/20">
                                 <Text className="text-[11px] text-purple-900 leading-4">
-                                  <Text className="font-bold">Trọng tâm ôn luyện: </Text>
+                                  <Text className="font-bold">
+                                    {isVi ? 'Trọng tâm ôn luyện: ' : 'Study focus: '}
+                                  </Text>
                                   {wrong.study_focus}
                                 </Text>
                               </View>
@@ -614,17 +667,21 @@ export function ReadingResultModal({
                     <View className="flex-row items-center gap-1.5">
                       <Sparkles size={16} color={theme.colors.primary} />
                       <Text className="text-xs font-black text-textPrimary">
-                        AI Tutor Phân Tích Chuyên Sâu
+                        {isVi ? 'AI Tutor Phân Tích Chuyên Sâu' : 'AI Tutor Deep Analysis'}
                       </Text>
                     </View>
                     {isPolling ? (
                       <View className="flex-row items-center gap-1 bg-primary/10 px-2 py-0.5 rounded-full">
                         <ActivityIndicator size="small" color={theme.colors.primary} />
-                        <Text className="text-[10px] font-bold text-primary">Đang tạo...</Text>
+                        <Text className="text-[10px] font-bold text-primary">
+                          {isVi ? 'Đang tạo...' : 'Generating...'}
+                        </Text>
                       </View>
                     ) : aiStatus === 'COMPLETED' ? (
                       <View className="bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                        <Text className="text-[10px] font-bold text-emerald-700">Hoàn tất</Text>
+                        <Text className="text-[10px] font-bold text-emerald-700">
+                          {isVi ? 'Hoàn tất' : 'Done'}
+                        </Text>
                       </View>
                     ) : null}
                   </View>
@@ -633,14 +690,18 @@ export function ReadingResultModal({
                     <View className="py-4 items-center justify-center gap-2">
                       <ActivityIndicator size="small" color={theme.colors.primary} />
                       <Text className="text-xs text-textSecondary font-medium">
-                        AI đang tổng hợp và phân tích các câu sai của bạn...
+                        {isVi
+                          ? 'AI đang tổng hợp và phân tích các câu sai của bạn...'
+                          : 'AI is analyzing your mistakes...'}
                       </Text>
                     </View>
                   )}
 
                   {aiExplanation?.summary && (
                     <View className="bg-purple-500/5 p-3 rounded-xl border border-purple-500/20">
-                      <Text className="text-xs font-bold text-purple-900 mb-1">Tổng quan:</Text>
+                      <Text className="text-xs font-bold text-purple-900 mb-1">
+                        {isVi ? 'Tổng quan:' : 'Summary:'}
+                      </Text>
                       <Text className="text-xs text-purple-800 leading-5">
                         {aiExplanation.summary}
                       </Text>
@@ -650,7 +711,7 @@ export function ReadingResultModal({
                   {aiExplanation?.overall_advice && (
                     <View className="bg-emerald-500/5 p-3 rounded-xl border border-emerald-500/20">
                       <Text className="text-xs font-bold text-emerald-900 mb-1">
-                        Lời khuyên khắc phục:
+                        {isVi ? 'Lời khuyên khắc phục:' : 'Advice to improve:'}
                       </Text>
                       <Text className="text-xs text-emerald-800 leading-5">
                         {aiExplanation.overall_advice}
@@ -661,13 +722,17 @@ export function ReadingResultModal({
                   {aiStatus === 'FAILED' && !isPolling && (
                     <View className="flex-row items-center justify-between bg-rose-500/10 p-3 rounded-xl border border-rose-500/20">
                       <Text className="text-xs text-rose-800 font-medium flex-1">
-                        Chưa tải được phân tích AI. Bạn có thể thử lại.
+                        {isVi
+                          ? 'Chưa tải được phân tích AI. Bạn có thể thử lại.'
+                          : 'Could not load AI analysis. Please try again.'}
                       </Text>
                       <TouchableOpacity
                         onPress={() => result.attempt_id && startPolling(result.attempt_id)}
                         className="bg-rose-500 px-3 py-1.5 rounded-lg"
                       >
-                        <Text className="text-xs font-bold text-white">Thử lại</Text>
+                        <Text className="text-xs font-bold text-white">
+                          {isVi ? 'Thử lại' : 'Retry'}
+                        </Text>
                       </TouchableOpacity>
                     </View>
                   )}
@@ -683,7 +748,7 @@ export function ReadingResultModal({
               {questions.length > 0 && (
                 <View className="bg-surface rounded-2xl p-3 border border-border/80 shadow-xs">
                   <Text className="text-[11px] font-bold text-textTertiary uppercase mb-2">
-                    Chọn câu hỏi để xem chi tiết:
+                    {isVi ? 'Chọn câu hỏi để xem chi tiết:' : 'Select a question to review:'}
                   </Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} className="gap-1.5">
                     {questions.map((q, idx) => {
@@ -727,11 +792,14 @@ export function ReadingResultModal({
                 <View className="flex-row items-center gap-1.5 pb-2.5 mb-3 border-b border-border/50">
                   <BookText size={16} color={theme.colors.primary} />
                   <Text className="text-xs font-black text-textPrimary">
-                    Nội Dung Bài Đọc ({passage?.title || result.passage_title})
+                    {isVi ? 'Nội Dung Bài Đọc' : 'Passage Content'} ({passage?.title || result.passage_title})
                   </Text>
                 </View>
                 <Text className="text-xs text-textPrimary leading-6 whitespace-pre-line">
-                  {passage?.content || 'Nội dung bài đọc không khả dụng trong bản tóm tắt này.'}
+                  {passage?.content ||
+                    (isVi
+                      ? 'Nội dung bài đọc không khả dụng trong bản tóm tắt này.'
+                      : 'Passage content is not available in this summary.')}
                 </Text>
               </View>
 
@@ -740,7 +808,7 @@ export function ReadingResultModal({
                 <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-xs gap-3">
                   <View className="flex-row items-center justify-between pb-2 border-b border-border/50">
                     <Text className="text-xs font-black text-primary uppercase">
-                      Câu Hỏi {selectedReviewQuestionIndex + 1} / {questions.length}
+                      {isVi ? 'Câu Hỏi' : 'Question'} {selectedReviewQuestionIndex + 1} / {questions.length}
                     </Text>
                     <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md">
                       <Text className="text-[10px] font-bold text-textTertiary uppercase">
@@ -788,7 +856,7 @@ export function ReadingResultModal({
                           {isCorrect && (
                             <View className="bg-emerald-500/20 px-2 py-0.5 rounded-md">
                               <Text className="text-[10px] font-extrabold text-emerald-800">
-                                ✓ Đáp án đúng
+                                {isVi ? '✓ Đáp án đúng' : '✓ Correct'}
                               </Text>
                             </View>
                           )}
@@ -805,13 +873,17 @@ export function ReadingResultModal({
                       <View className="flex-row items-center gap-1">
                         <Lightbulb size={12} color={theme.colors.warning} />
                         <Text className="text-[11px] font-black text-textPrimary">
-                          Giải thích đáp án:
+                          {isVi ? 'Giải thích đáp án:' : 'Explanation:'}
                         </Text>
                       </View>
                       <Text className="text-xs text-textSecondary leading-5">
-                        {currentReviewQuestion.explanation_vi ||
-                          currentReviewQuestion.explanation ||
-                          currentReviewQuestion.question_data?.explanation}
+                        {isVi
+                          ? currentReviewQuestion.explanation_vi ||
+                            currentReviewQuestion.explanation ||
+                            currentReviewQuestion.question_data?.explanation
+                          : currentReviewQuestion.explanation ||
+                            currentReviewQuestion.question_data?.explanation ||
+                            currentReviewQuestion.explanation_vi}
                       </Text>
                     </View>
                   )}
@@ -825,10 +897,12 @@ export function ReadingResultModal({
             <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-xs gap-3.5 pb-6">
               <View className="pb-2 border-b border-border/50">
                 <Text className="text-xs font-black text-textPrimary">
-                  Đo Lường 8 Vi Kỹ Năng Đọc Hiểu
+                  {isVi ? 'Đo Lường 8 Vi Kỹ Năng Đọc Hiểu' : '8 Reading Subskills Breakdown'}
                 </Text>
                 <Text className="text-[11px] text-textTertiary mt-0.5">
-                  Phân tích độ chính xác theo từng dạng câu hỏi (Ý chính, Chi tiết, Từ vựng, Suy luận)
+                  {isVi
+                    ? 'Phân tích độ chính xác theo từng dạng câu hỏi (Ý chính, Chi tiết, Từ vựng, Suy luận)'
+                    : 'Accuracy by question type (Main Idea, Detail, Vocabulary, Inference)'}
                 </Text>
               </View>
 
@@ -841,7 +915,9 @@ export function ReadingResultModal({
                     <View key={skill.exercise_type || idx} className="gap-1.5">
                       <View className="flex-row items-center justify-between">
                         <Text className="text-xs font-bold text-textPrimary">
-                          {skill.label_vi || skill.label_en || skill.exercise_type}
+                          {isVi
+                            ? skill.label_vi || skill.label_en || skill.exercise_type
+                            : skill.label_en || skill.label_vi || skill.exercise_type}
                         </Text>
                         <View className="flex-row items-center gap-2">
                           <Text className="text-xs font-black text-textPrimary">
@@ -865,7 +941,17 @@ export function ReadingResultModal({
                                   : 'text-rose-700'
                               }`}
                             >
-                              {isHigh ? 'Xuất sắc' : isMed ? 'Tốt' : 'Cần ôn'}
+                              {isHigh
+                                ? isVi
+                                  ? 'Xuất sắc'
+                                  : 'Excellent'
+                                : isMed
+                                  ? isVi
+                                    ? 'Tốt'
+                                    : 'Good'
+                                  : isVi
+                                    ? 'Cần ôn'
+                                    : 'Review'}
                             </Text>
                           </View>
                         </View>
@@ -889,7 +975,9 @@ export function ReadingResultModal({
                 })
               ) : (
                 <Text className="text-xs text-textTertiary italic py-4 text-center">
-                  Chưa có dữ liệu phân tích kỹ năng thành phần cho bài đọc này.
+                  {isVi
+                    ? 'Chưa có dữ liệu phân tích kỹ năng thành phần cho bài đọc này.'
+                    : 'No subskill breakdown data available for this passage.'}
                 </Text>
               )}
             </View>
@@ -904,7 +992,9 @@ export function ReadingResultModal({
             activeOpacity={0.8}
           >
             <RotateCcw size={16} color={theme.colors.textPrimary} />
-            <Text className="text-xs font-extrabold text-textPrimary">Luyện Lại</Text>
+            <Text className="text-xs font-extrabold text-textPrimary">
+              {isVi ? 'Luyện Lại' : 'Try Again'}
+            </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -914,7 +1004,7 @@ export function ReadingResultModal({
           >
             <Check size={16} color="#ffffff" />
             <Text className="text-xs font-extrabold text-primaryForeground">
-              Về Danh Sách
+              {isVi ? 'Về Danh Sách' : 'Back to List'}
             </Text>
           </TouchableOpacity>
         </View>

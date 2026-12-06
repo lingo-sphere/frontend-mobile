@@ -11,8 +11,11 @@ import {
   getVietnamTodayIso,
   formatSkillLabel,
   resolveSkillPracticeRoute,
+  resolveWeaknessSkill,
+  getWeaknessIdentityKey,
   getWeaknessMetrics,
   getWeaknessTitle,
+  deduplicateWeaknesses,
   sortWeaknessesByWrongCount,
 } from '@/features/progress/utils/progress.sync.utils'
 import type {
@@ -44,47 +47,120 @@ export function HomePracticeMistakesCard({
 
   const todayStr = getVietnamTodayIso()
   const todayData = useMemo(
-    () => dailyBreakdown.find((d) => d.date === todayStr) || dailyBreakdown[dailyBreakdown.length - 1],
-    [dailyBreakdown, todayStr]
+    () => dailyBreakdown.find((d) => String(d.date || '').slice(0, 10) === todayStr),
+    [dailyBreakdown, todayStr],
   )
+  const todayMeta = todayData as
+    | (Omit<DayActivity, 'skills_practiced'> & {
+        has_activity?: boolean
+        skills_practiced?: Array<
+          | string
+          | {
+              questions_attempted?: number
+              graded_submissions?: number
+              dictation_words?: number
+              overall_score?: number
+              avg_overall_score?: number
+              accuracy?: number
+            }
+        >
+      })
+    | undefined
 
-  const timeSpent = todayData?.time_spent_formatted || (todayData?.time_spent_minutes ? `${todayData.time_spent_minutes}m` : '0m')
+  const timeSpent =
+    todayData?.time_spent_formatted ||
+    (todayData?.time_spent_minutes ? `${todayData.time_spent_minutes}m` : '0m')
   const timeMinutes = todayData?.time_spent_seconds
     ? Math.round(todayData.time_spent_seconds / 60)
     : (todayData?.time_spent_minutes ?? 0)
   const exercises = todayData?.exercises_count ?? 0
   const attempts = todayData?.questions_attempted ?? todayData?.attempts ?? todayData?.questions_count ?? 0
-  const accuracy = todayData?.accuracy !== undefined && attempts > 0 ? Math.round(todayData.accuracy) : null
-  const hasPracticed = attempts > 0
+  const hasPracticed =
+    attempts > 0 ||
+    exercises > 0 ||
+    (todayData?.time_spent_seconds ?? 0) > 0 ||
+    Boolean(todayMeta?.has_activity) ||
+    (todayData?.skills_practiced?.length ?? 0) > 0
+
+  const hasScoredAccuracy =
+    todayData?.accuracy !== undefined &&
+    todayData?.accuracy !== null &&
+    (attempts > 0 ||
+      todayData.accuracy > 0 ||
+      Boolean(
+        todayMeta?.skills_practiced?.some(
+          (s) =>
+            typeof s === 'object' &&
+            s !== null &&
+            ((s.questions_attempted ?? 0) > 0 ||
+              (s.graded_submissions ?? 0) > 0 ||
+              (s.dictation_words ?? 0) > 0 ||
+              (s.overall_score ?? 0) > 0 ||
+              (s.avg_overall_score ?? 0) > 0 ||
+              (s.accuracy ?? 0) > 0),
+        ),
+      ))
+  const accuracy = hasScoredAccuracy ? Math.round(todayData!.accuracy) : null
 
   const timePct = Math.min(100, Math.round((timeMinutes / 30) * 100))
   const exercisePct = Math.min(100, Math.round((exercises / 3) * 100))
   const accuracyPct = accuracy !== null ? accuracy : 0
-  const overallDailyGoal = Math.round(timePct * 0.4 + exercisePct * 0.4 + accuracyPct * 0.2)
+  const overallDailyGoal = !hasPracticed
+    ? 0
+    : accuracy !== null
+      ? Math.round(timePct * 0.4 + exercisePct * 0.4 + accuracyPct * 0.2)
+      : Math.round(timePct * 0.5 + exercisePct * 0.5)
 
-  // Chọn tối đa 6 lỗi sai ưu tiên đa dạng trên cả 6 kỹ năng, xếp theo số câu sai thực tế giảm dần
+  // Chọn tối đa 6 lỗi sai ưu tiên đa dạng trên cả 6 kỹ năng, loại bỏ trùng lặp theo khóa định danh chuẩn, target_aliases và nameKey
   const pickedWeaknesses = useMemo(() => {
-    const sorted = sortWeaknessesByWrongCount(weaknesses)
+    const skillWeaknesses = weaknesses.filter((item) => {
+      const wt = String(item.weakness_type || '').trim().toLowerCase()
+      const sk = resolveWeaknessSkill(item)
+      return wt !== 'context' && sk !== 'context'
+    })
+
+    const deduplicated = deduplicateWeaknesses(skillWeaknesses)
+    const sorted = sortWeaknessesByWrongCount(deduplicated)
     const picked: WeaknessAnalysis[] = []
     const seenSkills = new Set<string>()
-    for (const item of sorted) {
-      const sk = String(item.skill || item.weakness_type || '').toLowerCase()
+    const pickedIndices = new Set<number>()
+    for (let i = 0; i < sorted.length; i += 1) {
+      const item = sorted[i]
+      const sk = resolveWeaknessSkill(item)
       if (sk && !seenSkills.has(sk)) {
         seenSkills.add(sk)
+        pickedIndices.add(i)
         picked.push(item)
       }
       if (picked.length >= 6) break
     }
-    for (const item of sorted) {
+    for (let i = 0; i < sorted.length; i += 1) {
       if (picked.length >= 6) break
-      if (!picked.includes(item)) picked.push(item)
+      if (!pickedIndices.has(i)) {
+        pickedIndices.add(i)
+        picked.push(sorted[i])
+      }
     }
     return picked
   }, [weaknesses])
 
   const weakTopics = useMemo(() => {
+    const isUnclassifiedContext = (c: ContextPerformanceItem) => {
+      const id = String(c.context_id || '').trim().toLowerCase()
+      const name = String(c.context_name || '').trim().toLowerCase()
+      return (
+        !id ||
+        id === 'general' ||
+        id === 'unknown' ||
+        id === 'unclassified' ||
+        name.includes('chưa phân loại') ||
+        name === 'unclassified' ||
+        name === 'unknown'
+      )
+    }
+
     return [...contextPerformance]
-      .filter((c) => c.total_questions > 0 && c.accuracy < 100)
+      .filter((c) => !isUnclassifiedContext(c) && c.total_questions > 0 && c.accuracy < 100)
       .sort((a, b) => {
         const wrongA = Math.max(0, a.total_questions - a.correct_count)
         const wrongB = Math.max(0, b.total_questions - b.correct_count)
@@ -160,7 +236,13 @@ export function HomePracticeMistakesCard({
             </Text>
             <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 2 }}>
               {hasPracticed
-                ? (isVi ? `Đã hoàn thành ${attempts} câu hỏi hôm nay` : `${attempts} questions completed today`)
+                ? attempts > 0
+                  ? (isVi ? `Đã hoàn thành ${attempts} câu hỏi hôm nay` : `${attempts} questions completed today`)
+                  : exercises > 0
+                    ? (isVi
+                      ? `Đã hoàn thành ${exercises} bài luyện tập hôm nay`
+                      : `${exercises} ${exercises === 1 ? 'exercise' : 'exercises'} completed today`)
+                    : (isVi ? 'Đã ghi nhận luyện tập hôm nay' : 'Practice recorded today')
                 : (isVi ? 'Chưa có bài luyện tập nào hôm nay' : 'No practice recorded today')}
             </Text>
           </View>
@@ -282,12 +364,13 @@ export function HomePracticeMistakesCard({
             <View style={{ gap: 8 }}>
               {pickedWeaknesses.map((item, idx) => {
                 const { acc, total, wrongCount } = getWeaknessMetrics(item)
-                const skillName = formatSkillLabel(String(item.skill || item.weakness_type || ''), isVi)
+                const rawSkill = resolveWeaknessSkill(item)
+                const skillName = formatSkillLabel(rawSkill, isVi)
                 const title = getWeaknessTitle(item, isVi)
                 return (
                   <TouchableOpacity
-                    key={`${item.dimension_id || idx}-${idx}`}
-                    onPress={() => router.push(resolveSkillPracticeRoute(String(item.skill || '')) as never)}
+                    key={`${getWeaknessIdentityKey(item)}-${idx}`}
+                    onPress={() => router.push(resolveSkillPracticeRoute(rawSkill) as never)}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',

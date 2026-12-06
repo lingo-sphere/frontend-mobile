@@ -4,6 +4,7 @@ import { PracticeReviewPanel } from '@/features/practice/components/practice.rev
 import { randomUUID } from 'expo-crypto'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -78,6 +79,8 @@ export function SpeakingDialogueWorkspace({
   exercise,
   onSuccess,
 }: SpeakingDialogueWorkspaceProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const scenario: DialogueScenario | null =
     (exercise as any).dialogue_scenario || null
   const turns: DialogueTurn[] = useMemo(() => scenario?.turns || [], [scenario])
@@ -133,9 +136,11 @@ export function SpeakingDialogueWorkspace({
     if (userAudio.status.error)
       showToast({
         type: 'error',
-        message: 'Không thể nghe lại bản ghi âm. Vui lòng thu âm lại.',
+        message: isVi
+          ? 'Không thể nghe lại bản ghi âm. Vui lòng thu âm lại.'
+          : 'Could not replay your recording. Please record again.',
       })
-  }, [userAudio.status.error])
+  }, [userAudio.status.error, isVi])
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>
     if (isStarted && !isCompleted) {
@@ -173,7 +178,9 @@ export function SpeakingDialogueWorkspace({
       if (!permission.granted) {
         showToast({
           type: 'error',
-          message: 'Vui lòng cấp quyền micro để ghi âm giọng nói của bạn.',
+          message: isVi
+            ? 'Vui lòng cấp quyền micro để ghi âm giọng nói của bạn.'
+            : 'Please grant microphone permission to record your voice.',
         })
         return
       }
@@ -188,7 +195,9 @@ export function SpeakingDialogueWorkspace({
       await setDialogueAudioMode(false).catch(() => undefined)
       showToast({
         type: 'error',
-        message: 'Không thể bắt đầu ghi âm. Vui lòng thử lại.',
+        message: isVi
+          ? 'Không thể bắt đầu ghi âm. Vui lòng thử lại.'
+          : 'Could not start recording. Please try again.',
       })
     } finally {
       recordingAction.current = false
@@ -225,7 +234,9 @@ export function SpeakingDialogueWorkspace({
     } catch {
       showToast({
         type: 'error',
-        message: 'Không thể lưu bản ghi âm. Vui lòng thu âm lại.',
+        message: isVi
+          ? 'Không thể lưu bản ghi âm. Vui lòng thu âm lại.'
+          : 'Could not save the recording. Please record again.',
       })
     } finally {
       setIsRecordingTurn(false)
@@ -298,7 +309,9 @@ export function SpeakingDialogueWorkspace({
         typeof attempt.overall_score !== 'number'
       )
         throw new Error(
-          'Chưa nhận được kết quả Speaking hợp lệ; chưa ghi nhận điểm.',
+          isVi
+            ? 'Chưa nhận được kết quả Speaking hợp lệ; chưa ghi nhận điểm.'
+            : 'No valid Speaking result received; score was not recorded.',
         )
 
       setAssessmentResult({
@@ -310,7 +323,7 @@ export function SpeakingDialogueWorkspace({
         vocabulary_score: attempt.vocabulary_score ?? null,
         feedback_vi:
           analysis?.pedagogical_feedback?.actionable_tips?.[0] ||
-          'Xem nhận xét chi tiết từ AI.',
+          (isVi ? 'Xem nhận xét chi tiết từ AI.' : 'See detailed AI feedback.'),
         context_evaluation: analysis?.context_evaluation,
         grammar_target_evaluation: analysis?.grammar_target_evaluation || [],
         phoneme_errors: analysis?.pronunciation_analysis?.phoneme_errors || [],
@@ -323,7 +336,9 @@ export function SpeakingDialogueWorkspace({
         message:
           err instanceof Error
             ? err.message
-            : 'Chưa chấm được bài nói. Bản ghi âm vẫn được giữ để thử lại; chưa ghi nhận điểm.',
+            : isVi
+              ? 'Chưa chấm được bài nói. Bản ghi âm vẫn được giữ để thử lại; chưa ghi nhận điểm.'
+              : 'Could not grade your speaking attempt. Your recording is kept for retry; no score was recorded.',
       })
     } finally {
       setIsEvaluating(false)
@@ -356,29 +371,35 @@ export function SpeakingDialogueWorkspace({
             <View className="flex-row items-center gap-1.5 bg-purple-500/10 px-2.5 py-1 rounded-xl border border-purple-500/20">
               <Sparkles size={13} color={theme.colors.ai} />
               <Text className="text-xs font-black text-purple-700 uppercase tracking-wider">
-                Hội Thoại Theo Vai (Role-Play)
+                {isVi ? 'Hội Thoại Theo Vai (Role-Play)' : 'Role-Play Dialogue'}
               </Text>
             </View>
             <View className="bg-surfaceSubtle px-2 py-0.5 rounded-lg border border-border/60">
               <Text className="text-[10px] font-bold text-textTertiary">
-                {turns.length} Lượt Thoại
+                {isVi ? `${turns.length} Lượt Thoại` : `${turns.length} Turns`}
               </Text>
             </View>
           </View>
 
           <Text className="text-lg font-black text-textPrimary leading-7 mb-2">
-            {exercise.title_vi || exercise.title}
+            {isVi ? exercise.title_vi || exercise.title : exercise.title || exercise.title_vi}
           </Text>
           <View className="bg-surfaceSubtle p-3.5 rounded-2xl border border-border/60 mb-3.5">
             <Text className="text-[10px] font-bold text-textTertiary uppercase mb-1">
-              Bối cảnh tình huống (Setting):
+              {isVi ? 'Bối cảnh tình huống (Setting):' : 'Scenario Setting:'}
             </Text>
             <Text className="text-xs text-textPrimary font-semibold leading-5">
-              {scenario?.setting_vi ||
-                scenario?.setting ||
-                exercise.description_vi ||
-                exercise.description ||
-                'Cuộc trò chuyện thực tế tại nơi làm việc.'}
+              {isVi
+                ? scenario?.setting_vi ||
+                  scenario?.setting ||
+                  exercise.description_vi ||
+                  exercise.description ||
+                  'Cuộc trò chuyện thực tế tại nơi làm việc.'
+                : scenario?.setting ||
+                  exercise.description ||
+                  scenario?.setting_vi ||
+                  exercise.description_vi ||
+                  'A real-life workplace conversation.'}
             </Text>
           </View>
           <View className="flex-row gap-3 mb-4">
@@ -386,11 +407,11 @@ export function SpeakingDialogueWorkspace({
               <View className="flex-row items-center gap-1.5 mb-1">
                 <Users size={13} color={theme.colors.primary} />
                 <Text className="text-[10px] font-black text-primary uppercase">
-                  Vai của bạn
+                  {isVi ? 'Vai của bạn' : 'Your Role'}
                 </Text>
               </View>
               <Text className="text-xs font-bold text-textPrimary leading-5">
-                {scenario?.user_role || 'Khách hàng / Học viên'}
+                {scenario?.user_role || (isVi ? 'Khách hàng / Học viên' : 'Customer / Learner')}
               </Text>
             </View>
 
@@ -398,11 +419,11 @@ export function SpeakingDialogueWorkspace({
               <View className="flex-row items-center gap-1.5 mb-1">
                 <Sparkles size={13} color={theme.colors.ai} />
                 <Text className="text-[10px] font-black text-purple-700 uppercase">
-                  Đối tác AI
+                  {isVi ? 'Đối tác AI' : 'AI Partner'}
                 </Text>
               </View>
               <Text className="text-xs font-bold text-purple-900 leading-5">
-                {scenario?.ai_role || 'Nhân viên lễ tân / Đồng nghiệp'}
+                {scenario?.ai_role || (isVi ? 'Nhân viên lễ tân / Đồng nghiệp' : 'Receptionist / Colleague')}
               </Text>
             </View>
           </View>
@@ -410,7 +431,7 @@ export function SpeakingDialogueWorkspace({
             scenario.overall_goals_vi.length > 0 && (
               <View className="mb-4">
                 <Text className="text-xs font-black text-textPrimary mb-2">
-                  Mục Tiêu Bạn Cần Đạt Được:
+                  {isVi ? 'Mục Tiêu Bạn Cần Đạt Được:' : 'Your Goals:'}
                 </Text>
                 <View className="gap-1.5">
                   {scenario.overall_goals_vi.map((goal, idx) => (
@@ -428,13 +449,13 @@ export function SpeakingDialogueWorkspace({
             )}
           <View className="pt-3 border-t border-border/60 mb-4">
             <Text className="text-xs font-black text-textPrimary mb-2">
-              Chế Độ Hỗ Trợ (Scaffolding):
+              {isVi ? 'Chế Độ Hỗ Trợ (Scaffolding):' : 'Scaffolding Mode:'}
             </Text>
             <View className="flex-row gap-2">
               {[
-                { id: 'EASY', label: 'Dễ (Có gợi ý câu)' },
-                { id: 'MEDIUM', label: 'Vừa (Từ khóa gợi ý)' },
-                { id: 'HARD', label: 'Khó (Tự phản xạ)' },
+                { id: 'EASY', label: isVi ? 'Dễ (Có gợi ý câu)' : 'Easy (Sentence hints)' },
+                { id: 'MEDIUM', label: isVi ? 'Vừa (Từ khóa gợi ý)' : 'Medium (Keywords)' },
+                { id: 'HARD', label: isVi ? 'Khó (Tự phản xạ)' : 'Hard (No hints)' },
               ].map((lvl) => {
                 const isSelected = selectedDifficulty === lvl.id
                 return (
@@ -469,7 +490,7 @@ export function SpeakingDialogueWorkspace({
           >
             <Play size={16} color="#ffffff" fill="#ffffff" />
             <Text className="text-xs font-black text-primaryForeground uppercase tracking-wider">
-              Bắt Đầu Cuộc Hội Thoại
+              {isVi ? 'Bắt Đầu Cuộc Hội Thoại' : 'Start Conversation'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -489,11 +510,14 @@ export function SpeakingDialogueWorkspace({
               <Award size={32} color="#10b981" />
             </View>
             <Text className="text-lg font-black text-textPrimary mb-1">
-              Tuyệt Vời! Đã Hoàn Thành Cuộc Hội Thoại
+              {isVi
+                ? 'Tuyệt Vời! Đã Hoàn Thành Cuộc Hội Thoại'
+                : 'Great Job! Conversation Completed'}
             </Text>
             <Text className="text-xs text-textSecondary text-center max-w-[280px] leading-5">
-              Bạn đã hoàn tất xuất sắc toàn bộ {turns.length} lượt thoại của
-              kịch bản role-play.
+              {isVi
+                ? `Bạn đã hoàn tất xuất sắc toàn bộ ${turns.length} lượt thoại của kịch bản role-play.`
+                : `You completed all ${turns.length} turns of this role-play scenario.`}
             </Text>
           </View>
           <View className="flex-row justify-around py-3 bg-surfaceSubtle rounded-2xl border border-border/60 mb-4">
@@ -502,7 +526,7 @@ export function SpeakingDialogueWorkspace({
                 {formatSecs(elapsedSeconds)}
               </Text>
               <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                Tổng thời gian
+                {isVi ? 'Tổng thời gian' : 'Total Time'}
               </Text>
             </View>
             <View className="w-[1px] bg-border" />
@@ -511,7 +535,7 @@ export function SpeakingDialogueWorkspace({
                 {avgLatency}s
               </Text>
               <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                Độ trễ phản xạ
+                {isVi ? 'Độ trễ phản xạ' : 'Avg Latency'}
               </Text>
             </View>
             <View className="w-[1px] bg-border" />
@@ -520,7 +544,7 @@ export function SpeakingDialogueWorkspace({
                 {turns.length}/{turns.length}
               </Text>
               <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                Lượt hoàn thành
+                {isVi ? 'Lượt hoàn thành' : 'Turns Done'}
               </Text>
             </View>
           </View>
@@ -539,7 +563,7 @@ export function SpeakingDialogueWorkspace({
                 <>
                   <Sparkles size={16} color="#ffffff" className="mr-2" />
                   <Text className="text-xs font-black text-primaryForeground uppercase tracking-wider">
-                    Nhận Nhận Xét & Chấm Điểm AI
+                    {isVi ? 'Nhận Nhận Xét & Chấm Điểm AI' : 'Get AI Feedback & Score'}
                   </Text>
                 </>
               )}
@@ -556,7 +580,7 @@ export function SpeakingDialogueWorkspace({
                       null}
                   </Text>
                   <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                    Điểm tổng
+                    {isVi ? 'Điểm tổng' : 'Overall'}
                   </Text>
                 </View>
                 <View className="w-[1px] bg-border" />
@@ -565,7 +589,7 @@ export function SpeakingDialogueWorkspace({
                     {assessmentResult.pronunciation_score ?? null}
                   </Text>
                   <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                    Phát âm
+                    {isVi ? 'Phát âm' : 'Pronunciation'}
                   </Text>
                 </View>
                 <View className="w-[1px] bg-border" />
@@ -574,7 +598,7 @@ export function SpeakingDialogueWorkspace({
                     {assessmentResult.fluency_score ?? null}
                   </Text>
                   <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                    Độ trôi chảy
+                    {isVi ? 'Độ trôi chảy' : 'Fluency'}
                   </Text>
                 </View>
               </View>
@@ -588,7 +612,7 @@ export function SpeakingDialogueWorkspace({
             </View>
           )}
           <Text className="text-xs font-black text-textPrimary mb-2.5">
-            Xem Lại Lịch Sử Đối Thoại:
+            {isVi ? 'Xem Lại Lịch Sử Đối Thoại:' : 'Dialogue Transcript:'}
           </Text>
           <View className="gap-2 mb-4">
             {turns.map((t, idx) => {
@@ -609,7 +633,7 @@ export function SpeakingDialogueWorkspace({
                         isUser ? 'text-primary' : 'text-purple-700'
                       }`}
                     >
-                      {isUser ? 'Bạn' : t.speaker_name || 'AI Assistant'}
+                      {isUser ? (isVi ? 'Bạn' : 'You') : t.speaker_name || 'AI Assistant'}
                     </Text>
                     {isUser && userUri ? (
                       <TouchableOpacity
@@ -618,7 +642,7 @@ export function SpeakingDialogueWorkspace({
                       >
                         <Play size={10} color={theme.colors.primary} />
                         <Text className="text-[10px] font-bold text-primary">
-                          Nghe lại
+                          {isVi ? 'Nghe lại' : 'Replay'}
                         </Text>
                       </TouchableOpacity>
                     ) : null}
@@ -644,7 +668,7 @@ export function SpeakingDialogueWorkspace({
           >
             <RotateCcw size={14} color={theme.colors.textSecondary} />
             <Text className="text-xs font-bold text-textSecondary">
-              Luyện Lại Cuộc Hội Thoại
+              {isVi ? 'Luyện Lại Cuộc Hội Thoại' : 'Practice Dialogue Again'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -660,11 +684,19 @@ export function SpeakingDialogueWorkspace({
         <View className="flex-row items-center gap-2">
           <View className="bg-primary/10 px-2.5 py-1 rounded-xl border border-primary/20">
             <Text className="text-xs font-black text-primary">
-              Lượt {currentTurnIndex + 1}/{turns.length}
+              {isVi
+                ? `Lượt ${currentTurnIndex + 1}/${turns.length}`
+                : `Turn ${currentTurnIndex + 1}/${turns.length}`}
             </Text>
           </View>
           <Text className="text-xs font-bold text-textSecondary">
-            {isUserTurn ? 'Lượt của bạn' : 'Lượt của AI'}
+            {isUserTurn
+              ? isVi
+                ? 'Lượt của bạn'
+                : 'Your turn'
+              : isVi
+                ? 'Lượt của AI'
+                : 'AI turn'}
           </Text>
         </View>
 
@@ -711,7 +743,7 @@ export function SpeakingDialogueWorkspace({
                       isUser ? 'text-primaryForeground/80' : 'text-purple-700'
                     }`}
                   >
-                    {isUser ? 'Bạn' : t.speaker_name || 'AI Assistant'}
+                    {isUser ? (isVi ? 'Bạn' : 'You') : t.speaker_name || 'AI Assistant'}
                   </Text>
                   <Text
                     className={`text-xs font-medium leading-5 ${
@@ -727,7 +759,7 @@ export function SpeakingDialogueWorkspace({
                     >
                       <Play size={10} color="#ffffff" />
                       <Text className="text-[10px] font-bold text-white">
-                        Nghe lại
+                        {isVi ? 'Nghe lại' : 'Replay'}
                       </Text>
                     </TouchableOpacity>
                   ) : null}
@@ -751,10 +783,16 @@ export function SpeakingDialogueWorkspace({
                   }`}
                 >
                   {isUserTurn
-                    ? 'Đến Lượt Bạn Phản Xạ'
+                    ? isVi
+                      ? 'Đến Lượt Bạn Phản Xạ'
+                      : 'Your Turn to Respond'
                     : botAudio.status.playing
-                    ? `${activeTurn.speaker_name || 'AI'} Đang Nói`
-                    : `Lượt của ${activeTurn.speaker_name || 'AI'}`}
+                    ? isVi
+                      ? `${activeTurn.speaker_name || 'AI'} Đang Nói`
+                      : `${activeTurn.speaker_name || 'AI'} Speaking`
+                    : isVi
+                      ? `Lượt của ${activeTurn.speaker_name || 'AI'}`
+                      : `${activeTurn.speaker_name || 'AI'}'s Turn`}
                 </Text>
               </View>
               {!isUserTurn ? (
@@ -769,12 +807,20 @@ export function SpeakingDialogueWorkspace({
                   <Volume2 size={13} color={theme.colors.ai} />
                   <Text className="text-[11px] font-bold text-purple-700">
                     {botAudio.loading
-                      ? 'Đang tải giọng...'
+                      ? isVi
+                        ? 'Đang tải giọng...'
+                        : 'Loading voice...'
                       : botAudio.error
-                      ? 'Thử lại giọng AI'
+                      ? isVi
+                        ? 'Thử lại giọng AI'
+                        : 'Retry AI voice'
                       : botAudio.status.playing
-                      ? 'Tạm dừng'
-                      : 'Nghe AI'}
+                      ? isVi
+                        ? 'Tạm dừng'
+                        : 'Pause'
+                      : isVi
+                        ? 'Nghe AI'
+                        : 'Play AI'}
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -784,8 +830,9 @@ export function SpeakingDialogueWorkspace({
                 accessibilityRole="alert"
                 className="mb-3 text-xs leading-5 text-rose-600"
               >
-                Chưa phát được giọng AI. Kiểm tra kết nối mạng rồi nhấn “Thử lại
-                giọng AI”.
+                {isVi
+                  ? 'Chưa phát được giọng AI. Kiểm tra kết nối mạng rồi nhấn “Thử lại giọng AI”.'
+                  : 'Could not play AI voice. Check your connection and tap “Retry AI voice”.'}
               </Text>
             )}
             {!isUserTurn ? (
@@ -805,7 +852,7 @@ export function SpeakingDialogueWorkspace({
                   activeOpacity={0.85}
                 >
                   <Text className="text-xs font-bold text-primaryForeground">
-                    Tiếp tục sang lượt của bạn
+                    {isVi ? 'Tiếp tục sang lượt của bạn' : 'Continue to your turn'}
                   </Text>
                   <ArrowRight size={14} color="#ffffff" />
                 </TouchableOpacity>
@@ -814,13 +861,13 @@ export function SpeakingDialogueWorkspace({
               <View>
                 <View className="bg-primary/5 p-3.5 rounded-2xl border border-primary/20 mb-3">
                   <Text className="text-[10px] font-black text-primary uppercase mb-1">
-                    Mục tiêu lượt này:
+                    {isVi ? 'Mục tiêu lượt này:' : 'Turn goal:'}
                   </Text>
                   <Text className="text-xs font-bold text-textPrimary leading-5">
                     {userGuidance?.turn_goal_vi ||
                       userGuidance?.goal_vi ||
                       activeTurn.text_vi ||
-                      'Phản hồi lại câu hỏi của đối tác.'}
+                      (isVi ? 'Phản hồi lại câu hỏi của đối tác.' : 'Respond to your partner.')}
                   </Text>
                 </View>
                 {selectedDifficulty !== 'HARD' && (
@@ -829,7 +876,7 @@ export function SpeakingDialogueWorkspace({
                       userGuidance.expected_keywords.length > 0 && (
                         <View className="mb-2">
                           <Text className="text-[10px] font-bold text-textTertiary uppercase mb-1">
-                            Từ khóa nên dùng:
+                            {isVi ? 'Từ khóa nên dùng:' : 'Suggested keywords:'}
                           </Text>
                           <View className="flex-row flex-wrap gap-1.5">
                             {userGuidance.expected_keywords.map((kw, i) => (
@@ -848,7 +895,7 @@ export function SpeakingDialogueWorkspace({
                     {selectedDifficulty === 'EASY' && (
                       <View className="bg-surfaceSubtle p-3 rounded-xl border border-border/60">
                         <Text className="text-[10px] font-bold text-textTertiary uppercase mb-1">
-                          Gợi ý mẫu câu:
+                          {isVi ? 'Gợi ý mẫu câu:' : 'Suggested sentence:'}
                         </Text>
                         <Text className="text-xs text-textPrimary font-semibold leading-5">
                           {activeTurn.text_en}
@@ -882,10 +929,16 @@ export function SpeakingDialogueWorkspace({
 
                   <Text className="text-[11px] text-textSecondary font-medium">
                     {isRecordingTurn
-                      ? 'Đang ghi âm câu trả lời của bạn...'
+                      ? isVi
+                        ? 'Đang ghi âm câu trả lời của bạn...'
+                        : 'Recording your response...'
                       : currentTurnRecordedUri
-                      ? 'Đã ghi âm xong lượt này'
-                      : 'Nhấn mic để bắt đầu nói'}
+                      ? isVi
+                        ? 'Đã ghi âm xong lượt này'
+                        : 'Turn recorded'
+                      : isVi
+                        ? 'Nhấn mic để bắt đầu nói'
+                        : 'Tap the mic to speak'}
                   </Text>
                 </View>
                 {currentTurnRecordedUri && (
@@ -903,8 +956,12 @@ export function SpeakingDialogueWorkspace({
                       )}
                       <Text className="text-xs font-bold text-textPrimary">
                         {userPlaybackStatus.playing
-                          ? 'Tạm dừng'
-                          : 'Nghe lại giọng bạn'}
+                          ? isVi
+                            ? 'Tạm dừng'
+                            : 'Pause'
+                          : isVi
+                            ? 'Nghe lại giọng bạn'
+                            : 'Replay your voice'}
                       </Text>
                     </TouchableOpacity>
 
@@ -915,8 +972,12 @@ export function SpeakingDialogueWorkspace({
                     >
                       <Text className="text-xs font-bold text-primaryForeground">
                         {currentTurnIndex + 1 === turns.length
-                          ? 'Xem tổng kết'
-                          : 'Lượt tiếp theo'}
+                          ? isVi
+                            ? 'Xem tổng kết'
+                            : 'View summary'
+                          : isVi
+                            ? 'Lượt tiếp theo'
+                            : 'Next turn'}
                       </Text>
                       <ArrowRight size={13} color="#ffffff" />
                     </TouchableOpacity>

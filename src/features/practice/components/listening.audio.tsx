@@ -1,6 +1,7 @@
 // Trình phát audio cho phòng luyện nghe với đồng bộ lượt nghe từ server, hỗ trợ chế độ im lặng iOS và giao diện Studio
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, AppState, Text, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import {
   AlertCircle,
   Headphones,
@@ -51,6 +52,8 @@ export function ListeningAudio(props: {
     onRefresh,
   } = props
 
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const media = useWritingImage(group.audio)
   const audioSource = useMemo(
@@ -295,22 +298,40 @@ export function ListeningAudio(props: {
     !exhausted
 
   const statusLabel = pending
-    ? 'Đang xác nhận lượt nghe…'
+    ? isVi
+      ? 'Đang xác nhận lượt nghe…'
+      : 'Confirming playback…'
     : !status.isLoaded
-      ? 'Đang tải audio…'
+      ? isVi
+        ? 'Đang tải audio…'
+        : 'Loading audio…'
       : exhausted
-        ? 'Đã hết lượt nghe lại'
+        ? isVi
+          ? 'Đã hết lượt nghe lại'
+          : 'No replays left'
         : status.playing
-          ? 'Đang phát bài nghe'
+          ? isVi
+            ? 'Đang phát bài nghe'
+            : 'Playing audio'
           : plays.completed
-            ? 'Nhấn phát lại để nghe tiếp'
-            : 'Nhấn để bắt đầu nghe'
+            ? isVi
+              ? 'Nhấn phát lại để nghe tiếp'
+              : 'Tap replay to listen again'
+            : isVi
+              ? 'Nhấn để bắt đầu nghe'
+              : 'Tap to start listening'
 
   const replayBadgeLabel = group.unlimitedReplay
-    ? 'Nghe không giới hạn'
+    ? isVi
+      ? 'Nghe không giới hạn'
+      : 'Unlimited replays'
     : group.allowReplay === false
-      ? 'Nghe 1 lượt'
-      : `Còn ${remaining} lượt nghe lại`
+      ? isVi
+        ? 'Nghe 1 lượt'
+        : '1 play only'
+      : isVi
+        ? `Còn ${remaining} lượt nghe lại`
+        : `${remaining} replays left`
 
   const handleRetryAudio = () => {
     restored.current = false
@@ -447,7 +468,7 @@ export function ListeningAudio(props: {
         >
           <AlertCircle size={16} color={colors.error} />
           <Text style={{ flex: 1, fontSize: 13, color: colors.error, fontWeight: '600' }}>
-            Bài nghe chưa có audio.
+            {isVi ? 'Bài nghe chưa có audio.' : 'No audio available for this exercise.'}
           </Text>
         </View>
       ) : media.error || status.error ? (
@@ -469,12 +490,14 @@ export function ListeningAudio(props: {
             <Text style={{ flex: 1, fontSize: 13, color: colors.error, fontWeight: '600' }}>
               {media.error
                 ? failureText(media.error)
-                : 'Không tải hoặc phát được audio.'}
+                : isVi
+                  ? 'Không tải hoặc phát được audio.'
+                  : 'Could not load or play audio.'}
             </Text>
           </View>
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="Tải lại audio"
+            accessibilityLabel={isVi ? 'Tải lại audio' : 'Reload audio'}
             onPress={() => {
               if (media.error) {
                 void media.refetch()
@@ -496,7 +519,7 @@ export function ListeningAudio(props: {
           >
             <RefreshCw size={13} color={colors.textPrimary} />
             <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
-              Thử lại
+              {isVi ? 'Thử lại' : 'Retry'}
             </Text>
           </AnimatedPressable>
         </View>
@@ -512,10 +535,16 @@ export function ListeningAudio(props: {
             accessibilityRole="button"
             accessibilityLabel={
               status.playing
-                ? 'Tạm dừng'
+                ? isVi
+                  ? 'Tạm dừng'
+                  : 'Pause'
                 : plays.completed
-                  ? 'Phát lại đoạn nghe'
-                  : 'Phát audio'
+                  ? isVi
+                    ? 'Phát lại đoạn nghe'
+                    : 'Replay audio'
+                  : isVi
+                    ? 'Phát audio'
+                    : 'Play audio'
             }
             disabled={plays.completed && !status.playing ? !canReplay : !canPlayOrPause}
             onPress={() => void play()}
@@ -608,7 +637,7 @@ export function ListeningAudio(props: {
           {!plays.completed ? (
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Phát lại đoạn nghe"
+              accessibilityLabel={isVi ? 'Phát lại đoạn nghe' : 'Replay audio'}
               disabled={!canReplay}
               onPress={() => void play()}
               style={{
@@ -648,7 +677,7 @@ export function ListeningAudio(props: {
           </Text>
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="Thử lại"
+            accessibilityLabel={isVi ? 'Thử lại' : 'Retry'}
             onPress={() =>
               void (completionFailed ||
               status.didJustFinish ||
@@ -666,7 +695,7 @@ export function ListeningAudio(props: {
             }}
           >
             <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
-              Thử lại
+              {isVi ? 'Thử lại' : 'Retry'}
             </Text>
           </AnimatedPressable>
         </View>

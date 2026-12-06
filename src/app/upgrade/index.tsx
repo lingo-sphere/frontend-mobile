@@ -46,6 +46,7 @@ export interface DisplayPlan {
 
 export default function UpgradeVipScreen() {
   const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
 
@@ -103,7 +104,9 @@ export default function UpgradeVipScreen() {
               : p.billing_cycle === 'LIFETIME'
                 ? t('upgrade.lifetimePlan')
                 : p.billing_cycle === 'QUARTERLY'
-                  ? 'Gói 3 Tháng'
+                  ? isVi
+                    ? 'Gói 3 Tháng'
+                    : '3-Month Plan'
                   : t('upgrade.monthlyPlan')),
           price: effectivePrice,
           priceLabel: `${effectivePrice.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} ${t('common.currency')}`,
@@ -113,7 +116,9 @@ export default function UpgradeVipScreen() {
               : p.billing_cycle === 'LIFETIME'
                 ? t('upgrade.lifetime')
                 : p.billing_cycle === 'QUARTERLY'
-                  ? '/ 3 tháng'
+                  ? isVi
+                    ? '/ 3 tháng'
+                    : '/ 3 months'
                   : t('upgrade.perMonth'),
           badge: p.badge || (p.is_popular ? t('upgrade.save38') : null),
           isPopular: Boolean(p.is_popular),
@@ -320,18 +325,24 @@ export default function UpgradeVipScreen() {
           {isLoadingPlans ? (
             <View className="py-10 items-center justify-center bg-surface rounded-2xl border border-border">
               <ActivityIndicator size="large" color={theme.colors.primary} />
-              <Text className="text-xs text-textSecondary mt-2.5 font-bold">Đang tải danh sách gói VIP...</Text>
+              <Text className="text-xs text-textSecondary mt-2.5 font-bold">
+                {isVi ? 'Đang tải danh sách gói VIP...' : 'Loading VIP plans...'}
+              </Text>
             </View>
           ) : isPlansError || plans.length === 0 ? (
             <View className="py-8 px-4 items-center justify-center bg-surface rounded-2xl border border-border">
-              <Text className="text-xs text-textSecondary font-bold text-center">Không thể tải thông tin gói VIP từ hệ thống.</Text>
+              <Text className="text-xs text-textSecondary font-bold text-center">
+                {isVi
+                  ? 'Không thể tải thông tin gói VIP từ hệ thống.'
+                  : 'Unable to load VIP plans from the server.'}
+              </Text>
               <TouchableOpacity
                 onPress={() => refetchPlans()}
                 activeOpacity={0.7}
                 className="mt-3 px-4 py-2 rounded-xl bg-primary flex-row items-center gap-1.5"
               >
                 <RefreshCw size={14} color="#ffffff" />
-                <Text className="text-xs font-bold text-white">Thử lại</Text>
+                <Text className="text-xs font-bold text-white">{isVi ? 'Thử lại' : 'Retry'}</Text>
               </TouchableOpacity>
             </View>
           ) : (
@@ -381,14 +392,18 @@ export default function UpgradeVipScreen() {
         {selectedPlan && (
           <View className="bg-surface rounded-2xl p-4 border border-border gap-3 shadow-xs">
             <View className="flex-row justify-between items-center">
-              <Text className="text-xs font-semibold text-textSecondary">Giá gói VIP</Text>
+              <Text className="text-xs font-semibold text-textSecondary">
+                {isVi ? 'Giá gói VIP' : 'VIP Plan Price'}
+              </Text>
               <Text className="text-xs font-bold text-textPrimary">{selectedPlan.priceLabel}</Text>
             </View>
 
             <View className="h-px bg-border my-0.5" />
 
             <View className="flex-row justify-between items-center">
-              <Text className="text-sm font-black text-textPrimary">Tổng thanh toán</Text>
+              <Text className="text-sm font-black text-textPrimary">
+                {isVi ? 'Tổng thanh toán' : 'Total Payment'}
+              </Text>
               <Text className="text-base font-black text-primary">
                 {finalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')}
               </Text>
@@ -410,7 +425,7 @@ export default function UpgradeVipScreen() {
             <View className="flex-row items-center gap-2">
               <QrCode size={20} color={theme.colors.white} />
               <Text className="text-white text-base font-bold">
-                Thanh toán VietQR ({finalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')})
+                {isVi ? 'Thanh toán VietQR' : 'Pay with VietQR'} ({finalAmount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'vi-VN')} {t('common.currency')})
               </Text>
             </View>
           )}

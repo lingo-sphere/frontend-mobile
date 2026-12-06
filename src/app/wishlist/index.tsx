@@ -44,6 +44,7 @@ export default function WishlistScreen() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const user = useAuthStore((s) => s.user)
   const { isEnrolled } = useUserEnrollments(Boolean(user))
   const { items, isLoading, isError, refetch, removeFromWishlist, isRemoving } = useWishlist()
@@ -93,8 +94,14 @@ export default function WishlistScreen() {
       onAlreadyInCart: () => {
         showToast({
           type: 'info',
-          title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
-          message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
+          title: t('courseDetail.inCartTitle', {
+            defaultValue: isVi ? 'Khóa học đã có trong giỏ' : 'Course already in cart',
+          }),
+          message: t('courses.alreadyInCart', {
+            defaultValue: isVi
+              ? 'Khóa học này đã có trong giỏ hàng của bạn.'
+              : 'This course is already in your cart.',
+          }),
         })
       },
       onError: (msg) => {
@@ -113,8 +120,14 @@ export default function WishlistScreen() {
     if (pendingItems.length === 0) {
       showToast({
         type: 'info',
-        title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
-        message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
+        title: t('courseDetail.inCartTitle', {
+          defaultValue: isVi ? 'Khóa học đã có trong giỏ' : 'Course already in cart',
+        }),
+        message: t('courses.alreadyInCart', {
+          defaultValue: isVi
+            ? 'Khóa học này đã có trong giỏ hàng của bạn.'
+            : 'This course is already in your cart.',
+        }),
       })
       return
     }
@@ -134,8 +147,14 @@ export default function WishlistScreen() {
         await queryClient.invalidateQueries({ queryKey: cartKeys.all })
         showToast({
           type: 'info',
-          title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
-          message: t('courses.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.' }),
+          title: t('courseDetail.inCartTitle', {
+            defaultValue: isVi ? 'Khóa học đã có trong giỏ' : 'Course already in cart',
+          }),
+          message: t('courses.alreadyInCart', {
+            defaultValue: isVi
+              ? 'Khóa học này đã có trong giỏ hàng của bạn.'
+              : 'This course is already in your cart.',
+          }),
         })
         return
       }

@@ -1,5 +1,6 @@
 // Modal xem chi tiết đề bài luyện viết với khung ảnh chống cắt chủ thể, xem phóng to toàn màn hình và chọn chế độ thời gian trực quan
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Modal,
   Platform,
@@ -52,8 +53,11 @@ interface WritingDetailModalProps {
 const TIME_MODES: ReadonlyArray<{
   mode: TimeMode
   label: string
+  labelEn: string
   badge?: string
+  badgeEn?: string
   description: string
+  descriptionEn: string
   icon: typeof Zap
   accent: string
   softLight: string
@@ -62,7 +66,9 @@ const TIME_MODES: ReadonlyArray<{
   {
     mode: 'fast',
     label: 'Luyện tốc độ',
+    labelEn: 'Speed Practice',
     description: 'Rèn phản xạ viết nhanh dưới áp lực thời gian',
+    descriptionEn: 'Build fast writing reflexes under time pressure',
     icon: Zap,
     accent: '#D97706',
     softLight: '#FFFBEB',
@@ -71,8 +77,11 @@ const TIME_MODES: ReadonlyArray<{
   {
     mode: 'normal',
     label: 'Chuẩn thi TOEIC',
+    labelEn: 'TOEIC Standard',
     badge: 'Khuyên dùng',
+    badgeEn: 'Recommended',
     description: 'Nhịp thời gian tiêu chuẩn giống phòng thi thật',
+    descriptionEn: 'Standard pacing matching the real exam',
     icon: Target,
     accent: '#2B35CE',
     softLight: '#EEF2FF',
@@ -81,7 +90,9 @@ const TIME_MODES: ReadonlyArray<{
   {
     mode: 'slow',
     label: 'Chuyên sâu',
+    labelEn: 'Deep Practice',
     description: 'Thoải mái trau chuốt ngữ pháp và từ vựng học thuật',
+    descriptionEn: 'Take your time to refine grammar and academic vocabulary',
     icon: Feather,
     accent: '#059669',
     softLight: '#ECFDF5',
@@ -95,6 +106,8 @@ export function WritingDetailModal({
   onClose,
   onStart,
 }: WritingDetailModalProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const insets = useSafeAreaInsets()
   const [selectedMode, setSelectedMode] = useState<TimeMode>('normal')
@@ -108,7 +121,7 @@ export function WritingDetailModal({
 
   if (!exercise) return null
 
-  const formatMeta = getWritingFormatMeta(exercise.exercise_type)
+  const formatMeta = getWritingFormatMeta(exercise.exercise_type, isVi)
   const FormatIcon = formatMeta.icon
   const difficultyLabel = practiceDifficultyLabel(
     resolvePracticeDifficulty(
@@ -116,7 +129,7 @@ export function WritingDetailModal({
       exercise.writing_level,
       exercise.cefr_level,
     ),
-    true,
+    isVi,
   )
   const cefr = exercise.cefr_level || 'B1'
   const timeConfigs = writingTimeOptions(
@@ -128,9 +141,12 @@ export function WritingDetailModal({
 
   const imageUrl = image.data
   const incomingEmail = exercise.incoming_email
-  const directions = exercise.directions_vi || exercise.directions || []
-  const guidingQuestions =
-    exercise.guiding_questions_vi || exercise.guiding_questions || []
+  const directions = isVi
+    ? exercise.directions_vi || exercise.directions || []
+    : exercise.directions || exercise.directions_vi || []
+  const guidingQuestions = isVi
+    ? exercise.guiding_questions_vi || exercise.guiding_questions || []
+    : exercise.guiding_questions || exercise.guiding_questions_vi || []
 
   const headerTopPadding = Math.max(
     insets.top + 8,
@@ -211,7 +227,7 @@ export function WritingDetailModal({
 
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Đóng chi tiết đề bài"
+              accessibilityLabel={isVi ? 'Đóng chi tiết đề bài' : 'Close task details'}
               onPress={onClose}
               style={{
                 width: 38,
@@ -238,7 +254,7 @@ export function WritingDetailModal({
               letterSpacing: -0.2,
             }}
           >
-            {exercise.title_vi || exercise.title}
+            {isVi ? exercise.title_vi || exercise.title : exercise.title || exercise.title_vi}
           </Text>
         </View>
 
@@ -279,7 +295,7 @@ export function WritingDetailModal({
                   textTransform: 'uppercase',
                 }}
               >
-                Cấp độ
+                {isVi ? 'Cấp độ' : 'Level'}
               </Text>
               <Text
                 numberOfLines={1}
@@ -311,7 +327,7 @@ export function WritingDetailModal({
                   textTransform: 'uppercase',
                 }}
               >
-                Độ dài
+                {isVi ? 'Độ dài' : 'Length'}
               </Text>
               <Text
                 numberOfLines={1}
@@ -321,7 +337,7 @@ export function WritingDetailModal({
                   color: colors.textPrimary,
                 }}
               >
-                {exercise.min_words ?? 0}–{exercise.max_words || '∞'} từ
+                {exercise.min_words ?? 0}–{exercise.max_words || '∞'} {isVi ? 'từ' : 'words'}
               </Text>
             </View>
 
@@ -343,7 +359,7 @@ export function WritingDetailModal({
                   textTransform: 'uppercase',
                 }}
               >
-                Chuẩn thi
+                {isVi ? 'Chuẩn thi' : 'Exam time'}
               </Text>
               <Text
                 numberOfLines={1}
@@ -353,7 +369,7 @@ export function WritingDetailModal({
                   color: colors.textPrimary,
                 }}
               >
-                {Math.max(1, Math.round(timeConfigs.normal / 60))} phút
+                {Math.max(1, Math.round(timeConfigs.normal / 60))} {isVi ? 'phút' : 'min'}
               </Text>
             </View>
           </View>
@@ -364,7 +380,7 @@ export function WritingDetailModal({
 
           {image.isError ? (
             <WritingError
-              message="Không tải được ảnh đề bài."
+              message={isVi ? 'Không tải được ảnh đề bài.' : 'Could not load prompt image.'}
               onRetry={() => void image.refetch()}
             />
           ) : null}
@@ -402,13 +418,13 @@ export function WritingDetailModal({
                       color: colors.textPrimary,
                     }}
                   >
-                    HÌNH ẢNH ĐỀ BÀI
+                    {isVi ? 'HÌNH ẢNH ĐỀ BÀI' : 'PROMPT IMAGE'}
                   </Text>
                 </View>
 
                 <AnimatedPressable
                   accessibilityRole="button"
-                  accessibilityLabel="Phóng to hình ảnh đề bài"
+                  accessibilityLabel={isVi ? 'Phóng to hình ảnh đề bài' : 'Zoom prompt image'}
                   onPress={() => setZoomVisible(true)}
                   style={{
                     flexDirection: 'row',
@@ -434,14 +450,16 @@ export function WritingDetailModal({
                       color: '#059669',
                     }}
                   >
-                    Phóng to
+                    {isVi ? 'Phóng to' : 'Zoom'}
                   </Text>
                 </AnimatedPressable>
               </View>
 
               <AnimatedPressable
                 accessibilityRole="button"
-                accessibilityLabel="Chạm để xem ảnh toàn màn hình"
+                accessibilityLabel={
+                  isVi ? 'Chạm để xem ảnh toàn màn hình' : 'Tap to view fullscreen image'
+                }
                 scaleTo={0.985}
                 onPress={() => setZoomVisible(true)}
                 style={{
@@ -484,7 +502,9 @@ export function WritingDetailModal({
                   }}
                 />
                 <ExpoImage
-                  accessibilityLabel="Hình ảnh đề bài luyện viết"
+                  accessibilityLabel={
+                    isVi ? 'Hình ảnh đề bài luyện viết' : 'Writing prompt image'
+                  }
                   source={{ uri: imageUrl }}
                   style={{ width: '100%', height: '100%' }}
                   contentFit="contain"
@@ -521,7 +541,7 @@ export function WritingDetailModal({
                     color: colors.textPrimary,
                   }}
                 >
-                  EMAIL CẦN PHẢN HỒI
+                  {isVi ? 'EMAIL CẦN PHẢN HỒI' : 'INCOMING EMAIL'}
                 </Text>
               </View>
 
@@ -549,7 +569,7 @@ export function WritingDetailModal({
                         color: isDark ? '#93C5FD' : '#1D4ED8',
                       }}
                     >
-                      Từ:
+                      {isVi ? 'Từ:' : 'From:'}
                     </Text>
                     <Text
                       style={{
@@ -574,7 +594,7 @@ export function WritingDetailModal({
                         color: isDark ? '#93C5FD' : '#1D4ED8',
                       }}
                     >
-                      Đến:
+                      {isVi ? 'Đến:' : 'To:'}
                     </Text>
                     <Text
                       style={{
@@ -599,7 +619,7 @@ export function WritingDetailModal({
                         color: isDark ? '#93C5FD' : '#1D4ED8',
                       }}
                     >
-                      Chủ đề:
+                      {isVi ? 'Chủ đề:' : 'Subject:'}
                     </Text>
                     <Text
                       style={{
@@ -660,7 +680,7 @@ export function WritingDetailModal({
                   color: colors.textPrimary,
                 }}
               >
-                YÊU CẦU BÀI VIẾT
+                {isVi ? 'YÊU CẦU BÀI VIẾT' : 'WRITING PROMPT'}
               </Text>
             </View>
 
@@ -672,7 +692,9 @@ export function WritingDetailModal({
                 color: colors.textPrimary,
               }}
             >
-              {exercise.prompt_vi || exercise.prompt_en || exercise.title}
+              {isVi
+                ? exercise.prompt_vi || exercise.prompt_en || exercise.title
+                : exercise.prompt_en || exercise.prompt_vi || exercise.title}
             </Text>
 
             {!!exercise.prompt_en && exercise.prompt_vi ? (
@@ -684,7 +706,7 @@ export function WritingDetailModal({
                   color: colors.textSecondary,
                 }}
               >
-                {exercise.prompt_en}
+                {isVi ? exercise.prompt_en : exercise.prompt_vi}
               </Text>
             ) : null}
 
@@ -707,7 +729,7 @@ export function WritingDetailModal({
                     color: colors.textPrimary,
                   }}
                 >
-                  Bối cảnh
+                  {isVi ? 'Bối cảnh' : 'Background'}
                 </Text>
                 <Text
                   style={{
@@ -716,7 +738,9 @@ export function WritingDetailModal({
                     color: colors.textSecondary,
                   }}
                 >
-                  {exercise.background_context_vi || exercise.background_context}
+                  {isVi
+                    ? exercise.background_context_vi || exercise.background_context
+                    : exercise.background_context || exercise.background_context_vi}
                 </Text>
               </View>
             ) : null}
@@ -743,7 +767,9 @@ export function WritingDetailModal({
                     color: colors.textPrimary,
                   }}
                 >
-                  TỪ KHÓA BẮT BUỘC ({exercise.keywords.length})
+                  {isVi
+                    ? `TỪ KHÓA BẮT BUỘC (${exercise.keywords.length})`
+                    : `REQUIRED KEYWORDS (${exercise.keywords.length})`}
                 </Text>
               </View>
 
@@ -782,7 +808,9 @@ export function WritingDetailModal({
               </View>
 
               <Text style={{ fontSize: 11, color: colors.textTertiary }}>
-                Hãy lồng ghép chính xác các từ khóa trên vào bài viết của bạn.
+                {isVi
+                  ? 'Hãy lồng ghép chính xác các từ khóa trên vào bài viết của bạn.'
+                  : 'Include the exact keywords above in your response.'}
               </Text>
             </View>
           ) : null}
@@ -808,7 +836,7 @@ export function WritingDetailModal({
                     color: colors.textPrimary,
                   }}
                 >
-                  HƯỚNG DẪN TRẢ LỜI
+                  {isVi ? 'HƯỚNG DẪN TRẢ LỜI' : 'INSTRUCTIONS'}
                 </Text>
               </View>
 
@@ -902,7 +930,7 @@ export function WritingDetailModal({
                     color: colors.textPrimary,
                   }}
                 >
-                  CHỌN CHẾ ĐỘ THỜI GIAN
+                  {isVi ? 'CHỌN CHẾ ĐỘ THỜI GIAN' : 'CHOOSE TIME MODE'}
                 </Text>
               </View>
               <Text
@@ -912,7 +940,7 @@ export function WritingDetailModal({
                   color: colors.primary,
                 }}
               >
-                {selectedMinutes} phút
+                {selectedMinutes} {isVi ? 'phút' : 'min'}
               </Text>
             </View>
 
@@ -921,13 +949,18 @@ export function WritingDetailModal({
                 const isSelected = selectedMode === item.mode
                 const Icon = item.icon
                 const minutes = Math.max(1, Math.round(timeConfigs[item.mode] / 60))
+                const itemLabel = isVi ? item.label : item.labelEn
+                const itemBadge = isVi ? item.badge : item.badgeEn
+                const itemDescription = isVi ? item.description : item.descriptionEn
 
                 return (
                   <AnimatedPressable
                     key={item.mode}
                     accessibilityRole="radio"
                     accessibilityState={{ selected: isSelected }}
-                    accessibilityLabel={`${item.label} ${minutes} phút`}
+                    accessibilityLabel={
+                      isVi ? `${itemLabel} ${minutes} phút` : `${itemLabel} ${minutes} min`
+                    }
                     onPress={() => setSelectedMode(item.mode)}
                     style={{
                       flexDirection: 'row',
@@ -986,9 +1019,9 @@ export function WritingDetailModal({
                             color: isSelected ? item.accent : colors.textPrimary,
                           }}
                         >
-                          {item.label}
+                          {itemLabel}
                         </Text>
-                        {item.badge ? (
+                        {itemBadge ? (
                           <View
                             style={{
                               paddingHorizontal: 7,
@@ -1008,7 +1041,7 @@ export function WritingDetailModal({
                                 color: isSelected ? '#FFFFFF' : item.accent,
                               }}
                             >
-                              {item.badge}
+                              {itemBadge}
                             </Text>
                           </View>
                         ) : null}
@@ -1022,7 +1055,7 @@ export function WritingDetailModal({
                           color: colors.textSecondary,
                         }}
                       >
-                        {item.description}
+                        {itemDescription}
                       </Text>
                     </View>
 
@@ -1047,7 +1080,7 @@ export function WritingDetailModal({
                             fontVariant: ['tabular-nums'],
                           }}
                         >
-                          {minutes} phút
+                          {minutes} {isVi ? 'phút' : 'min'}
                         </Text>
                       </View>
 
@@ -1092,7 +1125,11 @@ export function WritingDetailModal({
         >
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel={`Bắt đầu viết ${selectedMinutes} phút`}
+            accessibilityLabel={
+              isVi
+                ? `Bắt đầu viết ${selectedMinutes} phút`
+                : `Start writing (${selectedMinutes} min)`
+            }
             onPress={() => onStart(exercise, selectedSeconds)}
             style={{
               minHeight: 52,
@@ -1111,7 +1148,9 @@ export function WritingDetailModal({
           >
             <Play size={17} color="#FFFFFF" fill="#FFFFFF" />
             <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>
-              Bắt đầu viết ({selectedMinutes} phút)
+              {isVi
+                ? `Bắt đầu viết (${selectedMinutes} phút)`
+                : `Start Writing (${selectedMinutes} min)`}
             </Text>
           </AnimatedPressable>
         </View>
@@ -1146,7 +1185,7 @@ export function WritingDetailModal({
             >
               <AnimatedPressable
                 accessibilityRole="button"
-                accessibilityLabel="Đóng ảnh phóng to"
+                accessibilityLabel={isVi ? 'Đóng ảnh phóng to' : 'Close zoomed image'}
                 onPress={() => setZoomVisible(false)}
                 style={{
                   width: 42,
@@ -1164,7 +1203,9 @@ export function WritingDetailModal({
             </View>
 
             <ExpoImage
-              accessibilityLabel="Ảnh đề bài phóng to toàn màn hình"
+              accessibilityLabel={
+                isVi ? 'Ảnh đề bài phóng to toàn màn hình' : 'Fullscreen prompt image'
+              }
               source={{ uri: imageUrl }}
               style={{ width: '100%', height: '82%' }}
               contentFit="contain"

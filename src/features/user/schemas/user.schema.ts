@@ -63,11 +63,13 @@ export const LeaderboardEntrySchema = z.object({
   user_avatar: z.string().nullable().optional(),
   xp: z.number().default(0),
   level: z.number().optional(),
-  current_streak: z.number().optional(),
-  longest_streak: z.number().optional(),
-  streak_days: z.number().optional(),
-  league: z.string().optional(),
-  is_current_user: z.boolean().optional(),
+  current_streak: z.number().nullish().transform((v) => v ?? undefined),
+  longest_streak: z.number().nullish().transform((v) => v ?? undefined),
+  streak_days: z.number().nullish().transform((v) => v ?? undefined),
+  study_minutes: z.number().nullish().transform((v) => v ?? 0),
+  month_key: z.string().nullish().transform((v) => v ?? undefined),
+  league: z.string().nullish().transform((v) => v ?? undefined),
+  is_current_user: z.boolean().nullish().transform((v) => v ?? undefined),
 }).passthrough()
 
 export const LeaderboardListSchema = z.union([

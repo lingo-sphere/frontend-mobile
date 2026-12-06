@@ -51,7 +51,7 @@ export const userService = {
   }): Promise<LeaderboardEntry[]> {
     return api.get<LeaderboardEntry[]>(
       API_CONFIG.ENDPOINTS.USERS.LEADERBOARD,
-      { params },
+      params,
       LeaderboardListSchema,
     )
   },

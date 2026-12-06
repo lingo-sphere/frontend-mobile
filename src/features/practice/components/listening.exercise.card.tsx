@@ -1,5 +1,6 @@
 // Các thẻ giao diện bài nghe, phiên đang làm dở, lịch sử làm bài và khung tải Skeleton cho màn hình Luyện nghe trên di động
 import { View, Text } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { Image as ExpoImage } from 'expo-image'
 import {
   ArrowRight,
@@ -131,6 +132,8 @@ export function ListeningExerciseCard({
   disabled,
   onPress,
 }: ListeningExerciseCardProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const visual = KIND_VISUALS[kind]
   const KindIcon = visual.icon
@@ -223,7 +226,7 @@ export function ListeningExerciseCard({
               }}
             >
               <Text style={{ fontSize: 10, fontWeight: '800', color: diffTone.text }}>
-                {practiceDifficultyLabel(difficulty, true)}
+                {practiceDifficultyLabel(difficulty, isVi)}
               </Text>
             </View>
 
@@ -263,7 +266,7 @@ export function ListeningExerciseCard({
                 <View className="flex-row items-center gap-1">
                   <Headphones size={11} color={colors.textTertiary} />
                   <Text className="text-[10.5px] font-semibold text-textTertiary">
-                    {questionCount} câu hỏi
+                    {isVi ? `${questionCount} câu hỏi` : `${questionCount} questions`}
                   </Text>
                 </View>
               ) : null}
@@ -308,6 +311,8 @@ export function ListeningPendingCard({
   updatedAt,
   onResume,
 }: ListeningPendingCardProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const percent = total > 0 ? Math.round((answered / total) * 100) : 0
 
@@ -342,7 +347,8 @@ export function ListeningPendingCard({
               {title}
             </Text>
             <Text className="text-[10.5px] font-semibold text-textTertiary mt-0.5">
-              {answered}/{total} câu · {new Date(updatedAt).toLocaleString('vi-VN')}
+              {answered}/{total} {isVi ? 'câu' : 'questions'} ·{' '}
+              {new Date(updatedAt).toLocaleString(isVi ? 'vi-VN' : 'en-US')}
             </Text>
           </View>
         </View>
@@ -358,7 +364,9 @@ export function ListeningPendingCard({
             borderRadius: 10,
           }}
         >
-          <Text className="text-[11px] font-black text-white">Tiếp tục</Text>
+          <Text className="text-[11px] font-black text-white">
+            {isVi ? 'Tiếp tục' : 'Resume'}
+          </Text>
           <ArrowRight size={12} color="#FFFFFF" strokeWidth={2.6} />
         </View>
       </View>
@@ -394,6 +402,8 @@ export function ListeningHistoryCard({
   resultAvailable,
   onViewResult,
 }: ListeningHistoryCardProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const isHigh = scorePercent >= 80
   const isMid = scorePercent >= 50 && scorePercent < 80
@@ -457,7 +467,7 @@ export function ListeningHistoryCard({
           </Text>
           <View className="flex-row items-center flex-wrap gap-2 mt-1">
             <Text className="text-[11px] font-bold text-primary">
-              Đúng {correctCount}/{total}
+              {isVi ? `Đúng ${correctCount}/${total}` : `${correctCount}/${total} correct`}
             </Text>
             <Text className="text-[11px] text-textTertiary">•</Text>
             <Text className="text-[11px] font-medium text-textTertiary">
@@ -465,18 +475,22 @@ export function ListeningHistoryCard({
             </Text>
           </View>
           <Text className="text-[10.5px] text-textTertiary mt-0.5">
-            {new Date(completedAt).toLocaleString('vi-VN')}
+            {new Date(completedAt).toLocaleString(isVi ? 'vi-VN' : 'en-US')}
           </Text>
         </View>
 
         {resultAvailable ? (
           <View className="px-3 py-2 rounded-xl bg-primarySoft border border-primary/25 flex-row items-center gap-1">
-            <Text className="text-[11px] font-extrabold text-primary">Chi tiết</Text>
+            <Text className="text-[11px] font-extrabold text-primary">
+              {isVi ? 'Chi tiết' : 'Details'}
+            </Text>
             <ArrowRight size={12} color={colors.primary} strokeWidth={2.5} />
           </View>
         ) : (
           <View className="px-2.5 py-1.5 rounded-xl bg-surfaceSubtle border border-border">
-            <Text className="text-[10px] font-bold text-textTertiary">Bài cũ</Text>
+            <Text className="text-[10px] font-bold text-textTertiary">
+              {isVi ? 'Bài cũ' : 'Archived'}
+            </Text>
           </View>
         )}
       </View>

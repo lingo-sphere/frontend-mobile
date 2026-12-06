@@ -5,6 +5,7 @@
 
 import { useState } from 'react'
 import { View, Text, TouchableOpacity } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { Search, X, Volume2, Bookmark, BookmarkCheck } from 'lucide-react-native'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import { theme } from '@/styles/theme'
@@ -15,6 +16,8 @@ interface GrammarVocabPopoverProps {
 }
 
 export function GrammarVocabPopover({ vocabularies = [] }: GrammarVocabPopoverProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const [selectedWord, setSelectedWord] = useState<TargetVocabularyRef | null>(null)
   const [savedWords, setSavedWords] = useState<Record<string, boolean>>({})
 
@@ -42,7 +45,7 @@ export function GrammarVocabPopover({ vocabularies = [] }: GrammarVocabPopoverPr
       {/* Target Vocab Pills / Chips */}
       <View className="flex-row items-center flex-wrap gap-1.5">
         <Text className="text-[10px] font-black uppercase tracking-wider text-textTertiary mr-1">
-          Từ vựng liên kết:
+          {isVi ? 'Từ vựng liên kết:' : 'Linked vocabulary:'}
         </Text>
         {vocabularies.map((item, idx) => {
           const isSelected = selectedWord?.word === item.word
@@ -126,7 +129,7 @@ export function GrammarVocabPopover({ vocabularies = [] }: GrammarVocabPopoverPr
           {/* Meaning box */}
           <View className="mt-2.5 rounded-xl bg-surfaceSubtle p-2.5 border border-border/60">
             <Text className="text-[9px] font-black uppercase text-textTertiary tracking-wider">
-              Nghĩa trong câu này:
+              {isVi ? 'Nghĩa trong câu này:' : 'Meaning in this sentence:'}
             </Text>
             <Text className="text-xs font-bold text-textPrimary mt-0.5">
               {selectedWord.meaning_vi}
@@ -136,7 +139,7 @@ export function GrammarVocabPopover({ vocabularies = [] }: GrammarVocabPopoverPr
           {/* Save button */}
           <View className="mt-2.5 pt-2 border-t border-border/40 flex-row items-center justify-between">
             <Text className="text-[10px] text-textTertiary font-medium">
-              Từ vựng liên kết bài tập
+              {isVi ? 'Từ vựng liên kết bài tập' : 'Linked exercise vocabulary'}
             </Text>
 
             <TouchableOpacity
@@ -151,12 +154,16 @@ export function GrammarVocabPopover({ vocabularies = [] }: GrammarVocabPopoverPr
               {savedWords[selectedWord.word] ? (
                 <>
                   <BookmarkCheck size={12} color={theme.colors.success} />
-                  <Text className="text-[11px] font-bold text-emerald-700">Đã lưu</Text>
+                  <Text className="text-[11px] font-bold text-emerald-700">
+                    {isVi ? 'Đã lưu' : 'Saved'}
+                  </Text>
                 </>
               ) : (
                 <>
                   <Bookmark size={12} color={theme.colors.primary} />
-                  <Text className="text-[11px] font-bold text-primary">Lưu từ này</Text>
+                  <Text className="text-[11px] font-bold text-primary">
+                    {isVi ? 'Lưu từ này' : 'Save word'}
+                  </Text>
                 </>
               )}
             </TouchableOpacity>

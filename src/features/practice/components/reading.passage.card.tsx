@@ -1,5 +1,6 @@
 // Bộ thẻ hiển thị bài đọc, phiên đang làm, lịch sử và khung tải cho màn hình Luyện đọc Reading
 import { Text, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
   BookMarked,
@@ -28,7 +29,9 @@ export interface ReadingFormatMeta {
   key: ReadingType
   label: string
   shortLabel: string
+  shortLabelEn: string
   subtitle: string
+  subtitleEn: string
   accent: string
   softLight: string
   softDark: string
@@ -40,7 +43,9 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
     key: 'PART_6',
     label: 'TOEIC Part 6',
     shortLabel: 'Part 6',
+    shortLabelEn: 'Part 6',
     subtitle: 'Điền khuyết đoạn văn',
+    subtitleEn: 'Text completion',
     accent: '#2B35CE',
     softLight: '#EEF2FF',
     softDark: 'rgba(99, 102, 241, 0.2)',
@@ -50,7 +55,9 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
     key: 'PART_7',
     label: 'TOEIC Part 7',
     shortLabel: 'Part 7',
+    shortLabelEn: 'Part 7',
     subtitle: 'Đọc hiểu đơn & đa đoạn',
+    subtitleEn: 'Single & multiple passages',
     accent: '#7C3AED',
     softLight: '#F5F3FF',
     softDark: 'rgba(139, 92, 246, 0.2)',
@@ -60,7 +67,9 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
     key: 'REAL_WORLD_TASK',
     label: 'Real-World Task',
     shortLabel: 'Thực tế',
+    shortLabelEn: 'Real-World',
     subtitle: 'Tình huống công sở',
+    subtitleEn: 'Workplace scenarios',
     accent: '#0D9488',
     softLight: '#F0FDFA',
     softDark: 'rgba(20, 184, 166, 0.2)',
@@ -70,7 +79,9 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
     key: 'INFO_MATCHING',
     label: 'Info Matching',
     shortLabel: 'Ghép nối',
+    shortLabelEn: 'Matching',
     subtitle: 'Ghép nối thông tin',
+    subtitleEn: 'Information matching',
     accent: '#D97706',
     softLight: '#FFFBEB',
     softDark: 'rgba(245, 158, 11, 0.2)',
@@ -118,6 +129,8 @@ export function ReadingPassageCard({
   passage,
   onStartPractice,
 }: ReadingPassageCardProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const format = getReadingFormatMeta(passage.reading_type)
   const FormatIcon = format.icon
@@ -129,11 +142,16 @@ export function ReadingPassageCard({
   const excerpt =
     passage.content_summary?.trim() ||
     passage.content.replace(/\s+/g, ' ').trim()
+  const displayTitle = isVi
+    ? passage.title_vi || passage.title
+    : passage.title || passage.title_vi
 
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={`Luyện đọc ${passage.title_vi || passage.title}`}
+      accessibilityLabel={
+        isVi ? `Luyện đọc ${displayTitle}` : `Practice reading ${displayTitle}`
+      }
       onPress={() => onStartPractice(passage)}
       style={{
         backgroundColor: colors.surface,
@@ -214,7 +232,7 @@ export function ReadingPassageCard({
                   color: format.accent,
                 }}
               >
-                {format.shortLabel}
+                {isVi ? format.shortLabel : format.shortLabelEn}
               </Text>
             </View>
 
@@ -236,7 +254,7 @@ export function ReadingPassageCard({
                     color: colors.textSecondary,
                   }}
                 >
-                  {practiceDifficultyLabel(passage.difficulty_level, true)}
+                  {practiceDifficultyLabel(passage.difficulty_level, isVi)}
                 </Text>
               </View>
             ) : null}
@@ -261,7 +279,7 @@ export function ReadingPassageCard({
                 color: colors.textSecondary,
               }}
             >
-              ~{estimatedMins} phút
+              {isVi ? `~${estimatedMins} phút` : `~${estimatedMins} min`}
             </Text>
           </View>
         </View>
@@ -277,9 +295,9 @@ export function ReadingPassageCard({
               letterSpacing: -0.2,
             }}
           >
-            {passage.title_vi || passage.title}
+            {displayTitle}
           </Text>
-          {passage.title_vi ? (
+          {isVi && passage.title_vi ? (
             <Text
               numberOfLines={1}
               style={{
@@ -336,7 +354,7 @@ export function ReadingPassageCard({
                   color: colors.textSecondary,
                 }}
               >
-                {wordCount} từ
+                {isVi ? `${wordCount} từ` : `${wordCount} words`}
               </Text>
             </View>
 
@@ -349,7 +367,7 @@ export function ReadingPassageCard({
                   color: colors.textPrimary,
                 }}
               >
-                {questionCount} câu
+                {isVi ? `${questionCount} câu` : `${questionCount} Qs`}
               </Text>
             </View>
           </View>
@@ -371,7 +389,7 @@ export function ReadingPassageCard({
             }}
           >
             <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
-              Luyện đọc
+              {isVi ? 'Luyện đọc' : 'Practice'}
             </Text>
             <ArrowRight size={13} color="#FFFFFF" />
           </View>
@@ -390,13 +408,15 @@ export function ReadingPendingCard({
   readingType: string
   onResume: () => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const format = getReadingFormatMeta(readingType)
 
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={`Tiếp tục ${title}`}
+      accessibilityLabel={isVi ? `Tiếp tục ${title}` : `Resume ${title}`}
       onPress={onResume}
       style={{
         flexDirection: 'row',
@@ -430,7 +450,7 @@ export function ReadingPendingCard({
             color: isDark ? '#FBBF24' : '#B45309',
           }}
         >
-          Đang làm dở · {format.shortLabel}
+          {isVi ? 'Đang làm dở' : 'In progress'} · {isVi ? format.shortLabel : format.shortLabelEn}
         </Text>
         <Text
           numberOfLines={1}
@@ -457,7 +477,7 @@ export function ReadingPendingCard({
       >
         <Play size={11} color="#FFFFFF" fill="#FFFFFF" />
         <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
-          Tiếp tục
+          {isVi ? 'Tiếp tục' : 'Resume'}
         </Text>
       </View>
     </AnimatedPressable>
@@ -471,6 +491,8 @@ export function ReadingHistoryCard({
   row: ReadingAttemptResult & { passage_title?: string }
   onOpen: () => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const score = Math.max(0, Math.min(100, Math.round(row.score_percent || 0)))
   const tone =
@@ -483,7 +505,11 @@ export function ReadingHistoryCard({
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={`Xem kết quả ${row.passage_title || 'bài Reading'}`}
+      accessibilityLabel={
+        isVi
+          ? `Xem kết quả ${row.passage_title || 'bài Reading'}`
+          : `View result for ${row.passage_title || 'Reading passage'}`
+      }
       onPress={onOpen}
       style={{
         flexDirection: 'row',
@@ -526,17 +552,17 @@ export function ReadingHistoryCard({
             color: colors.textPrimary,
           }}
         >
-          {row.passage_title || 'Bài Reading đã lưu'}
+          {row.passage_title || (isVi ? 'Bài Reading đã lưu' : 'Saved Reading Passage')}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <CheckCircle2 size={12} color={tone.color} />
             <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
-              {row.correct_count}/{row.total_questions} đúng
+              {row.correct_count}/{row.total_questions} {isVi ? 'đúng' : 'correct'}
             </Text>
           </View>
           <Text style={{ fontSize: 11, color: colors.textTertiary }}>
-            {new Date(row.completed_at).toLocaleDateString('vi-VN')}
+            {new Date(row.completed_at).toLocaleDateString(isVi ? 'vi-VN' : 'en-US')}
           </Text>
         </View>
       </View>

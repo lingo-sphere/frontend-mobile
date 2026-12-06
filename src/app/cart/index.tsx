@@ -280,7 +280,8 @@ export default function CartScreen() {
     setIsOrderExpired(false)
   }
 
-  const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN'
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const locale = isVi ? 'vi-VN' : 'en-US'
   const currencyLabel = t('common.currency')
 
   return (
@@ -658,7 +659,7 @@ export default function CartScreen() {
                       color: '#10B981',
                     }}
                   >
-                    Tiết kiệm {totalSavings.toLocaleString(locale)} {currencyLabel}
+                    {isVi ? 'Tiết kiệm' : 'Save'} {totalSavings.toLocaleString(locale)} {currencyLabel}
                   </Text>
                 ) : (
                   <Text

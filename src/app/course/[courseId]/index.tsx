@@ -68,6 +68,7 @@ import { showToast, showConfirm } from '@/components/ui/feedback/feedback.servic
 
 export default function CourseDetailScreen() {
   const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ courseId: string }>()
@@ -288,8 +289,14 @@ export default function CourseDetailScreen() {
       onRequireAuth: () => router.push('/(auth)/login'),
       onAlreadyInCart: () => {
         showConfirm({
-          title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
-          message: t('courseDetail.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn. Bạn có muốn xem giỏ hàng ngay không?' }),
+          title: t('courseDetail.inCartTitle', {
+            defaultValue: isVi ? 'Khóa học đã có trong giỏ' : 'Course already in cart',
+          }),
+          message: t('courseDetail.alreadyInCart', {
+            defaultValue: isVi
+              ? 'Khóa học này đã có trong giỏ hàng của bạn. Bạn có muốn xem giỏ hàng ngay không?'
+              : 'This course is already in your cart. Would you like to view your cart now?',
+          }),
           confirmText: t('courseDetail.viewCart'),
           cancelText: t('courseDetail.stay'),
           onConfirm: () => router.push('/cart'),
@@ -907,7 +914,9 @@ export default function CourseDetailScreen() {
               variant={isInCart ? 'pill' : 'icon'}
               size={16}
               buttonSize={42}
-              successLabel={t('courses.inCart', { defaultValue: 'Đã trong giỏ' })}
+              successLabel={t('courses.inCart', {
+                defaultValue: isVi ? 'Đã trong giỏ' : 'In cart',
+              })}
             />
           )}
           <TouchableOpacity

@@ -9,6 +9,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated'
 import { Image as ExpoImage } from 'expo-image'
@@ -84,6 +85,8 @@ function DictationInput({
   onChange: (value: string) => void
   onNext: () => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const [feedback, setFeedback] = useState<{ answer: string; correct: boolean } | null>(
     null,
@@ -143,14 +146,14 @@ function DictationInput({
     <View style={{ gap: 6 }}>
       <TextInput
         ref={inputRef}
-        accessibilityLabel={`Ô ${blank.label}`}
+        accessibilityLabel={isVi ? `Ô ${blank.label}` : `Blank ${blank.label}`}
         autoCapitalize="none"
         autoCorrect={false}
         value={checked ? checked.user_answer : value}
         editable={!disabled}
         returnKeyType="next"
         onSubmitEditing={onNext}
-        placeholder="Nhập từ bạn nghe được…"
+        placeholder={isVi ? 'Nhập từ bạn nghe được…' : 'Type what you hear…'}
         placeholderTextColor={colors.textTertiary}
         onChangeText={(text) => {
           const next = text.normalize('NFC')
@@ -184,12 +187,14 @@ function DictationInput({
       />
       {checked && !checked.is_correct && (
         <Text style={{ fontSize: 13, fontWeight: '700', color: '#10B981' }}>
-          Đáp án đúng: {checked.correct_answer}
+          {isVi ? 'Đáp án đúng' : 'Correct answer'}: {checked.correct_answer}
         </Text>
       )}
       {error && !checked && (
         <Text style={{ fontSize: 12, color: colors.textSecondary }}>
-          Chưa kiểm tra được, hãy thử sửa lại.
+          {isVi
+            ? 'Chưa kiểm tra được, hãy thử sửa lại.'
+            : 'Could not check answer. Please edit and try again.'}
         </Text>
       )}
     </View>
@@ -203,6 +208,8 @@ function InlineErrorBanner({
   message: string
   onRetry?: () => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   return (
     <View
@@ -230,7 +237,7 @@ function InlineErrorBanner({
       {onRetry ? (
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel="Thử lại"
+          accessibilityLabel={isVi ? 'Thử lại' : 'Retry'}
           onPress={onRetry}
           style={{
             flexDirection: 'row',
@@ -246,7 +253,7 @@ function InlineErrorBanner({
         >
           <RefreshCw size={13} color={colors.textPrimary} />
           <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
-            Thử lại
+            {isVi ? 'Thử lại' : 'Retry'}
           </Text>
         </AnimatedPressable>
       ) : null}
@@ -271,6 +278,8 @@ export function ListeningWorkspace({
   onBack: () => void
   onCompleted: () => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const insets = useSafeAreaInsets()
   const reducedMotion = useMotionReduced()
@@ -355,10 +364,12 @@ export function ListeningWorkspace({
   const handleRequestSubmit = () => {
     if (state.busy) return
     showConfirm({
-      title: 'Xác nhận nộp bài',
-      message: `Bạn đã trả lời ${answered}/${total} câu. Nộp bài để chấm điểm và lưu kết quả lên hệ thống?`,
-      confirmText: 'Nộp bài ngay',
-      cancelText: 'Tiếp tục làm',
+      title: isVi ? 'Xác nhận nộp bài' : 'Confirm submission',
+      message: isVi
+        ? `Bạn đã trả lời ${answered}/${total} câu. Nộp bài để chấm điểm và lưu kết quả lên hệ thống?`
+        : `You answered ${answered}/${total} questions. Submit to grade and save your result?`,
+      confirmText: isVi ? 'Nộp bài ngay' : 'Submit now',
+      cancelText: isVi ? 'Tiếp tục làm' : 'Keep working',
       onConfirm: () => {
         void state.submit()
       },
@@ -367,23 +378,61 @@ export function ListeningWorkspace({
 
   const saveLabel =
     state.saveStatus === 'saving'
-      ? 'Đang lưu…'
+      ? isVi
+        ? 'Đang lưu…'
+        : 'Saving…'
       : state.saveStatus === 'saved'
-        ? 'Đã lưu tiến độ'
+        ? isVi
+          ? 'Đã lưu tiến độ'
+          : 'Progress saved'
         : state.saveStatus === 'error'
-          ? 'Chưa lưu lên server'
-          : 'Tự động lưu'
+          ? isVi
+            ? 'Chưa lưu lên server'
+            : 'Not synced to server'
+          : isVi
+            ? 'Tự động lưu'
+            : 'Auto-save'
 
   const headerTitle = state.result
-    ? 'Kết quả bài nghe'
-    : state.session?.title || 'Chuẩn bị bài nghe'
+    ? isVi
+      ? 'Kết quả bài nghe'
+      : 'Listening Result'
+    : state.session?.title || (isVi ? 'Chuẩn bị bài nghe' : 'Listening Setup')
 
   const headerSubtitle =
     state.session && group && !state.result
-      ? `Phần ${state.draft.current_index + 1}/${groupCount} · ${group.title}`
+      ? isVi
+        ? `Phần ${state.draft.current_index + 1}/${groupCount} · ${group.title}`
+        : `Part ${state.draft.current_index + 1}/${groupCount} · ${group.title}`
       : kind === 'dictation'
-        ? 'Nghe chép chính tả · Lưu tiến độ tự động'
-        : 'Luyện nghe TOEIC · Lưu tiến độ tự động'
+        ? isVi
+          ? 'Nghe chép chính tả · Lưu tiến độ tự động'
+          : 'Dictation · Auto-save enabled'
+        : isVi
+          ? 'Luyện nghe TOEIC · Lưu tiến độ tự động'
+          : 'TOEIC Listening · Auto-save enabled'
+
+  const presetOptions = PRESET_OPTIONS.map((opt) => ({
+    value: opt.value,
+    label: isVi
+      ? opt.label
+      : opt.value === 'quick'
+        ? 'Quick'
+        : opt.value === 'standard'
+          ? 'Standard'
+          : 'Intensive',
+  }))
+
+  const dictationDifficultyOptions = DICTATION_DIFFICULTY_OPTIONS.map((opt) => ({
+    value: opt.value,
+    label: isVi
+      ? opt.label
+      : opt.value === 'EASY'
+        ? 'Easy'
+        : opt.value === 'MEDIUM'
+          ? 'Medium'
+          : 'Hard',
+  }))
 
   const groupEntering = reducedMotion
     ? undefined
@@ -417,7 +466,7 @@ export function ListeningWorkspace({
           >
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Quay lại"
+              accessibilityLabel={isVi ? 'Quay lại' : 'Back'}
               onPress={() => void leave()}
               style={{
                 width: 40,
@@ -509,7 +558,7 @@ export function ListeningWorkspace({
                     color: 'rgba(255, 255, 255, 0.92)',
                   }}
                 >
-                  {answered}/{total} câu đã trả lời
+                  {answered}/{total} {isVi ? 'câu đã trả lời' : 'answered'}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                   <CloudCheck
@@ -585,7 +634,11 @@ export function ListeningWorkspace({
 
           {state.saveStatus === 'error' && state.session && !state.result ? (
             <InlineErrorBanner
-              message="Tiến độ chưa được đồng bộ lên máy chủ."
+              message={
+                isVi
+                  ? 'Tiến độ chưa được đồng bộ lên máy chủ.'
+                  : 'Progress has not been synced to the server.'
+              }
               onRetry={() =>
                 void state.save().catch((e) => setLeaveError(failureText(e)))
               }
@@ -612,7 +665,7 @@ export function ListeningWorkspace({
                   color: colors.textSecondary,
                 }}
               >
-                Đang chuẩn bị phòng luyện nghe…
+                {isVi ? 'Đang chuẩn bị phòng luyện nghe…' : 'Preparing listening workspace…'}
               </Text>
             </View>
           ) : state.result ? (
@@ -654,7 +707,13 @@ export function ListeningWorkspace({
                       color: colors.textPrimary,
                     }}
                   >
-                    {resumeId ? 'Tiếp tục phiên luyện nghe' : 'Thiết lập phiên luyện'}
+                    {resumeId
+                      ? isVi
+                        ? 'Tiếp tục phiên luyện nghe'
+                        : 'Resume listening session'
+                      : isVi
+                        ? 'Thiết lập phiên luyện'
+                        : 'Session setup'}
                   </Text>
                   <Text
                     style={{
@@ -664,8 +723,12 @@ export function ListeningWorkspace({
                     }}
                   >
                     {kind === 'dictation'
-                      ? 'Chọn mức hỗ trợ điền từ trước khi nghe đoạn hội thoại.'
-                      : 'Chọn nhịp thời gian trả lời phù hợp trước khi bắt đầu.'}
+                      ? isVi
+                        ? 'Chọn mức hỗ trợ điền từ trước khi nghe đoạn hội thoại.'
+                        : 'Choose blank-fill assistance level before listening.'
+                      : isVi
+                        ? 'Chọn nhịp thời gian trả lời phù hợp trước khi bắt đầu.'
+                        : 'Choose your preferred answering pace before starting.'}
                   </Text>
                 </View>
               </View>
@@ -673,7 +736,7 @@ export function ListeningWorkspace({
               {resumeId ? (
                 <AnimatedPressable
                   accessibilityRole="button"
-                  accessibilityLabel="Tải lại phiên"
+                  accessibilityLabel={isVi ? 'Tải lại phiên' : 'Reload session'}
                   onPress={() => state.reload()}
                   style={{
                     minHeight: 50,
@@ -687,7 +750,7 @@ export function ListeningWorkspace({
                 >
                   <RefreshCw size={18} color="#FFFFFF" />
                   <Text style={{ fontSize: 15, fontWeight: '700', color: '#FFFFFF' }}>
-                    Tải lại phiên
+                    {isVi ? 'Tải lại phiên' : 'Reload session'}
                   </Text>
                 </AnimatedPressable>
               ) : (
@@ -701,10 +764,10 @@ export function ListeningWorkspace({
                           color: colors.textPrimary,
                         }}
                       >
-                        Thời gian trả lời
+                        {isVi ? 'Thời gian trả lời' : 'Answer time'}
                       </Text>
                       <AnimatedSegmentedControl
-                        options={PRESET_OPTIONS}
+                        options={presetOptions}
                         value={preset}
                         onChange={setPreset}
                         compact
@@ -719,10 +782,10 @@ export function ListeningWorkspace({
                           color: colors.textPrimary,
                         }}
                       >
-                        Mức hỗ trợ điền từ
+                        {isVi ? 'Mức hỗ trợ điền từ' : 'Assistance level'}
                       </Text>
                       <AnimatedSegmentedControl
-                        options={DICTATION_DIFFICULTY_OPTIONS}
+                        options={dictationDifficultyOptions}
                         value={difficulty}
                         onChange={setDifficulty}
                         compact
@@ -732,7 +795,7 @@ export function ListeningWorkspace({
 
                   <AnimatedPressable
                     accessibilityRole="button"
-                    accessibilityLabel="Bắt đầu làm bài"
+                    accessibilityLabel={isVi ? 'Bắt đầu làm bài' : 'Start practice'}
                     disabled={state.busy}
                     onPress={() =>
                       void state.start(exerciseId, filters, preset, difficulty)
@@ -760,7 +823,7 @@ export function ListeningWorkspace({
                         <Text
                           style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}
                         >
-                          Bắt đầu làm bài
+                          {isVi ? 'Bắt đầu làm bài' : 'Start practice'}
                         </Text>
                       </>
                     )}
@@ -796,7 +859,7 @@ export function ListeningWorkspace({
                       paddingHorizontal: 2,
                     }}
                   >
-                    Tốc độ phát audio
+                    {isVi ? 'Tốc độ phát audio' : 'Playback speed'}
                   </Text>
                   <AnimatedSegmentedControl
                     options={SPEED_OPTIONS}
@@ -827,7 +890,9 @@ export function ListeningWorkspace({
                     }}
                   >
                     <ExpoImage
-                      accessibilityLabel="Hình minh họa bài nghe"
+                      accessibilityLabel={
+                        isVi ? 'Hình minh họa bài nghe' : 'Listening illustration'
+                      }
                       source={{ uri: image.data }}
                       style={{ width: '100%', height: 192 }}
                       contentFit="cover"
@@ -836,7 +901,11 @@ export function ListeningWorkspace({
                   </View>
                 ) : image.error ? (
                   <InlineErrorBanner
-                    message="Không tải được hình minh họa bài nghe."
+                    message={
+                      isVi
+                        ? 'Không tải được hình minh họa bài nghe.'
+                        : 'Could not load listening illustration.'
+                    }
                     onRetry={() => void image.refetch()}
                   />
                 ) : (
@@ -870,7 +939,9 @@ export function ListeningWorkspace({
                       color: isDark ? '#FBBF24' : '#B45309',
                     }}
                   >
-                    Đã hết thời gian trả lời phần này. Bạn có thể chuyển phần hoặc nộp bài.
+                    {isVi
+                      ? 'Đã hết thời gian trả lời phần này. Bạn có thể chuyển phần hoặc nộp bài.'
+                      : 'Time is up for this part. You can move to another part or submit.'}
                   </Text>
                 </View>
               ) : null}
@@ -926,7 +997,7 @@ export function ListeningWorkspace({
                                 color: colors.primary,
                               }}
                             >
-                              Câu {questionIndex + 1}
+                              {isVi ? 'Câu' : 'Q'} {questionIndex + 1}
                             </Text>
                           </View>
                           <Text
@@ -939,12 +1010,18 @@ export function ListeningWorkspace({
                             }}
                           >
                             {kind === 'part1'
-                              ? 'Nghe và chọn mô tả phù hợp nhất với bức ảnh'
+                              ? isVi
+                                ? 'Nghe và chọn mô tả phù hợp nhất với bức ảnh'
+                                : 'Listen and choose the best description for the photo'
                               : kind === 'part2'
-                                ? 'Nghe câu hỏi và chọn câu trả lời phù hợp nhất'
+                                ? isVi
+                                  ? 'Nghe câu hỏi và chọn câu trả lời phù hợp nhất'
+                                  : 'Listen to the question and choose the best response'
                                 : q.text.trim()
                                   ? q.text
-                                  : 'Chọn đáp án phù hợp nhất'}
+                                  : isVi
+                                    ? 'Chọn đáp án phù hợp nhất'
+                                    : 'Choose the best answer'}
                           </Text>
                         </View>
 
@@ -967,7 +1044,9 @@ export function ListeningWorkspace({
                                     selected: isSelected,
                                     disabled: optionsDisabled,
                                   }}
-                                  accessibilityLabel={`Đáp án ${option.key}`}
+                                  accessibilityLabel={
+                                    isVi ? `Đáp án ${option.key}` : `Option ${option.key}`
+                                  }
                                   disabled={optionsDisabled}
                                   onPress={() =>
                                     state.update({
@@ -1173,7 +1252,7 @@ export function ListeningWorkspace({
                             color: colors.textSecondary,
                           }}
                         >
-                          ĐIỀN NHỮNG GÌ BẠN NGHE ĐƯỢC
+                          {isVi ? 'ĐIỀN NHỮNG GÌ BẠN NGHE ĐƯỢC' : 'TYPE WHAT YOU HEAR'}
                         </Text>
                       </View>
 
@@ -1224,11 +1303,17 @@ export function ListeningWorkspace({
                                 color: colors.textSecondary,
                               }}
                             >
-                              Ô {blank.label}
+                              {isVi ? 'Ô' : 'Blank'} {blank.label}
                               {blank.firstLetter
-                                ? ` · Bắt đầu "${blank.firstLetter}"`
+                                ? isVi
+                                  ? ` · Bắt đầu "${blank.firstLetter}"`
+                                  : ` · Starts with "${blank.firstLetter}"`
                                 : ''}
-                              {blank.length ? ` · ${blank.length} ký tự` : ''}
+                              {blank.length
+                                ? isVi
+                                  ? ` · ${blank.length} ký tự`
+                                  : ` · ${blank.length} chars`
+                                : ''}
                             </Text>
 
                             {!!state.session?.settings?.enable_hints &&
@@ -1236,7 +1321,11 @@ export function ListeningWorkspace({
                               !group.completed && (
                                 <AnimatedPressable
                                   accessibilityRole="button"
-                                  accessibilityLabel={`Gợi ý ô ${blank.label}`}
+                                  accessibilityLabel={
+                                    isVi
+                                      ? `Gợi ý ô ${blank.label}`
+                                      : `Hint for blank ${blank.label}`
+                                  }
                                   disabled={expired || state.busy || !!hintBusy}
                                   onPress={() => void hint(blank.key)}
                                   style={{
@@ -1261,7 +1350,7 @@ export function ListeningWorkspace({
                                       color: colors.primary,
                                     }}
                                   >
-                                    Gợi ý ({blank.hintsAvailable})
+                                    {isVi ? 'Gợi ý' : 'Hint'} ({blank.hintsAvailable})
                                   </Text>
                                 </AnimatedPressable>
                               )}
@@ -1306,7 +1395,7 @@ export function ListeningWorkspace({
                                 color: colors.primary,
                               }}
                             >
-                              Gợi ý: {blank.hint}
+                              {isVi ? 'Gợi ý' : 'Hint'}: {blank.hint}
                             </Text>
                           )}
                         </View>
@@ -1317,7 +1406,7 @@ export function ListeningWorkspace({
                         !group.completed && (
                           <AnimatedPressable
                             accessibilityRole="button"
-                            accessibilityLabel="Kiểm tra đoạn"
+                            accessibilityLabel={isVi ? 'Kiểm tra đoạn' : 'Check segment'}
                             disabled={state.busy || expired}
                             onPress={() => void state.check()}
                             style={{
@@ -1345,7 +1434,7 @@ export function ListeningWorkspace({
                                 color: colors.primary,
                               }}
                             >
-                              Kiểm tra đoạn này
+                              {isVi ? 'Kiểm tra đoạn này' : 'Check this segment'}
                             </Text>
                           </AnimatedPressable>
                         )}
@@ -1377,7 +1466,7 @@ export function ListeningWorkspace({
                           color: '#059669',
                         }}
                       >
-                        Kết quả đoạn: {group.checkedResult.score_percent}%
+                        {isVi ? 'Kết quả đoạn' : 'Segment score'}: {group.checkedResult.score_percent}%
                       </Text>
                     </View>
                   )}
@@ -1403,7 +1492,7 @@ export function ListeningWorkspace({
                             color: colors.textSecondary,
                           }}
                         >
-                          BẢN GHI ÂM THANH (TRANSCRIPT)
+                          {isVi ? 'BẢN GHI ÂM THANH (TRANSCRIPT)' : 'AUDIO TRANSCRIPT'}
                         </Text>
                         {group.dialogue.map((line, lineIndex) => (
                           <View key={lineIndex} style={{ gap: 2 }}>
@@ -1465,13 +1554,21 @@ export function ListeningWorkspace({
                       color: colors.textSecondary,
                     }}
                   >
-                    Nghe hết audio để mở câu hỏi. Thời gian trả lời bắt đầu sau lượt nghe đầu tiên.
+                    {isVi
+                      ? 'Nghe hết audio để mở câu hỏi. Thời gian trả lời bắt đầu sau lượt nghe đầu tiên.'
+                      : 'Listen to the audio to unlock questions. The timer starts after the first play.'}
                   </Text>
                 </View>
               )}
             </Animated.View>
           ) : (
-            <InlineErrorBanner message="Phiên chưa có câu hỏi. Hãy quay lại danh sách." />
+            <InlineErrorBanner
+              message={
+                isVi
+                  ? 'Phiên chưa có câu hỏi. Hãy quay lại danh sách.'
+                  : 'This session has no questions. Please go back to the list.'
+              }
+            />
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -1508,7 +1605,7 @@ export function ListeningWorkspace({
               >
                 <AnimatedPressable
                   accessibilityRole="button"
-                  accessibilityLabel="Phần trước"
+                  accessibilityLabel={isVi ? 'Phần trước' : 'Previous part'}
                   disabled={!canGoPrev}
                   onPress={() => handleNavigateGroup(-1)}
                   style={{
@@ -1531,7 +1628,7 @@ export function ListeningWorkspace({
                       color: colors.textPrimary,
                     }}
                   >
-                    Trước
+                    {isVi ? 'Trước' : 'Prev'}
                   </Text>
                 </AnimatedPressable>
 
@@ -1545,7 +1642,7 @@ export function ListeningWorkspace({
 
                 <AnimatedPressable
                   accessibilityRole="button"
-                  accessibilityLabel="Phần tiếp"
+                  accessibilityLabel={isVi ? 'Phần tiếp' : 'Next part'}
                   disabled={!canGoNext}
                   onPress={() => handleNavigateGroup(1)}
                   style={{
@@ -1567,7 +1664,7 @@ export function ListeningWorkspace({
                       color: colors.textPrimary,
                     }}
                   >
-                    Tiếp
+                    {isVi ? 'Tiếp' : 'Next'}
                   </Text>
                   <ChevronRight size={17} color={colors.textPrimary} />
                 </AnimatedPressable>
@@ -1630,7 +1727,7 @@ export function ListeningWorkspace({
                       color: colors.textSecondary,
                     }}
                   >
-                    Đã chọn
+                    {isVi ? 'Đã chọn' : 'Answered'}
                   </Text>
                   <Text
                     style={{
@@ -1643,7 +1740,7 @@ export function ListeningWorkspace({
                           : colors.textPrimary,
                     }}
                   >
-                    {answered}/{total} câu
+                    {answered}/{total} {isVi ? 'câu' : 'items'}
                   </Text>
                 </View>
               </View>
@@ -1651,7 +1748,7 @@ export function ListeningWorkspace({
 
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Nộp bài"
+              accessibilityLabel={isVi ? 'Nộp bài' : 'Submit'}
               disabled={state.busy}
               onPress={handleRequestSubmit}
               style={{
@@ -1685,7 +1782,7 @@ export function ListeningWorkspace({
                       letterSpacing: 0.1,
                     }}
                   >
-                    Nộp bài
+                    {isVi ? 'Nộp bài' : 'Submit'}
                   </Text>
                 </>
               )}
@@ -1707,7 +1804,9 @@ export function ListeningWorkspace({
         >
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="Quay lại danh sách bài nghe"
+            accessibilityLabel={
+              isVi ? 'Quay lại danh sách bài nghe' : 'Back to listening list'
+            }
             onPress={onBack}
             style={{
               minHeight: 48,
@@ -1718,7 +1817,7 @@ export function ListeningWorkspace({
             }}
           >
             <Text style={{ fontSize: 15, fontWeight: '800', color: '#FFFFFF' }}>
-              Quay lại danh sách bài nghe
+              {isVi ? 'Quay lại danh sách bài nghe' : 'Back to listening list'}
             </Text>
           </AnimatedPressable>
         </View>

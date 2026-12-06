@@ -166,7 +166,8 @@ function QuestionReviewCard({
 }
 
 export default function ExamAttemptDetailScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>()
   const { data: result, isLoading } = useExamAttemptResultQuery(attemptId || '')
   const [filter, setFilter] = useState<'ALL' | 'CORRECT' | 'INCORRECT' | 'SKIPPED'>('ALL')
@@ -195,7 +196,11 @@ export default function ExamAttemptDetailScreen() {
           is_skipped: !a.selected_option,
           question_text: String(qObj.question_text_en || qObj.question_text || ''),
           options: options.length > 0 ? options : undefined,
-          explanation: String(qObj.explanation_vi || qObj.explanation_en || a.explanation || ''),
+          explanation: String(
+            isVi
+              ? qObj.explanation_vi || qObj.explanation_en || a.explanation || ''
+              : qObj.explanation_en || qObj.explanation_vi || a.explanation || '',
+          ),
           audio_url: (qObj.audio_url || qObj.media_url || a.audio_url || a.media_url) ? resolveMediaUrl(String(qObj.audio_url || qObj.media_url || a.audio_url || a.media_url)) : undefined,
           image_url: (qObj.image_url || qObj.media_url || a.image_url || a.media_url) ? resolveMediaUrl(String(qObj.image_url || qObj.media_url || a.image_url || a.media_url)) : undefined,
         }
@@ -330,14 +335,24 @@ export default function ExamAttemptDetailScreen() {
                   >
                     <View className="flex-1 mr-2">
                       <Text className="text-xs font-black text-primary">
-                        {t('toeicExam.reviewMistakesSrsTitle', { defaultValue: 'Ôn câu sai với Sổ tay lỗi sai (SRS)' })}
+                        {t('toeicExam.reviewMistakesSrsTitle', {
+                          defaultValue: isVi
+                            ? 'Ôn câu sai với Sổ tay lỗi sai (SRS)'
+                            : 'Review Mistakes with Mistake Vault (SRS)',
+                        })}
                       </Text>
                       <Text className="text-[11px] text-textSecondary mt-0.5">
-                        {t('toeicExam.reviewMistakesSrsDesc', { defaultValue: 'Các câu sai từ bài thi đã được lưu tự động để ôn tập ngắt quãng.' })}
+                        {t('toeicExam.reviewMistakesSrsDesc', {
+                          defaultValue: isVi
+                            ? 'Các câu sai từ bài thi đã được lưu tự động để ôn tập ngắt quãng.'
+                            : 'Incorrect answers from this exam were automatically saved for spaced repetition.',
+                        })}
                       </Text>
                     </View>
                     <Text className="text-xs font-black text-primary">
-                      {t('common.practiceNow', { defaultValue: 'Ôn ngay →' })}
+                      {t('common.practiceNow', {
+                        defaultValue: isVi ? 'Ôn ngay →' : 'Review now →',
+                      })}
                     </Text>
                   </TouchableOpacity>
                 )}

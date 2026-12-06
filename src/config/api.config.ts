@@ -137,8 +137,8 @@ export const API_CONFIG = {
       SAVED: '/vocabulary/saved',
       LOOKUP_WORD: '/vocabulary/lookup',
       SEARCH_HISTORY: '/vocabulary/search-history',
-      // Vocabulary Intelligence Dashboard - endpoint actually needs userId
-      VOCAB_DASHBOARD: (userId: string) => `/vocabulary/dashboard/overview/${userId}`,
+      // Vocabulary Intelligence Dashboard - backend resolves current user from JWT token
+      VOCAB_DASHBOARD: (_userId?: string) => '/vocabulary/dashboard/overview',
       LEARNING_SESSION_START: '/vocabulary/learning-sessions',
       LEARNING_SESSION_NEXT: (sessionId: string) => `/vocabulary/learning-sessions/${sessionId}/next`,
       LEARNING_SESSION_ANSWER: (sessionId: string) => `/vocabulary/learning-sessions/${sessionId}/answers`,

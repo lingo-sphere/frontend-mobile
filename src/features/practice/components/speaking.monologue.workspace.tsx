@@ -9,6 +9,7 @@ import { showToast } from '@/components/ui/feedback/feedback.service'
  */
 
 import { useState, useEffect, useRef, useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -82,6 +83,8 @@ export function SpeakingMonologueWorkspace({
   exercise,
   onSuccess,
 }: SpeakingMonologueWorkspaceProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   // Cấp độ thích ứng: EASY, MEDIUM, HARD
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel>('MEDIUM')
   const [phase, setPhase] = useState<Phase>('idle')
@@ -309,7 +312,13 @@ export function SpeakingMonologueWorkspace({
 
       const attempt = (res as any)?.attempt || res
       const analysis = (res as any)?.analysis
-      if (attempt.status !== 'COMPLETED' || typeof attempt.overall_score !== 'number') throw new Error('Chưa nhận được kết quả Speaking hợp lệ; chưa ghi nhận điểm.')
+      if (attempt.status !== 'COMPLETED' || typeof attempt.overall_score !== 'number') {
+        throw new Error(
+          isVi
+            ? 'Chưa nhận được kết quả Speaking hợp lệ; chưa ghi nhận điểm.'
+            : 'No valid Speaking result received; score was not recorded.',
+        )
+      }
       setAssessmentResult({
         submission_id: String(attempt._id || attempt.id),
         overall_score: attempt.overall_score ?? null,
@@ -319,7 +328,9 @@ export function SpeakingMonologueWorkspace({
         vocabulary_score: attempt.vocabulary_score ?? null,
         coherence_score: attempt.coherence_score ?? null,
         transcribed_text: attempt.transcription || analysis?.transcript_clean || '',
-        feedback_vi: analysis?.pedagogical_feedback?.actionable_tips?.[0] || 'Xem nhận xét chi tiết từ AI.',
+        feedback_vi:
+          analysis?.pedagogical_feedback?.actionable_tips?.[0] ||
+          (isVi ? 'Xem nhận xét chi tiết từ AI.' : 'See detailed AI feedback.'),
         phoneme_errors: analysis?.pronunciation_analysis?.phoneme_errors || [],
         stress_errors: analysis?.pronunciation_analysis?.stress_errors || [],
         grammar_errors: analysis?.grammar_analysis?.error_breakdown || [],
@@ -329,7 +340,15 @@ export function SpeakingMonologueWorkspace({
       onSuccess?.()
     } catch (err) {
       console.warn('Evaluation failed:', err)
-      showToast({ type: 'error', message: err instanceof Error ? err.message : 'Chưa chấm được bài nói. Bản ghi âm vẫn được giữ để thử lại; chưa ghi nhận điểm.' })
+      showToast({
+        type: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : isVi
+              ? 'Chưa chấm được bài nói. Bản ghi âm vẫn được giữ để thử lại; chưa ghi nhận điểm.'
+              : 'Could not grade your speaking attempt. Your recording is kept for retry; no score was recorded.',
+      })
     } finally {
       setIsEvaluating(false)
     }
@@ -351,21 +370,33 @@ export function SpeakingMonologueWorkspace({
         <View className="flex-row items-center justify-between mb-2.5">
           <View className="flex-row items-center gap-1.5">
             <Layers size={14} color={theme.colors.primary} />
-            <Text className="text-xs font-black text-textPrimary">Cấp Độ Luyện Tập</Text>
+            <Text className="text-xs font-black text-textPrimary">
+              {isVi ? 'Cấp Độ Luyện Tập' : 'Practice Difficulty'}
+            </Text>
           </View>
           <Text className="text-[10px] text-textTertiary font-semibold">
             {selectedDifficulty === 'EASY'
-              ? 'Nhiều gợi ý • Thư thả'
+              ? isVi
+                ? 'Nhiều gợi ý • Thư thả'
+                : 'More hints • Relaxed pace'
               : selectedDifficulty === 'MEDIUM'
-              ? 'Chuẩn phòng thi TOEIC'
-              : 'Áp lực cao • 1 Lượt duy nhất'}
+              ? isVi
+                ? 'Chuẩn phòng thi TOEIC'
+                : 'TOEIC exam standard'
+              : isVi
+                ? 'Áp lực cao • 1 Lượt duy nhất'
+                : 'High pressure • 1 Take only'}
           </Text>
         </View>
 
         <View className="flex-row gap-2">
           {(['EASY', 'MEDIUM', 'HARD'] as DifficultyLevel[]).map((level) => {
             const isSelected = selectedDifficulty === level
-            const labels = { EASY: 'Dễ (Easy)', MEDIUM: 'Vừa (Medium)', HARD: 'Khó (Hard)' }
+            const labels = {
+              EASY: isVi ? 'Dễ (Easy)' : 'Easy',
+              MEDIUM: isVi ? 'Vừa (Medium)' : 'Medium',
+              HARD: isVi ? 'Khó (Hard)' : 'Hard',
+            }
             const colors = {
               EASY: isSelected ? 'bg-emerald-600 border-emerald-600' : 'bg-surfaceSubtle border-border/60',
               MEDIUM: isSelected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border/60',
@@ -431,7 +462,13 @@ export function SpeakingMonologueWorkspace({
                   refAudioStatus.playing ? 'text-white' : 'text-primary'
                 }`}
               >
-                {refAudioStatus.playing ? 'Đang phát...' : 'Nghe mẫu'}
+                {refAudioStatus.playing
+                  ? isVi
+                    ? 'Đang phát...'
+                    : 'Playing...'
+                  : isVi
+                    ? 'Nghe mẫu'
+                    : 'Sample audio'}
               </Text>
             </TouchableOpacity>
           ) : null}
@@ -450,7 +487,13 @@ export function SpeakingMonologueWorkspace({
               className="flex-row items-center gap-1 mb-1"
             >
               <Text className="text-[11px] font-bold text-primary">
-                {showViTranslation ? 'Ẩn bản dịch tiếng Việt' : 'Xem bản dịch tiếng Việt'}
+                {showViTranslation
+                  ? isVi
+                    ? 'Ẩn bản dịch tiếng Việt'
+                    : 'Hide Vietnamese translation'
+                  : isVi
+                    ? 'Xem bản dịch tiếng Việt'
+                    : 'Show Vietnamese translation'}
               </Text>
               {showViTranslation ? (
                 <ChevronUp size={12} color={theme.colors.primary} />
@@ -484,7 +527,9 @@ export function SpeakingMonologueWorkspace({
                 activeOpacity={0.8}
               >
                 <Maximize2 size={12} color="#ffffff" />
-                <Text className="text-[10px] font-bold text-white">Xem chi tiết</Text>
+                <Text className="text-[10px] font-bold text-white">
+                  {isVi ? 'Xem chi tiết' : 'Zoom in'}
+                </Text>
               </TouchableOpacity>
             </View>
 
@@ -493,16 +538,16 @@ export function SpeakingMonologueWorkspace({
               <View className="flex-row items-center gap-1.5 mb-2">
                 <Sparkles size={13} color={theme.colors.ai} />
                 <Text className="text-xs font-bold text-textPrimary">
-                  Gợi ý 4 Bước Miêu Tả Tranh TOEIC:
+                  {isVi ? 'Gợi ý 4 Bước Miêu Tả Tranh TOEIC:' : '4-Step TOEIC Picture Description Guide:'}
                 </Text>
               </View>
 
               <View className="flex-row gap-1.5 mb-2.5">
                 {[
-                  { step: 1, label: '1. Bối cảnh' },
-                  { step: 2, label: '2. Nhân vật' },
-                  { step: 3, label: '3. Hậu cảnh' },
-                  { step: 4, label: '4. Cảm xúc' },
+                  { step: 1, label: isVi ? '1. Bối cảnh' : '1. Setting' },
+                  { step: 2, label: isVi ? '2. Nhân vật' : '2. People' },
+                  { step: 3, label: isVi ? '3. Hậu cảnh' : '3. Background' },
+                  { step: 4, label: isVi ? '4. Cảm xúc' : '4. Mood' },
                 ].map((s) => (
                   <TouchableOpacity
                     key={s.step}
@@ -527,26 +572,42 @@ export function SpeakingMonologueWorkspace({
               <View className="bg-surface p-2.5 rounded-xl border border-border/50">
                 {activeDescribeStep === 1 && (
                   <Text className="text-[11px] text-textSecondary leading-4">
-                    <Text className="font-bold text-textPrimary">Bối cảnh tổng quan: </Text>
-                    Nêu địa điểm bức ảnh (trong nhà/ngoài trời). Mẫu: "This picture was taken in..."
+                    <Text className="font-bold text-textPrimary">
+                      {isVi ? 'Bối cảnh tổng quan: ' : 'Overall setting: '}
+                    </Text>
+                    {isVi
+                      ? 'Nêu địa điểm bức ảnh (trong nhà/ngoài trời). Mẫu: "This picture was taken in..."'
+                      : 'State where the photo was taken (indoors/outdoors). Template: "This picture was taken in..."'}
                   </Text>
                 )}
                 {activeDescribeStep === 2 && (
                   <Text className="text-[11px] text-textSecondary leading-4">
-                    <Text className="font-bold text-textPrimary">Nhân vật trung tâm: </Text>
-                    Mô tả trang phục và hành động đang làm (Dùng thì Hiện tại tiếp diễn: is/are V-ing).
+                    <Text className="font-bold text-textPrimary">
+                      {isVi ? 'Nhân vật trung tâm: ' : 'Main subjects: '}
+                    </Text>
+                    {isVi
+                      ? 'Mô tả trang phục và hành động đang làm (Dùng thì Hiện tại tiếp diễn: is/are V-ing).'
+                      : 'Describe clothing and current actions (use Present Continuous: is/are V-ing).'}
                   </Text>
                 )}
                 {activeDescribeStep === 3 && (
                   <Text className="text-[11px] text-textSecondary leading-4">
-                    <Text className="font-bold text-textPrimary">Hậu cảnh & Đồ vật: </Text>
-                    Mẫu: "In the background / On the right side, there are..."
+                    <Text className="font-bold text-textPrimary">
+                      {isVi ? 'Hậu cảnh & Đồ vật: ' : 'Background & objects: '}
+                    </Text>
+                    {isVi
+                      ? 'Mẫu: "In the background / On the right side, there are..."'
+                      : 'Template: "In the background / On the right side, there are..."'}
                   </Text>
                 )}
                 {activeDescribeStep === 4 && (
                   <Text className="text-[11px] text-textSecondary leading-4">
-                    <Text className="font-bold text-textPrimary">Bầu không khí & Cảm xúc: </Text>
-                    Mẫu: "Overall, the atmosphere appears to be cozy and productive."
+                    <Text className="font-bold text-textPrimary">
+                      {isVi ? 'Bầu không khí & Cảm xúc: ' : 'Atmosphere & mood: '}
+                    </Text>
+                    {isVi
+                      ? 'Mẫu: "Overall, the atmosphere appears to be cozy and productive."'
+                      : 'Template: "Overall, the atmosphere appears to be cozy and productive."'}
                   </Text>
                 )}
               </View>
@@ -564,7 +625,7 @@ export function SpeakingMonologueWorkspace({
               <View className="flex-row items-center gap-1.5">
                 <Sparkles size={13} color="#f59e0b" />
                 <Text className="text-xs font-bold text-textPrimary">
-                  Gợi Ý Từ Khóa & Cấu Trúc (Scaffolding)
+                  {isVi ? 'Gợi Ý Từ Khóa & Cấu Trúc (Scaffolding)' : 'Keyword & Structure Hints (Scaffolding)'}
                 </Text>
               </View>
               {showHints ? (
@@ -579,7 +640,7 @@ export function SpeakingMonologueWorkspace({
                 {expectedKeywords.length > 0 && (
                   <View>
                     <Text className="text-[10px] font-bold text-textTertiary uppercase mb-1">
-                      Từ vựng nên dùng:
+                      {isVi ? 'Từ vựng nên dùng:' : 'Suggested vocabulary:'}
                     </Text>
                     <View className="flex-row flex-wrap gap-1.5">
                       {expectedKeywords.map((kw: string, i: number) => (
@@ -597,7 +658,7 @@ export function SpeakingMonologueWorkspace({
                 {expectedStructure.length > 0 && (
                   <View className="mt-1">
                     <Text className="text-[10px] font-bold text-textTertiary uppercase mb-1">
-                      Cấu trúc câu mẫu:
+                      {isVi ? 'Cấu trúc câu mẫu:' : 'Sample sentence structures:'}
                     </Text>
                     <View className="gap-1">
                       {expectedStructure.map((st: string, i: number) => (
@@ -625,14 +686,14 @@ export function SpeakingMonologueWorkspace({
               <View className="items-center">
                 <Text className="text-2xl font-black text-textPrimary">{timeConfig.prep}s</Text>
                 <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                  Chuẩn bị
+                  {isVi ? 'Chuẩn bị' : 'Prep time'}
                 </Text>
               </View>
               <View className="w-[1px] h-8 bg-border" />
               <View className="items-center">
                 <Text className="text-2xl font-black text-textPrimary">{timeConfig.speak}s</Text>
                 <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                  Thời gian nói
+                  {isVi ? 'Thời gian nói' : 'Speak time'}
                 </Text>
               </View>
             </View>
@@ -644,12 +705,14 @@ export function SpeakingMonologueWorkspace({
             >
               <Play size={16} color="#ffffff" fill="#ffffff" />
               <Text className="text-xs font-black text-primaryForeground uppercase tracking-wider">
-                Bắt đầu làm bài (Start)
+                {isVi ? 'Bắt đầu làm bài (Start)' : 'Start Practice'}
               </Text>
             </TouchableOpacity>
 
             <Text className="text-[11px] text-textTertiary text-center mt-2.5">
-              Hệ thống sẽ đếm ngược thời gian chuẩn bị trước khi tự động kích hoạt mic
+              {isVi
+                ? 'Hệ thống sẽ đếm ngược thời gian chuẩn bị trước khi tự động kích hoạt mic'
+                : 'The timer will count down preparation time before activating the microphone automatically'}
             </Text>
           </View>
         )}
@@ -660,7 +723,7 @@ export function SpeakingMonologueWorkspace({
             <View className="flex-row items-center gap-1.5 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20 mb-3">
               <Clock size={13} color="#f59e0b" />
               <Text className="text-xs font-black text-amber-600 uppercase tracking-wider">
-                Thời Gian Chuẩn Bị (Preparation)
+                {isVi ? 'Thời Gian Chuẩn Bị (Preparation)' : 'Preparation Time'}
               </Text>
             </View>
 
@@ -677,7 +740,9 @@ export function SpeakingMonologueWorkspace({
             </View>
 
             <Text className="text-xs text-textSecondary text-center max-w-[280px] leading-5 mb-4">
-              Đọc kỹ đề bài, sắp xếp ý tưởng và chuẩn bị câu trả lời...
+              {isVi
+                ? 'Đọc kỹ đề bài, sắp xếp ý tưởng và chuẩn bị câu trả lời...'
+                : 'Read the prompt carefully, organize your ideas, and prepare your response...'}
             </Text>
 
             {/* Nút Skip Prep -> Nói ngay */}
@@ -688,7 +753,7 @@ export function SpeakingMonologueWorkspace({
             >
               <FastForward size={14} color="#ffffff" />
               <Text className="text-xs font-bold text-primaryForeground">
-                Tôi đã sẵn sàng • Nói ngay
+                {isVi ? 'Tôi đã sẵn sàng • Nói ngay' : "I'm ready • Speak now"}
               </Text>
             </TouchableOpacity>
           </View>
@@ -700,7 +765,7 @@ export function SpeakingMonologueWorkspace({
             <View className="flex-row items-center gap-1.5 bg-rose-500/10 px-3 py-1 rounded-full border border-rose-500/20 mb-3">
               <View className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
               <Text className="text-xs font-black text-rose-600 uppercase tracking-wider">
-                Đang Ghi Âm Trực Tiếp (Live)
+                {isVi ? 'Đang Ghi Âm Trực Tiếp (Live)' : 'Recording Live'}
               </Text>
             </View>
 
@@ -726,7 +791,9 @@ export function SpeakingMonologueWorkspace({
             </TouchableOpacity>
 
             <Text className="text-xs text-textSecondary text-center font-medium">
-              Nói to, rõ ràng và phát âm tròn vành rõ chữ. Nhấn nút đỏ để kết thúc sớm.
+              {isVi
+                ? 'Nói to, rõ ràng và phát âm tròn vành rõ chữ. Nhấn nút đỏ để kết thúc sớm.'
+                : 'Speak loudly and clearly. Tap the red button to finish early.'}
             </Text>
           </View>
         )}
@@ -737,7 +804,9 @@ export function SpeakingMonologueWorkspace({
             <View className="flex-row items-center gap-1.5 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 mb-3">
               <CheckCircle2 size={13} color="#10b981" />
               <Text className="text-xs font-black text-emerald-600 uppercase tracking-wider">
-                Đã Hoàn Thành Lượt Nói ({totalSpeakingDuration}s)
+                {isVi
+                  ? `Đã Hoàn Thành Lượt Nói (${totalSpeakingDuration}s)`
+                  : `Recording Completed (${totalSpeakingDuration}s)`}
               </Text>
             </View>
 
@@ -755,7 +824,13 @@ export function SpeakingMonologueWorkspace({
                     <Play size={16} color={theme.colors.textPrimary} className="ml-0.5" />
                   )}
                   <Text className="text-xs font-bold text-textPrimary">
-                    {playbackStatus.playing ? 'Tạm dừng' : 'Nghe lại bài nói của bạn'}
+                    {playbackStatus.playing
+                      ? isVi
+                        ? 'Tạm dừng'
+                        : 'Pause'
+                      : isVi
+                        ? 'Nghe lại bài nói của bạn'
+                        : 'Replay your recording'}
                   </Text>
                 </TouchableOpacity>
 
@@ -767,7 +842,9 @@ export function SpeakingMonologueWorkspace({
                     activeOpacity={0.8}
                   >
                     <RotateCcw size={14} color={theme.colors.textSecondary} />
-                    <Text className="text-xs font-semibold text-textSecondary">Thử lại</Text>
+                    <Text className="text-xs font-semibold text-textSecondary">
+                      {isVi ? 'Thử lại' : 'Retry'}
+                    </Text>
                   </TouchableOpacity>
                 ) : null}
               </View>
@@ -789,7 +866,7 @@ export function SpeakingMonologueWorkspace({
                   <>
                     <Sparkles size={16} color="#ffffff" className="mr-2" />
                     <Text className="text-xs font-extrabold text-primaryForeground uppercase tracking-wider">
-                      Chấm Điểm & Phân Tích Giọng Nói AI
+                      {isVi ? 'Chấm Điểm & Phân Tích Giọng Nói AI' : 'Grade & Analyze Speech with AI'}
                     </Text>
                   </>
                 )}
@@ -806,10 +883,14 @@ export function SpeakingMonologueWorkspace({
           <View className="flex-row items-center justify-between mb-3 pb-3 border-b border-border/60">
             <View className="flex-row items-center gap-2">
               <Award size={18} color={theme.colors.primary} />
-              <Text className="text-sm font-black text-textPrimary">Báo Cáo Phân Tích AI</Text>
+              <Text className="text-sm font-black text-textPrimary">
+                {isVi ? 'Báo Cáo Phân Tích AI' : 'AI Speech Report'}
+              </Text>
             </View>
             <View className="bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-              <Text className="text-[10px] font-bold text-emerald-600">Đã chấm điểm</Text>
+              <Text className="text-[10px] font-bold text-emerald-600">
+                {isVi ? 'Đã chấm điểm' : 'Graded'}
+              </Text>
             </View>
           </View>
 
@@ -820,7 +901,7 @@ export function SpeakingMonologueWorkspace({
                 {reviewState.query.data?.overall_score ?? assessmentResult.overall_score ?? null}
               </Text>
               <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                Tổng điểm
+                {isVi ? 'Tổng điểm' : 'Overall'}
               </Text>
             </View>
             <View className="w-[1px] bg-border" />
@@ -829,7 +910,7 @@ export function SpeakingMonologueWorkspace({
                 {assessmentResult.pronunciation_score ?? null}
               </Text>
               <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                Phát âm
+                {isVi ? 'Phát âm' : 'Pronunciation'}
               </Text>
             </View>
             <View className="w-[1px] bg-border" />
@@ -838,7 +919,7 @@ export function SpeakingMonologueWorkspace({
                 {assessmentResult.fluency_score ?? null}
               </Text>
               <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
-                Độ trôi chảy
+                {isVi ? 'Độ trôi chảy' : 'Fluency'}
               </Text>
             </View>
           </View>
@@ -847,7 +928,7 @@ export function SpeakingMonologueWorkspace({
           {assessmentResult.transcribed_text ? (
             <View className="mb-3 bg-surfaceSubtle p-3.5 rounded-2xl border border-border/60">
               <Text className="text-[10px] font-extrabold text-textTertiary uppercase mb-1">
-                Văn bản AI nhận diện được từ giọng bạn:
+                {isVi ? 'Văn bản AI nhận diện được từ giọng bạn:' : 'AI speech-to-text transcript:'}
               </Text>
               <Text className="text-xs text-textPrimary italic leading-5">
                 "{assessmentResult.transcribed_text}"
@@ -858,7 +939,9 @@ export function SpeakingMonologueWorkspace({
           {/* Phản hồi sư phạm tiếng Việt */}
           {assessmentResult.feedback_vi ? (
             <View className="bg-purple-500/10 p-3.5 rounded-2xl mb-3 border border-purple-500/20">
-              <Text className="text-xs font-bold text-purple-900 mb-1">Nhận xét của AI Tutor:</Text>
+              <Text className="text-xs font-bold text-purple-900 mb-1">
+                {isVi ? 'Nhận xét của AI Tutor:' : 'AI Tutor feedback:'}
+              </Text>
               <Text className="text-xs text-purple-800 leading-5">
                 {assessmentResult.feedback_vi}
               </Text>
@@ -869,7 +952,7 @@ export function SpeakingMonologueWorkspace({
           {assessmentResult.better_version ? (
             <View className="bg-emerald-500/10 p-3.5 rounded-2xl border border-emerald-500/25">
               <Text className="text-xs font-bold text-emerald-800 mb-1">
-                Cách nói tự nhiên hơn (Bản xứ):
+                {isVi ? 'Cách nói tự nhiên hơn (Bản xứ):' : 'More natural phrasing (Native):'}
               </Text>
               <Text className="text-xs text-emerald-900 leading-5">
                 {assessmentResult.better_version}
@@ -884,7 +967,9 @@ export function SpeakingMonologueWorkspace({
             activeOpacity={0.85}
           >
             <RotateCcw size={14} color="#ffffff" className="mr-1.5" />
-            <Text className="text-xs font-bold text-primaryForeground">Luyện tập lại bài này</Text>
+            <Text className="text-xs font-bold text-primaryForeground">
+              {isVi ? 'Luyện tập lại bài này' : 'Practice this exercise again'}
+            </Text>
           </TouchableOpacity>
         </View>
       )}

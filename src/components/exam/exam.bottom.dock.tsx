@@ -1,5 +1,6 @@
 // Thanh điều hướng đáy phòng thi thống nhất gồm nút chuyển câu, mở bảng câu hỏi và dải chọn nhanh đáp án A–D
 import { Text, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
@@ -30,6 +31,8 @@ export function ExamBottomDock({
   onOpenPalette,
   onSelectOption,
 }: ExamBottomDockProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const insets = useSafeAreaInsets()
   const canGoPrev = currentIndex > 0
@@ -63,7 +66,7 @@ export function ExamBottomDock({
       >
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel="Câu trước"
+          accessibilityLabel={isVi ? 'Câu trước' : 'Previous question'}
           disabled={!canGoPrev}
           onPress={onPrev}
           style={{
@@ -81,13 +84,13 @@ export function ExamBottomDock({
         >
           <ChevronLeft size={17} color={colors.textPrimary} />
           <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.textPrimary }}>
-            Trước
+            {isVi ? 'Trước' : 'Prev'}
           </Text>
         </AnimatedPressable>
 
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel="Mở bảng câu hỏi"
+          accessibilityLabel={isVi ? 'Mở bảng câu hỏi' : 'Open question palette'}
           onPress={onOpenPalette}
           style={{
             flex: 1,
@@ -119,7 +122,7 @@ export function ExamBottomDock({
 
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel="Câu tiếp"
+          accessibilityLabel={isVi ? 'Câu tiếp' : 'Next question'}
           disabled={!canGoNext}
           onPress={onNext}
           style={{
@@ -136,7 +139,7 @@ export function ExamBottomDock({
           }}
         >
           <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.textPrimary }}>
-            Tiếp
+            {isVi ? 'Tiếp' : 'Next'}
           </Text>
           <ChevronRight size={17} color={colors.textPrimary} />
         </AnimatedPressable>
@@ -150,7 +153,7 @@ export function ExamBottomDock({
               <AnimatedPressable
                 key={key}
                 accessibilityRole="button"
-                accessibilityLabel={`Chọn đáp án ${key}`}
+                accessibilityLabel={isVi ? `Chọn đáp án ${key}` : `Select option ${key}`}
                 scaleTo={0.94}
                 onPress={() => onSelectOption(key)}
                 style={{

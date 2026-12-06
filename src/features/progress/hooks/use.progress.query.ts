@@ -86,14 +86,14 @@ export function useVocabProgressQuery(enabled = true) {
 
 /**
  * Hook lấy tóm tắt phân tích kỹ năng theo khoảng thời gian
- * @param period - Khoảng thời gian: 7d, 30d, 90d, all
+ * @param period - Khoảng thời gian: today, 7d, 30d, 90d, all
  */
 export function useSkillsSummaryQuery(period: TimePeriod = '7d', enabled = true) {
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id || (user as any)?.id || ''
 
   return useQuery<SkillsSummary | null>({
-    queryKey: progressKeys.skillsSummary(period),
+    queryKey: progressKeys.skillsSummary(period, userId),
     queryFn: () => progressService.getSkillsSummary(userId, period),
     enabled: Boolean(userId) && enabled,
     staleTime: 60 * 1000,
@@ -102,14 +102,14 @@ export function useSkillsSummaryQuery(period: TimePeriod = '7d', enabled = true)
 
 /**
  * Hook lấy dashboard practice chi tiết
- * @param period - Khoảng thời gian: 7d, 30d, 90d
+ * @param period - Khoảng thời gian: today, 7d, 30d, 90d, all
  */
 export function usePracticeDashboardQuery(period: string = '7d', enabled = true) {
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id || (user as any)?.id || ''
 
   return useQuery<PracticeDashboardData | null>({
-    queryKey: progressKeys.practiceDashboard(period),
+    queryKey: progressKeys.practiceDashboard(period, userId),
     queryFn: () => progressService.getPracticeDashboard(userId, period),
     enabled: Boolean(userId) && enabled,
     staleTime: 60 * 1000,
@@ -119,14 +119,20 @@ export function usePracticeDashboardQuery(period: string = '7d', enabled = true)
 /**
  * Hook lấy danh sách điểm yếu
  * @param limit - Số lượng giới hạn
+ * @param enabled - Bật/tắt truy vấn
+ * @param period - Khoảng thời gian: today, 7d, 30d, 90d, all
  */
-export function useSkillsWeaknessesQuery(limit: number = 10, enabled = true) {
+export function useSkillsWeaknessesQuery(
+  limit: number = 10,
+  enabled = true,
+  period: TimePeriod = '7d',
+) {
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id || (user as any)?.id || ''
 
   return useQuery<WeaknessAnalysis[]>({
-    queryKey: progressKeys.skillsWeaknesses(limit),
-    queryFn: () => progressService.getAllWeaknesses(userId, limit),
+    queryKey: progressKeys.skillsWeaknesses(limit, period, userId),
+    queryFn: () => progressService.getAllWeaknesses(userId, limit, period),
     enabled: Boolean(userId) && enabled,
     staleTime: 60 * 1000,
   })

@@ -42,7 +42,8 @@ import { AnimatedSkeleton } from '@/components/ui/motion/animated.skeleton'
 
 export default function CoursesScreen() {
   const router = useRouter()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const user = useAuthStore((s) => s.user)
   const [selectedCategory, setSelectedCategory] = useState('all')
@@ -102,7 +103,9 @@ export default function CoursesScreen() {
         showToast({
           type: 'info',
           message: t('courses.alreadyInCart', {
-            defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn.',
+            defaultValue: isVi
+              ? 'Khóa học này đã có trong giỏ hàng của bạn.'
+              : 'This course is already in your cart.',
           }),
         })
       },

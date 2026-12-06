@@ -30,7 +30,8 @@ import { showToast } from '@/components/ui/feedback/feedback.service'
 import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
 
 export default function WrongWordsScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const [activeTab, setActiveTab] = useState<'ACTIVE' | 'RECOVERED' | 'ALL'>('ACTIVE')
   const [searchQuery, setSearchQuery] = useState('')
   const [isStartingReview, setIsStartingReview] = useState(false)
@@ -73,7 +74,9 @@ export default function WrongWordsScreen() {
     } catch {
       showToast({
         title: t('common.error'),
-        message: 'Không thể khởi tạo phiên ôn tập từ sai. Vui lòng thử lại sau.',
+        message: isVi
+          ? 'Không thể khởi tạo phiên ôn tập từ sai. Vui lòng thử lại sau.'
+          : 'Unable to start a wrong-words review session. Please try again later.',
         type: 'error',
       })
     } finally {
@@ -92,7 +95,9 @@ export default function WrongWordsScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-base font-black text-textPrimary">Sổ Tay Từ Hay Sai</Text>
+          <Text className="text-base font-black text-textPrimary">
+            {isVi ? 'Sổ Tay Từ Hay Sai' : 'Wrong Words Notebook'}
+          </Text>
           <Text className="text-[11px] text-textTertiary font-medium">Wrong Words Collection</Text>
         </View>
         <View className="w-9 h-9 rounded-xl bg-rose-500/10 items-center justify-center border border-rose-500/20">
@@ -105,11 +110,15 @@ export default function WrongWordsScreen() {
           <View className="flex-row items-center gap-1.5">
             <Sparkles size={14} color={theme.colors.primary} />
             <Text className="text-xs font-bold text-textSecondary">
-              Hạn mức lưu trữ: {pagination.quota_used} / {pagination.max_quota} từ
+              {isVi
+                ? `Hạn mức lưu trữ: ${pagination.quota_used} / ${pagination.max_quota} từ`
+                : `Storage quota: ${pagination.quota_used} / ${pagination.max_quota} words`}
             </Text>
           </View>
           <Text className="text-xs font-bold text-primary">
-            {pagination.total} từ ghi nhận
+            {isVi
+              ? `${pagination.total} từ ghi nhận`
+              : `${pagination.total} ${pagination.total === 1 ? 'word' : 'words'} tracked`}
           </Text>
         </View>
 
@@ -118,9 +127,9 @@ export default function WrongWordsScreen() {
           value={activeTab}
           onChange={setActiveTab}
           options={[
-            { value: 'ACTIVE' as const, label: 'Cần khắc phục' },
-            { value: 'RECOVERED' as const, label: 'Đã sửa' },
-            { value: 'ALL' as const, label: 'Tất cả' },
+            { value: 'ACTIVE' as const, label: isVi ? 'Cần khắc phục' : 'Needs Review' },
+            { value: 'RECOVERED' as const, label: isVi ? 'Đã sửa' : 'Recovered' },
+            { value: 'ALL' as const, label: isVi ? 'Tất cả' : 'All' },
           ]}
         />
 
@@ -129,7 +138,7 @@ export default function WrongWordsScreen() {
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder="Tìm kiếm từ sai..."
+            placeholder={isVi ? 'Tìm kiếm từ sai...' : 'Search wrong words...'}
             placeholderTextColor={theme.colors.textTertiary}
             className="flex-1 ml-2 text-xs text-textPrimary font-medium p-0"
           />
@@ -139,20 +148,30 @@ export default function WrongWordsScreen() {
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="text-xs text-textTertiary mt-2 font-medium">Đang tải danh sách từ sai...</Text>
+          <Text className="text-xs text-textTertiary mt-2 font-medium">
+            {isVi ? 'Đang tải danh sách từ sai...' : 'Loading wrong words...'}
+          </Text>
         </View>
       ) : items.length === 0 ? (
         <View className="flex-1 items-center justify-center p-8">
           <CheckCircle2 size={40} color="#10b981" />
           <Text className="text-sm font-black text-textPrimary mt-3 text-center">
             {activeTab === 'ACTIVE'
-              ? 'Không có từ nào cần khắc phục!'
-              : 'Chưa có dữ liệu từ sai'}
+              ? isVi
+                ? 'Không có từ nào cần khắc phục!'
+                : 'No words left to fix!'
+              : isVi
+                ? 'Chưa có dữ liệu từ sai'
+                : 'No wrong words yet'}
           </Text>
           <Text className="text-xs text-textTertiary mt-1 text-center">
             {activeTab === 'ACTIVE'
-              ? 'Tất cả các từ bạn làm sai trước đây đều đã được phục hồi thành công.'
-              : 'Khi bạn chọn sai đáp án trong quá trình luyện tập, hệ thống sẽ tự động lưu vào đây.'}
+              ? isVi
+                ? 'Tất cả các từ bạn làm sai trước đây đều đã được phục hồi thành công.'
+                : 'All words you previously missed have been recovered.'
+              : isVi
+                ? 'Khi bạn chọn sai đáp án trong quá trình luyện tập, hệ thống sẽ tự động lưu vào đây.'
+                : 'Words you miss during practice will automatically be saved here.'}
           </Text>
         </View>
       ) : (
@@ -173,11 +192,15 @@ export default function WrongWordsScreen() {
                     ) : null}
                     {item.is_recovered ? (
                       <View className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30">
-                        <Text className="text-[10px] font-black text-emerald-600 dark:text-emerald-400">Đã sửa</Text>
+                        <Text className="text-[10px] font-black text-emerald-600 dark:text-emerald-400">
+                          {isVi ? 'Đã sửa' : 'Recovered'}
+                        </Text>
                       </View>
                     ) : (
                       <View className="px-2 py-0.5 rounded-md bg-rose-500/10 border border-rose-500/20">
-                        <Text className="text-[10px] font-black text-rose-500">Sai {item.error_count} lần</Text>
+                        <Text className="text-[10px] font-black text-rose-500">
+                          {isVi ? `Sai ${item.error_count} lần` : `Missed ${item.error_count}x`}
+                        </Text>
                       </View>
                     )}
                   </View>
@@ -203,7 +226,9 @@ export default function WrongWordsScreen() {
 
               <View className="flex-row items-center justify-between mt-3 pt-2.5 border-t border-border/60">
                 <Text className="text-[11px] text-textTertiary">
-                  Tiến độ phục hồi: {item.recovery_streak || 0}/2 lần đúng liên tiếp
+                  {isVi
+                    ? `Tiến độ phục hồi: ${item.recovery_streak || 0}/2 lần đúng liên tiếp`
+                    : `Recovery progress: ${item.recovery_streak || 0}/2 correct in a row`}
                 </Text>
                 <View className="flex-row gap-1">
                   {[0, 1].map((step) => (
@@ -235,7 +260,9 @@ export default function WrongWordsScreen() {
               <>
                 <RotateCcw size={17} color="#ffffff" />
                 <Text className="text-xs font-black text-white">
-                  Bắt đầu ôn tập {Math.min(items.length, 20)} từ sai
+                  {isVi
+                    ? `Bắt đầu ôn tập ${Math.min(items.length, 20)} từ sai`
+                    : `Review ${Math.min(items.length, 20)} wrong ${Math.min(items.length, 20) === 1 ? 'word' : 'words'}`}
                 </Text>
               </>
             )}

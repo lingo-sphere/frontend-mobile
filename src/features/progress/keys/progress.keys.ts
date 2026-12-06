@@ -11,8 +11,11 @@ export const progressKeys = {
   vocabProgress: () => [...progressKeys.all, 'vocab-progress'] as const,
 
   // Skills Analytics Keys
-  skillsSummary: (period: string) => [...progressKeys.all, 'skills-summary', period] as const,
-  practiceDashboard: (period: string) => [...progressKeys.all, 'practice-dashboard', period] as const,
-  skillsWeaknesses: (limit: number) => [...progressKeys.all, 'skills-weaknesses', limit] as const,
+  skillsSummary: (period: string, userId: string = 'me') =>
+    [...progressKeys.all, 'skills-summary', userId, period] as const,
+  practiceDashboard: (period: string, userId: string = 'me') =>
+    [...progressKeys.all, 'practice-dashboard', userId, period] as const,
+  skillsWeaknesses: (limit: number, period: string = '7d', userId: string = 'me') =>
+    [...progressKeys.all, 'skills-weaknesses', userId, limit, period] as const,
   vocabDashboard: () => [...progressKeys.all, 'vocab-dashboard'] as const,
 }

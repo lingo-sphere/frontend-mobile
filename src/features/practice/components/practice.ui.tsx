@@ -10,6 +10,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { ArrowLeft } from 'lucide-react-native'
+import i18n from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { theme } from '@/styles/theme'
 import {
   PRACTICE_DIFFICULTIES,
@@ -58,12 +60,14 @@ export function Notice({
   error: string
   onRetry?: () => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   return (
     <View className="rounded-xl border border-error/30 bg-surface p-3 gap-2">
       <Text accessibilityRole="alert" className="text-sm text-error">
         {error}
       </Text>
-      {!!onRetry && <Action label="Thử lại" secondary onPress={onRetry} />}
+      {!!onRetry && <Action label={isVi ? 'Thử lại' : 'Retry'} secondary onPress={onRetry} />}
     </View>
   )
 }
@@ -75,10 +79,12 @@ export function Panel({ children }: { children: ReactNode }) {
   )
 }
 export function Loading() {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   return (
     <View className="p-6 flex-row gap-2 items-center">
       <ActivityIndicator color={theme.colors.primary} />
-      <Text className="text-textSecondary">Đang tải…</Text>
+      <Text className="text-textSecondary">{isVi ? 'Đang tải…' : 'Loading…'}</Text>
     </View>
   )
 }
@@ -127,12 +133,14 @@ export function PracticeScreen({
   children: ReactNode
   onBack?: () => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="px-4 py-2 border-b border-border bg-surface flex-row items-center">
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Quay lại" onPress={onBack || (() => router.back())} className="min-h-11 flex-row items-center gap-2 pr-4">
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel={isVi ? 'Quay lại' : 'Back'} onPress={onBack || (() => router.back())} className="min-h-11 flex-row items-center gap-2 pr-4">
           <ArrowLeft size={19} color={theme.colors.textPrimary} />
-          <Text className="text-sm font-semibold text-textPrimary">Quay lại</Text>
+          <Text className="text-sm font-semibold text-textPrimary">{isVi ? 'Quay lại' : 'Back'}</Text>
         </TouchableOpacity>
       </View>
       <ScrollView
@@ -158,18 +166,21 @@ export function PracticeScreen({
 export function SearchField({
   value,
   onChange,
-  placeholder = 'Tìm kiếm bài tập…',
+  placeholder,
 }: {
   value: string
   onChange: (value: string) => void
   placeholder?: string
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const resolvedPlaceholder = placeholder ?? (isVi ? 'Tìm kiếm bài tập…' : 'Search exercises…')
   return (
     <TextInput
-      accessibilityLabel={placeholder}
+      accessibilityLabel={resolvedPlaceholder}
       value={value}
       onChangeText={onChange}
-      placeholder={placeholder}
+      placeholder={resolvedPlaceholder}
       placeholderTextColor={theme.colors.textTertiary}
       className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-textPrimary"
     />
@@ -184,18 +195,20 @@ export function DifficultyFilter({
   onChange: (value: PracticeDifficulty | 'all') => void
   counts?: Record<PracticeDifficulty, number>
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   return (
     <View className="gap-2">
-      <Text className="text-xs text-textSecondary">Độ khó</Text>
+      <Text className="text-xs text-textSecondary">{isVi ? 'Độ khó' : 'Difficulty'}</Text>
       <Tabs
         value={value}
         onChange={(key) => onChange(key as PracticeDifficulty | 'all')}
         items={[
-          { key: 'all', label: 'Tất cả' },
+          { key: 'all', label: isVi ? 'Tất cả' : 'All' },
           ...PRACTICE_DIFFICULTIES.map((key) => ({
             key,
             label:
-              practiceDifficultyLabel(key, true) +
+              practiceDifficultyLabel(key, isVi) +
               (counts ? ` (${counts[key]})` : ''),
           })),
         ]}
@@ -216,19 +229,21 @@ export function Pages({
   size?: number
   onChange: (page: number) => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   return (
     <View className="gap-2">
       <Text className="text-sm text-textSecondary">
-        Trang {page} / {Math.max(1, totalPages)}
-        {total !== undefined && ` · ${total} kết quả`}
+        {isVi ? 'Trang' : 'Page'} {page} / {Math.max(1, totalPages)}
+        {total !== undefined && ` · ${total} ${isVi ? 'kết quả' : 'results'}`}
         {total !== undefined && !!total && size
-          ? ` · Hiển thị ${(page - 1) * size + 1}–${Math.min(page * size, total)}`
+          ? ` · ${isVi ? 'Hiển thị' : 'Showing'} ${(page - 1) * size + 1}–${Math.min(page * size, total)}`
           : ''}
       </Text>
       <View className="flex-row gap-3">
         <View className="flex-1">
           <Action
-            label="Trang trước"
+            label={isVi ? 'Trang trước' : 'Previous'}
             secondary
             disabled={page <= 1}
             onPress={() => onChange(page - 1)}
@@ -236,7 +251,7 @@ export function Pages({
         </View>
         <View className="flex-1">
           <Action
-            label="Trang sau"
+            label={isVi ? 'Trang sau' : 'Next'}
             secondary
             disabled={page >= totalPages}
             onPress={() => onChange(page + 1)}
@@ -246,7 +261,11 @@ export function Pages({
     </View>
   )
 }
-export const failureText = (error: unknown) =>
-  error instanceof Error
+export const failureText = (error: unknown) => {
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  return error instanceof Error
     ? error.message
-    : 'Không kết nối được máy chủ. Hãy thử lại.'
+    : isVi
+      ? 'Không kết nối được máy chủ. Hãy thử lại.'
+      : 'Could not connect to server. Please try again.'
+}

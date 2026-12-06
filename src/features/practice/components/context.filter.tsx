@@ -1,6 +1,7 @@
 // Bộ lọc chủ đề ngữ cảnh cho luyện nghe và luyện đọc sử dụng Bottom Sheet mượt mà và tương thích Dark Mode
 import { useMemo, useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronRight, Search, Tag, X } from 'lucide-react-native'
 import { api } from '@/services/api.client'
@@ -33,6 +34,8 @@ export interface ContextFilterProps {
 }
 
 export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors } = useTheme()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -53,7 +56,7 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
       let current: ContextItem | undefined = row
       while (current && !seen.has(current._id)) {
         seen.add(current._id)
-        parts.unshift(current.name_vi || current.name_en)
+        parts.unshift(isVi ? current.name_vi || current.name_en : current.name_en || current.name_vi || '')
         current = current.parent_id ? byId.get(current.parent_id) : undefined
       }
       return parts.join(' › ')
@@ -67,11 +70,11 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
       )
       .map((row) => ({ id: row._id, label: buildPathName(row) }))
       .filter((row) => !search.trim() || normalizeText(row.label).includes(normalizeText(search)))
-      .sort((a, b) => a.label.localeCompare(b.label, 'vi'))
+      .sort((a, b) => a.label.localeCompare(b.label, isVi ? 'vi' : 'en'))
 
-    const selected = value && byId.get(value) ? buildPathName(byId.get(value)!) : 'Tất cả chủ đề'
+    const selected = value && byId.get(value) ? buildPathName(byId.get(value)!) : isVi ? 'Tất cả chủ đề' : 'All topics'
     return { rows: filteredRows, activeLabel: selected }
-  }, [query.data, domain, search, value])
+  }, [query.data, domain, search, value, isVi])
 
   const handleSelect = (id: string) => {
     onChange(id)
@@ -113,7 +116,7 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
           </View>
           <View className="flex-1">
             <Text className="text-[10px] font-extrabold uppercase tracking-wider text-textTertiary">
-              Chủ đề ngữ cảnh
+              {isVi ? 'Chủ đề ngữ cảnh' : 'Topic context'}
             </Text>
             <Text
               className={`text-xs font-extrabold mt-0.5 ${value ? 'text-primary' : 'text-textPrimary'}`}
@@ -145,15 +148,19 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
 
       {value ? (
         <Text className="text-[10.5px] font-medium text-textTertiary px-1">
-          Bao gồm cả các chủ đề con liên quan.
+          {isVi ? 'Bao gồm cả các chủ đề con liên quan.' : 'Includes related subtopics.'}
         </Text>
       ) : null}
 
       {query.error ? (
         <View className="flex-row items-center justify-between px-3 py-2 rounded-xl bg-errorSoft border border-error/25">
-          <Text className="text-xs font-semibold text-error">Không tải được bộ lọc chủ đề.</Text>
+          <Text className="text-xs font-semibold text-error">
+            {isVi ? 'Không tải được bộ lọc chủ đề.' : 'Could not load topic filter.'}
+          </Text>
           <TouchableOpacity onPress={() => void query.refetch()}>
-            <Text className="text-xs font-extrabold text-error underline">Thử lại</Text>
+            <Text className="text-xs font-extrabold text-error underline">
+              {isVi ? 'Thử lại' : 'Retry'}
+            </Text>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -164,8 +171,8 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
           setOpen(false)
           setSearch('')
         }}
-        title="Chọn chủ đề ngữ cảnh"
-        subtitle={`${rows.length} chủ đề khả dụng`}
+        title={isVi ? 'Chọn chủ đề ngữ cảnh' : 'Select topic'}
+        subtitle={isVi ? `${rows.length} chủ đề khả dụng` : `${rows.length} topics available`}
         maxHeightRatio={0.82}
       >
         <View className="flex-row items-center bg-surfaceSubtle rounded-2xl px-3.5 h-11 border border-border mb-3">
@@ -173,7 +180,7 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder="Tìm chủ đề (hỗ trợ không dấu)..."
+            placeholder={isVi ? 'Tìm chủ đề (hỗ trợ không dấu)...' : 'Search topics...'}
             placeholderTextColor={colors.textDisabled}
             className="flex-1 text-xs font-semibold text-textPrimary ml-2"
           />
@@ -193,7 +200,7 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
             }`}
           >
             <Text className={`text-xs font-extrabold ${!value ? 'text-primary' : 'text-textPrimary'}`}>
-              Tất cả chủ đề
+              {isVi ? 'Tất cả chủ đề' : 'All topics'}
             </Text>
             <View
               className={`w-5 h-5 rounded-md items-center justify-center border ${
@@ -210,7 +217,7 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
             </View>
           ) : rows.length === 0 ? (
             <Text className="text-xs text-textTertiary text-center py-6">
-              Không tìm thấy chủ đề phù hợp.
+              {isVi ? 'Không tìm thấy chủ đề phù hợp.' : 'No matching topics found.'}
             </Text>
           ) : (
             rows.map((row) => {

@@ -57,6 +57,8 @@ function SavedItemCard({
   onUnsave,
   isUnsaving,
 }: SavedItemCardProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { playPronunciation } = useImperativeAudioPlayer()
 
   const handlePlay = (accent: 'us' | 'uk', url?: string) => {
@@ -166,7 +168,7 @@ function SavedItemCard({
           ) : null}
         </View>
         <Text className="text-[10px] text-textTertiary font-medium">
-          {new Date(item.saved_at).toLocaleDateString('vi-VN')}
+          {new Date(item.saved_at).toLocaleDateString(isVi ? 'vi-VN' : 'en-US')}
         </Text>
       </View>
     </View>
@@ -175,6 +177,7 @@ function SavedItemCard({
 
 export default function VocabularyNotebookScreen() {
   const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   
   const insets = useSafeAreaInsets()
   const user = useAuthStore((state) => state.user)
@@ -343,7 +346,7 @@ export default function VocabularyNotebookScreen() {
             onPress={() => router.push('/vocabulary/wrong-words' as never)}
             className="w-9 h-9 rounded-xl bg-rose-500/10 items-center justify-center border border-rose-500/20"
             activeOpacity={0.7}
-            accessibilityLabel="Từ hay sai"
+            accessibilityLabel={isVi ? 'Từ hay sai' : 'Wrong words'}
           >
             <AlertTriangle size={17} color="#f43f5e" />
           </TouchableOpacity>

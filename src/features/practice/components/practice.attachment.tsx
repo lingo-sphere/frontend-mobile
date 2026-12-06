@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Image } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { useVideoPlayer, VideoView } from 'expo-video'
 import { useWritingImage } from '@/features/practice/hooks/use.writing.image'
 import { Loading, Notice, Panel } from '@/features/practice/components/practice.ui'
 
-function VideoAttachment({ url }: { url: string }) {
+function VideoAttachment({ url, isVi }: { url: string; isVi: boolean }) {
   const player = useVideoPlayer(url),
     [error, setError] = useState(false)
   useEffect(() => {
@@ -16,7 +17,7 @@ function VideoAttachment({ url }: { url: string }) {
   if (error)
     return (
       <Notice
-        error="Không phát được video."
+        error={isVi ? 'Không phát được video.' : 'Unable to play video.'}
         onRetry={() => {
           setError(false)
           void player.replaceAsync(url).catch(() => setError(true))
@@ -41,6 +42,8 @@ export function PracticeAttachment({
   kind?: string
   title: string
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const media = useWritingImage(id),
     [failed, setFailed] = useState(false),
     [version, setVersion] = useState(0)
@@ -48,7 +51,7 @@ export function PracticeAttachment({
     <Panel>
       {media.error || failed ? (
         <Notice
-          error="Không tải được tệp đính kèm."
+          error={isVi ? 'Không tải được tệp đính kèm.' : 'Unable to load attachment.'}
           onRetry={() => {
             setFailed(false)
             setVersion((n) => n + 1)
@@ -59,7 +62,7 @@ export function PracticeAttachment({
         <Loading />
       ) : media.data ? (
         kind === 'VIDEO' ? (
-          <VideoAttachment key={version} url={media.data} />
+          <VideoAttachment key={version} url={media.data} isVi={isVi} />
         ) : (
           <Image
             key={version}
@@ -71,7 +74,7 @@ export function PracticeAttachment({
           />
         )
       ) : (
-        <Notice error="Tệp đính kèm chưa khả dụng." />
+        <Notice error={isVi ? 'Tệp đính kèm chưa khả dụng.' : 'Attachment is not available.'} />
       )}
     </Panel>
   )

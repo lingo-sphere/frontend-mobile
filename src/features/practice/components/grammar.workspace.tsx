@@ -8,6 +8,7 @@
  */
 
 import { useState, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
@@ -48,6 +49,8 @@ export function GrammarWorkspace({
   onClose,
   onFinish,
 }: GrammarWorkspaceProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const state = useGrammarSession(session, userId)
   const currentIndex = state.index,
     currentAnswer = state.currentAnswer
@@ -95,12 +98,25 @@ export function GrammarWorkspace({
       await state.exit()
       onClose()
     } catch {
-      setExitError('Chưa lưu được tiến độ. Hãy thử lại hoặc tiếp tục làm bài.')
+      setExitError(
+        isVi
+          ? 'Chưa lưu được tiến độ. Hãy thử lại hoặc tiếp tục làm bài.'
+          : 'Could not save progress. Please try again or continue practicing.',
+      )
       setShowExitModal(false)
     }
   }
   if (!state.ready) return <Loading />
-  if (!currentQuestion) return <Notice error="Phiên không có câu hỏi hợp lệ." />
+  if (!currentQuestion)
+    return (
+      <Notice
+        error={
+          isVi
+            ? 'Phiên không có câu hỏi hợp lệ.'
+            : 'This session has no valid questions.'
+        }
+      />
+    )
 
   const progressPercent = Math.round(
     ((currentIndex + 1) / totalQuestions) * 100,
@@ -129,7 +145,9 @@ export function GrammarWorkspace({
             className="text-xs font-black text-textPrimary flex-1"
             numberOfLines={1}
           >
-            {session.topic_name_vi}
+            {isVi
+              ? session.topic_name_vi || session.topic_name_en
+              : session.topic_name_en || session.topic_name_vi}
           </Text>
         </View>
 
@@ -163,15 +181,15 @@ export function GrammarWorkspace({
         <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
           <View className="flex-row items-center justify-between mb-2">
             <Text className="text-[10px] font-black uppercase tracking-wider text-primary">
-              Câu {currentIndex + 1} / {totalQuestions}
+              {isVi ? 'Câu' : 'Question'} {currentIndex + 1} / {totalQuestions}
             </Text>
             <Text className="text-[10px] font-bold text-textTertiary">
               {currentQuestion.question_type === 'MULTIPLE_CHOICE' &&
-                'Trắc nghiệm 4 đáp án'}
+                (isVi ? 'Trắc nghiệm 4 đáp án' : 'Multiple choice')}
               {currentQuestion.question_type === 'FILL_BLANK' &&
-                'Điền vào chỗ trống'}
+                (isVi ? 'Điền vào chỗ trống' : 'Fill in the blank')}
               {currentQuestion.question_type === 'ORDERING' &&
-                'Ghép từ thành câu'}
+                (isVi ? 'Ghép từ thành câu' : 'Sentence ordering')}
             </Text>
           </View>
 
@@ -265,7 +283,7 @@ export function GrammarWorkspace({
           {currentQuestion.question_type === 'FILL_BLANK' && (
             <View className="mt-4 gap-2">
               <Text className="text-[10px] font-black uppercase text-textTertiary tracking-wider">
-                Nhập câu trả lời chính xác:
+                {isVi ? 'Nhập câu trả lời chính xác:' : 'Enter the correct answer:'}
               </Text>
               <TextInput
                 value={currentAnswer}
@@ -280,7 +298,11 @@ export function GrammarWorkspace({
                   !isSubmitting &&
                   !state.pending
                 }
-                placeholder="Nhập từ hoặc cụm từ chia thì..."
+                placeholder={
+                  isVi
+                    ? 'Nhập từ hoặc cụm từ chia thì...'
+                    : 'Type a word or conjugated phrase...'
+                }
                 placeholderTextColor={theme.colors.textTertiary}
                 className="bg-surfaceSubtle border border-border rounded-2xl px-4 py-3.5 text-xs font-bold text-textPrimary leading-5"
               />
@@ -295,8 +317,9 @@ export function GrammarWorkspace({
                 <View className="min-h-[70px] rounded-2xl border-2 border-dashed border-primary/30 bg-surfaceSubtle p-3 flex-row flex-wrap items-center gap-1.5">
                   {reorderSelectedWords.length === 0 ? (
                     <Text className="text-xs text-textTertiary font-medium">
-                      Chạm vào các khối từ bên dưới để ghép thành câu hoàn
-                      chỉnh...
+                      {isVi
+                        ? 'Chạm vào các khối từ bên dưới để ghép thành câu hoàn chỉnh...'
+                        : 'Tap the word blocks below to build a complete sentence...'}
                     </Text>
                   ) : (
                     reorderSelectedWords.map((word, idx) => (
@@ -325,13 +348,13 @@ export function GrammarWorkspace({
                 <View>
                   <View className="flex-row items-center justify-between mb-2">
                     <Text className="text-[10px] font-black uppercase text-textTertiary tracking-wider">
-                      Ngân hàng từ:
+                      {isVi ? 'Ngân hàng từ:' : 'Word bank:'}
                     </Text>
                     {reorderSelectedWords.length > 0 &&
                       !checkedState.isChecked && (
                         <TouchableOpacity onPress={handleResetReorder}>
                           <Text className="text-[11px] font-bold text-primary">
-                            Đặt lại
+                            {isVi ? 'Đặt lại' : 'Reset'}
                           </Text>
                         </TouchableOpacity>
                       )}
@@ -410,13 +433,18 @@ export function GrammarWorkspace({
                   }`}
                 >
                   {checkedState.isCorrect
-                    ? 'Chính Xác! Làm Rất Tốt!'
-                    : 'Chưa Chính Xác!'}
+                    ? isVi
+                      ? 'Chính Xác! Làm Rất Tốt!'
+                      : 'Correct! Well Done!'
+                    : isVi
+                      ? 'Chưa Chính Xác!'
+                      : 'Not Quite Right!'}
                 </Text>
                 {!checkedState.isCorrect && (
                   <Text className="text-[11px] text-textSecondary mt-0.5">
-                    Câu hỏi này đã được tự động lưu vào Sổ tay lỗi sai để bạn ôn
-                    tập.
+                    {isVi
+                      ? 'Câu hỏi này đã được tự động lưu vào Sổ tay lỗi sai để bạn ôn tập.'
+                      : 'This question was automatically saved to your Mistake Notebook for review.'}
                   </Text>
                 )}
               </View>
@@ -442,7 +470,7 @@ export function GrammarWorkspace({
       {/* Bottom Sticky Action Bar */}
       <View className="p-4 bg-surface border-t border-border/80 flex-row items-center justify-between">
         <Text className="text-xs font-bold text-textTertiary">
-          {currentIndex + 1} / {totalQuestions} câu
+          {currentIndex + 1} / {totalQuestions} {isVi ? 'câu' : 'questions'}
         </Text>
 
         {!checkedState.isChecked ? (
@@ -458,7 +486,7 @@ export function GrammarWorkspace({
               <ActivityIndicator size="small" color="#ffffff" />
             ) : (
               <Text className="text-xs font-black text-primaryForeground">
-                Kiểm Tra
+                {isVi ? 'Kiểm Tra' : 'Check'}
               </Text>
             )}
           </TouchableOpacity>
@@ -475,8 +503,12 @@ export function GrammarWorkspace({
               <>
                 <Text className="text-xs font-black text-primaryForeground">
                   {currentIndex < totalQuestions - 1
-                    ? 'Câu Tiếp Theo'
-                    : 'Xem Kết Quả'}
+                    ? isVi
+                      ? 'Câu Tiếp Theo'
+                      : 'Next Question'
+                    : isVi
+                      ? 'Xem Kết Quả'
+                      : 'View Results'}
                 </Text>
                 <ArrowRight size={15} color="#ffffff" />
               </>
@@ -491,8 +523,12 @@ export function GrammarWorkspace({
             secondary
             label={
               currentIndex < totalQuestions - 1
-                ? 'Bỏ qua câu này'
-                : 'Nộp bài với các đáp án hiện tại'
+                ? isVi
+                  ? 'Bỏ qua câu này'
+                  : 'Skip this question'
+                : isVi
+                  ? 'Nộp bài với các đáp án hiện tại'
+                  : 'Submit current answers'
             }
             disabled={isChecking || isSubmitting}
             onPress={handleNextOrFinish}

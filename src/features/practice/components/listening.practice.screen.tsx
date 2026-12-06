@@ -1,6 +1,7 @@
 // Màn hình Luyện nghe tiếng Anh (TOEIC Part 1–4 và Nghe chép chính tả) với bộ lọc thu gọn mượt mà và thẻ bài nghe hiện đại trên di động
 import { useEffect, useMemo, useState } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Animated, {
   interpolate,
@@ -73,15 +74,17 @@ type ListeningRow = Part1Item | Part2Item | Part3Item | Part4Item | DictationIte
 const KINDS: Array<{
   key: ListeningKind
   label: string
+  labelEn: string
   shortLabel: string
+  shortLabelEn: string
   accent: string
   icon: typeof Headphones
 }> = [
-  { key: 'part1', label: 'Part 1: Tranh', shortLabel: 'Part 1 · Tranh', accent: '#2B35CE', icon: ImageIcon },
-  { key: 'part2', label: 'Part 2: Hỏi đáp', shortLabel: 'Part 2 · Hỏi đáp', accent: '#7C3AED', icon: MessageCircleQuestion },
-  { key: 'part3', label: 'Part 3: Hội thoại', shortLabel: 'Part 3 · Hội thoại', accent: '#0D9488', icon: MessagesSquare },
-  { key: 'part4', label: 'Part 4: Bài nói', shortLabel: 'Part 4 · Bài nói', accent: '#EA580C', icon: Mic },
-  { key: 'dictation', label: 'Nghe chép chính tả', shortLabel: 'Chép chính tả', accent: '#059669', icon: PenLine },
+  { key: 'part1', label: 'Part 1: Tranh', labelEn: 'Part 1: Photos', shortLabel: 'Part 1 · Tranh', shortLabelEn: 'Part 1 · Photos', accent: '#2B35CE', icon: ImageIcon },
+  { key: 'part2', label: 'Part 2: Hỏi đáp', labelEn: 'Part 2: Q&A', shortLabel: 'Part 2 · Hỏi đáp', shortLabelEn: 'Part 2 · Q&A', accent: '#7C3AED', icon: MessageCircleQuestion },
+  { key: 'part3', label: 'Part 3: Hội thoại', labelEn: 'Part 3: Conversations', shortLabel: 'Part 3 · Hội thoại', shortLabelEn: 'Part 3 · Conversations', accent: '#0D9488', icon: MessagesSquare },
+  { key: 'part4', label: 'Part 4: Bài nói', labelEn: 'Part 4: Talks', shortLabel: 'Part 4 · Bài nói', shortLabelEn: 'Part 4 · Talks', accent: '#EA580C', icon: Mic },
+  { key: 'dictation', label: 'Nghe chép chính tả', labelEn: 'Dictation', shortLabel: 'Chép chính tả', shortLabelEn: 'Dictation', accent: '#059669', icon: PenLine },
 ]
 
 const CEFR_OPTIONS = ['all', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
@@ -120,6 +123,8 @@ function extractRowMeta(row: ListeningRow, kind: ListeningKind) {
 }
 
 export default function ListeningPracticeScreen() {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const reducedMotion = useMotionReduced()
   const owner = useAuthStore((s) => s.user?.user_id)
@@ -243,8 +248,8 @@ export default function ListeningPracticeScreen() {
 
   const subs = LISTENING_SUBTYPES[webTab]
   const subtypeLabelMap = useMemo(
-    () => new Map(subs.map((item) => [item.value, item.vi])),
-    [subs],
+    () => new Map(subs.map((item) => [item.value, isVi ? item.vi : item.en])),
+    [subs, isVi],
   )
 
   if (params.session || params.setup) {
@@ -277,12 +282,19 @@ export default function ListeningPracticeScreen() {
     setPage(1)
   }
 
+  const activeKindMeta = KINDS.find((k) => k.key === kind)
   const totalBadgeLabel =
     tab === 'practice'
       ? pagination?.total !== undefined
-        ? `${pagination.total} bài nghe · ${KINDS.find((k) => k.key === kind)?.shortLabel}`
-        : 'TOEIC Part 1–4 & Nghe chép chính tả'
-      : `${history.data?.total ?? 0} lượt làm bài`
+        ? isVi
+          ? `${pagination.total} bài nghe · ${activeKindMeta?.shortLabel}`
+          : `${pagination.total} exercises · ${activeKindMeta?.shortLabelEn}`
+        : isVi
+          ? 'TOEIC Part 1–4 & Nghe chép chính tả'
+          : 'TOEIC Part 1–4 & Dictation'
+      : isVi
+        ? `${history.data?.total ?? 0} lượt làm bài`
+        : `${history.data?.total ?? 0} attempts`
 
   const currentTotalPages =
     tab === 'practice'
@@ -326,7 +338,7 @@ export default function ListeningPracticeScreen() {
 
             <View className="flex-1 items-center mx-3">
               <Text className="text-[17px] font-black text-white tracking-tight">
-                Luyện nghe tiếng Anh
+                {isVi ? 'Luyện nghe tiếng Anh' : 'Listening Practice'}
               </Text>
               <View
                 style={{
@@ -416,8 +428,8 @@ export default function ListeningPracticeScreen() {
               value={tab}
               onChange={setTab}
               options={[
-                { value: 'practice' as const, label: 'Danh sách bài nghe', icon: Headphones },
-                { value: 'history' as const, label: 'Lịch sử làm bài', icon: History },
+                { value: 'practice' as const, label: isVi ? 'Danh sách bài nghe' : 'Exercises', icon: Headphones },
+                { value: 'history' as const, label: isVi ? 'Lịch sử làm bài' : 'History', icon: History },
               ]}
             />
           </View>
@@ -444,7 +456,7 @@ export default function ListeningPracticeScreen() {
             {KINDS.map((item) => (
               <AnimatedSelectionChip
                 key={item.key}
-                label={item.shortLabel}
+                label={isVi ? item.shortLabel : item.shortLabelEn}
                 icon={item.icon}
                 selected={kind === item.key}
                 activeColor={item.accent}
@@ -462,7 +474,9 @@ export default function ListeningPracticeScreen() {
             <View className="flex-row items-center gap-2.5 px-3.5 py-3 rounded-2xl bg-warningSoft border border-warning/30">
               <AlertCircle size={16} color="#D97706" />
               <Text className="flex-1 text-xs font-semibold text-textPrimary leading-5">
-                Đăng nhập để lưu tiến độ bài làm và đồng bộ lịch sử với web.
+                {isVi
+                  ? 'Đăng nhập để lưu tiến độ bài làm và đồng bộ lịch sử với web.'
+                  : 'Sign in to save progress and sync history with web.'}
               </Text>
             </View>
           ) : null}
@@ -491,11 +505,21 @@ export default function ListeningPracticeScreen() {
                     <View className="flex-1">
                       <Text className="text-xs font-black text-textPrimary">
                         {activeFilterCount > 0
-                          ? `Bộ lọc đang áp dụng (${activeFilterCount})`
-                          : 'Lọc theo chủ đề, độ khó, CEFR & dạng bài'}
+                          ? isVi
+                            ? `Bộ lọc đang áp dụng (${activeFilterCount})`
+                            : `Active filters (${activeFilterCount})`
+                          : isVi
+                            ? 'Lọc theo chủ đề, độ khó, CEFR & dạng bài'
+                            : 'Filter by topic, difficulty, CEFR & type'}
                       </Text>
                       <Text className="text-[10.5px] text-textTertiary font-medium mt-0.5">
-                        {filtersOpen ? 'Chạm để thu gọn bộ lọc' : 'Chạm để mở bộ lọc chi tiết'}
+                        {filtersOpen
+                          ? isVi
+                            ? 'Chạm để thu gọn bộ lọc'
+                            : 'Tap to collapse filters'
+                          : isVi
+                            ? 'Chạm để mở bộ lọc chi tiết'
+                            : 'Tap to expand filters'}
                       </Text>
                     </View>
                   </View>
@@ -510,7 +534,9 @@ export default function ListeningPracticeScreen() {
                         className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-primarySoft border border-primary/20"
                       >
                         <RotateCcw size={10} color={colors.primary} />
-                        <Text className="text-[10.5px] font-extrabold text-primary">Đặt lại</Text>
+                        <Text className="text-[10.5px] font-extrabold text-primary">
+                          {isVi ? 'Đặt lại' : 'Reset'}
+                        </Text>
                       </TouchableOpacity>
                     ) : null}
 
@@ -535,12 +561,12 @@ export default function ListeningPracticeScreen() {
 
                     <View className="gap-2">
                       <Text className="text-[10.5px] font-black uppercase tracking-wider text-textTertiary">
-                        Độ khó
+                        {isVi ? 'Độ khó' : 'Difficulty'}
                       </Text>
                       <View className="flex-row flex-wrap gap-1.5">
                         <AnimatedSelectionChip
                           pill={false}
-                          label="Tất cả"
+                          label={isVi ? 'Tất cả' : 'All'}
                           selected={difficulty === 'all'}
                           onPress={() => {
                             setDifficulty('all')
@@ -551,7 +577,7 @@ export default function ListeningPracticeScreen() {
                           <AnimatedSelectionChip
                             key={diff}
                             pill={false}
-                            label={practiceDifficultyLabel(diff, true)}
+                            label={practiceDifficultyLabel(diff, isVi)}
                             selected={difficulty === diff}
                             activeColor={
                               diff === 'EASY'
@@ -571,14 +597,14 @@ export default function ListeningPracticeScreen() {
 
                     <View className="gap-2">
                       <Text className="text-[10.5px] font-black uppercase tracking-wider text-textTertiary">
-                        Trình độ CEFR
+                        {isVi ? 'Trình độ CEFR' : 'CEFR Level'}
                       </Text>
                       <View className="flex-row flex-wrap gap-1.5">
                         {CEFR_OPTIONS.map((level) => (
                           <AnimatedSelectionChip
                             key={level}
                             pill={false}
-                            label={level === 'all' ? 'Tất cả' : level}
+                            label={level === 'all' ? (isVi ? 'Tất cả' : 'All') : level}
                             selected={cefr === level}
                             onPress={() => {
                               setCefr(level)
@@ -592,12 +618,12 @@ export default function ListeningPracticeScreen() {
                     {subs.length > 0 ? (
                       <View className="gap-2">
                         <Text className="text-[10.5px] font-black uppercase tracking-wider text-textTertiary">
-                          Dạng bài chi tiết
+                          {isVi ? 'Dạng bài chi tiết' : 'Question Type'}
                         </Text>
                         <View className="flex-row flex-wrap gap-1.5">
                           <AnimatedSelectionChip
                             pill={false}
-                            label="Tất cả dạng bài"
+                            label={isVi ? 'Tất cả dạng bài' : 'All types'}
                             selected={subtype === 'all'}
                             activeColor="#0284C7"
                             onPress={() => {
@@ -609,7 +635,7 @@ export default function ListeningPracticeScreen() {
                             <AnimatedSelectionChip
                               key={item.value}
                               pill={false}
-                              label={item.vi}
+                              label={isVi ? item.vi : item.en}
                               selected={subtype === item.value}
                               activeColor="#0284C7"
                               onPress={() => {
@@ -657,11 +683,13 @@ export default function ListeningPracticeScreen() {
                         <View className="flex-row items-center gap-1.5 mb-0.5">
                           <Sparkles size={11} color={colors.primary} />
                           <Text className="text-[10px] font-black uppercase tracking-wider text-primary">
-                            Phiên luyện tổng hợp
+                            {isVi ? 'Phiên luyện tổng hợp' : 'Mixed Practice Session'}
                           </Text>
                         </View>
                         <Text className="text-[13px] font-black text-textPrimary leading-5">
-                          Tạo phiên luyện tổng hợp theo bộ lọc
+                          {isVi
+                            ? 'Tạo phiên luyện tổng hợp theo bộ lọc'
+                            : 'Start a mixed session with current filters'}
                         </Text>
                       </View>
                     </View>
@@ -678,7 +706,9 @@ export default function ListeningPracticeScreen() {
                     {failureText(pending.error)}
                   </Text>
                   <TouchableOpacity onPress={() => void pending.refetch()}>
-                    <Text className="text-xs font-black text-error underline">Thử lại</Text>
+                    <Text className="text-xs font-black text-error underline">
+                      {isVi ? 'Thử lại' : 'Retry'}
+                    </Text>
                   </TouchableOpacity>
                 </View>
               ) : null}
@@ -688,7 +718,9 @@ export default function ListeningPracticeScreen() {
                   <View className="flex-row items-center gap-2 px-0.5">
                     <View className="w-1.5 h-3.5 rounded-full bg-amber-500" />
                     <Text className="text-[11px] font-black uppercase tracking-wider text-textPrimary">
-                      Tiếp tục phiên đang làm ({pending.data.length})
+                      {isVi
+                        ? `Tiếp tục phiên đang làm (${pending.data.length})`
+                        : `Continue in-progress (${pending.data.length})`}
                     </Text>
                   </View>
                   {pending.data.map((row) => (
@@ -713,12 +745,12 @@ export default function ListeningPracticeScreen() {
                 <View className="flex-row items-center gap-2">
                   <View className="w-1.5 h-3.5 rounded-full bg-primary" />
                   <Text className="text-[11px] font-black uppercase tracking-wider text-textPrimary">
-                    {KINDS.find((k) => k.key === kind)?.label}
+                    {isVi ? activeKindMeta?.label : activeKindMeta?.labelEn}
                   </Text>
                 </View>
                 {pagination?.total !== undefined ? (
                   <Text className="text-[11px] font-bold text-textTertiary">
-                    {pagination.total} bài tập
+                    {pagination.total} {isVi ? 'bài tập' : 'exercises'}
                   </Text>
                 ) : null}
               </View>
@@ -735,7 +767,9 @@ export default function ListeningPracticeScreen() {
                     onPress={() => void listing.refetch()}
                     className="px-4 py-2 rounded-xl bg-primary"
                   >
-                    <Text className="text-xs font-black text-white">Thử lại</Text>
+                    <Text className="text-xs font-black text-white">
+                      {isVi ? 'Thử lại' : 'Retry'}
+                    </Text>
                   </AnimatedPressable>
                 </View>
               ) : !listing.data?.items.length ? (
@@ -744,17 +778,23 @@ export default function ListeningPracticeScreen() {
                     <Layers size={24} color={colors.primary} />
                   </View>
                   <Text className="text-sm font-black text-textPrimary text-center">
-                    Chưa có bài nghe phù hợp bộ lọc
+                    {isVi
+                      ? 'Chưa có bài nghe phù hợp bộ lọc'
+                      : 'No matching listening exercises'}
                   </Text>
                   <Text className="text-xs text-textSecondary text-center mt-1 leading-5">
-                    Thử bỏ bớt điều kiện lọc hoặc chọn dạng Part khác.
+                    {isVi
+                      ? 'Thử bỏ bớt điều kiện lọc hoặc chọn dạng Part khác.'
+                      : 'Try clearing some filters or switching to another part.'}
                   </Text>
                   {activeFilterCount > 0 ? (
                     <AnimatedPressable
                       onPress={resetAllFilters}
                       className="mt-4 px-5 py-2.5 rounded-xl bg-primary"
                     >
-                      <Text className="text-xs font-black text-white">Xóa bộ lọc</Text>
+                      <Text className="text-xs font-black text-white">
+                        {isVi ? 'Xóa bộ lọc' : 'Clear filters'}
+                      </Text>
                     </AnimatedPressable>
                   ) : null}
                 </View>
@@ -770,10 +810,15 @@ export default function ListeningPracticeScreen() {
                         key={row._id}
                         kind={kind}
                         title={
-                          row.title_vi ||
-                          row.title ||
-                          KINDS.find((k) => k.key === kind)?.label ||
-                          'Bài luyện nghe'
+                          isVi
+                            ? row.title_vi ||
+                              row.title ||
+                              activeKindMeta?.label ||
+                              'Bài luyện nghe'
+                            : row.title ||
+                              row.title_vi ||
+                              activeKindMeta?.labelEn ||
+                              'Listening Exercise'
                         }
                         difficulty={resolvePracticeDifficulty(row.difficulty_level)}
                         cefrLevel={row.cefr_level}
@@ -803,7 +848,9 @@ export default function ListeningPracticeScreen() {
                 onPress={() => void history.refetch()}
                 className="px-4 py-2 rounded-xl bg-primary"
               >
-                <Text className="text-xs font-black text-white">Thử lại</Text>
+                <Text className="text-xs font-black text-white">
+                  {isVi ? 'Thử lại' : 'Retry'}
+                </Text>
               </AnimatedPressable>
             </View>
           ) : !history.data?.items.length ? (
@@ -812,10 +859,14 @@ export default function ListeningPracticeScreen() {
                 <History size={24} color={colors.primary} />
               </View>
               <Text className="text-sm font-black text-textPrimary text-center">
-                Chưa có lịch sử làm bài dạng này
+                {isVi
+                  ? 'Chưa có lịch sử làm bài dạng này'
+                  : 'No history for this part yet'}
               </Text>
               <Text className="text-xs text-textSecondary text-center mt-1 leading-5">
-                Hoàn thành một bài nghe để lưu điểm số và xem lại chi tiết đáp án tại đây.
+                {isVi
+                  ? 'Hoàn thành một bài nghe để lưu điểm số và xem lại chi tiết đáp án tại đây.'
+                  : 'Complete a listening exercise to save your score and review answers here.'}
               </Text>
             </View>
           ) : (
@@ -872,15 +923,17 @@ export default function ListeningPracticeScreen() {
                 }}
               >
                 <ChevronLeft size={14} color={colors.textPrimary} />
-                <Text className="text-xs font-extrabold text-textPrimary">Trước</Text>
+                <Text className="text-xs font-extrabold text-textPrimary">
+                  {isVi ? 'Trước' : 'Prev'}
+                </Text>
               </AnimatedPressable>
 
               <View className="items-center">
                 <Text className="text-xs font-black text-textPrimary">
-                  Trang {currentPage} / {currentTotalPages}
+                  {isVi ? 'Trang' : 'Page'} {currentPage} / {currentTotalPages}
                 </Text>
                 <Text className="text-[10.5px] font-semibold text-textTertiary">
-                  {currentTotalItems} kết quả
+                  {currentTotalItems} {isVi ? 'kết quả' : 'results'}
                 </Text>
               </View>
 
@@ -901,7 +954,9 @@ export default function ListeningPracticeScreen() {
                   opacity: currentPage >= currentTotalPages ? 0.45 : 1,
                 }}
               >
-                <Text className="text-xs font-extrabold text-textPrimary">Sau</Text>
+                <Text className="text-xs font-extrabold text-textPrimary">
+                  {isVi ? 'Sau' : 'Next'}
+                </Text>
                 <ChevronRight size={14} color={colors.textPrimary} />
               </AnimatedPressable>
             </View>

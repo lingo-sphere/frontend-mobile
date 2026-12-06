@@ -101,7 +101,8 @@ function parseQuestionText(raw: unknown, defaultIndex: number): string {
 }
 
 export default function CourseExamScreen() {
-  const { t } = useTranslation()
+  const { t, i18n: i18nHook } = useTranslation()
+  const isVi = !i18nHook.language?.toLowerCase().startsWith('en')
   const router = useRouter()
   const queryClient = useQueryClient()
   const [isLeavingAfterSubmit, setIsLeavingAfterSubmit] = useState(false)
@@ -401,7 +402,12 @@ export default function CourseExamScreen() {
       void queryClient.invalidateQueries({ queryKey: progressKeys.all })
       setSkillScores(result.skill_scores || {})
       if (options?.silent) {
-        showToast({ type: 'success', message: 'Đã tự động nộp bài và lưu vào Lịch sử bài kiểm tra.' })
+        showToast({
+          type: 'success',
+          message: isVi
+            ? 'Đã tự động nộp bài và lưu vào Lịch sử bài kiểm tra.'
+            : 'Automatically submitted and saved to Exam History.',
+        })
         return true
       }
       if (result.assessment_status === 'AWAITING_GRADING') {
@@ -440,9 +446,15 @@ export default function CourseExamScreen() {
     showConfirm({
       title: t('toeicExam.leaveExamTitle'),
       message: canAutoSubmitOnExit
-        ? `Bạn đã trả lời ${currentAnsweredCount}/${questions.length} câu. Nếu thoát ngay bây giờ, hệ thống sẽ tự động nộp bài và lưu kết quả vào Lịch sử bài kiểm tra.`
+        ? isVi
+          ? `Bạn đã trả lời ${currentAnsweredCount}/${questions.length} câu. Nếu thoát ngay bây giờ, hệ thống sẽ tự động nộp bài và lưu kết quả vào Lịch sử bài kiểm tra.`
+          : `You have answered ${currentAnsweredCount}/${questions.length} questions. Leaving now will automatically submit and save your result to Exam History.`
         : t('toeicExam.leaveExamMsg'),
-      confirmText: canAutoSubmitOnExit ? 'Nộp bài & Thoát' : t('toeicExam.leaveExamConfirm'),
+      confirmText: canAutoSubmitOnExit
+        ? isVi
+          ? 'Nộp bài & Thoát'
+          : 'Submit & Exit'
+        : t('toeicExam.leaveExamConfirm'),
       cancelText: t('toeicExam.continueExam'),
       variant: canAutoSubmitOnExit ? 'primary' : 'destructive',
       onConfirm: async () => {
@@ -648,7 +660,11 @@ export default function CourseExamScreen() {
                   activeOpacity={0.85}
                 >
                   <Text className="text-amber-700 text-xs font-bold">
-                    {t('courseExam.openMistakeVault', { defaultValue: 'Ôn câu sai trong Sổ tay (SRS)' })}
+                    {t('courseExam.openMistakeVault', {
+                      defaultValue: isVi
+                        ? 'Ôn câu sai trong Sổ tay (SRS)'
+                        : 'Review Mistakes in Notebook (SRS)',
+                    })}
                   </Text>
                 </TouchableOpacity>
               </>

@@ -85,10 +85,15 @@ export const progressService = {
    * Lấy danh sách tất cả điểm yếu của người dùng
    * @param userId - ID người dùng
    * @param limit - Số lượng giới hạn
+   * @param period - Khoảng thời gian: today, 7d, 30d, 90d, all
    */
-  async getAllWeaknesses(userId: string, limit: number = 10): Promise<WeaknessAnalysis[]> {
+  async getAllWeaknesses(
+    userId: string,
+    limit: number = 10,
+    period: TimePeriod = '7d',
+  ): Promise<WeaknessAnalysis[]> {
     try {
-      return await api.get(API_CONFIG.ENDPOINTS.PRACTICE.SKILLS_WEAKNESSES(userId), { limit })
+      return await api.get(API_CONFIG.ENDPOINTS.PRACTICE.SKILLS_WEAKNESSES(userId), { limit, period })
     } catch {
       return []
     }
@@ -124,7 +129,7 @@ export const progressService = {
    */
   async getVocabularyDashboard(_userId: string, period: TimePeriod = '30d'): Promise<VocabularyDashboardData | null> {
     try {
-      return await api.get('/vocabulary/dashboard/overview', { period })
+      return await api.get(API_CONFIG.ENDPOINTS.VOCABULARY.VOCAB_DASHBOARD(_userId), { period })
     } catch {
       return null
     }

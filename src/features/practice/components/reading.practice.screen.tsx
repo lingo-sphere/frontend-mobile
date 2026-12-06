@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Animated, {
   interpolate,
@@ -87,6 +88,8 @@ function InlineBanner({
   message: string
   onRetry?: () => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   return (
     <View
@@ -111,7 +114,7 @@ function InlineBanner({
       {onRetry ? (
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel="Thử lại"
+          accessibilityLabel={isVi ? 'Thử lại' : 'Retry'}
           onPress={onRetry}
           style={{
             flexDirection: 'row',
@@ -127,7 +130,7 @@ function InlineBanner({
         >
           <RefreshCw size={12} color={colors.textPrimary} />
           <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
-            Thử lại
+            {isVi ? 'Thử lại' : 'Retry'}
           </Text>
         </AnimatedPressable>
       ) : null}
@@ -136,6 +139,8 @@ function InlineBanner({
 }
 
 export default function ReadingPracticeScreen() {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const reducedMotion = useMotionReduced()
   const owner = useAuthStore((s) => s.user?.user_id)
@@ -274,12 +279,12 @@ export default function ReadingPracticeScreen() {
     if (session.isPending) return <Loading />
     if (session.error || !session.data) {
       return (
-        <PracticeScreen title="Phiên Reading">
+        <PracticeScreen title={isVi ? 'Phiên Reading' : 'Reading Session'}>
           <Notice
             error={failureText(session.error)}
             onRetry={() => void session.refetch()}
           />
-          <Action label="Về danh sách" onPress={back} />
+          <Action label={isVi ? 'Về danh sách' : 'Back to list'} onPress={back} />
         </PracticeScreen>
       )
     }
@@ -309,7 +314,7 @@ export default function ReadingPracticeScreen() {
 
   if (params.attempt) {
     return (
-      <PracticeScreen title="Kết quả Reading">
+      <PracticeScreen title={isVi ? 'Kết quả Reading' : 'Reading Result'}>
         {attempt.isPending ? (
           <Loading />
         ) : attempt.error ? (
@@ -321,7 +326,9 @@ export default function ReadingPracticeScreen() {
           <>
             <Panel>
               <Text className="font-bold text-textPrimary">
-                {attempt.data.passage.title_vi || attempt.data.passage.title}
+                {isVi
+                  ? attempt.data.passage.title_vi || attempt.data.passage.title
+                  : attempt.data.passage.title || attempt.data.passage.title_vi}
               </Text>
               <Text className="text-textSecondary">
                 {attempt.data.passage.content}
@@ -336,7 +343,7 @@ export default function ReadingPracticeScreen() {
             />
           </>
         ) : null}
-        <Action label="Về lịch sử" onPress={back} />
+        <Action label={isVi ? 'Về lịch sử' : 'Back to history'} onPress={back} />
       </PracticeScreen>
     )
   }
@@ -379,7 +386,7 @@ export default function ReadingPracticeScreen() {
           >
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Quay lại"
+              accessibilityLabel={isVi ? 'Quay lại' : 'Back'}
               onPress={() => router.back()}
               style={{
                 width: 40,
@@ -405,7 +412,7 @@ export default function ReadingPracticeScreen() {
                   letterSpacing: -0.3,
                 }}
               >
-                Luyện đọc Reading
+                {isVi ? 'Luyện đọc Reading' : 'Reading Practice'}
               </Text>
               <Text
                 style={{
@@ -414,7 +421,9 @@ export default function ReadingPracticeScreen() {
                   color: 'rgba(255, 255, 255, 0.82)',
                 }}
               >
-                4 định dạng TOEIC & tình huống thực tế
+                {isVi
+                  ? '4 định dạng TOEIC & tình huống thực tế'
+                  : '4 TOEIC & real-world formats'}
               </Text>
             </View>
 
@@ -431,13 +440,29 @@ export default function ReadingPracticeScreen() {
               }}
             >
               <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
-                {tab === 'list' ? `${totalPassages} bài` : `${history.data?.length ?? 0} lượt`}
+                {tab === 'list'
+                  ? isVi
+                    ? `${totalPassages} bài`
+                    : `${totalPassages} items`
+                  : isVi
+                    ? `${history.data?.length ?? 0} lượt`
+                    : `${history.data?.length ?? 0} attempts`}
               </Text>
             </View>
           </View>
 
           <AnimatedSegmentedControl
-            options={TAB_OPTIONS}
+            options={TAB_OPTIONS.map((opt) => ({
+              ...opt,
+              label:
+                opt.value === 'list'
+                  ? isVi
+                    ? 'Danh sách bài đọc'
+                    : 'Passages'
+                  : isVi
+                    ? 'Lịch sử làm bài'
+                    : 'History',
+            }))}
             value={tab}
             onChange={(nextTab) => {
               setTab(nextTab)
@@ -471,7 +496,13 @@ export default function ReadingPracticeScreen() {
         {tab === 'history' ? (
           <>
             {!owner ? (
-              <InlineBanner message="Hãy đăng nhập để xem lịch sử làm bài đọc." />
+              <InlineBanner
+                message={
+                  isVi
+                    ? 'Hãy đăng nhập để xem lịch sử làm bài đọc.'
+                    : 'Sign in to view your reading history.'
+                }
+              />
             ) : history.isPending ? (
               <ReadingListSkeleton />
             ) : history.error ? (
@@ -520,7 +551,7 @@ export default function ReadingPracticeScreen() {
                     color: colors.textPrimary,
                   }}
                 >
-                  Chưa có lịch sử làm bài
+                  {isVi ? 'Chưa có lịch sử làm bài' : 'No history yet'}
                 </Text>
                 <Text
                   style={{
@@ -529,7 +560,9 @@ export default function ReadingPracticeScreen() {
                     color: colors.textSecondary,
                   }}
                 >
-                  Hoàn thành một bài luyện đọc để xem điểm số và phân tích kỹ năng tại đây.
+                  {isVi
+                    ? 'Hoàn thành một bài luyện đọc để xem điểm số và phân tích kỹ năng tại đây.'
+                    : 'Complete a reading passage to see your score and skill breakdown here.'}
                 </Text>
               </View>
             )}
@@ -538,7 +571,11 @@ export default function ReadingPracticeScreen() {
           <>
             {active.error ? (
               <InlineBanner
-                message="Chưa tải được phiên đang làm."
+                message={
+                  isVi
+                    ? 'Chưa tải được phiên đang làm.'
+                    : 'Could not load in-progress sessions.'
+                }
                 onRetry={() => void active.refetch()}
               />
             ) : active.data?.length ? (
@@ -571,7 +608,7 @@ export default function ReadingPracticeScreen() {
                     color: colors.textSecondary,
                   }}
                 >
-                  CHỌN ĐỊNH DẠNG BÀI ĐỌC
+                  {isVi ? 'CHỌN ĐỊNH DẠNG BÀI ĐỌC' : 'CHOOSE READING FORMAT'}
                 </Text>
                 <Text
                   style={{
@@ -686,7 +723,7 @@ export default function ReadingPracticeScreen() {
                                 color: colors.textSecondary,
                               }}
                             >
-                              {item.subtitle}
+                              {isVi ? item.subtitle : item.subtitleEn}
                             </Text>
                           </View>
                         </AnimatedPressable>
@@ -708,7 +745,11 @@ export default function ReadingPracticeScreen() {
             >
               <AnimatedPressable
                 accessibilityRole="button"
-                accessibilityLabel="Mở bộ lọc chủ đề và độ khó"
+                accessibilityLabel={
+                  isVi
+                    ? 'Mở bộ lọc chủ đề và độ khó'
+                    : 'Toggle topic and difficulty filters'
+                }
                 onPress={() => setFiltersOpen((prev) => !prev)}
                 style={{
                   flexDirection: 'row',
@@ -748,7 +789,7 @@ export default function ReadingPracticeScreen() {
                         color: colors.textPrimary,
                       }}
                     >
-                      Bộ lọc chủ đề & độ khó
+                      {isVi ? 'Bộ lọc chủ đề & độ khó' : 'Topic & difficulty filters'}
                     </Text>
                     <Text
                       numberOfLines={1}
@@ -758,8 +799,12 @@ export default function ReadingPracticeScreen() {
                       }}
                     >
                       {activeFilterCount > 0
-                        ? `Đang áp dụng ${activeFilterCount} bộ lọc`
-                        : 'Tất cả chủ đề · Mọi độ khó'}
+                        ? isVi
+                          ? `Đang áp dụng ${activeFilterCount} bộ lọc`
+                          : `${activeFilterCount} filters active`
+                        : isVi
+                          ? 'Tất cả chủ đề · Mọi độ khó'
+                          : 'All topics · All levels'}
                     </Text>
                   </View>
                 </View>
@@ -768,7 +813,7 @@ export default function ReadingPracticeScreen() {
                   {activeFilterCount > 0 ? (
                     <AnimatedPressable
                       accessibilityRole="button"
-                      accessibilityLabel="Đặt lại bộ lọc"
+                      accessibilityLabel={isVi ? 'Đặt lại bộ lọc' : 'Reset filters'}
                       onPress={handleResetFilters}
                       style={{
                         flexDirection: 'row',
@@ -790,7 +835,7 @@ export default function ReadingPracticeScreen() {
                           color: colors.textSecondary,
                         }}
                       >
-                        Đặt lại
+                        {isVi ? 'Đặt lại' : 'Reset'}
                       </Text>
                     </AnimatedPressable>
                   ) : null}
@@ -829,11 +874,11 @@ export default function ReadingPracticeScreen() {
                         color: colors.textSecondary,
                       }}
                     >
-                      Độ khó bài đọc
+                      {isVi ? 'Độ khó bài đọc' : 'Passage difficulty'}
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       <AnimatedSelectionChip
-                        label="Tất cả"
+                        label={isVi ? 'Tất cả' : 'All'}
                         selected={difficulty === 'all'}
                         onPress={() => {
                           setDifficulty('all')
@@ -843,7 +888,7 @@ export default function ReadingPracticeScreen() {
                       {PRACTICE_DIFFICULTIES.map((level) => (
                         <AnimatedSelectionChip
                           key={level}
-                          label={practiceDifficultyLabel(level, true)}
+                          label={practiceDifficultyLabel(level, isVi)}
                           selected={difficulty === level}
                           onPress={() => {
                             setDifficulty(level)
@@ -905,7 +950,7 @@ export default function ReadingPracticeScreen() {
                     color: colors.textPrimary,
                   }}
                 >
-                  Không có bài đọc phù hợp
+                  {isVi ? 'Không có bài đọc phù hợp' : 'No matching passages'}
                 </Text>
                 <Text
                   style={{
@@ -914,12 +959,14 @@ export default function ReadingPracticeScreen() {
                     color: colors.textSecondary,
                   }}
                 >
-                  Hãy thử đổi định dạng bài đọc hoặc bỏ bớt bộ lọc chủ đề, độ khó.
+                  {isVi
+                    ? 'Hãy thử đổi định dạng bài đọc hoặc bỏ bớt bộ lọc chủ đề, độ khó.'
+                    : 'Try switching formats or clearing topic/difficulty filters.'}
                 </Text>
                 {activeFilterCount > 0 ? (
                   <AnimatedPressable
                     accessibilityRole="button"
-                    accessibilityLabel="Xóa bộ lọc"
+                    accessibilityLabel={isVi ? 'Xóa bộ lọc' : 'Clear filters'}
                     onPress={handleResetFilters}
                     style={{
                       paddingHorizontal: 14,
@@ -929,7 +976,7 @@ export default function ReadingPracticeScreen() {
                     }}
                   >
                     <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
-                      Đặt lại bộ lọc
+                      {isVi ? 'Đặt lại bộ lọc' : 'Reset filters'}
                     </Text>
                   </AnimatedPressable>
                 ) : null}
@@ -950,7 +997,7 @@ export default function ReadingPracticeScreen() {
           >
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Trang trước"
+              accessibilityLabel={isVi ? 'Trang trước' : 'Previous page'}
               disabled={page <= 1}
               onPress={() => setPage((prev) => Math.max(1, prev - 1))}
               style={{
@@ -986,13 +1033,13 @@ export default function ReadingPracticeScreen() {
                   fontVariant: ['tabular-nums'],
                 }}
               >
-                Trang {page} / {totalPages}
+                {isVi ? 'Trang' : 'Page'} {page} / {totalPages}
               </Text>
             </View>
 
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Trang tiếp"
+              accessibilityLabel={isVi ? 'Trang tiếp' : 'Next page'}
               disabled={page >= totalPages}
               onPress={() => setPage((prev) => Math.min(totalPages, prev + 1))}
               style={{
@@ -1049,7 +1096,7 @@ export default function ReadingPracticeScreen() {
           >
             <ActivityIndicator size="large" color={colors.primary} />
             <Text style={{ fontSize: 13, fontWeight: '700', color: colors.textPrimary }}>
-              Đang mở phiên luyện đọc…
+              {isVi ? 'Đang mở phiên luyện đọc…' : 'Opening reading session…'}
             </Text>
           </View>
         </View>

@@ -4,6 +4,7 @@
  */
 
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { router } from 'expo-router'
 import {
   Mic,
@@ -43,6 +44,8 @@ export function SpeakingHome({
   onStartExercise,
   onExploreExercises,
 }: SpeakingHomeProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const modesLens = userSpeakingProfile?.speaking_modes_lens
   const practiceEff = userSpeakingProfile?.practice_efficiency
   const remedialRecs = userSpeakingProfile?.remedial_recommendations || []
@@ -53,15 +56,15 @@ export function SpeakingHome({
   const getWeakestAreaName = (area: string) => {
     switch (area) {
       case 'Pronunciation':
-        return 'Phát âm'
+        return isVi ? 'Phát âm' : 'Pronunciation'
       case 'Fluency':
-        return 'Độ trôi chảy'
+        return isVi ? 'Độ trôi chảy' : 'Fluency'
       case 'Grammar':
-        return 'Ngữ pháp'
+        return isVi ? 'Ngữ pháp' : 'Grammar'
       case 'Vocabulary':
-        return 'Từ vựng'
+        return isVi ? 'Từ vựng' : 'Vocabulary'
       default:
-        return area || 'Đang cập nhật'
+        return area || (isVi ? 'Đang cập nhật' : 'Updating')
     }
   }
 
@@ -83,10 +86,12 @@ export function SpeakingHome({
         </View>
 
         <Text className="text-xl font-black text-textPrimary leading-7 mb-1.5">
-          Luyện Nói & Phản Xạ Tiếng Anh
+          {isVi ? 'Luyện Nói & Phản Xạ Tiếng Anh' : 'English Speaking & Reflex Practice'}
         </Text>
         <Text className="text-xs text-textSecondary leading-5 mb-4">
-          Phân tích giọng nói theo thời gian thực, đo độ chính xác ngữ âm, ngữ điệu và phát hiện lỗi tư duy dịch tiếng Việt.
+          {isVi
+            ? 'Phân tích giọng nói theo thời gian thực, đo độ chính xác ngữ âm, ngữ điệu và phát hiện lỗi tư duy dịch tiếng Việt.'
+            : 'Real-time speech analysis measuring pronunciation accuracy, intonation, and direct-translation habits.'}
         </Text>
 
         <TouchableOpacity
@@ -96,7 +101,7 @@ export function SpeakingHome({
         >
           <Layers size={16} color="#ffffff" />
           <Text className="text-xs font-black text-primaryForeground">
-            Khám phá 5 Parts TOEIC & Dạng bài
+            {isVi ? 'Khám phá 5 Parts TOEIC & Dạng bài' : 'Explore 5 TOEIC Parts & Task Types'}
           </Text>
           <ChevronRight size={16} color="#ffffff" />
         </TouchableOpacity>
@@ -110,7 +115,9 @@ export function SpeakingHome({
               <Mic size={16} color={theme.colors.primary} />
             </View>
             <Text className="text-2xl font-black text-textPrimary">{stats.total_attempts}</Text>
-            <Text className="text-[11px] font-semibold text-textTertiary mt-0.5">Tổng lượt nói</Text>
+            <Text className="text-[11px] font-semibold text-textTertiary mt-0.5">
+              {isVi ? 'Tổng lượt nói' : 'Total Attempts'}
+            </Text>
           </View>
 
           <View className="flex-1 bg-surface p-3.5 rounded-2xl border border-border/70 shadow-xs">
@@ -120,7 +127,9 @@ export function SpeakingHome({
             <Text className="text-2xl font-black text-emerald-600">
               {stats.total_attempts > 0 ? stats.average_score.toFixed(1) : '--'}
             </Text>
-            <Text className="text-[11px] font-semibold text-textTertiary mt-0.5">Điểm trung bình</Text>
+            <Text className="text-[11px] font-semibold text-textTertiary mt-0.5">
+              {isVi ? 'Điểm trung bình' : 'Average Score'}
+            </Text>
           </View>
         </View>
 
@@ -130,7 +139,9 @@ export function SpeakingHome({
               <Clock size={16} color="#f59e0b" />
             </View>
             <Text className="text-2xl font-black text-textPrimary">{stats.total_practice_minutes}m</Text>
-            <Text className="text-[11px] font-semibold text-textTertiary mt-0.5">Thời gian luyện</Text>
+            <Text className="text-[11px] font-semibold text-textTertiary mt-0.5">
+              {isVi ? 'Thời gian luyện' : 'Practice Time'}
+            </Text>
           </View>
 
           <View className="flex-1 bg-surface p-3.5 rounded-2xl border border-border/70 shadow-xs">
@@ -138,9 +149,11 @@ export function SpeakingHome({
               <AlertCircle size={16} color="#f43f5e" />
             </View>
             <Text className="text-base font-black text-rose-600 numberOfLines={1}">
-              {stats.total_attempts > 0 ? getWeakestAreaName(progress.weakest_area) : 'Chưa có dữ liệu'}
+              {stats.total_attempts > 0 ? getWeakestAreaName(progress.weakest_area) : isVi ? 'Chưa có dữ liệu' : 'No data yet'}
             </Text>
-            <Text className="text-[11px] font-semibold text-textTertiary mt-0.5">Cần chú ý nhất</Text>
+            <Text className="text-[11px] font-semibold text-textTertiary mt-0.5">
+              {isVi ? 'Cần chú ý nhất' : 'Focus Area'}
+            </Text>
           </View>
         </View>
       </View>
@@ -148,14 +161,16 @@ export function SpeakingHome({
       {/* Tiến trình 4 Năng lực Trụ cột */}
       <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
         <Text className="text-sm font-black text-textPrimary mb-3.5">
-          Tiến Trình Năng Lực Trụ Cột
+          {isVi ? 'Tiến Trình Năng Lực Trụ Cột' : 'Core Speaking Skills Progress'}
         </Text>
 
         <View className="gap-3">
           {/* Phát âm */}
           <View>
             <View className="flex-row items-center justify-between mb-1.5">
-              <Text className="text-xs font-bold text-textPrimary">Phát âm chuẩn xác (Pronunciation)</Text>
+              <Text className="text-xs font-bold text-textPrimary">
+                {isVi ? 'Phát âm chuẩn xác (Pronunciation)' : 'Pronunciation Accuracy'}
+              </Text>
               <Text className="text-xs font-black text-primary">{Math.round(progress.pronunciation)}%</Text>
             </View>
             <View className="h-2 rounded-full bg-surfaceSubtle overflow-hidden">
@@ -169,7 +184,9 @@ export function SpeakingHome({
           {/* Lưu loát */}
           <View>
             <View className="flex-row items-center justify-between mb-1.5">
-              <Text className="text-xs font-bold text-textPrimary">Độ trôi chảy & Tốc độ (Fluency)</Text>
+              <Text className="text-xs font-bold text-textPrimary">
+                {isVi ? 'Độ trôi chảy & Tốc độ (Fluency)' : 'Fluency & Pacing'}
+              </Text>
               <Text className="text-xs font-black text-emerald-600">{Math.round(progress.fluency)}%</Text>
             </View>
             <View className="h-2 rounded-full bg-surfaceSubtle overflow-hidden">
@@ -183,7 +200,9 @@ export function SpeakingHome({
           {/* Ngữ pháp */}
           <View>
             <View className="flex-row items-center justify-between mb-1.5">
-              <Text className="text-xs font-bold text-textPrimary">Cấu trúc & Ngữ pháp khi nói</Text>
+              <Text className="text-xs font-bold text-textPrimary">
+                {isVi ? 'Cấu trúc & Ngữ pháp khi nói' : 'Spoken Grammar & Structure'}
+              </Text>
               <Text className="text-xs font-black text-indigo-600">{Math.round(progress.grammar)}%</Text>
             </View>
             <View className="h-2 rounded-full bg-surfaceSubtle overflow-hidden">
@@ -197,7 +216,9 @@ export function SpeakingHome({
           {/* Từ vựng */}
           <View>
             <View className="flex-row items-center justify-between mb-1.5">
-              <Text className="text-xs font-bold text-textPrimary">Vốn từ vựng khẩu ngữ (Vocabulary)</Text>
+              <Text className="text-xs font-bold text-textPrimary">
+                {isVi ? 'Vốn từ vựng khẩu ngữ (Vocabulary)' : 'Spoken Vocabulary'}
+              </Text>
               <Text className="text-xs font-black text-amber-600">{Math.round(progress.vocabulary)}%</Text>
             </View>
             <View className="h-2 rounded-full bg-surfaceSubtle overflow-hidden">
@@ -215,21 +236,29 @@ export function SpeakingHome({
         <View className="flex-row items-center justify-between mb-2">
           <View className="flex-row items-center gap-2">
             <Compass size={18} color={theme.colors.ai} />
-            <Text className="text-sm font-black text-textPrimary">Lăng Kính Năng Lực Nói</Text>
+            <Text className="text-sm font-black text-textPrimary">
+              {isVi ? 'Lăng Kính Năng Lực Nói' : 'Speaking Modes Lens'}
+            </Text>
           </View>
           <View className="bg-indigo-500/10 px-2 py-0.5 rounded-full border border-indigo-500/20">
-            <Text className="text-[10px] font-bold text-indigo-600">Sư phạm AI</Text>
+            <Text className="text-[10px] font-bold text-indigo-600">
+              {isVi ? 'Sư phạm AI' : 'AI Pedagogy'}
+            </Text>
           </View>
         </View>
         <Text className="text-[11px] text-textSecondary leading-4 mb-3.5">
-          So sánh giữa khả năng đọc có kịch bản mẫu (Controlled) và tự phản xạ ứng biến tức thì (Spontaneous).
+          {isVi
+            ? 'So sánh giữa khả năng đọc có kịch bản mẫu (Controlled) và tự phản xạ ứng biến tức thì (Spontaneous).'
+            : 'Compare scripted speaking accuracy (Controlled) against real-time improvisation (Spontaneous).'}
         </Text>
 
         <View className="space-y-3 gap-3">
           {/* Controlled */}
           <View className="bg-surfaceSubtle p-3 rounded-2xl border border-border/60">
             <View className="flex-row items-center justify-between mb-1">
-              <Text className="text-xs font-bold text-textPrimary">Nói có định hướng (Controlled)</Text>
+              <Text className="text-xs font-bold text-textPrimary">
+                {isVi ? 'Nói có định hướng (Controlled)' : 'Controlled Speaking'}
+              </Text>
               <Text className="text-xs font-black text-indigo-600">
                 {modesLens ? modesLens.controlled_avg_score.toFixed(1) : (stats.average_score || 80).toFixed(1)}/100
               </Text>
@@ -246,14 +275,16 @@ export function SpeakingHome({
               />
             </View>
             <Text className="text-[10px] text-textTertiary">
-              Đọc to đoạn văn (Part 1), Bắt chước (Shadowing)
+              {isVi ? 'Đọc to đoạn văn (Part 1), Bắt chước (Shadowing)' : 'Read Aloud (Part 1), Shadowing'}
             </Text>
           </View>
 
           {/* Spontaneous */}
           <View className="bg-surfaceSubtle p-3 rounded-2xl border border-border/60">
             <View className="flex-row items-center justify-between mb-1">
-              <Text className="text-xs font-bold text-textPrimary">Phản xạ tự do (Spontaneous)</Text>
+              <Text className="text-xs font-bold text-textPrimary">
+                {isVi ? 'Phản xạ tự do (Spontaneous)' : 'Spontaneous Speaking'}
+              </Text>
               <Text className="text-xs font-black text-amber-600">
                 {modesLens ? modesLens.spontaneous_avg_score.toFixed(1) : (stats.average_score ? stats.average_score * 0.9 : 75).toFixed(1)}/100
               </Text>
@@ -270,7 +301,9 @@ export function SpeakingHome({
               />
             </View>
             <Text className="text-[10px] text-textTertiary">
-              Miêu tả tranh (Part 2), Trả lời câu hỏi (Part 3), Trình bày quan điểm (Part 5)
+              {isVi
+                ? 'Miêu tả tranh (Part 2), Trả lời câu hỏi (Part 3), Trình bày quan điểm (Part 5)'
+                : 'Describe a Picture (Part 2), Respond to Questions (Part 3), Express an Opinion (Part 5)'}
             </Text>
           </View>
         </View>
@@ -281,7 +314,9 @@ export function SpeakingHome({
         <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
           <View className="flex-row items-center gap-2 mb-3">
             <Award size={18} color="#10b981" />
-            <Text className="text-sm font-black text-textPrimary">Chỉ Số Hiệu Suất Nói</Text>
+            <Text className="text-sm font-black text-textPrimary">
+              {isVi ? 'Chỉ Số Hiệu Suất Nói' : 'Speaking Efficiency Metrics'}
+            </Text>
           </View>
 
           <View className="flex-row justify-around py-2 border-t border-b border-border/60">
@@ -289,21 +324,27 @@ export function SpeakingHome({
               <Text className="text-xl font-black text-primary">
                 {practiceEff.first_take_avg_score.toFixed(1)}
               </Text>
-              <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">Lượt đầu tiên</Text>
+              <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
+                {isVi ? 'Lượt đầu tiên' : 'First Take'}
+              </Text>
             </View>
             <View className="w-[1px] bg-border" />
             <View className="items-center">
               <Text className="text-xl font-black text-emerald-600">
                 {practiceEff.best_take_avg_score.toFixed(1)}
               </Text>
-              <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">Lượt tốt nhất</Text>
+              <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
+                {isVi ? 'Lượt tốt nhất' : 'Best Take'}
+              </Text>
             </View>
             <View className="w-[1px] bg-border" />
             <View className="items-center">
               <Text className="text-xl font-black text-indigo-600">
                 +{practiceEff.score_gain_avg.toFixed(1)}
               </Text>
-              <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">Mức tiến bộ</Text>
+              <Text className="text-[10px] font-bold text-textTertiary uppercase mt-0.5">
+                {isVi ? 'Mức tiến bộ' : 'Score Gain'}
+              </Text>
             </View>
           </View>
         </View>
@@ -314,7 +355,9 @@ export function SpeakingHome({
         <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
           <View className="flex-row items-center gap-2 mb-3">
             <Sparkles size={18} color={theme.colors.ai} />
-            <Text className="text-sm font-black text-textPrimary">Khắc Phục Điểm Yếu Gợi Ý</Text>
+            <Text className="text-sm font-black text-textPrimary">
+              {isVi ? 'Khắc Phục Điểm Yếu Gợi Ý' : 'Recommended Skill Fixes'}
+            </Text>
           </View>
           <View className="gap-2.5">
             {remedialRecs.slice(0, 3).map((rec, index) => (
@@ -331,7 +374,9 @@ export function SpeakingHome({
                   onPress={onExploreExercises}
                   activeOpacity={0.8}
                 >
-                  <Text className="text-[11px] font-bold text-primaryForeground">Luyện</Text>
+                  <Text className="text-[11px] font-bold text-primaryForeground">
+                    {isVi ? 'Luyện' : 'Practice'}
+                  </Text>
                 </TouchableOpacity>
               </View>
             ))}
@@ -343,17 +388,23 @@ export function SpeakingHome({
       {featuredExercise && (
         <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
           <View className="flex-row items-center justify-between mb-3">
-            <Text className="text-sm font-black text-textPrimary">Bài Tập Đề Xuất Hôm Nay</Text>
+            <Text className="text-sm font-black text-textPrimary">
+              {isVi ? 'Bài Tập Đề Xuất Hôm Nay' : 'Recommended Exercise Today'}
+            </Text>
             <View className="bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-              <Text className="text-[10px] font-bold text-emerald-600">Dành cho bạn</Text>
+              <Text className="text-[10px] font-bold text-emerald-600">
+                {isVi ? 'Dành cho bạn' : 'For you'}
+              </Text>
             </View>
           </View>
 
           <Text className="text-base font-black text-textPrimary mb-1">
-            {featuredExercise.title_vi || featuredExercise.title}
+            {isVi ? featuredExercise.title_vi || featuredExercise.title : featuredExercise.title || featuredExercise.title_vi}
           </Text>
           <Text className="text-xs text-textSecondary leading-5 mb-4" numberOfLines={2}>
-            {featuredExercise.description_vi || featuredExercise.description || featuredExercise.prompt_text_en}
+            {isVi
+              ? featuredExercise.description_vi || featuredExercise.description || featuredExercise.prompt_text_en
+              : featuredExercise.description || featuredExercise.prompt_text_en || featuredExercise.description_vi}
           </Text>
 
           <View className="flex-row items-center justify-between">
@@ -376,7 +427,9 @@ export function SpeakingHome({
               activeOpacity={0.85}
             >
               <Play size={14} color="#ffffff" fill="#ffffff" />
-              <Text className="text-xs font-bold text-primaryForeground">Bắt đầu ngay</Text>
+              <Text className="text-xs font-bold text-primaryForeground">
+                {isVi ? 'Bắt đầu ngay' : 'Start Now'}
+              </Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -394,10 +447,12 @@ export function SpeakingHome({
           </View>
           <View className="flex-1">
             <Text className="text-xs font-black text-textPrimary">
-              Bảng Phiên Âm Quốc Tế IPA (44 Âm)
+              {isVi ? 'Bảng Phiên Âm Quốc Tế IPA (44 Âm)' : 'IPA Phonetic Chart (44 Sounds)'}
             </Text>
             <Text className="text-[11px] text-textSecondary leading-4 mt-0.5">
-              Luyện chuẩn khẩu hình và âm vị để tăng điểm Speaking phát âm
+              {isVi
+                ? 'Luyện chuẩn khẩu hình và âm vị để tăng điểm Speaking phát âm'
+                : 'Master mouth shape and phonemes to boost your Speaking pronunciation score'}
             </Text>
           </View>
         </View>

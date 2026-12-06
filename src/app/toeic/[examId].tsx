@@ -59,7 +59,8 @@ interface FlatQuestion {
 }
 
 export default function ToeicExamRoomScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const router = useRouter()
   const queryClient = useQueryClient()
   const { examId } = useLocalSearchParams<{ examId: string }>()
@@ -323,9 +324,15 @@ export default function ToeicExamRoomScreen() {
     showConfirm({
       title: t('toeicExam.leaveExamTitle'),
       message: hasAnswered
-        ? `Bạn đã trả lời ${answeredCount}/${totalQuestions} câu. Nếu thoát ngay bây giờ, hệ thống sẽ tự động nộp bài và lưu kết quả vào Lịch sử bài kiểm tra.`
+        ? isVi
+          ? `Bạn đã trả lời ${answeredCount}/${totalQuestions} câu. Nếu thoát ngay bây giờ, hệ thống sẽ tự động nộp bài và lưu kết quả vào Lịch sử bài kiểm tra.`
+          : `You have answered ${answeredCount}/${totalQuestions} questions. Leaving now will automatically submit and save your result to Exam History.`
         : t('toeicExam.leaveExamMsg'),
-      confirmText: hasAnswered ? 'Nộp bài & Thoát' : t('toeicExam.leaveExamConfirm'),
+      confirmText: hasAnswered
+        ? isVi
+          ? 'Nộp bài & Thoát'
+          : 'Submit & Exit'
+        : t('toeicExam.leaveExamConfirm'),
       cancelText: t('toeicExam.continueExam'),
       variant: hasAnswered ? 'primary' : 'destructive',
       onConfirm: async () => {
@@ -517,7 +524,9 @@ export default function ToeicExamRoomScreen() {
       if (options?.silent) {
         showToast({
           type: 'success',
-          message: 'Đã tự động nộp bài và lưu vào Lịch sử bài kiểm tra.',
+          message: isVi
+            ? 'Đã tự động nộp bài và lưu vào Lịch sử bài kiểm tra.'
+            : 'Automatically submitted and saved to Exam History.',
         })
         return true
       }

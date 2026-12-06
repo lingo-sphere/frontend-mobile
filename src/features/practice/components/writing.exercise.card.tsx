@@ -1,5 +1,6 @@
 // Bộ thẻ hiển thị bài tập viết, bản nháp đang dở, lịch sử nộp bài và khung tải cho màn hình Luyện viết Writing
 import { Text, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
   Award,
@@ -50,13 +51,25 @@ const FORMAT_LABELS: Record<string, string> = {
   DIARY: 'Nhật ký',
 }
 
-export function getWritingFormatMeta(type: string): WritingFormatMeta {
+const FORMAT_LABELS_EN: Record<string, string> = {
+  DESCRIBE_PICTURE: 'Describe a Picture',
+  WRITE_EMAIL: 'Email Response',
+  EXPRESS_OPINION: 'Opinion Essay',
+  SENTENCE_COMPLETION: 'Sentence Completion',
+  SENTENCE_ARRANGEMENT: 'Sentence Arrangement',
+  PARAPHRASING: 'Paraphrasing',
+  KEYWORD_WRITING: 'Keyword Writing',
+  TOPIC_WRITING: 'Topic Writing',
+  DIARY: 'Journal',
+}
+
+export function getWritingFormatMeta(type: string, isVi = true): WritingFormatMeta {
   switch (type) {
     case 'DESCRIBE_PICTURE':
       return {
         key: type,
-        label: 'Mô tả tranh',
-        shortLabel: 'Mô tả tranh',
+        label: isVi ? 'Mô tả tranh' : 'Describe a Picture',
+        shortLabel: isVi ? 'Mô tả tranh' : 'Picture',
         accent: '#059669',
         softLight: '#ECFDF5',
         softDark: 'rgba(16, 185, 129, 0.18)',
@@ -65,7 +78,7 @@ export function getWritingFormatMeta(type: string): WritingFormatMeta {
     case 'WRITE_EMAIL':
       return {
         key: type,
-        label: 'Phản hồi email',
+        label: isVi ? 'Phản hồi email' : 'Email Response',
         shortLabel: 'Email',
         accent: '#2563EB',
         softLight: '#EFF6FF',
@@ -75,8 +88,8 @@ export function getWritingFormatMeta(type: string): WritingFormatMeta {
     case 'EXPRESS_OPINION':
       return {
         key: type,
-        label: 'Viết bài luận',
-        shortLabel: 'Bài luận',
+        label: isVi ? 'Viết bài luận' : 'Opinion Essay',
+        shortLabel: isVi ? 'Bài luận' : 'Essay',
         accent: '#EA580C',
         softLight: '#FFF7ED',
         softDark: 'rgba(249, 115, 22, 0.18)',
@@ -85,8 +98,8 @@ export function getWritingFormatMeta(type: string): WritingFormatMeta {
     case '':
       return {
         key: '',
-        label: 'Tất cả dạng bài',
-        shortLabel: 'Tất cả',
+        label: isVi ? 'Tất cả dạng bài' : 'All task types',
+        shortLabel: isVi ? 'Tất cả' : 'All',
         accent: '#2B35CE',
         softLight: '#EEF2FF',
         softDark: 'rgba(99, 102, 241, 0.2)',
@@ -95,8 +108,12 @@ export function getWritingFormatMeta(type: string): WritingFormatMeta {
     default:
       return {
         key: type,
-        label: FORMAT_LABELS[type] || 'Bài viết',
-        shortLabel: FORMAT_LABELS[type] || 'Bài viết',
+        label: isVi
+          ? FORMAT_LABELS[type] || 'Bài viết'
+          : FORMAT_LABELS_EN[type] || 'Writing',
+        shortLabel: isVi
+          ? FORMAT_LABELS[type] || 'Bài viết'
+          : FORMAT_LABELS_EN[type] || 'Writing',
         accent: '#7C3AED',
         softLight: '#F5F3FF',
         softDark: 'rgba(139, 92, 246, 0.18)',
@@ -145,8 +162,10 @@ export function WritingExerciseCard({
   exercise,
   onSelect,
 }: WritingExerciseCardProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
-  const meta = getWritingFormatMeta(exercise.exercise_type)
+  const meta = getWritingFormatMeta(exercise.exercise_type, isVi)
   const TypeIcon = meta.icon
   const cefr = exercise.cefr_level || 'B1'
   const cefrTone = getCefrPalette(cefr, isDark)
@@ -156,20 +175,29 @@ export function WritingExerciseCard({
       exercise.writing_level,
       exercise.cefr_level,
     ),
-    true,
+    isVi,
   )
-  const snippet =
-    exercise.prompt_vi ||
-    exercise.prompt_en ||
-    exercise.prompt ||
-    exercise.description_vi ||
-    exercise.description ||
-    ''
+  const title = isVi
+    ? exercise.title_vi || exercise.title
+    : exercise.title || exercise.title_vi
+  const snippet = isVi
+    ? exercise.prompt_vi ||
+      exercise.prompt_en ||
+      exercise.prompt ||
+      exercise.description_vi ||
+      exercise.description ||
+      ''
+    : exercise.prompt_en ||
+      exercise.prompt ||
+      exercise.description ||
+      exercise.prompt_vi ||
+      exercise.description_vi ||
+      ''
 
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={`Mở bài viết ${exercise.title_vi || exercise.title}`}
+      accessibilityLabel={isVi ? `Mở bài viết ${title}` : `Open writing task ${title}`}
       onPress={() => onSelect(exercise)}
       style={{
         backgroundColor: colors.surface,
@@ -247,7 +275,9 @@ export function WritingExerciseCard({
               >
                 {exercise.grading_standard === 'TOEIC'
                   ? 'TOEIC Writing'
-                  : 'Giao tiếp thực tế'}
+                  : isVi
+                    ? 'Giao tiếp thực tế'
+                    : 'Everyday Writing'}
               </Text>
             </View>
           </View>
@@ -284,7 +314,7 @@ export function WritingExerciseCard({
             letterSpacing: -0.2,
           }}
         >
-          {exercise.title_vi || exercise.title}
+          {title}
         </Text>
 
         {snippet ? (
@@ -340,7 +370,7 @@ export function WritingExerciseCard({
                   color: colors.textSecondary,
                 }}
               >
-                {exercise.min_words ?? 0}–{exercise.max_words || '∞'} từ
+                {exercise.min_words ?? 0}–{exercise.max_words || '∞'} {isVi ? 'từ' : 'words'}
               </Text>
             </View>
 
@@ -354,7 +384,7 @@ export function WritingExerciseCard({
                     color: isDark ? '#FB923C' : '#C2410C',
                   }}
                 >
-                  {exercise.keywords.length} từ khóa
+                  {exercise.keywords.length} {isVi ? 'từ khóa' : 'keywords'}
                 </Text>
               </View>
             ) : null}
@@ -392,7 +422,7 @@ export function WritingExerciseCard({
             }}
           >
             <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
-              Viết ngay
+              {isVi ? 'Viết ngay' : 'Write now'}
             </Text>
             <ArrowRight size={13} color="#FFFFFF" />
           </View>
@@ -411,11 +441,13 @@ export function WritingDraftCard({
   wordCount: number
   onResume: () => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={`Tiếp tục bản nháp ${title}`}
+      accessibilityLabel={isVi ? `Tiếp tục bản nháp ${title}` : `Resume draft ${title}`}
       onPress={onResume}
       style={{
         flexDirection: 'row',
@@ -449,7 +481,7 @@ export function WritingDraftCard({
             color: isDark ? '#FBBF24' : '#B45309',
           }}
         >
-          Bản nháp trên máy · {wordCount} từ
+          {isVi ? `Bản nháp trên máy · ${wordCount} từ` : `Device draft · ${wordCount} words`}
         </Text>
         <Text
           numberOfLines={1}
@@ -476,7 +508,7 @@ export function WritingDraftCard({
       >
         <Play size={11} color="#FFFFFF" fill="#FFFFFF" />
         <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
-          Viết tiếp
+          {isVi ? 'Viết tiếp' : 'Resume'}
         </Text>
       </View>
     </AnimatedPressable>
@@ -490,6 +522,8 @@ export function WritingHistoryCard({
   row: WritingSubmission
   onOpen: () => void
 }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const scoreText = writingScoreLabel(row)
   const numericScore =
@@ -510,16 +544,20 @@ export function WritingHistoryCard({
           ? { color: '#F59E0B', bg: isDark ? 'rgba(245, 158, 11, 0.16)' : '#FFFBEB' }
           : { color: '#F43F5E', bg: isDark ? 'rgba(244, 63, 94, 0.16)' : '#FFF1F2' }
 
-  const title =
-    row.exercise?.title_vi ||
-    row.exercise?.title ||
-    row.task_snapshot?.title ||
-    'Bài viết đã lưu'
+  const title = isVi
+    ? row.exercise?.title_vi ||
+      row.exercise?.title ||
+      row.task_snapshot?.title ||
+      'Bài viết đã lưu'
+    : row.exercise?.title ||
+      row.exercise?.title_vi ||
+      row.task_snapshot?.title ||
+      'Saved writing'
 
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={`Xem chi tiết ${title}`}
+      accessibilityLabel={isVi ? `Xem chi tiết ${title}` : `View details for ${title}`}
       onPress={onOpen}
       style={{
         backgroundColor: colors.surface,
@@ -566,12 +604,12 @@ export function WritingHistoryCard({
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary }}>
-              {row.word_count} từ
+              {row.word_count} {isVi ? 'từ' : 'words'}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
               <Clock size={11} color={colors.textTertiary} />
               <Text style={{ fontSize: 11, color: colors.textTertiary }}>
-                {new Date(row.created_at).toLocaleDateString('vi-VN')}
+                {new Date(row.created_at).toLocaleDateString(isVi ? 'vi-VN' : 'en-US')}
               </Text>
             </View>
           </View>

@@ -4,6 +4,7 @@
  */
 
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { Lock } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { CEFRLevel, GrammarLevelSummary } from '@/features/practice/types/grammar.practice'
@@ -18,13 +19,14 @@ const CEFR_LEVEL_METAS: Array<{
   level: CEFRLevel
   name: string
   desc: string
+  descEn: string
 }> = [
-  { level: 'A1', name: 'Beginner', desc: 'Nền tảng' },
-  { level: 'A2', name: 'Elementary', desc: 'Cơ bản' },
-  { level: 'B1', name: 'Intermediate', desc: 'Độc lập' },
-  { level: 'B2', name: 'Upper-Inter', desc: 'Phức tạp' },
-  { level: 'C1', name: 'Advanced', desc: 'Nâng cao' },
-  { level: 'C2', name: 'Proficient', desc: 'Thành thạo' },
+  { level: 'A1', name: 'Beginner', desc: 'Nền tảng', descEn: 'Foundation' },
+  { level: 'A2', name: 'Elementary', desc: 'Cơ bản', descEn: 'Basic' },
+  { level: 'B1', name: 'Intermediate', desc: 'Độc lập', descEn: 'Independent' },
+  { level: 'B2', name: 'Upper-Inter', desc: 'Phức tạp', descEn: 'Complex' },
+  { level: 'C1', name: 'Advanced', desc: 'Nâng cao', descEn: 'Advanced' },
+  { level: 'C2', name: 'Proficient', desc: 'Thành thạo', descEn: 'Mastery' },
 ]
 
 export function GrammarLevelSelector({
@@ -32,6 +34,8 @@ export function GrammarLevelSelector({
   levels,
   onSelectLevel,
 }: GrammarLevelSelectorProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   return (
     <View className="mb-3">
       <ScrollView
@@ -74,7 +78,7 @@ export function GrammarLevelSelector({
                 ) : (
                   <View className="px-1.5 py-0.5 rounded bg-emerald-500/15">
                     <Text className="text-[9px] font-black text-emerald-700">
-                      MỞ
+                      {isVi ? 'MỞ' : 'OPEN'}
                     </Text>
                   </View>
                 )}
@@ -91,7 +95,7 @@ export function GrammarLevelSelector({
               </Text>
 
               <Text className="text-[10px] text-textTertiary font-medium mt-0.5">
-                {item.desc}
+                {isVi ? item.desc : item.descEn}
               </Text>
             </TouchableOpacity>
           )

@@ -15,6 +15,7 @@ import {
   ScrollView,
   ActivityIndicator,
 } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   Clock,
@@ -56,8 +57,13 @@ export function ReadingWorkspace({
   onBack,
   onFinish,
 }: ReadingWorkspaceProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const questions: ReadingQuestion[] = passage.questions || []
   const readingType = passage.reading_type || 'PART_7'
+  const passageTitle = isVi
+    ? passage.title_vi || passage.title
+    : passage.title || passage.title_vi
 
   // View state: 'passage' (Đọc tài liệu) | 'questions' (Trả lời câu hỏi)
   const [activeView, setActiveView] = useState<'passage' | 'questions'>(
@@ -84,7 +90,11 @@ export function ReadingWorkspace({
       await state.exit()
       onBack()
     } catch {
-      setExitError('Chưa đồng bộ được tiến độ. Hãy thử lại trước khi thoát.')
+      setExitError(
+        isVi
+          ? 'Chưa đồng bộ được tiến độ. Hãy thử lại trước khi thoát.'
+          : 'Could not sync progress. Please try again before exiting.',
+      )
     }
   }
   if (!state.ready) return <Loading />
@@ -101,23 +111,23 @@ export function ReadingWorkspace({
   const formatSkillLabel = (skillType?: string) => {
     switch (skillType) {
       case 'MAIN_IDEA':
-        return 'Ý chính của bài'
+        return isVi ? 'Ý chính của bài' : 'Main Idea'
       case 'SPECIFIC_DETAIL':
-        return 'Chi tiết cụ thể'
+        return isVi ? 'Chi tiết cụ thể' : 'Specific Detail'
       case 'VOCABULARY_IN_CONTEXT':
-        return 'Từ vựng ngữ cảnh'
+        return isVi ? 'Từ vựng ngữ cảnh' : 'Vocabulary in Context'
       case 'INFERENCE':
-        return 'Suy luận logic'
+        return isVi ? 'Suy luận logic' : 'Inference'
       case 'SENTENCE_INSERTION':
-        return 'Điền câu vào đoạn'
+        return isVi ? 'Điền câu vào đoạn' : 'Sentence Insertion'
       case 'PARTS_OF_SPEECH':
-        return 'Từ loại & Ngữ pháp'
+        return isVi ? 'Từ loại & Ngữ pháp' : 'Parts of Speech'
       case 'VERB_TENSE':
-        return 'Chia thì động từ'
+        return isVi ? 'Chia thì động từ' : 'Verb Tense'
       case 'TASK_CONSTRAINTS':
-        return 'Tiêu chí ràng buộc'
+        return isVi ? 'Tiêu chí ràng buộc' : 'Task Constraints'
       default:
-        return 'Đọc hiểu'
+        return isVi ? 'Đọc hiểu' : 'Reading Comprehension'
     }
   }
 
@@ -139,7 +149,9 @@ export function ReadingWorkspace({
           className="flex-row items-center gap-1.5 py-1 px-2.5 -ml-2 rounded-xl active:bg-surfaceSubtle"
         >
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
-          <Text className="text-xs font-bold text-textPrimary">Thoát</Text>
+          <Text className="text-xs font-bold text-textPrimary">
+            {isVi ? 'Thoát' : 'Exit'}
+          </Text>
         </TouchableOpacity>
 
         <View className="items-center flex-1 mx-2">
@@ -147,10 +159,11 @@ export function ReadingWorkspace({
             className="text-xs font-black text-textPrimary"
             numberOfLines={1}
           >
-            {passage.title_vi || passage.title}
+            {passageTitle}
           </Text>
           <Text className="text-[10px] text-textTertiary font-semibold">
-            {passage.cefr_level || 'B1'} • {questions.length} câu hỏi
+            {passage.cefr_level || 'B1'} • {questions.length}{' '}
+            {isVi ? 'câu hỏi' : 'questions'}
           </Text>
         </View>
 
@@ -200,7 +213,7 @@ export function ReadingWorkspace({
                 : 'text-textSecondary'
             }`}
           >
-            Bài Đọc & Dữ Liệu
+            {isVi ? 'Bài Đọc & Dữ Liệu' : 'Passage & Data'}
           </Text>
         </TouchableOpacity>
 
@@ -228,7 +241,7 @@ export function ReadingWorkspace({
                 : 'text-textSecondary'
             }`}
           >
-            Câu Hỏi ({answeredCount}/{questions.length})
+            {isVi ? 'Câu Hỏi' : 'Questions'} ({answeredCount}/{questions.length})
           </Text>
         </TouchableOpacity>
       </View>
@@ -246,7 +259,7 @@ export function ReadingWorkspace({
             <PracticeAttachment
               id={passage.media_id}
               kind={passage.media_type}
-              title={passage.title_vi || passage.title}
+              title={passageTitle || ''}
             />
           )}
           {/* Format 1: TOEIC Part 6 (Text Completion) */}
@@ -257,7 +270,9 @@ export function ReadingWorkspace({
                   TOEIC Part 6: Text Completion
                 </Text>
                 <Text className="text-[10px] text-textTertiary font-semibold">
-                  Chạm vào ô đục lỗ để làm bài
+                  {isVi
+                    ? 'Chạm vào ô đục lỗ để làm bài'
+                    : 'Switch to Questions tab to answer blanks'}
                 </Text>
               </View>
 
@@ -276,7 +291,7 @@ export function ReadingWorkspace({
                 </Text>
                 {passage.source ? (
                   <Text className="text-[11px] text-textTertiary font-medium">
-                    Nguồn: {passage.source}
+                    {isVi ? 'Nguồn' : 'Source'}: {passage.source}
                   </Text>
                 ) : null}
               </View>
@@ -295,7 +310,7 @@ export function ReadingWorkspace({
                 <View className="flex-row items-center gap-1.5 mb-2">
                   <Target size={15} color={theme.colors.primary} />
                   <Text className="text-xs font-black text-primary uppercase tracking-wider">
-                    Nhiệm Vụ Của Bạn (Mission Brief)
+                    {isVi ? 'Nhiệm Vụ Của Bạn (Mission Brief)' : 'Your Mission Brief'}
                   </Text>
                 </View>
 
@@ -308,7 +323,7 @@ export function ReadingWorkspace({
                 {!!passage.passage_metadata?.requirements && (
                   <View className="pt-2.5 border-t border-primary/15 gap-1.5">
                     <Text className="text-[10px] font-black uppercase text-textTertiary tracking-wider">
-                      Tiêu chí cần đạt:
+                      {isVi ? 'Tiêu chí cần đạt:' : 'Requirements:'}
                     </Text>
                     {passage.passage_metadata.requirements.map((req, idx) => (
                       <View key={idx} className="flex-row items-center gap-2">
@@ -326,7 +341,7 @@ export function ReadingWorkspace({
               {passage.passage_metadata?.data_cards ? (
                 <View className="gap-2.5">
                   <Text className="text-xs font-black text-textPrimary uppercase tracking-wider px-1">
-                    Bảng Thẻ Dữ Liệu Đối Chiếu
+                    {isVi ? 'Bảng Thẻ Dữ Liệu Đối Chiếu' : 'Reference Data Cards'}
                   </Text>
                   {passage.passage_metadata.data_cards.map((card) => (
                     <View
@@ -377,7 +392,7 @@ export function ReadingWorkspace({
                   >
                     <View className="bg-primary px-2.5 py-0.5 rounded-lg self-start mb-2">
                       <Text className="text-xs font-black text-white">
-                        Đoạn [{p.key}] — {p.title}
+                        {isVi ? 'Đoạn' : 'Paragraph'} [{p.key}] — {p.title}
                       </Text>
                     </View>
                     <Text className="text-xs text-textSecondary leading-5">
@@ -403,7 +418,7 @@ export function ReadingWorkspace({
           >
             <Layers size={16} color="#ffffff" />
             <Text className="text-xs font-black text-primaryForeground">
-              Chuyển Sang Trả Lời Câu Hỏi ({answeredCount}/{questions.length})
+              {isVi ? 'Chuyển Sang Trả Lời Câu Hỏi' : 'Go to Questions'} ({answeredCount}/{questions.length})
             </Text>
             <ChevronRight size={16} color="#ffffff" />
           </TouchableOpacity>
@@ -421,10 +436,11 @@ export function ReadingWorkspace({
           <View className="mb-4 bg-surface p-3 rounded-2xl border border-border/80 shadow-sm">
             <View className="flex-row items-center justify-between mb-2">
               <Text className="text-xs font-black text-textPrimary">
-                Danh sách câu hỏi
+                {isVi ? 'Danh sách câu hỏi' : 'Question List'}
               </Text>
               <Text className="text-[10px] font-bold text-textTertiary">
-                {answeredCount} / {questions.length} câu đã trả lời
+                {answeredCount} / {questions.length}{' '}
+                {isVi ? 'câu đã trả lời' : 'answered'}
               </Text>
             </View>
 
@@ -476,7 +492,7 @@ export function ReadingWorkspace({
               {/* Question Index & Skill Badge */}
               <View className="flex-row items-center justify-between mb-2">
                 <Text className="text-[10px] font-black uppercase text-primary tracking-wider">
-                  Câu {activeQuestionIndex + 1} / {questions.length}
+                  {isVi ? 'Câu' : 'Question'} {activeQuestionIndex + 1} / {questions.length}
                 </Text>
                 <View className="bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
                   <Text className="text-[10px] font-black text-primary">
@@ -489,7 +505,7 @@ export function ReadingWorkspace({
               <Text className="text-sm font-black text-textPrimary leading-5 mb-1">
                 {currentQuestion.question_text_en}
               </Text>
-              {currentQuestion.question_text_vi ? (
+              {isVi && currentQuestion.question_text_vi ? (
                 <Text className="text-xs text-textSecondary italic leading-4 mb-2">
                   {currentQuestion.question_text_vi}
                 </Text>
@@ -562,7 +578,7 @@ export function ReadingWorkspace({
                 >
                   <ChevronLeft size={16} color={theme.colors.textPrimary} />
                   <Text className="text-xs font-bold text-textPrimary">
-                    Câu Trước
+                    {isVi ? 'Câu Trước' : 'Previous'}
                   </Text>
                 </TouchableOpacity>
 
@@ -572,7 +588,7 @@ export function ReadingWorkspace({
                 >
                   <BookOpen size={14} color={theme.colors.primary} />
                   <Text className="text-xs font-black text-primary">
-                    Xem Bài Đọc
+                    {isVi ? 'Xem Bài Đọc' : 'View Passage'}
                   </Text>
                 </TouchableOpacity>
 
@@ -590,7 +606,7 @@ export function ReadingWorkspace({
                   }`}
                 >
                   <Text className="text-xs font-bold text-textPrimary">
-                    Câu Sau
+                    {isVi ? 'Câu Sau' : 'Next'}
                   </Text>
                   <ChevronRight size={16} color={theme.colors.textPrimary} />
                 </TouchableOpacity>
@@ -604,12 +620,18 @@ export function ReadingWorkspace({
       <View className="p-4 bg-surface border-t border-border/80 flex-row items-center justify-between">
         <View>
           <Text className="text-xs font-black text-textPrimary">
-            Đã làm {answeredCount} / {questions.length} câu
+            {isVi
+              ? `Đã làm ${answeredCount} / ${questions.length} câu`
+              : `Answered ${answeredCount} / ${questions.length}`}
           </Text>
           <Text className="text-[10px] text-textTertiary font-semibold">
             {answeredCount === questions.length
-              ? 'Sẵn sàng nộp bài!'
-              : `Còn ${questions.length - answeredCount} câu chưa chọn`}
+              ? isVi
+                ? 'Sẵn sàng nộp bài!'
+                : 'Ready to submit!'
+              : isVi
+                ? `Còn ${questions.length - answeredCount} câu chưa chọn`
+                : `${questions.length - answeredCount} unanswered`}
           </Text>
         </View>
 
@@ -627,7 +649,7 @@ export function ReadingWorkspace({
             <>
               <Check size={16} color="#ffffff" />
               <Text className="text-xs font-black text-primaryForeground">
-                Nộp Bài
+                {isVi ? 'Nộp Bài' : 'Submit'}
               </Text>
             </>
           )}

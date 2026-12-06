@@ -36,7 +36,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAllCoursesQuery, useEnrolledCoursesQuery } from '@/features/courses/hooks/use.courses.query'
-import { usePracticeDashboardQuery, useSkillsWeaknessesQuery } from '@/features/progress/hooks/use.progress.query'
+import { useCoursesProgressQuery, usePracticeDashboardQuery } from '@/features/progress/hooks/use.progress.query'
 import { HomePracticeMistakesCard } from '@/features/progress/components/home.practice.mistakes.card'
 import type { TimePeriod } from '@/features/progress/types/progress.types'
 import { userService } from '@/features/user/services/user.service'
@@ -59,8 +59,8 @@ export default function DashboardScreen() {
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>('7d')
   const { data: courses = [], refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
   const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
+  const { data: coursesProgress = [], refetch: refetchCoursesProgress } = useCoursesProgressQuery(isAuthenticated)
   const { data: practiceDashboard, refetch: refetchPracticeDashboard } = usePracticeDashboardQuery(selectedPeriod, isAuthenticated)
-  const { data: allWeaknesses = [], refetch: refetchWeaknesses } = useSkillsWeaknessesQuery(12, isAuthenticated)
   const { data: cartData } = useCartQuery(isAuthenticated)
   const {
     champion: streakChampion,
@@ -84,8 +84,8 @@ export default function DashboardScreen() {
       checkAuth(),
       refetchCourses(),
       refetchEnrolled(),
+      refetchCoursesProgress(),
       refetchPracticeDashboard(),
-      refetchWeaknesses(),
       refetchStreakLeaderboard(),
     ])
     setRefreshing(false)
@@ -112,11 +112,20 @@ export default function DashboardScreen() {
       const enrollment = enrolledCourses[0]
       const courseObj = enrollment.course
       const courseId = enrollment.course_id || courseObj?._id || ''
+      const matchedProgress = coursesProgress.find(
+        (cp) =>
+          String(cp.course_id) === String(enrollment.course_id) ||
+          (Boolean(courseId) && String(cp.course_id) === String(courseId)),
+      )
+      const rawProgress =
+        typeof matchedProgress?.progress_percentage === 'number'
+          ? matchedProgress.progress_percentage
+          : (enrollment.progress_percent ?? 0)
       return {
         id: courseId,
         title: courseObj?.title || t('dashboard.studyContinue'),
         description: courseObj?.description || t('dashboard.continueCourseTitle'),
-        progress: enrollment.progress_percent ?? 0,
+        progress: Math.min(100, Math.max(0, Math.round(rawProgress))),
       }
     }
     if (courses && courses.length > 0) {
@@ -129,7 +138,7 @@ export default function DashboardScreen() {
       }
     }
     return null
-  }, [enrolledCourses, courses, t])
+  }, [enrolledCourses, coursesProgress, courses, t])
 
   const completedGoalsCount = Object.values(completedTasks).filter(Boolean).length
 
@@ -1044,9 +1053,8 @@ export default function DashboardScreen() {
                 []
               }
               weaknesses={[
-                ...(practiceDashboard?.top_weaknesses || []),
                 ...(practiceDashboard?.analytics?.weaknesses || []),
-                ...allWeaknesses,
+                ...(practiceDashboard?.top_weaknesses || []),
               ]}
               contextPerformance={practiceDashboard?.growth_analytics?.context_performance || []}
             />

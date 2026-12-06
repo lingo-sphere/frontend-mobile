@@ -46,7 +46,7 @@ export default function SystemDecksScreen() {
   const router = useRouter()
   const { i18n } = useTranslation()
   const { colors, isDark } = useTheme()
-  const isVi = i18n.language !== 'en'
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
 
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id

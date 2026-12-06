@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRef, useState } from 'react'
 import { Text } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { router, useLocalSearchParams } from 'expo-router'
 import { randomUUID } from 'expo-crypto'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -28,6 +29,8 @@ import { GrammarLevelSelector } from '@/features/practice/components/grammar.lev
 import { GrammarLibrary } from '@/features/practice/components/grammar.library'
 
 export default function GrammarPracticeScreen() {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const owner = useAuthStore((s) => s.user?.user_id || s.user?.id),
     client = useQueryClient(),
     params = useLocalSearchParams<{ session?: string; theory?: string; grammar_knowledge_id?: string; context_id?: string }>()
@@ -117,12 +120,12 @@ export default function GrammarPracticeScreen() {
     if (session.isPending) return <Loading />
     if (session.error || !session.data)
       return (
-        <PracticeScreen title="Phiên Ngữ pháp">
+        <PracticeScreen title={isVi ? 'Phiên Ngữ pháp' : 'Grammar Session'}>
           <Notice
             error={failureText(session.error)}
             onRetry={() => void session.refetch()}
           />
-          <Action label="Về danh sách" onPress={back} />
+          <Action label={isVi ? 'Về danh sách' : 'Back to list'} onPress={back} />
         </PracticeScreen>
       )
     const row = session.data,
@@ -147,7 +150,7 @@ export default function GrammarPracticeScreen() {
         <GrammarResultModal
           visible={!!result}
           result={result}
-          topicTitle={row.topic_name_vi || row.topic_name_en}
+          topicTitle={isVi ? row.topic_name_vi || row.topic_name_en : row.topic_name_en || row.topic_name_vi}
           topicTitleEn={row.topic_name_en}
           cefrLevel={row.cefr_level}
           onClose={back}
@@ -159,8 +162,12 @@ export default function GrammarPracticeScreen() {
   const summary = levels.data?.find((row) => row.level === level)
   return (
     <PracticeScreen
-      title="Ngữ pháp tiếng Anh"
-      description="Luyện theo cấp độ CEFR, xem lịch sử và tra cứu lý thuyết."
+      title={isVi ? 'Ngữ pháp tiếng Anh' : 'English Grammar'}
+      description={
+        isVi
+          ? 'Luyện theo cấp độ CEFR, xem lịch sử và tra cứu lý thuyết.'
+          : 'Practice by CEFR level, review history, and look up grammar theory.'
+      }
     >
       <Tabs
         value={tab}
@@ -169,27 +176,40 @@ export default function GrammarPracticeScreen() {
           setPage(1)
         }}
         items={[
-          { key: 'practice', label: 'Danh sách bài ngữ pháp' },
-          { key: 'history', label: 'Lịch sử làm bài' },
-          { key: 'handbook', label: 'Tra cứu lý thuyết' },
+          { key: 'practice', label: isVi ? 'Danh sách bài ngữ pháp' : 'Grammar Lessons' },
+          { key: 'history', label: isVi ? 'Lịch sử làm bài' : 'Practice History' },
+          { key: 'handbook', label: isVi ? 'Tra cứu lý thuyết' : 'Theory Handbook' },
         ]}
       />
       {error ? <Notice error={error} /> : null}
       {tab === 'practice' && recommendedTopic ? (
         <Panel>
-          <Text className="text-xs font-extrabold uppercase text-primary">Gợi ý luyện tập từ câu sai</Text>
+          <Text className="text-xs font-extrabold uppercase text-primary">
+            {isVi ? 'Gợi ý luyện tập từ câu sai' : 'Recommended from your mistakes'}
+          </Text>
           <Text className="text-sm font-bold text-textPrimary mt-1">
-            {recommendedTopic.name_vi || recommendedTopic.name_en} ({recommendedTopic.cefr_level})
+            {isVi
+              ? recommendedTopic.name_vi || recommendedTopic.name_en
+              : recommendedTopic.name_en || recommendedTopic.name_vi}{' '}
+            ({recommendedTopic.cefr_level})
           </Text>
           <Action
             label={
               !recommendedTopic.is_unlocked
-                ? `Cấp độ ${recommendedTopic.cefr_level} chưa mở khóa`
+                ? isVi
+                  ? `Cấp độ ${recommendedTopic.cefr_level} chưa mở khóa`
+                  : `Level ${recommendedTopic.cefr_level} locked`
                 : recommendedTopic.total_questions < 6
-                  ? 'Chủ điểm chưa đủ câu hỏi'
+                  ? isVi
+                    ? 'Chủ điểm chưa đủ câu hỏi'
+                    : 'Not enough questions yet'
                   : starting === recommendedTopic._id
-                    ? 'Đang mở...'
-                    : 'Luyện chủ điểm này ngay'
+                    ? isVi
+                      ? 'Đang mở...'
+                      : 'Opening...'
+                    : isVi
+                      ? 'Luyện chủ điểm này ngay'
+                      : 'Practice this topic now'
             }
             busy={starting === recommendedTopic._id}
             disabled={!recommendedTopic.is_unlocked || recommendedTopic.total_questions < 6}
@@ -202,7 +222,7 @@ export default function GrammarPracticeScreen() {
       ) : tab === 'history' ? (
         <>
           {!owner ? (
-            <Notice error="Hãy đăng nhập để xem lịch sử." />
+            <Notice error={isVi ? 'Hãy đăng nhập để xem lịch sử.' : 'Please sign in to view your history.'} />
           ) : history.isPending ? (
             <Loading />
           ) : history.error ? (
@@ -214,26 +234,28 @@ export default function GrammarPracticeScreen() {
             history.data.items.map((row) => (
               <Panel key={row.session_id}>
                 <Text className="font-bold text-textPrimary">
-                  {row.topic_name_vi || row.topic_name_en}
+                  {isVi ? row.topic_name_vi || row.topic_name_en : row.topic_name_en || row.topic_name_vi}
                 </Text>
                 <Text className="text-textSecondary">
                   {row.cefr_level} · {row.correct_count ?? 0}/
-                  {row.total_questions} câu đúng · {row.score_percent}%
+                  {row.total_questions} {isVi ? 'câu đúng' : 'correct'} · {row.score_percent}%
                 </Text>
                 <Text className="text-xs text-textSecondary">
                   {row.completed_at
-                    ? new Date(row.completed_at).toLocaleString('vi-VN')
+                    ? new Date(row.completed_at).toLocaleString(isVi ? 'vi-VN' : 'en-US')
                     : ''}
                 </Text>
                 <Action
-                  label="Xem kết quả"
+                  label={isVi ? 'Xem kết quả' : 'View Result'}
                   secondary
                   onPress={() => router.setParams({ session: row.session_id })}
                 />
               </Panel>
             ))
           ) : (
-            <Text className="text-textSecondary">Chưa có lịch sử làm bài.</Text>
+            <Text className="text-textSecondary">
+              {isVi ? 'Chưa có lịch sử làm bài.' : 'No practice history yet.'}
+            </Text>
           )}
           {!!history.data && (
             <Pages
@@ -249,18 +271,18 @@ export default function GrammarPracticeScreen() {
         <>
           {pending.error ? (
             <Notice
-              error="Chưa tải được phiên đang làm."
+              error={isVi ? 'Chưa tải được phiên đang làm.' : 'Could not load in-progress sessions.'}
               onRetry={() => void pending.refetch()}
             />
           ) : pending.data?.items.length ? (
             <Panel>
               <Text className="font-bold text-textPrimary">
-                Tiếp tục phiên đang làm
+                {isVi ? 'Tiếp tục phiên đang làm' : 'Resume in-progress session'}
               </Text>
               {pending.data.items.map((row) => (
                 <Action
                   key={row.session_id}
-                  label={`${row.topic_name_vi || row.topic_name_en} · ${row.answered_questions}/${row.total_questions} câu`}
+                  label={`${isVi ? row.topic_name_vi || row.topic_name_en : row.topic_name_en || row.topic_name_vi} · ${row.answered_questions}/${row.total_questions} ${isVi ? 'câu' : 'questions'}`}
                   secondary
                   onPress={() => router.setParams({ session: row.session_id })}
                 />
@@ -282,12 +304,16 @@ export default function GrammarPracticeScreen() {
           {!!summary && (
             <Panel>
               <Text className="font-bold text-textPrimary">
-                {summary.display_name} · {summary.total_topics} chủ điểm
+                {summary.display_name} · {summary.total_topics} {isVi ? 'chủ điểm' : 'topics'}
               </Text>
               <Text className="text-textSecondary">
                 {summary.total_attempts
-                  ? `${summary.accuracy_rate}% chính xác · ${summary.total_correct}/${summary.total_attempts} câu đúng`
-                  : 'Chưa có dữ liệu độ chính xác'}
+                  ? isVi
+                    ? `${summary.accuracy_rate}% chính xác · ${summary.total_correct}/${summary.total_attempts} câu đúng`
+                    : `${summary.accuracy_rate}% accuracy · ${summary.total_correct}/${summary.total_attempts} correct`
+                  : isVi
+                    ? 'Chưa có dữ liệu độ chính xác'
+                    : 'No accuracy data yet'}
               </Text>
             </Panel>
           )}
@@ -309,7 +335,7 @@ export default function GrammarPracticeScreen() {
             ))
           ) : (
             <Text className="text-textSecondary">
-              Chưa có chủ điểm ở cấp độ này.
+              {isVi ? 'Chưa có chủ điểm ở cấp độ này.' : 'No topics available at this level yet.'}
             </Text>
           )}
         </>

@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, type ComponentRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
@@ -71,9 +72,11 @@ function Example({
 function Formula({
   form,
   initial,
+  isVi,
 }: {
   form: BackendGrammarFormulaDetail
   initial: boolean
+  isVi: boolean
 }) {
   const [open, setOpen] = useState(initial),
     [all, setAll] = useState(false)
@@ -109,8 +112,12 @@ function Formula({
               secondary
               label={
                 all
-                  ? 'Thu gọn ví dụ'
-                  : `Xem thêm ${form.examples.length - 1} ví dụ`
+                  ? isVi
+                    ? 'Thu gọn ví dụ'
+                    : 'Show fewer examples'
+                  : isVi
+                    ? `Xem thêm ${form.examples.length - 1} ví dụ`
+                    : `Show ${form.examples.length - 1} more ${form.examples.length - 1 === 1 ? 'example' : 'examples'}`
               }
               onPress={() => setAll(!all)}
             />
@@ -120,19 +127,31 @@ function Formula({
     </Panel>
   )
 }
-function Diagram({ point }: { point: BackendGrammarPoint }) {
+function Diagram({
+  point,
+  isVi,
+}: {
+  point: BackendGrammarPoint
+  isVi: boolean
+}) {
   const tense = (
     {
       'present-simple-tense': {
-        title: 'Thói quen lặp lại theo thời gian',
+        title: isVi
+          ? 'Thói quen lặp lại theo thời gian'
+          : 'Repeated habits over time',
         marks: [40, 95, 150, 205, 260],
       },
       'past-simple-tense': {
-        title: 'Hành động đã kết thúc trong quá khứ',
+        title: isVi
+          ? 'Hành động đã kết thúc trong quá khứ'
+          : 'Completed action in the past',
         marks: [85],
       },
       'present-continuous-tense': {
-        title: 'Hành động đang diễn ra quanh hiện tại',
+        title: isVi
+          ? 'Hành động đang diễn ra quanh hiện tại'
+          : 'Action happening around now',
         marks: [150],
       },
     } as Record<string, { title: string; marks: number[] }>
@@ -140,7 +159,7 @@ function Diagram({ point }: { point: BackendGrammarPoint }) {
   return (
     <View className="rounded-xl bg-primary/5 p-4 gap-2">
       <Text className="text-sm font-semibold text-textPrimary">
-        {tense?.title || 'Sơ đồ cấu trúc câu'}
+        {tense?.title || (isVi ? 'Sơ đồ cấu trúc câu' : 'Sentence structure diagram')}
       </Text>
       {tense ? (
         <Svg
@@ -169,26 +188,30 @@ function Diagram({ point }: { point: BackendGrammarPoint }) {
             <Circle key={x} cx={x} cy={30} r={4} fill="#047857" />
           ))}
           <SvgText x={20} y={65} fontSize={11} fill="#475569">
-            Quá khứ
+            {isVi ? 'Quá khứ' : 'Past'}
           </SvgText>
           <SvgText x={127} y={65} fontSize={11} fill="#475569">
-            Hiện tại
+            {isVi ? 'Hiện tại' : 'Present'}
           </SvgText>
           <SvgText x={242} y={65} fontSize={11} fill="#475569">
-            Tương lai
+            {isVi ? 'Tương lai' : 'Future'}
           </SvgText>
         </Svg>
       ) : (
         <Text className="font-mono text-base leading-7 text-primary">
           {point.structure_form ||
             point.formula_details[0]?.pattern ||
-            'Xem công thức và ví dụ bên dưới.'}
+            (isVi
+              ? 'Xem công thức và ví dụ bên dưới.'
+              : 'See formulas and examples below.')}
         </Text>
       )}
     </View>
   )
 }
 export default function GrammarTheoryScreen() {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { slug } = useLocalSearchParams<{ slug: string }>(),
     owner = useAuthStore((s) => s.user?.user_id || s.user?.id),
     client = useQueryClient()
@@ -249,14 +272,18 @@ export default function GrammarTheoryScreen() {
   const links = () => (
     <Panel>
       <Text className="text-lg font-bold text-textPrimary">
-        Luyện tập cấu trúc
+        {isVi ? 'Luyện tập cấu trúc' : 'Practice this structure'}
       </Text>
       {!!error && <Notice error={error} />}
       <Text className="text-sm leading-6 text-textSecondary">
-        Mở bài luyện thuộc đúng chủ điểm đã được liên kết với cấu trúc này.
+        {isVi
+          ? 'Mở bài luyện thuộc đúng chủ điểm đã được liên kết với cấu trúc này.'
+          : 'Open practice exercises linked to this grammar structure.'}
       </Text>
       {!owner ? (
-        <Text className="text-textSecondary">Hãy đăng nhập để luyện tập.</Text>
+        <Text className="text-textSecondary">
+          {isVi ? 'Hãy đăng nhập để luyện tập.' : 'Please sign in to practice.'}
+        </Text>
       ) : targets.isFetching ? (
         <Loading />
       ) : targets.error ? (
@@ -269,7 +296,11 @@ export default function GrammarTheoryScreen() {
           <Action
             key={link.topic_code}
             secondary
-            label={link.scope_vi || link.topic?.name_vi || link.topic_code}
+            label={
+              isVi
+                ? link.scope_vi || link.topic?.name_vi || link.topic_code
+                : link.topic?.name_en || link.scope_vi || link.topic?.name_vi || link.topic_code
+            }
             disabled={
               !!starting ||
               !link.topic?.is_unlocked ||
@@ -281,8 +312,9 @@ export default function GrammarTheoryScreen() {
         ))
       ) : (
         <Text className="text-textSecondary">
-          Chưa có bài luyện được liên kết. Bạn có thể tra cứu toàn bộ nội dung
-          bên trên.
+          {isVi
+            ? 'Chưa có bài luyện được liên kết. Bạn có thể tra cứu toàn bộ nội dung bên trên.'
+            : 'No linked practice exercises yet. You can review the full theory above.'}
         </Text>
       )}
     </Panel>
@@ -298,22 +330,22 @@ export default function GrammarTheoryScreen() {
   if (!point)
     return (
       <Notice
-        error="Không tìm thấy cấu trúc ngữ pháp."
+        error={isVi ? 'Không tìm thấy cấu trúc ngữ pháp.' : 'Grammar structure not found.'}
         onRetry={() => router.back()}
       />
     )
   const sections = [
-    { id: 'overview', label: 'Khi nào dùng?' },
-    { id: 'formulas', label: 'Công thức' },
-    { id: 'examples', label: 'Ví dụ' },
-    { id: 'notes', label: 'Lưu ý & lỗi thường gặp' },
-    { id: 'practice', label: 'Luyện tập cấu trúc' },
+    { id: 'overview', label: isVi ? 'Khi nào dùng?' : 'When to use?' },
+    { id: 'formulas', label: isVi ? 'Công thức' : 'Formulas' },
+    { id: 'examples', label: isVi ? 'Ví dụ' : 'Examples' },
+    { id: 'notes', label: isVi ? 'Lưu ý & lỗi thường gặp' : 'Notes & common mistakes' },
+    { id: 'practice', label: isVi ? 'Luyện tập cấu trúc' : 'Practice' },
   ]
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="p-3 border-b border-border bg-surface">
         <Action
-          label="Về thư viện lý thuyết"
+          label={isVi ? 'Về thư viện lý thuyết' : 'Back to Theory Library'}
           secondary
           onPress={() => router.back()}
         />
@@ -326,16 +358,18 @@ export default function GrammarTheoryScreen() {
           accessibilityRole="header"
           className="text-2xl font-bold text-textPrimary"
         >
-          {point.title_vi || point.title_en}
+          {isVi ? point.title_vi || point.title_en : point.title_en || point.title_vi}
         </Text>
         <Text className="text-sm text-textSecondary">
           {point.title_en} · {point.cefr_level}
         </Text>
         <Text className="text-base leading-7 text-textSecondary">
-          {point.description_vi || point.description_en}
+          {isVi ? point.description_vi || point.description_en : point.description_en || point.description_vi}
         </Text>
         <Panel>
-          <Text className="font-semibold text-textPrimary">Trong bài này</Text>
+          <Text className="font-semibold text-textPrimary">
+            {isVi ? 'Trong bài này' : 'In this lesson'}
+          </Text>
           {sections.map((section, i) => (
             <Action
               key={section.id}
@@ -357,19 +391,23 @@ export default function GrammarTheoryScreen() {
         >
           <Panel>
             <Text className="text-xl font-bold text-textPrimary">
-              Khi nào dùng?
+              {isVi ? 'Khi nào dùng?' : 'When to use?'}
             </Text>
-            <Diagram point={point} />
+            <Diagram point={point} isVi={isVi} />
             {!!point.image_url && (
               <Image
                 source={{ uri: resolveMediaUrl(point.image_url) }}
                 contentFit="contain"
                 style={{ height: 180, width: '100%' }}
-                accessibilityLabel={`Minh họa ${point.title_vi}`}
+                accessibilityLabel={
+                  isVi
+                    ? `Minh họa ${point.title_vi}`
+                    : `Illustration for ${point.title_en || point.title_vi}`
+                }
               />
             )}
             <Text className="text-base leading-7 text-textSecondary">
-              {point.rule_vi || point.rule_en}
+              {isVi ? point.rule_vi || point.rule_en : point.rule_en || point.rule_vi}
             </Text>
           </Panel>
         </View>
@@ -379,13 +417,16 @@ export default function GrammarTheoryScreen() {
           }}
           className="gap-3"
         >
-          <Text className="text-xl font-bold text-textPrimary">Công thức</Text>
+          <Text className="text-xl font-bold text-textPrimary">
+            {isVi ? 'Công thức' : 'Formulas'}
+          </Text>
           {point.formula_details.length ? (
             point.formula_details.map((form, i) => (
               <Formula
                 key={form.form_type + '-' + i}
                 form={form}
                 initial={i === 0}
+                isVi={isVi}
               />
             ))
           ) : (
@@ -403,7 +444,7 @@ export default function GrammarTheoryScreen() {
         >
           <Panel>
             <Text className="text-xl font-bold text-textPrimary">
-              Ví dụ trong ngữ cảnh
+              {isVi ? 'Ví dụ trong ngữ cảnh' : 'Examples in context'}
             </Text>
             {point.examples
               .slice(0, moreExamples ? undefined : 2)
@@ -422,8 +463,12 @@ export default function GrammarTheoryScreen() {
                 secondary
                 label={
                   moreExamples
-                    ? 'Thu gọn ví dụ'
-                    : `Xem thêm ${point.examples.length - 2} ví dụ`
+                    ? isVi
+                      ? 'Thu gọn ví dụ'
+                      : 'Show fewer examples'
+                    : isVi
+                      ? `Xem thêm ${point.examples.length - 2} ví dụ`
+                      : `Show ${point.examples.length - 2} more ${point.examples.length - 2 === 1 ? 'example' : 'examples'}`
                 }
                 onPress={() => setMoreExamples(!moreExamples)}
               />
@@ -437,11 +482,13 @@ export default function GrammarTheoryScreen() {
         >
           <Panel>
             <Text className="text-xl font-bold text-textPrimary">
-              Lưu ý & lỗi thường gặp
+              {isVi ? 'Lưu ý & lỗi thường gặp' : 'Notes & common mistakes'}
             </Text>
             <Text className="text-base text-textSecondary leading-7">
               {point.common_mistakes ||
-                'Chưa có ghi chú lỗi riêng cho cấu trúc này.'}
+                (isVi
+                  ? 'Chưa có ghi chú lỗi riêng cho cấu trúc này.'
+                  : 'No specific mistake notes for this structure yet.')}
             </Text>
             {!!point.usage_notes && (
               <Text className="text-base text-textSecondary leading-7">

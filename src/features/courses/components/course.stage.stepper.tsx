@@ -1,6 +1,7 @@
 // Thanh tiến trình thi 1 chiều chuẩn ETS (Trắc nghiệm → Speaking → Writing) và thẻ hướng dẫn trước mỗi phần thi kỹ năng
 import { Fragment } from 'react'
 import { Text, TouchableOpacity, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
   BookOpen,
@@ -33,8 +34,10 @@ interface CourseStageStepperProps {
 export function CourseStageStepper({
   stages,
   activeStageIndex,
-  isVi = true,
+  isVi: isViProp,
 }: CourseStageStepperProps) {
+  const { i18n } = useTranslation()
+  const isVi = isViProp ?? !i18n.language?.toLowerCase().startsWith('en')
   const { colors } = useTheme()
 
   if (stages.length <= 1) return null
@@ -167,9 +170,11 @@ export function CourseStageIntroCard({
   responseTimeSeconds,
   minWords,
   maxWords,
-  isVi = true,
+  isVi: isViProp,
   onStart,
 }: CourseStageIntroCardProps) {
+  const { i18n } = useTranslation()
+  const isVi = isViProp ?? !i18n.language?.toLowerCase().startsWith('en')
   const { colors } = useTheme()
   const isSpeaking = stage === 'SPEAKING'
   const prepSec =

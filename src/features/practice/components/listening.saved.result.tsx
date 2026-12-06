@@ -1,5 +1,6 @@
 // Giao diện hiển thị kết quả và giải thích chi tiết sau khi nộp bài luyện nghe
 import { Text, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import {
   Award,
   CheckCircle2,
@@ -12,6 +13,8 @@ import type { ListeningResult } from '@/features/practice/types/listening.lifecy
 import { AnimatedProgressBar } from '@/components/ui/motion/animated.skeleton'
 
 export function ListeningSavedResult({ result }: { result: ListeningResult }) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const totalCount = result.total_questions ?? result.total_blanks ?? 0
   const scorePercent = Math.max(0, Math.min(100, Math.round(result.score_percent || 0)))
@@ -73,7 +76,9 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
                 {scorePercent}%
               </Text>
               <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary }}>
-                Đúng {result.correct_count}/{totalCount} câu
+                {isVi
+                  ? `Đúng ${result.correct_count}/${totalCount} câu`
+                  : `${result.correct_count}/${totalCount} correct`}
               </Text>
             </View>
           </View>
@@ -93,7 +98,7 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
           >
             <CloudCheck size={14} color="#10B981" />
             <Text style={{ fontSize: 11, fontWeight: '700', color: '#10B981' }}>
-              Đã lưu
+              {isVi ? 'Đã lưu' : 'Saved'}
             </Text>
           </View>
         </View>
@@ -141,7 +146,7 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
               }}
             >
               <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
-                Câu {index + 1}
+                {isVi ? `Câu ${index + 1}` : `Question ${index + 1}`}
               </Text>
             </View>
             <View
@@ -173,7 +178,13 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
                   color: row.is_correct ? '#10B981' : '#F43F5E',
                 }}
               >
-                {row.is_correct ? 'Chính xác' : 'Chưa đúng'}
+                {row.is_correct
+                  ? isVi
+                    ? 'Chính xác'
+                    : 'Correct'
+                  : isVi
+                    ? 'Chưa đúng'
+                    : 'Incorrect'}
               </Text>
             </View>
           </View>
@@ -209,7 +220,7 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textSecondary }}>
-                Bạn chọn
+                {isVi ? 'Bạn chọn' : 'Your answer'}
               </Text>
               <Text
                 style={{
@@ -218,7 +229,7 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
                   color: row.is_correct ? '#10B981' : '#F43F5E',
                 }}
               >
-                {row.user_answer || 'Bỏ trống'}
+                {row.user_answer || (isVi ? 'Bỏ trống' : 'Skipped')}
               </Text>
             </View>
 
@@ -233,7 +244,7 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
               }}
             >
               <Text style={{ fontSize: 11, fontWeight: '600', color: '#059669' }}>
-                Đáp án đúng
+                {isVi ? 'Đáp án đúng' : 'Correct answer'}
               </Text>
               <Text style={{ fontSize: 14, fontWeight: '700', color: '#059669' }}>
                 {row.correct_answer}
@@ -262,7 +273,7 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
                   color: colors.textSecondary,
                 }}
               >
-                {row.explanation_vi || row.explanation}
+                {isVi ? row.explanation_vi || row.explanation : row.explanation || row.explanation_vi}
               </Text>
             </View>
           )}
@@ -275,7 +286,9 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
                 color: colors.textSecondary,
               }}
             >
-              {row.distractor_reason_vi || row.distractor_reason}
+              {isVi
+                ? row.distractor_reason_vi || row.distractor_reason
+                : row.distractor_reason || row.distractor_reason_vi}
             </Text>
           )}
         </View>
@@ -332,7 +345,8 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
                     color: answer.is_correct ? '#059669' : '#E11D48',
                   }}
                 >
-                  Ô {answer.blank_index + 1}: {answer.user_answer || 'Bỏ trống'}
+                  {isVi ? 'Ô' : 'Blank'} {answer.blank_index + 1}:{' '}
+                  {answer.user_answer || (isVi ? 'Bỏ trống' : 'Skipped')}
                 </Text>
                 <Text
                   style={{

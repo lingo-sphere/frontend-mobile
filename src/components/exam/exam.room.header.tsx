@@ -1,5 +1,6 @@
 // Thanh tiêu đề phòng thi thống nhất màu Royal Indigo gồm nút quay lại, đồng hồ đếm ngược, thanh tiến độ và nút nộp bài
 import { ActivityIndicator, Text, View } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ChevronLeft, Clock, Send } from 'lucide-react-native'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
@@ -28,6 +29,8 @@ export function ExamRoomHeader({
   onBack,
   onSubmit,
 }: ExamRoomHeaderProps) {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const progressPercent =
     totalQuestions > 0 ? Math.min(100, Math.round((answeredCount / totalQuestions) * 100)) : 0
 
@@ -56,7 +59,7 @@ export function ExamRoomHeader({
         >
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel="Quay lại"
+            accessibilityLabel={isVi ? 'Quay lại' : 'Go back'}
             onPress={onBack}
             style={{
               width: 38,
@@ -167,7 +170,9 @@ export function ExamRoomHeader({
                 fontVariant: ['tabular-nums'],
               }}
             >
-              Đã làm {answeredCount}/{totalQuestions} câu
+              {isVi
+                ? `Đã làm ${answeredCount}/${totalQuestions} câu`
+                : `Answered ${answeredCount}/${totalQuestions}`}
             </Text>
             <Text
               style={{

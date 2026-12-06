@@ -1,5 +1,6 @@
 // Màn hình Luyện viết Writing với giao diện Studio, thẻ dạng bài có icon riêng, tìm kiếm và bộ lọc độ khó thu gọn mượt mà
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   RefreshControl,
   ScrollView,
@@ -69,17 +70,14 @@ import {
   useMotionReduced,
 } from '@/components/ui/motion/motion.tokens'
 
-const TAB_OPTIONS = [
-  { value: 'list', label: 'Danh sách bài viết', icon: PenLine },
-  { value: 'history', label: 'Lịch sử làm bài', icon: History },
-] as const
-
 function InlineBanner({
   message,
   onRetry,
+  retryLabel = 'Thử lại',
 }: {
   message: string
   onRetry?: () => void
+  retryLabel?: string
 }) {
   const { colors, isDark } = useTheme()
   return (
@@ -105,7 +103,7 @@ function InlineBanner({
       {onRetry ? (
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel="Thử lại"
+          accessibilityLabel={retryLabel}
           onPress={onRetry}
           style={{
             flexDirection: 'row',
@@ -121,7 +119,7 @@ function InlineBanner({
         >
           <RefreshCw size={12} color={colors.textPrimary} />
           <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
-            Thử lại
+            {retryLabel}
           </Text>
         </AnimatedPressable>
       ) : null}
@@ -130,10 +128,20 @@ function InlineBanner({
 }
 
 export default function WritingPracticeScreen() {
+  const { i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const reducedMotion = useMotionReduced()
   const owner = useAuthStore((s) => s.user?.user_id)
   const client = useQueryClient()
+  const tabOptions = useMemo(
+    () =>
+      [
+        { value: 'list', label: isVi ? 'Danh sách bài viết' : 'Writing Tasks', icon: PenLine },
+        { value: 'history', label: isVi ? 'Lịch sử làm bài' : 'History', icon: History },
+      ] as const,
+    [isVi],
+  )
 
   const [tab, setTab] = useState<'list' | 'history'>('list')
   const [search, setSearch] = useState('')
@@ -346,8 +354,12 @@ export default function WritingPracticeScreen() {
 
   const totalHeaderCount =
     tab === 'list'
-      ? `${exercises.data?.length ?? 0} bài`
-      : `${history.data?.total ?? history.data?.items.length ?? 0} bài`
+      ? isVi
+        ? `${exercises.data?.length ?? 0} bài`
+        : `${exercises.data?.length ?? 0} tasks`
+      : isVi
+        ? `${history.data?.total ?? history.data?.items.length ?? 0} bài`
+        : `${history.data?.total ?? history.data?.items.length ?? 0} saved`
 
   const totalPages =
     tab === 'list' ? totalListPages : history.data?.total_pages ?? 1
@@ -379,7 +391,7 @@ export default function WritingPracticeScreen() {
           >
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Quay lại"
+              accessibilityLabel={isVi ? 'Quay lại' : 'Go back'}
               onPress={() => router.back()}
               style={{
                 width: 40,
@@ -405,7 +417,7 @@ export default function WritingPracticeScreen() {
                   letterSpacing: -0.3,
                 }}
               >
-                Luyện viết Writing
+                {isVi ? 'Luyện viết Writing' : 'Writing Practice'}
               </Text>
               <Text
                 style={{
@@ -414,7 +426,9 @@ export default function WritingPracticeScreen() {
                   color: 'rgba(255, 255, 255, 0.82)',
                 }}
               >
-                Chấm điểm AI chi tiết & lưu bản nháp
+                {isVi
+                  ? 'Chấm điểm AI chi tiết & lưu bản nháp'
+                  : 'Detailed AI grading & auto-saved drafts'}
               </Text>
             </View>
 
@@ -437,7 +451,7 @@ export default function WritingPracticeScreen() {
           </View>
 
           <AnimatedSegmentedControl
-            options={TAB_OPTIONS}
+            options={tabOptions}
             value={tab}
             onChange={(nextTab) => {
               setTab(nextTab)
@@ -469,13 +483,21 @@ export default function WritingPracticeScreen() {
         {tab === 'history' ? (
           <>
             {!owner ? (
-              <InlineBanner message="Hãy đăng nhập để xem lịch sử bài viết." />
+              <InlineBanner
+                message={
+                  isVi
+                    ? 'Hãy đăng nhập để xem lịch sử bài viết.'
+                    : 'Please sign in to view your writing history.'
+                }
+                retryLabel={isVi ? 'Thử lại' : 'Retry'}
+              />
             ) : history.isPending ? (
               <WritingListSkeleton />
             ) : history.error ? (
               <InlineBanner
                 message={failureText(history.error)}
                 onRetry={() => void history.refetch()}
+                retryLabel={isVi ? 'Thử lại' : 'Retry'}
               />
             ) : history.data?.items.length ? (
               <View style={{ gap: 10 }}>
@@ -522,7 +544,7 @@ export default function WritingPracticeScreen() {
                     color: colors.textPrimary,
                   }}
                 >
-                  Chưa có bài viết đã nộp
+                  {isVi ? 'Chưa có bài viết đã nộp' : 'No submitted essays yet'}
                 </Text>
                 <Text
                   style={{
@@ -531,7 +553,9 @@ export default function WritingPracticeScreen() {
                     color: colors.textSecondary,
                   }}
                 >
-                  Hoàn thành một bài tập viết để nhận nhận xét AI và lưu lại lịch sử tiến bộ.
+                  {isVi
+                    ? 'Hoàn thành một bài tập viết để nhận nhận xét AI và lưu lại lịch sử tiến bộ.'
+                    : 'Complete a writing task to receive AI feedback and track your progress.'}
                 </Text>
               </View>
             )}
@@ -540,8 +564,13 @@ export default function WritingPracticeScreen() {
           <>
             {drafts.error ? (
               <InlineBanner
-                message="Chưa đọc được bản nháp trên thiết bị."
+                message={
+                  isVi
+                    ? 'Chưa đọc được bản nháp trên thiết bị.'
+                    : 'Could not load drafts from this device.'
+                }
                 onRetry={() => void drafts.refetch()}
+                retryLabel={isVi ? 'Thử lại' : 'Retry'}
               />
             ) : resolvedDrafts.length ? (
               <View style={{ gap: 8 }}>
@@ -550,7 +579,11 @@ export default function WritingPracticeScreen() {
                   return (
                     <WritingDraftCard
                       key={row.key}
-                      title={row.exercise.title_vi || row.exercise.title}
+                      title={
+                        (isVi
+                          ? row.exercise.title_vi || row.exercise.title
+                          : row.exercise.title || row.exercise.title_vi) || ''
+                      }
                       wordCount={words}
                       onResume={() =>
                         setWorkspace({
@@ -589,13 +622,15 @@ export default function WritingPracticeScreen() {
                 >
                   <Search size={17} color={colors.textTertiary} />
                   <TextInput
-                    accessibilityLabel="Tìm kiếm bài viết"
+                    accessibilityLabel={isVi ? 'Tìm kiếm bài viết' : 'Search writing tasks'}
                     value={search}
                     onChangeText={(value) => {
                       setSearch(value)
                       setPage(1)
                     }}
-                    placeholder="Tìm bài viết theo chủ đề…"
+                    placeholder={
+                      isVi ? 'Tìm bài viết theo chủ đề…' : 'Search tasks by topic…'
+                    }
                     placeholderTextColor={colors.textTertiary}
                     style={{
                       flex: 1,
@@ -607,7 +642,7 @@ export default function WritingPracticeScreen() {
                   {search.length > 0 ? (
                     <AnimatedPressable
                       accessibilityRole="button"
-                      accessibilityLabel="Xóa từ khóa tìm kiếm"
+                      accessibilityLabel={isVi ? 'Xóa từ khóa tìm kiếm' : 'Clear search'}
                       onPress={() => {
                         setSearch('')
                         setPage(1)
@@ -628,7 +663,7 @@ export default function WritingPracticeScreen() {
 
                 <AnimatedPressable
                   accessibilityRole="button"
-                  accessibilityLabel="Mở bộ lọc độ khó"
+                  accessibilityLabel={isVi ? 'Mở bộ lọc độ khó' : 'Toggle difficulty filter'}
                   onPress={() => setFiltersOpen((prev) => !prev)}
                   style={{
                     minHeight: 46,
@@ -668,7 +703,7 @@ export default function WritingPracticeScreen() {
                           : colors.textPrimary,
                     }}
                   >
-                    Độ khó
+                    {isVi ? 'Độ khó' : 'Difficulty'}
                   </Text>
                   <Animated.View style={chevronStyle}>
                     <ChevronDown
@@ -708,12 +743,12 @@ export default function WritingPracticeScreen() {
                         color: colors.textSecondary,
                       }}
                     >
-                      Lọc theo độ khó
+                      {isVi ? 'Lọc theo độ khó' : 'Filter by difficulty'}
                     </Text>
                     {activeFilterCount > 0 ? (
                       <AnimatedPressable
                         accessibilityRole="button"
-                        accessibilityLabel="Đặt lại bộ lọc"
+                        accessibilityLabel={isVi ? 'Đặt lại bộ lọc' : 'Reset filters'}
                         onPress={handleResetFilters}
                         style={{
                           flexDirection: 'row',
@@ -729,7 +764,7 @@ export default function WritingPracticeScreen() {
                             color: colors.primary,
                           }}
                         >
-                          Đặt lại
+                          {isVi ? 'Đặt lại' : 'Reset'}
                         </Text>
                       </AnimatedPressable>
                     ) : null}
@@ -737,7 +772,7 @@ export default function WritingPracticeScreen() {
 
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                     <AnimatedSelectionChip
-                      label={`Tất cả (${matching.length})`}
+                      label={isVi ? `Tất cả (${matching.length})` : `All (${matching.length})`}
                       selected={difficulty === 'all'}
                       onPress={() => {
                         setDifficulty('all')
@@ -747,7 +782,7 @@ export default function WritingPracticeScreen() {
                     {PRACTICE_DIFFICULTIES.map((level) => (
                       <AnimatedSelectionChip
                         key={level}
-                        label={`${practiceDifficultyLabel(level, true)} (${counts[level]})`}
+                        label={`${practiceDifficultyLabel(level, isVi)} (${counts[level]})`}
                         selected={difficulty === level}
                         onPress={() => {
                           setDifficulty(level)
@@ -770,7 +805,7 @@ export default function WritingPracticeScreen() {
                   paddingHorizontal: 2,
                 }}
               >
-                DẠNG BÀI VIẾT
+                {isVi ? 'DẠNG BÀI VIẾT' : 'TASK TYPES'}
               </Text>
               <ScrollView
                 horizontal
@@ -778,7 +813,7 @@ export default function WritingPracticeScreen() {
                 contentContainerStyle={{ gap: 10, paddingRight: 8 }}
               >
                 {['', ...types].map((key) => {
-                  const meta = getWritingFormatMeta(key)
+                  const meta = getWritingFormatMeta(key, isVi)
                   const Icon = meta.icon
                   const isActive = type === key
                   const count = key
@@ -885,7 +920,7 @@ export default function WritingPracticeScreen() {
                             color: colors.textSecondary,
                           }}
                         >
-                          {count} bài tập
+                          {count} {isVi ? 'bài tập' : 'tasks'}
                         </Text>
                       </View>
                     </AnimatedPressable>
@@ -909,14 +944,14 @@ export default function WritingPracticeScreen() {
                   color: colors.textSecondary,
                 }}
               >
-                Tìm thấy {rows.length} bài · Hiển thị{' '}
-                {rows.length ? (current - 1) * 9 + 1 : 0}–
-                {Math.min(current * 9, rows.length)}
+                {isVi
+                  ? `Tìm thấy ${rows.length} bài · Hiển thị ${rows.length ? (current - 1) * 9 + 1 : 0}–${Math.min(current * 9, rows.length)}`
+                  : `Found ${rows.length} tasks · Showing ${rows.length ? (current - 1) * 9 + 1 : 0}–${Math.min(current * 9, rows.length)}`}
               </Text>
               {activeFilterCount > 0 ? (
                 <AnimatedPressable
                   accessibilityRole="button"
-                  accessibilityLabel="Xóa bộ lọc"
+                  accessibilityLabel={isVi ? 'Xóa bộ lọc' : 'Clear filters'}
                   onPress={handleResetFilters}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
                 >
@@ -928,7 +963,7 @@ export default function WritingPracticeScreen() {
                       color: colors.primary,
                     }}
                   >
-                    Đặt lại
+                    {isVi ? 'Đặt lại' : 'Reset'}
                   </Text>
                 </AnimatedPressable>
               ) : null}
@@ -940,6 +975,7 @@ export default function WritingPracticeScreen() {
               <InlineBanner
                 message={failureText(exercises.error)}
                 onRetry={() => void exercises.refetch()}
+                retryLabel={isVi ? 'Thử lại' : 'Retry'}
               />
             ) : pagedRows.length ? (
               <View style={{ gap: 12 }}>
@@ -982,7 +1018,7 @@ export default function WritingPracticeScreen() {
                     color: colors.textPrimary,
                   }}
                 >
-                  Không tìm thấy bài viết phù hợp
+                  {isVi ? 'Không tìm thấy bài viết phù hợp' : 'No matching writing tasks'}
                 </Text>
                 <Text
                   style={{
@@ -991,12 +1027,14 @@ export default function WritingPracticeScreen() {
                     color: colors.textSecondary,
                   }}
                 >
-                  Hãy thử đổi từ khóa tìm kiếm, dạng bài hoặc mức độ khó khác.
+                  {isVi
+                    ? 'Hãy thử đổi từ khóa tìm kiếm, dạng bài hoặc mức độ khó khác.'
+                    : 'Try changing your search keyword, task type, or difficulty.'}
                 </Text>
                 {activeFilterCount > 0 ? (
                   <AnimatedPressable
                     accessibilityRole="button"
-                    accessibilityLabel="Đặt lại bộ lọc"
+                    accessibilityLabel={isVi ? 'Đặt lại bộ lọc' : 'Reset filters'}
                     onPress={handleResetFilters}
                     style={{
                       paddingHorizontal: 14,
@@ -1006,7 +1044,7 @@ export default function WritingPracticeScreen() {
                     }}
                   >
                     <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
-                      Đặt lại bộ lọc
+                      {isVi ? 'Đặt lại bộ lọc' : 'Reset filters'}
                     </Text>
                   </AnimatedPressable>
                 ) : null}
@@ -1027,7 +1065,7 @@ export default function WritingPracticeScreen() {
           >
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Trang trước"
+              accessibilityLabel={isVi ? 'Trang trước' : 'Previous page'}
               disabled={currentPage <= 1}
               onPress={() => setPage((prev) => Math.max(1, prev - 1))}
               style={{
@@ -1063,13 +1101,15 @@ export default function WritingPracticeScreen() {
                   fontVariant: ['tabular-nums'],
                 }}
               >
-                Trang {currentPage} / {totalPages}
+                {isVi
+                  ? `Trang ${currentPage} / ${totalPages}`
+                  : `Page ${currentPage} / ${totalPages}`}
               </Text>
             </View>
 
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel="Trang tiếp"
+              accessibilityLabel={isVi ? 'Trang tiếp' : 'Next page'}
               disabled={currentPage >= totalPages}
               onPress={() => setPage((prev) => Math.min(totalPages, prev + 1))}
               style={{
