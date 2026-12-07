@@ -37,8 +37,11 @@ export const userService = {
     formData.append('folder', 'users/avatars')
     formData.append('source_context', 'USER_AVATAR')
 
-    const res = await api.upload<{ storage_key: string }>('/media/upload', formData)
-    return res.storage_key
+    const res = await api.upload<{ file_url?: string; storage_key?: string; url?: string }>(
+      '/media/upload',
+      formData,
+    )
+    return res.file_url || res.storage_key || res.url || ''
   },
 
   async getGamificationProfile(): Promise<GamificationProfile> {
@@ -46,12 +49,13 @@ export const userService = {
   },
 
   async getLeaderboard(params?: {
-    timeframe?: 'all' | 'weekly' | 'monthly' | 'streak'
+    timeframe?: 'all' | 'weekly' | 'monthly' | 'streak' | 'study_time'
     limit?: number
   }): Promise<LeaderboardEntry[]> {
     return api.get<LeaderboardEntry[]>(
       API_CONFIG.ENDPOINTS.USERS.LEADERBOARD,
-      params,
+      // api.get đã tự bọc tham số thành axios params; bọc thêm { params } làm backend không nhận được timeframe/limit.
+      params as Record<string, unknown> | undefined,
       LeaderboardListSchema,
     )
   },

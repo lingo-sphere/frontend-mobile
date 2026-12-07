@@ -1,6 +1,14 @@
+import { useQuery } from '@tanstack/react-query'
+import { Linking } from 'react-native'
+import { progressKeys } from '@/features/progress/keys/progress.keys'
 // Màn hình chi tiết khóa học và thanh toán trực tiếp cho ứng dụng di động
-import { showProgressWebNotice } from '@/features/progress/services/progress.web.notice'
-import { type RefObject, useState, useEffect, useMemo, useRef } from 'react'
+import { courseEffectivePrice, courseRatingValue } from '@/features/courses/lib/course.display'
+import {
+  isChapterLocked,
+  isFinalTestUnlocked,
+  type ModuleProgressLike,
+} from '@/features/courses/lib/course.test.lock'
+import { type RefObject, useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -11,6 +19,8 @@ import {
   ActivityIndicator,
   TextInput,
   StyleSheet,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -51,12 +61,17 @@ import {
   subscriptionService,
   type PaymentOrderResponse,
 } from '@/features/upgrade/services/subscription.service'
+import {
+  checkPaymentOrderOnce,
+  mergePaymentOrderStatus,
+} from '@/features/upgrade/lib/payment.order'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
 import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
 import { useAddToCartWithFly } from '@/features/cart/hooks/use.add.to.cart.with.fly'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import type { Lesson, CourseModule } from '@/types/api.types'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { CoursePlacementPromptModal } from '@/features/courses/components/course.placement.prompt.modal'
 import { VietQrPaymentContent } from '@/features/upgrade/components/vietqr.payment.content'
@@ -69,6 +84,7 @@ import { showToast, showConfirm } from '@/components/ui/feedback/feedback.servic
 export default function CourseDetailScreen() {
   const { t, i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { colors } = useTheme()
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ courseId: string }>()
@@ -76,18 +92,19 @@ export default function CourseDetailScreen() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const user = useAuthStore((s) => s.user)
   const [showPlacementPromptModal, setShowPlacementPromptModal] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
 
   const { data: course, isLoading, isError, refetch } = useCourseDetailQuery(courseId)
-  const { data: cartData } = useCartQuery(Boolean(isAuthenticated))
+  const { data: cartData, refetch: refetchCart } = useCartQuery(Boolean(isAuthenticated))
   const { addToCartWithFly } = useAddToCartWithFly()
   const isInCart = Boolean(courseId && cartData?.items?.some((item) => item.course_id === courseId))
   const { isInWishlist, toggleWishlist } = useWishlist()
   const isWishlisted = isInWishlist(courseId)
 
-  const { isEnrolled: checkIsEnrolledByList } = useUserEnrollments(isAuthenticated)
+  const { isEnrolled: checkIsEnrolledByList, refetch: refetchEnrollments } = useUserEnrollments(isAuthenticated)
   const isEnrolledInList = checkIsEnrolledByList(courseId) || (course?.slug ? checkIsEnrolledByList(course.slug) : false)
 
-  const { data: enrollmentStatusRes } = useCourseEnrollmentStatusQuery(
+  const { data: enrollmentStatusRes, refetch: refetchEnrollmentStatus } = useCourseEnrollmentStatusQuery(
     courseId,
     isAuthenticated && !isEnrolledInList
   )
@@ -95,14 +112,106 @@ export default function CourseDetailScreen() {
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>({})
   const [isEnrolling, setIsEnrolling] = useState(false)
   const [enrollSuccess, setEnrollSuccess] = useState(false)
-  const [completedLessons, setCompletedLessons] = useState<Set<string>>(new Set())
-
   const isEnrolled =
     isEnrolledInList ||
     Boolean(enrollmentStatusRes?.is_enrolled) ||
     enrollSuccess
 
-  const [reviews, setReviews] = useState<CourseReviewItem[]>([])
+  const [detailTab, setDetailTab] = useState<'syllabus' | 'materials' | 'qna' | 'notes' | 'reviews'>('syllabus')
+  const progressQuery = useQuery({
+    queryKey: progressKeys.courseDetail(courseId),
+    queryFn: () => courseService.getCourseProgressDetail(courseId),
+    enabled: Boolean(courseId && isAuthenticated && isEnrolled),
+    staleTime: 15 * 1000,
+  })
+  const reviewsQuery = useQuery({
+    queryKey: ['course-reviews', courseId],
+    queryFn: () => courseService.getCourseReviews(courseId),
+    enabled: Boolean(courseId),
+    staleTime: 30 * 1000,
+  })
+  const scheduleQuery = useQuery({
+    queryKey: ['course-schedule', courseId],
+    queryFn: () => courseService.getCourseSchedule(courseId),
+    enabled: Boolean(courseId && isAuthenticated && isEnrolled),
+    staleTime: 30 * 1000,
+  })
+  const qnaQuery = useQuery({
+    queryKey: ['course-qna', courseId],
+    queryFn: () => courseService.getCourseQnA(courseId),
+    enabled: Boolean(courseId && detailTab === 'qna'),
+    staleTime: 30 * 1000,
+  })
+  const notesQuery = useQuery({
+    queryKey: ['course-notes', courseId],
+    queryFn: () => courseService.getCourseNotes(courseId),
+    enabled: Boolean(courseId && isAuthenticated && detailTab === 'notes'),
+    staleTime: 30 * 1000,
+  })
+
+  const handleRefresh = useCallback(async () => {
+    if (!courseId) return
+    setRefreshing(true)
+    try {
+      const tasks: Promise<unknown>[] = [refetch(), reviewsQuery.refetch()]
+      if (isAuthenticated) {
+        tasks.push(refetchCart(), refetchEnrollments())
+        if (isEnrolled) {
+          tasks.push(progressQuery.refetch(), scheduleQuery.refetch())
+        }
+        if (!isEnrolledInList) {
+          tasks.push(refetchEnrollmentStatus())
+        }
+      }
+      if (detailTab === 'qna') {
+        tasks.push(qnaQuery.refetch())
+      }
+      if (detailTab === 'notes' && isAuthenticated) {
+        tasks.push(notesQuery.refetch())
+      }
+      await Promise.all(tasks)
+    } finally {
+      setRefreshing(false)
+    }
+  }, [
+    courseId,
+    isAuthenticated,
+    isEnrolled,
+    isEnrolledInList,
+    detailTab,
+    refetch,
+    reviewsQuery,
+    refetchCart,
+    refetchEnrollments,
+    refetchEnrollmentStatus,
+    progressQuery,
+    scheduleQuery,
+    qnaQuery,
+    notesQuery,
+  ])
+
+  const completedLessons = useMemo(
+    () => new Set<string>(progressQuery.data?.completed_lesson_ids || []),
+    [progressQuery.data?.completed_lesson_ids],
+  )
+  const modulesProgress: ModuleProgressLike[] | null = Array.isArray(progressQuery.data?.modules_progress)
+    ? progressQuery.data.modules_progress
+    : null
+  const lockState =
+    progressQuery.data?.lock_state || progressQuery.data?.course_progress?.lock_state || null
+  const finalProgress = {
+    score: progressQuery.data?.course_progress?.final_test_score,
+    attempts: progressQuery.data?.course_progress?.final_test_attempts,
+  }
+  const reviews: CourseReviewItem[] = reviewsQuery.data?.reviews || []
+  const ratingDistribution = reviewsQuery.data?.distribution || [5, 4, 3, 2, 1].map((stars) => {
+    const count = reviews.filter((r) => Math.round(r.rating) === stars).length
+    const percent = reviews.length > 0 ? Math.round((count / reviews.length) * 100) : 0
+    return { stars, count, percent }
+  })
+  const setReviews = (_updater: CourseReviewItem[] | ((prev: CourseReviewItem[]) => CourseReviewItem[])) => {
+    void reviewsQuery.refetch()
+  }
   const [reviewModalVisible, setReviewModalVisible] = useState(false)
   const [reviewRating, setReviewRating] = useState(5)
   const [reviewContent, setReviewContent] = useState('')
@@ -133,32 +242,16 @@ export default function CourseDetailScreen() {
   }), [t])
 
   useEffect(() => {
-    if (!courseId) return
-    courseService.getCourseReviews(courseId).then((res) => {
-      if (res?.reviews) setReviews(res.reviews)
-    }).catch(() => {})
-  }, [courseId])
-
-  useEffect(() => {
-    if (!courseId || !isAuthenticated || !isEnrolled) return
-
-    courseService.getCourseProgressDetail(courseId).then((res) => {
-      if (res?.completed_lesson_ids) {
-        setCompletedLessons(new Set(res.completed_lesson_ids))
+    const sch = scheduleQuery.data?.schedule
+    if (sch) {
+      setSchedule(sch)
+      setIsReminderEnabled(sch.is_reminder_enabled)
+      setReminderTime(sch.reminder_time || '20:00')
+      if (sch.reminder_days) {
+        setSelectedDays(sch.reminder_days)
       }
-    }).catch(() => {})
-
-    courseService.getCourseSchedule(courseId).then((res) => {
-      if (res?.schedule) {
-        setSchedule(res.schedule)
-        setIsReminderEnabled(res.schedule.is_reminder_enabled)
-        setReminderTime(res.schedule.reminder_time || '20:00')
-        if (res.schedule.reminder_days) {
-          setSelectedDays(res.schedule.reminder_days)
-        }
-      }
-    }).catch(() => {})
-  }, [courseId, isAuthenticated, isEnrolled])
+    }
+  }, [scheduleQuery.data])
 
   const toggleModule = (moduleId: string) => {
     setExpandedModules((prev) => ({
@@ -169,9 +262,20 @@ export default function CourseDetailScreen() {
 
   const [paymentOrder, setPaymentOrder] = useState<PaymentOrderResponse | null>(null)
   const [isProcessingPayment, setIsProcessingPayment] = useState(false)
+  const [isCheckingPayment, setIsCheckingPayment] = useState(false)
   const [isPaid, setIsPaid] = useState(false)
   const [isPaymentExpired, setIsPaymentExpired] = useState(false)
   const paymentPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const finalizeDirectPurchase = () => {
+    setIsPaid(true)
+    if (paymentPollRef.current) clearInterval(paymentPollRef.current)
+    setEnrollSuccess(true)
+    const qc = getQueryClient()
+    qc.invalidateQueries({ queryKey: courseKeys.enrollments() })
+    qc.invalidateQueries({ queryKey: courseKeys.enrollmentStatus(courseId) })
+    qc.invalidateQueries({ queryKey: courseKeys.detail(courseId) })
+  }
 
   useEffect(() => {
     if (paymentOrder && !isPaid && !isPaymentExpired) {
@@ -179,13 +283,9 @@ export default function CourseDetailScreen() {
         try {
           const statusRes = await subscriptionService.getPaymentOrderStatus(paymentOrder.order_code)
           if (statusRes.status === 'PAID') {
-            setIsPaid(true)
-            if (paymentPollRef.current) clearInterval(paymentPollRef.current)
-            setEnrollSuccess(true)
-            const qc = getQueryClient()
-            qc.invalidateQueries({ queryKey: courseKeys.enrollments() })
-            qc.invalidateQueries({ queryKey: courseKeys.enrollmentStatus(courseId) })
-            qc.invalidateQueries({ queryKey: courseKeys.detail(courseId) })
+            finalizeDirectPurchase()
+          } else if (statusRes.status === 'UNDERPAID') {
+            setPaymentOrder((prev) => mergePaymentOrderStatus(prev, statusRes))
           } else if (statusRes.status === 'EXPIRED' || statusRes.status === 'CANCELLED') {
             setIsPaymentExpired(true)
             if (paymentPollRef.current) clearInterval(paymentPollRef.current)
@@ -199,6 +299,29 @@ export default function CourseDetailScreen() {
     }
   }, [paymentOrder, isPaid, isPaymentExpired, courseId])
 
+  const handleCheckDirectPaymentStatus = async () => {
+    if (!paymentOrder || isCheckingPayment) return
+    setIsCheckingPayment(true)
+    try {
+      await checkPaymentOrderOnce({
+        order: paymentOrder,
+        locale: i18n.language === 'en' ? 'en-US' : 'vi-VN',
+        currencyLabel: t('common.currency'),
+        translate: t,
+        fetchStatus: (code) => subscriptionService.getPaymentOrderStatus(code),
+        onPaid: finalizeDirectPurchase,
+        onUpdateOrder: setPaymentOrder,
+        onExpired: () => {
+          setIsPaymentExpired(true)
+          if (paymentPollRef.current) clearInterval(paymentPollRef.current)
+        },
+        onNotify: (toast) => showToast(toast),
+      })
+    } finally {
+      setIsCheckingPayment(false)
+    }
+  }
+
   const handleEnroll = async () => {
     if (!courseId) return
     setIsEnrolling(true)
@@ -208,7 +331,11 @@ export default function CourseDetailScreen() {
       const qc = getQueryClient()
       qc.invalidateQueries({ queryKey: courseKeys.enrollments() })
       qc.invalidateQueries({ queryKey: courseKeys.enrollmentStatus(courseId) })
-    } catch {
+    } catch (error) {
+      showToast({
+        type: 'error',
+        message: error instanceof Error && error.message ? error.message : t('courseDetail.enrollFailed'),
+      })
     } finally {
       setIsEnrolling(false)
     }
@@ -219,7 +346,7 @@ export default function CourseDetailScreen() {
     try {
       setIsProcessingPayment(true)
       setIsPaymentExpired(false)
-      const amount = course.discount_price || course.price || 0
+      const amount = courseEffectivePrice(course).price
       const order = await subscriptionService.createPaymentOrder({
         order_type: 'COURSE',
         course_ids: [courseId],
@@ -289,14 +416,8 @@ export default function CourseDetailScreen() {
       onRequireAuth: () => router.push('/(auth)/login'),
       onAlreadyInCart: () => {
         showConfirm({
-          title: t('courseDetail.inCartTitle', {
-            defaultValue: isVi ? 'Khóa học đã có trong giỏ' : 'Course already in cart',
-          }),
-          message: t('courseDetail.alreadyInCart', {
-            defaultValue: isVi
-              ? 'Khóa học này đã có trong giỏ hàng của bạn. Bạn có muốn xem giỏ hàng ngay không?'
-              : 'This course is already in your cart. Would you like to view your cart now?',
-          }),
+          title: t('courseDetail.inCartTitle', { defaultValue: 'Khóa học đã có trong giỏ' }),
+          message: t('courseDetail.alreadyInCart', { defaultValue: 'Khóa học này đã có trong giỏ hàng của bạn. Bạn có muốn xem giỏ hàng ngay không?' }),
           confirmText: t('courseDetail.viewCart'),
           cancelText: t('courseDetail.stay'),
           onConfirm: () => router.push('/cart'),
@@ -342,19 +463,44 @@ export default function CourseDetailScreen() {
         content: reviewContent.trim(),
       })
       if (res?.review) {
-        setReviews((prev) => [res.review, ...prev])
+        // Backend upsert: đánh giá lại thì thay bản cũ của chính mình thay vì thêm bản trùng.
+        setReviews((prev) => {
+          const index = prev.findIndex((item) => item._id === res.review._id)
+          if (index < 0) return [res.review, ...prev]
+          const next = [...prev]
+          next[index] = res.review
+          return next
+        })
       }
       setReviewModalVisible(false)
       setReviewContent('')
-    } catch {
+    } catch (error) {
+      showToast({
+        type: 'error',
+        message: error instanceof Error && error.message ? error.message : t('courseDetail.reviewFailed'),
+      })
     } finally {
       setSubmittingReview(false)
     }
   }
 
   const modules: CourseModule[] = course?.curriculum || course?.modules || []
-  const isFree = !course?.price || course.price === 0
-  const formattedPrice = course?.price ? (i18n.language === 'en' ? `${(course.price / 25000).toFixed(0)} USD` : course.price.toLocaleString('vi-VN') + ' ' + t('common.currency')) : t('courses.freeCourse')
+  const finalUnlocked = isFinalTestUnlocked({
+    isEnrolled,
+    chapters: modules,
+    progress: modulesProgress,
+    finalTestScore: finalProgress.score,
+    finalTestAttempts: finalProgress.attempts,
+    completedLessonIds: completedLessons,
+  })
+  const effectivePrice = courseEffectivePrice(course ?? {})
+  const formatMoney = (value: number) =>
+    i18n.language === 'en'
+      ? `${(value / 25000).toFixed(0)} USD`
+      : value.toLocaleString('vi-VN') + ' ' + t('common.currency')
+  const formattedPrice = effectivePrice.isFree ? t('courses.freeCourse') : formatMoney(effectivePrice.price)
+  const originalPriceLabel = effectivePrice.discounted ? formatMoney(effectivePrice.original) : ''
+  const isFree = effectivePrice.isFree
   const hasAccess = isEnrolled || isFree
 
   const firstAvailableLesson = useMemo(() => {
@@ -409,7 +555,7 @@ export default function CourseDetailScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}>
       <View className="flex-row items-center justify-between px-5 py-3 bg-surface border-b border-border shadow-xs">
         <TouchableOpacity
           className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-borderLight shadow-xs"
@@ -459,8 +605,20 @@ export default function CourseDetailScreen() {
         </View>
       </View>
 
-      <ScrollView contentContainerClassName="px-5 pt-4 pb-[110px]" showsVerticalScrollIndicator={false}>
-        {isEnrolled && <TouchableOpacity accessibilityRole="button" onPress={showProgressWebNotice} className="mb-4 rounded-2xl bg-primary p-4"><Text className="text-center font-bold text-white">{t('courseProgress.progressAndEstimatedToeic')}</Text></TouchableOpacity>}
+      <View className="flex-1 bg-background">
+      <ScrollView
+        contentContainerClassName="px-5 pt-4 pb-[110px]"
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+      >
+        {isEnrolled && <TouchableOpacity accessibilityRole="button" onPress={() => router.push(`/course/${courseId}/progress` as never)} className="mb-4 rounded-2xl bg-primary p-4"><Text className="text-center font-bold text-white">{t('courseProgress.progressAndEstimatedToeic')}</Text></TouchableOpacity>}
 
         <TouchableOpacity
           className="relative w-full rounded-3xl overflow-hidden mb-4 bg-slate-950 shadow-md border border-border/60"
@@ -534,7 +692,7 @@ export default function CourseDetailScreen() {
           <View className="flex-row items-center gap-3 mb-3.5">
             <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-md">
               <Star size={13} color={theme.colors.warning} fill={theme.colors.warning} />
-              <Text className="text-xs font-bold text-textPrimary">{course.rating_avg || 5}</Text>
+              <Text className="text-xs font-bold text-textPrimary">{courseRatingValue(course).toFixed(1)}</Text>
               <Text className="text-[10px] text-textTertiary">({course.rating_count || 0})</Text>
             </View>
             <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-md">
@@ -559,11 +717,15 @@ export default function CourseDetailScreen() {
 
         <TouchableOpacity
           className={`flex-row items-center bg-surface border rounded-3xl p-4 mb-4 gap-3 shadow-xs ${
-            hasAccess ? 'border-primary' : 'border-border'
+            isEnrolled ? 'border-primary' : 'border-border'
           }`}
           activeOpacity={0.88}
           onPress={() => {
-            if (hasAccess) {
+            if (isEnrolled) {
+              if (!finalUnlocked) {
+                showToast({ title: t('courseDetail.finalLockedTitle'), message: t('courseDetail.finalLockedMsg'), type: 'info' })
+                return
+              }
               const hasFinalQuestions = Boolean(
                 (Array.isArray(course?.final_test_questions) && course.final_test_questions.length > 0) ||
                 ((course?.curriculum || course?.modules || []).some((m) =>
@@ -593,6 +755,15 @@ export default function CourseDetailScreen() {
                   })
                 },
               })
+            } else if (isFree) {
+              showConfirm({
+                title: t('courseDetail.enrollFree'),
+                message: t('courseDetail.freeExamNeedEnrollMsg', { defaultValue: 'Bạn cần ghi danh khóa học miễn phí trước khi làm bài kiểm tra.' }),
+                confirmText: t('courseDetail.enrollFreeConfirm', { defaultValue: 'Ghi danh miễn phí' }),
+                cancelText: t('courseDetail.close'),
+                variant: 'primary',
+                onConfirm: handleBuyNow,
+              })
             } else {
               showConfirm({
                 title: t('courseDetail.paidCourseTitle'),
@@ -606,17 +777,17 @@ export default function CourseDetailScreen() {
         >
           <View
             className={`w-12 h-12 rounded-2xl items-center justify-center border ${
-              hasAccess
+              isEnrolled
                 ? 'bg-primarySoft border-[#ccfbf1]'
                 : 'bg-surfaceSubtle border-borderLight'
             }`}
           >
-            <Award size={24} color={hasAccess ? theme.colors.primary : theme.colors.textDisabled} />
+            <Award size={24} color={isEnrolled ? theme.colors.primary : theme.colors.textDisabled} />
           </View>
           <View className="flex-1 mr-2">
             <Text
               className={`text-sm font-extrabold ${
-                hasAccess ? 'text-primary' : 'text-textPrimary'
+                isEnrolled ? 'text-primary' : 'text-textPrimary'
               }`}
             >
               {t('courseDetail.exitExamTitle')}
@@ -625,7 +796,7 @@ export default function CourseDetailScreen() {
               {t('courseDetail.exitExamDesc')}
             </Text>
           </View>
-          {hasAccess ? (
+          {isEnrolled ? (
             <View className="bg-primary px-3 py-1.5 rounded-xl shadow-xs">
               <Text className="text-xs font-bold text-white">{t('courseDetail.enterExam')}</Text>
             </View>
@@ -658,14 +829,137 @@ export default function CourseDetailScreen() {
           <ChevronRight size={18} color={theme.colors.textTertiary} />
         </TouchableOpacity>
 
-        <View className="mb-3">
-          <Text className="text-base font-extrabold text-textPrimary">{t('courseDetail.syllabusChapters', { count: modules.length })}</Text>
-        </View>
+        {lockState?.is_locked ? (
+          <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 mb-3 gap-2">
+            <Text className="text-xs font-black text-rose-700">
+              {isVi ? `Chương học đang tạm khóa do vi phạm lịch nhắc học (${lockState.violation_count || 0}/5)` : `Chapter temporarily locked due to schedule violations (${lockState.violation_count || 0}/5)`}
+            </Text>
+            {lockState.reason ? (
+              <Text className="text-xs text-rose-800">{lockState.reason}</Text>
+            ) : null}
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: '/course/[courseId]/exam',
+                  params: {
+                    courseId,
+                    moduleId: lockState.retest_module_id || modules[0]?._id || '',
+                    type: 'challenge',
+                    retry: 'true',
+                  },
+                })
+              }
+              className="self-start bg-rose-600 px-3.5 py-2 rounded-xl"
+            >
+              <Text className="text-xs font-black text-white">
+                {isVi ? `Thi lại chương ${lockState.retest_chapter_order || 1} để mở khóa` : `Retake chapter ${lockState.retest_chapter_order || 1} to unlock`}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
+          <View className="flex-row gap-2">
+            {(
+              [
+                { id: 'syllabus', label: t('courseDetail.syllabusChapters', { count: modules.length }) },
+                { id: 'materials', label: isVi ? 'Tài liệu' : 'Materials' },
+                { id: 'qna', label: isVi ? 'Hỏi đáp' : 'Q&A' },
+                { id: 'notes', label: isVi ? 'Ghi chú' : 'Notes' },
+                { id: 'reviews', label: isVi ? `Đánh giá (${reviews.length})` : `Reviews (${reviews.length})` },
+              ] as const
+            ).map((tabItem) => (
+              <TouchableOpacity
+                key={tabItem.id}
+                onPress={() => setDetailTab(tabItem.id)}
+                className={`px-3.5 py-2 rounded-xl border ${detailTab === tabItem.id ? 'bg-primary border-primary' : 'bg-surface border-border'}`}
+              >
+                <Text className={`text-xs font-bold ${detailTab === tabItem.id ? 'text-white' : 'text-textSecondary'}`}>
+                  {tabItem.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </ScrollView>
+
+        {detailTab === 'materials' ? (
+          <View className="bg-surface rounded-3xl p-4 border border-border mb-4 gap-2.5">
+            {(() => {
+              const mats: Array<{ title: string; url: string; tag: string }> = []
+              const rawCourse = course as unknown as Record<string, unknown>
+              if (typeof rawCourse?.document_url === 'string' && rawCourse.document_url) {
+                mats.push({ title: String(rawCourse.document_name || (isVi ? 'Tài liệu khóa học' : 'Course material')), url: rawCourse.document_url, tag: isVi ? 'Khóa học' : 'Course' })
+              }
+              modules.forEach((m, idx) => {
+                const rm = m as unknown as Record<string, unknown>
+                if (typeof rm.theory_file_url === 'string' && rm.theory_file_url) {
+                  mats.push({ title: String(rm.theory_file_name || (isVi ? `Tài liệu chương ${idx + 1}` : `Chapter ${idx + 1} material`)), url: rm.theory_file_url, tag: isVi ? `Chương ${idx + 1}` : `Chapter ${idx + 1}` })
+                }
+                ;(m.lessons || []).forEach((l) => {
+                  const rl = l as unknown as Record<string, unknown>
+                  if (typeof rl.theory_file_url === 'string' && rl.theory_file_url) {
+                    mats.push({ title: String(rl.theory_file_name || l.title), url: rl.theory_file_url, tag: isVi ? 'Bài giảng' : 'Lesson' })
+                  }
+                })
+              })
+              if (!mats.length) {
+                return <Text className="text-xs text-textTertiary text-center py-4">{isVi ? 'Chưa có tài liệu đính kèm.' : 'No attached materials yet.'}</Text>
+              }
+              return mats.map((m, idx) => (
+                <TouchableOpacity
+                  key={idx}
+                  onPress={() => void Linking.openURL(m.url)}
+                  className="flex-row items-center justify-between p-3 rounded-2xl bg-surfaceSubtle border border-border/60"
+                >
+                  <View className="flex-1 mr-2">
+                    <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>{m.title}</Text>
+                    <Text className="text-[10px] text-textTertiary mt-0.5">{m.tag}</Text>
+                  </View>
+                  <Text className="text-xs font-black text-primary">{isVi ? 'Mở →' : 'Open →'}</Text>
+                </TouchableOpacity>
+              ))
+            })()}
+          </View>
+        ) : null}
+
+        {detailTab === 'qna' ? (
+          <View className="bg-surface rounded-3xl p-4 border border-border mb-4 gap-2.5">
+            {(qnaQuery.data || []).length === 0 ? (
+              <Text className="text-xs text-textTertiary text-center py-4">{isVi ? 'Chưa có câu hỏi thảo luận nào.' : 'No discussion questions yet.'}</Text>
+            ) : (
+              (qnaQuery.data || []).slice(0, 15).map((q) => (
+                <View key={q._id} className="p-3 rounded-2xl bg-surfaceSubtle border border-border/60 gap-1">
+                  <Text className="text-xs font-bold text-textPrimary">{q.title}</Text>
+                  {q.body ? <Text className="text-xs text-textSecondary">{q.body}</Text> : null}
+                  <Text className="text-[10px] text-textTertiary">
+                    {q.answers?.length || 0} {isVi ? 'phản hồi' : 'replies'}
+                  </Text>
+                </View>
+              ))
+            )}
+          </View>
+        ) : null}
+
+        {detailTab === 'notes' ? (
+          <View className="bg-surface rounded-3xl p-4 border border-border mb-4 gap-2.5">
+            {(notesQuery.data || []).length === 0 ? (
+              <Text className="text-xs text-textTertiary text-center py-4">{isVi ? 'Chưa có ghi chú nào trong khóa học này.' : 'No notes in this course yet.'}</Text>
+            ) : (
+              (notesQuery.data || []).map((n) => (
+                <View key={n._id} className="p-3 rounded-2xl bg-surfaceSubtle border border-border/60 gap-1">
+                  <Text className="text-xs font-bold text-textPrimary">{n.lesson_title || (isVi ? 'Ghi chú bài học' : 'Lesson note')}</Text>
+                  <Text className="text-xs text-textSecondary">{n.content}</Text>
+                </View>
+              ))
+            )}
+          </View>
+        ) : null}
 
         {modules.map((module, mIdx) => {
           const modKey = module._id
           const isExpanded = expandedModules[modKey] !== false
           const lessons: Lesson[] = module.lessons || []
+          const chapterLocked = isChapterLocked(modules, mIdx, modulesProgress, isEnrolled, completedLessons, lockState)
 
           return (
             <View key={modKey} className="bg-surface rounded-3xl border border-border mb-3 overflow-hidden shadow-xs">
@@ -695,7 +989,11 @@ export default function CourseDetailScreen() {
                     className="flex-row items-center p-3 bg-warningSoft gap-2.5 border-b border-borderLight"
                     activeOpacity={0.8}
                     onPress={() => {
-                      if (hasAccess) {
+                      if (isEnrolled) {
+                        if (chapterLocked) {
+                          showToast({ title: t('courseDetail.chapterLockedTitle'), message: t('courseDetail.chapterLockedMsg'), type: 'info' })
+                          return
+                        }
                         const hasChallengeQuestions = Boolean(
                           (Array.isArray(module.challenge_questions) && module.challenge_questions.length > 0) ||
                           (lessons.some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
@@ -723,6 +1021,15 @@ export default function CourseDetailScreen() {
                             })
                           },
                         })
+                      } else if (isFree) {
+                        showConfirm({
+                          title: t('courseDetail.enrollFree'),
+                          message: t('courseDetail.freeExamNeedEnrollMsg', { defaultValue: 'Bạn cần ghi danh khóa học miễn phí trước khi làm bài kiểm tra.' }),
+                          confirmText: t('courseDetail.enrollFreeConfirm', { defaultValue: 'Ghi danh miễn phí' }),
+                          cancelText: t('courseDetail.close'),
+                          variant: 'primary',
+                          onConfirm: handleBuyNow,
+                        })
                       } else {
                         showConfirm({
                           title: t('courseDetail.paidCourseTitle'),
@@ -736,7 +1043,7 @@ export default function CourseDetailScreen() {
                   >
                     <Zap size={15} color={theme.colors.warning} />
                     <Text className="text-xs font-bold text-warning flex-1">{t('courseDetail.takeChallenge')}</Text>
-                    {hasAccess ? (
+                    {isEnrolled ? (
                       <ArrowRight size={13} color={theme.colors.warning} />
                     ) : (
                       <Lock size={13} color={theme.colors.warning} />
@@ -747,7 +1054,11 @@ export default function CourseDetailScreen() {
                     className="flex-row items-center p-3 bg-primarySoft gap-2.5 border-b border-borderLight"
                     activeOpacity={0.8}
                     onPress={() => {
-                      if (hasAccess) {
+                      if (isEnrolled) {
+                        if (chapterLocked) {
+                          showToast({ title: t('courseDetail.chapterLockedTitle'), message: t('courseDetail.chapterLockedMsg'), type: 'info' })
+                          return
+                        }
                         const hasPostMiniQuestions = Boolean(
                           (Array.isArray(module.post_mini_questions) && module.post_mini_questions.length > 0) ||
                           (lessons.some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
@@ -775,6 +1086,15 @@ export default function CourseDetailScreen() {
                             })
                           },
                         })
+                      } else if (isFree) {
+                        showConfirm({
+                          title: t('courseDetail.enrollFree'),
+                          message: t('courseDetail.freeExamNeedEnrollMsg', { defaultValue: 'Bạn cần ghi danh khóa học miễn phí trước khi làm bài kiểm tra.' }),
+                          confirmText: t('courseDetail.enrollFreeConfirm', { defaultValue: 'Ghi danh miễn phí' }),
+                          cancelText: t('courseDetail.close'),
+                          variant: 'primary',
+                          onConfirm: handleBuyNow,
+                        })
                       } else {
                         showConfirm({
                           title: t('courseDetail.paidCourseTitle'),
@@ -788,7 +1108,7 @@ export default function CourseDetailScreen() {
                   >
                     <Award size={15} color={theme.colors.primary} />
                     <Text className="text-xs font-bold text-primary flex-1">{t('courseDetail.takePostMiniTest')}</Text>
-                    {hasAccess ? (
+                    {isEnrolled ? (
                       <ArrowRight size={13} color={theme.colors.primary} />
                     ) : (
                       <Lock size={13} color={theme.colors.primary} />
@@ -805,6 +1125,13 @@ export default function CourseDetailScreen() {
                         className="flex-row items-center p-3.5 border-b border-borderLight gap-3 bg-white"
                         activeOpacity={0.7}
                         onPress={() => {
+                          if (chapterLocked && !lesson.is_free_preview) {
+                            showToast({
+                              type: 'info',
+                              message: isVi ? 'Chương này đang bị khóa. Hãy hoàn thành bài kiểm tra mở khóa trước.' : 'This chapter is locked. Complete the unlock test first.',
+                            })
+                            return
+                          }
                           if (hasAccess || lesson.is_free_preview) {
                             handleOpenLesson(lesson, modKey)
                           } else {
@@ -861,13 +1188,33 @@ export default function CourseDetailScreen() {
 
         <View className="flex-row justify-between items-center mb-2.5 mt-3">
           <Text className="text-base font-extrabold text-textPrimary">{t('courseDetail.studentReviews', { count: reviews.length })}</Text>
-          <TouchableOpacity onPress={() => setReviewModalVisible(true)}>
+          <TouchableOpacity
+                onPress={() => {
+                  if (!isEnrolled) {
+                    showToast({ type: 'info', message: t('courseDetail.reviewNeedEnroll') })
+                    return
+                  }
+                  setReviewModalVisible(true)
+                }}
+              >
             <Text className="text-xs font-bold text-primary">+ {t('courseDetail.writeReview')}</Text>
           </TouchableOpacity>
         </View>
 
+        <View className="bg-surface rounded-2xl p-3.5 border border-border mb-3 gap-1.5">
+          {ratingDistribution.map((bar) => (
+            <View key={bar.stars} className="flex-row items-center gap-2">
+              <Text className="text-[11px] font-bold text-textSecondary w-8">{bar.stars}★</Text>
+              <View className="flex-1 h-2 bg-surfaceSubtle rounded-full overflow-hidden">
+                <View className="h-full bg-amber-400 rounded-full" style={{ width: `${bar.percent}%` }} />
+              </View>
+              <Text className="text-[10px] font-semibold text-textTertiary w-9 text-right">{bar.percent}%</Text>
+            </View>
+          ))}
+        </View>
+
         {reviews.length > 0 ? (
-          reviews.slice(0, 3).map((rev) => (
+          (detailTab === 'reviews' ? reviews : reviews.slice(0, 3)).map((rev) => (
             <View key={rev._id} className="bg-surface rounded-2xl p-4 border border-border mb-2.5 shadow-xs">
               <View className="flex-row justify-between items-center mb-1">
                 <Text className="text-xs font-bold text-textPrimary">{rev.user_name}</Text>
@@ -883,6 +1230,7 @@ export default function CourseDetailScreen() {
           <Text className="text-xs text-textTertiary italic my-2 text-center">{t('courseDetail.firstToReview')}</Text>
         )}
       </ScrollView>
+      </View>
 
       <View 
         className="absolute bottom-0 left-0 right-0 bg-surface border-t border-border px-5 pt-3.5 flex-row items-center justify-between shadow-lg"
@@ -894,6 +1242,7 @@ export default function CourseDetailScreen() {
           </Text>
           <Text className={`text-base font-black ${isEnrolled ? 'text-success' : isFree ? 'text-success' : 'text-primary'}`}>
             {isEnrolled ? t('courseDetail.alreadyOwned') : formattedPrice}
+            {!isEnrolled && originalPriceLabel ? <Text className="text-xs font-medium text-textTertiary line-through">  {originalPriceLabel}</Text> : null}
           </Text>
         </View>
         <View className="flex-row items-center gap-2">
@@ -914,9 +1263,7 @@ export default function CourseDetailScreen() {
               variant={isInCart ? 'pill' : 'icon'}
               size={16}
               buttonSize={42}
-              successLabel={t('courses.inCart', {
-                defaultValue: isVi ? 'Đã trong giỏ' : 'In cart',
-              })}
+              successLabel={t('courses.inCart', { defaultValue: 'Đã trong giỏ' })}
             />
           )}
           <TouchableOpacity
@@ -1096,7 +1443,9 @@ export default function CourseDetailScreen() {
               itemTitle={course?.title}
               isExpiredFromServer={isPaymentExpired}
               isRecreating={isProcessingPayment}
+              isCheckingStatus={isCheckingPayment}
               onRecreateOrder={proceedToPurchase}
+              onCheckStatus={handleCheckDirectPaymentStatus}
               onExpired={() => setIsPaymentExpired(true)}
             />
           )}

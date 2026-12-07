@@ -1,13 +1,16 @@
-// Màn hình Luyện đọc Reading (Part 6, Part 7, Real-World Task & Info Matching) với lưới định dạng Bento và bộ lọc thu gọn
-import { useEffect, useRef, useState } from 'react'
+import { readingText as rt } from '@/features/practice/lib/reading.text'
+import { useTranslation } from 'react-i18next'
+// Màn hình Luyện đọc Reading (Part 6, Part 7, Real-World Task & Info Matching) với bộ chọn định dạng ngang gọn nhẹ và bộ lọc thu gọn
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   RefreshControl,
   ScrollView,
   Text,
+  TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native'
-import { useTranslation } from 'react-i18next'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Animated, {
   interpolate,
@@ -21,14 +24,16 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
   BookOpen,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   History,
   RefreshCw,
   RotateCcw,
+  Search,
+  BarChart3,
   SlidersHorizontal,
+  X,
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useTheme } from '@/contexts/theme.context'
@@ -36,15 +41,14 @@ import { readingPracticeService as service } from '@/features/practice/services/
 import type {
   ReadingAttemptResult,
   ReadingAttemptResultEnhanced,
+  ReadingHistorySort,
   ReadingPassage,
   ReadingType,
-  TimerPresetMode,
 } from '@/features/practice/types/reading.practice'
 import {
   Action,
   Loading,
   Notice,
-  Panel,
   PracticeScreen,
   failureText,
 } from '@/features/practice/components/practice.ui'
@@ -59,12 +63,10 @@ import {
   ReadingHistoryCard,
   ReadingListSkeleton,
   ReadingPassageCard,
-  ReadingPendingCard,
-  getReadingFormatMeta,
 } from '@/features/practice/components/reading.passage.card'
 import { ReadingWorkspace } from '@/features/practice/components/reading.workspace'
 import { ReadingResultModal } from '@/features/practice/components/reading.result.modal'
-import { ReadingTimeModeModal } from '@/features/practice/components/reading.time.mode.modal'
+import { ReadingProgress } from '@/features/practice/components/reading.progress'
 import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
 import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
 import { AnimatedCollapsible } from '@/components/ui/motion/animated.collapsible'
@@ -73,11 +75,14 @@ import {
   MOTION_SPRING,
   useMotionReduced,
 } from '@/components/ui/motion/motion.tokens'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 
-const TAB_OPTIONS = [
-  { value: 'list', label: 'Danh sách bài đọc', icon: BookOpen },
-  { value: 'history', label: 'Lịch sử làm bài', icon: History },
-] as const
+const tabOptions = () =>
+  [
+    { value: 'list', label: rt('Danh sách bài đọc'), icon: BookOpen },
+    { value: 'history', label: rt('Lịch sử làm bài'), icon: History },
+    { value: 'progress', label: rt('Tiến độ'), icon: BarChart3 },
+  ] as const
 
 type ReadingHistoryRow = ReadingAttemptResult & { passage_title?: string }
 
@@ -88,8 +93,6 @@ function InlineBanner({
   message: string
   onRetry?: () => void
 }) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   return (
     <View
@@ -114,7 +117,7 @@ function InlineBanner({
       {onRetry ? (
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel={isVi ? 'Thử lại' : 'Retry'}
+          accessibilityLabel={rt('Thử lại')}
           onPress={onRetry}
           style={{
             flexDirection: 'row',
@@ -130,7 +133,7 @@ function InlineBanner({
         >
           <RefreshCw size={12} color={colors.textPrimary} />
           <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
-            {isVi ? 'Thử lại' : 'Retry'}
+            {rt('Thử lại')}
           </Text>
         </AnimatedPressable>
       ) : null}
@@ -139,9 +142,9 @@ function InlineBanner({
 }
 
 export default function ReadingPracticeScreen() {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
+  const { i18n } = useTranslation()
+  const isVi = i18n.language.toLowerCase().startsWith('vi')
   const reducedMotion = useMotionReduced()
   const owner = useAuthStore((s) => s.user?.user_id)
   const client = useQueryClient()
@@ -149,41 +152,55 @@ export default function ReadingPracticeScreen() {
     session?: string
     attempt?: string
     context_id?: string
+    tab?: string
+    reading_type?: string
     exercise_type?: string
+    cefr_level?: string
+    difficulty_level?: string
+    topic_name?: string
   }>()
 
   const paramContextId = typeof params.context_id === 'string' ? params.context_id : ''
-  const resolveInitialReadingType = (): ReadingType => {
-    const raw = String(params.exercise_type || '').trim().toUpperCase().replace(/[\s-]+/g, '_')
-    if (
-      raw === 'PART_6' ||
-      raw === 'PART_7' ||
-      raw === 'INFO_MATCHING' ||
-      raw === 'REAL_WORLD_TASK'
-    ) {
-      return raw
-    }
-    if (raw === 'PARAGRAPH_MATCHING') {
-      return 'INFO_MATCHING'
-    }
-    return 'PART_7'
-  }
+  const paramCefr = typeof params.cefr_level === 'string' ? params.cefr_level.toUpperCase() : ''
+  const paramDifficulty = typeof params.difficulty_level === 'string' ? params.difficulty_level.toUpperCase() : ''
+  const paramTopicName = typeof params.topic_name === 'string' ? params.topic_name : ''
+  const CEFR_OPTIONS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
 
-  const [tab, setTab] = useState<'list' | 'history'>('list')
-  const [kind, setKind] = useState<ReadingType>(resolveInitialReadingType)
+  const [tab, setTab] = useState<'list' | 'history' | 'progress'>('list')
+  const [kind, setKind] = useState<ReadingType>(() => {
+    const raw = String(params.tab || params.reading_type || params.exercise_type || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, '_')
+    const normalized = raw === 'PARAGRAPH_MATCHING' ? 'INFO_MATCHING' : raw
+    return (READING_FORMATS.find((format) => format.key === normalized)?.key ?? 'PART_7') as ReadingType
+  })
   const [page, setPage] = useState(1)
+  const [historyPage, setHistoryPage] = useState(1)
+  const [historyType, setHistoryType] = useState<ReadingType | 'all'>('all')
+  const [historySort, setHistorySort] = useState<ReadingHistorySort>('recent')
   const [selectedContext, setSelectedContext] = useState<string | null>(null)
-  const [difficulty, setDifficulty] = useState<PracticeDifficulty | 'all'>('all')
+  const [difficulty, setDifficulty] = useState<PracticeDifficulty | 'all'>(() =>
+    PRACTICE_DIFFICULTIES.includes(paramDifficulty as PracticeDifficulty)
+      ? (paramDifficulty as PracticeDifficulty)
+      : 'all',
+  )
+  const [cefr, setCefr] = useState<string>(() =>
+    CEFR_OPTIONS.includes(paramCefr as (typeof CEFR_OPTIONS)[number]) ? paramCefr : 'all',
+  )
+  const [dismissedDeepLink, setDismissedDeepLink] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [pending, setPending] = useState<ReadingPassage | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
   const [result, setResult] = useState<ReadingAttemptResultEnhanced | null>(null)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
   const [refreshing, setRefreshing] = useState(false)
 
   const context = selectedContext ?? paramContextId
-  const activeFilterCount = (context ? 1 : 0) + (difficulty !== 'all' ? 1 : 0)
-  const activeFormat = getReadingFormatMeta(kind)
+  const activeFilterCount =
+    (context ? 1 : 0) + (difficulty !== 'all' ? 1 : 0) + (cefr !== 'all' ? 1 : 0)
+  const showDeepLinkBanner =
+    !dismissedDeepLink && Boolean(paramContextId || paramTopicName || paramCefr || paramDifficulty)
 
   const keys = useRef<Record<string, string>>({})
   const startLock = useRef(false)
@@ -204,7 +221,7 @@ export default function ReadingPracticeScreen() {
   }))
 
   const catalog = useQuery({
-    queryKey: ['reading-catalog', kind, page, context, difficulty],
+    queryKey: ['reading-catalog', kind, page, context, difficulty, cefr],
     enabled: !params.session && !params.attempt && tab === 'list',
     queryFn: () =>
       service.getPassages({
@@ -213,19 +230,20 @@ export default function ReadingPracticeScreen() {
         limit: 9,
         context_id: context || undefined,
         ...(difficulty === 'all' ? {} : { difficulty_level: difficulty }),
+        ...(cefr === 'all' ? {} : { cefr_level: cefr }),
       }),
   })
 
-  const active = useQuery({
-    queryKey: ['reading-active', owner],
-    enabled: !!owner && !params.session && tab === 'list',
-    queryFn: () => service.activeSessions(),
-  })
-
   const history = useQuery({
-    queryKey: ['reading-history', owner, page],
+    queryKey: ['reading-history', owner, historyType, historySort, historyPage],
     enabled: !!owner && tab === 'history' && !params.attempt,
-    queryFn: () => service.getAttemptHistory(undefined, { page, limit: 20 }),
+    queryFn: () =>
+      service.getAttemptHistoryPage({
+        reading_type: historyType === 'all' ? undefined : historyType,
+        sort: historySort,
+        page: historyPage,
+        limit: 10,
+      }),
   })
 
   const session = useQuery({
@@ -242,7 +260,6 @@ export default function ReadingPracticeScreen() {
 
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['reading-history'] })
-    void client.invalidateQueries({ queryKey: ['reading-active'] })
     void client.invalidateQueries({ queryKey: ['practice'] })
   }
 
@@ -250,7 +267,7 @@ export default function ReadingPracticeScreen() {
     setRefreshing(true)
     try {
       if (tab === 'list') {
-        await Promise.all([catalog.refetch(), owner ? active.refetch() : Promise.resolve()])
+        await catalog.refetch()
       } else if (owner) {
         await history.refetch()
       }
@@ -265,42 +282,58 @@ export default function ReadingPracticeScreen() {
     refresh()
   }
 
-  async function start(mode: TimerPresetMode) {
-    if (!pending || startLock.current) return
+  async function start(target: ReadingPassage | null) {
+    if (!target || !owner || startLock.current) return
     startLock.current = true
     setStarting(true)
     setError('')
-    const key = pending._id + ':' + mode
+    const key = target._id + ':UNTIMED'
     keys.current[key] ||= randomUUID()
     try {
       const row = await service.startSession({
-        passage_id: pending._id,
+        passage_id: target._id,
         session_key: keys.current[key],
-        time_mode: mode,
+        time_mode: 'UNTIMED',
       })
       client.setQueryData(['reading-session', owner, row.session_id], row)
       delete keys.current[key]
-      setPending(null)
-      router.setParams({ session: row.session_id })
+      setResult(null)
+      router.setParams({ session: row.session_id, attempt: undefined })
     } catch (e) {
       setError(failureText(e))
-      setPending(null)
     } finally {
       startLock.current = false
       setStarting(false)
     }
   }
 
+  const trimmedSearch = searchQuery.trim().toLowerCase()
+  const filteredPassages = useMemo(() => {
+    const list = catalog.data?.passages || []
+    if (!trimmedSearch) return list
+    return list.filter((row) => {
+      const haystack = [row.title, row.title_vi, row.content_summary]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+      return haystack.includes(trimmedSearch)
+    })
+  }, [catalog.data?.passages, trimmedSearch])
+
+  const retryPassage = (passage: ReadingPassage) => {
+    void start(passage)
+  }
+
   if (params.session) {
     if (session.isPending) return <Loading />
     if (session.error || !session.data) {
       return (
-        <PracticeScreen title={isVi ? 'Phiên Reading' : 'Reading Session'}>
+        <PracticeScreen title={rt('Phiên Reading')}>
           <Notice
             error={failureText(session.error)}
             onRetry={() => void session.refetch()}
           />
-          <Action label={isVi ? 'Về danh sách' : 'Back to list'} onPress={back} />
+          <Action label={rt('Về danh sách')} onPress={back} />
         </PracticeScreen>
       )
     }
@@ -310,7 +343,6 @@ export default function ReadingPracticeScreen() {
           key={session.data.session_id}
           passage={session.data.passage}
           session={session.data}
-          timeLimitSeconds={session.data.time_limit_seconds}
           onBack={back}
           onFinish={(value) => {
             setResult(value)
@@ -322,45 +354,35 @@ export default function ReadingPracticeScreen() {
           result={result}
           passage={session.data.passage}
           onClose={back}
-          onRetry={back}
+          onRetry={() => retryPassage(session.data.passage)}
         />
       </SafeAreaView>
     )
   }
 
   if (params.attempt) {
-    return (
-      <PracticeScreen title={isVi ? 'Kết quả Reading' : 'Reading Result'}>
-        {attempt.isPending ? (
-          <Loading />
-        ) : attempt.error ? (
+    if (attempt.isPending) return <Loading />
+    if (attempt.error || !attempt.data) {
+      return (
+        <PracticeScreen title={rt('Kết quả Reading')}>
           <Notice
             error={failureText(attempt.error)}
             onRetry={() => void attempt.refetch()}
           />
-        ) : attempt.data ? (
-          <>
-            <Panel>
-              <Text className="font-bold text-textPrimary">
-                {isVi
-                  ? attempt.data.passage.title_vi || attempt.data.passage.title
-                  : attempt.data.passage.title || attempt.data.passage.title_vi}
-              </Text>
-              <Text className="text-textSecondary">
-                {attempt.data.passage.content}
-              </Text>
-            </Panel>
-            <ReadingResultModal
-              visible
-              result={attempt.data.result}
-              passage={attempt.data.passage}
-              onClose={back}
-              onRetry={back}
-            />
-          </>
-        ) : null}
-        <Action label={isVi ? 'Về lịch sử' : 'Back to history'} onPress={back} />
-      </PracticeScreen>
+          <Action label={rt('Về lịch sử')} onPress={back} />
+        </PracticeScreen>
+      )
+    }
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+        <ReadingResultModal
+          visible
+          result={attempt.data.result}
+          passage={attempt.data.passage}
+          onClose={back}
+          onRetry={() => retryPassage(attempt.data.passage)}
+        />
+      </SafeAreaView>
     )
   }
 
@@ -368,11 +390,16 @@ export default function ReadingPracticeScreen() {
   const totalPages =
     tab === 'list'
       ? catalog.data?.pagination.total_pages ?? 1
-      : page + ((history.data?.length || 0) === 20 ? 1 : 0)
+      : history.data?.total_pages ?? 1
+  const currentPage = tab === 'list' ? page : historyPage
+  const setCurrentPage = (updater: (prev: number) => number) =>
+    tab === 'list' ? setPage(updater) : setHistoryPage(updater)
 
   const handleResetFilters = () => {
     setSelectedContext('')
     setDifficulty('all')
+    setCefr('all')
+    setSearchQuery('')
     setPage(1)
   }
 
@@ -402,7 +429,7 @@ export default function ReadingPracticeScreen() {
           >
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel={isVi ? 'Quay lại' : 'Back'}
+              accessibilityLabel={rt('Quay lại')}
               onPress={() => router.back()}
               style={{
                 width: 40,
@@ -428,7 +455,7 @@ export default function ReadingPracticeScreen() {
                   letterSpacing: -0.3,
                 }}
               >
-                {isVi ? 'Luyện đọc Reading' : 'Reading Practice'}
+                {rt('Luyện đọc Reading')}
               </Text>
               <Text
                 style={{
@@ -437,9 +464,7 @@ export default function ReadingPracticeScreen() {
                   color: 'rgba(255, 255, 255, 0.82)',
                 }}
               >
-                {isVi
-                  ? '4 định dạng TOEIC & tình huống thực tế'
-                  : '4 TOEIC & real-world formats'}
+                {rt('4 định dạng TOEIC & tình huống thực tế')}
               </Text>
             </View>
 
@@ -457,28 +482,16 @@ export default function ReadingPracticeScreen() {
             >
               <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
                 {tab === 'list'
-                  ? isVi
-                    ? `${totalPassages} bài`
-                    : `${totalPassages} items`
-                  : isVi
-                    ? `${history.data?.length ?? 0} lượt`
-                    : `${history.data?.length ?? 0} attempts`}
+                  ? rt('{{count}} bài', { count: totalPassages })
+                  : tab === 'history'
+                    ? rt('{{count}} lượt', { count: history.data?.total ?? 0 })
+                    : rt('Tiến độ')}
               </Text>
             </View>
           </View>
 
           <AnimatedSegmentedControl
-            options={TAB_OPTIONS.map((opt) => ({
-              ...opt,
-              label:
-                opt.value === 'list'
-                  ? isVi
-                    ? 'Danh sách bài đọc'
-                    : 'Passages'
-                  : isVi
-                    ? 'Lịch sử làm bài'
-                    : 'History',
-            }))}
+            options={tabOptions()}
             value={tab}
             onChange={(nextTab) => {
               setTab(nextTab)
@@ -509,16 +522,56 @@ export default function ReadingPracticeScreen() {
       >
         {error ? <InlineBanner message={error} /> : null}
 
-        {tab === 'history' ? (
+        {tab === 'progress' ? (
+          <ReadingProgress owner={owner} onPractice={() => setTab('list')} />
+        ) : tab === 'history' ? (
           <>
+            {owner ? (
+              <View style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  <AnimatedSelectionChip
+                    label={rt('Tất cả dạng')}
+                    selected={historyType === 'all'}
+                    onPress={() => {
+                      setHistoryType('all')
+                      setHistoryPage(1)
+                    }}
+                  />
+                  {READING_FORMATS.map((format) => (
+                    <AnimatedSelectionChip
+                      key={format.key}
+                      label={format.label}
+                      selected={historyType === format.key}
+                      onPress={() => {
+                        setHistoryType(format.key)
+                        setHistoryPage(1)
+                      }}
+                    />
+                  ))}
+                </View>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {(
+                    [
+                      ['recent', rt('Mới nhất')],
+                      ['highest', rt('Điểm cao nhất')],
+                      ['lowest', rt('Điểm thấp nhất')],
+                    ] as const
+                  ).map(([value, label]) => (
+                    <AnimatedSelectionChip
+                      key={value}
+                      label={label}
+                      selected={historySort === value}
+                      onPress={() => {
+                        setHistorySort(value)
+                        setHistoryPage(1)
+                      }}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
             {!owner ? (
-              <InlineBanner
-                message={
-                  isVi
-                    ? 'Hãy đăng nhập để xem lịch sử làm bài đọc.'
-                    : 'Sign in to view your reading history.'
-                }
-              />
+              <InlineBanner message={rt('Hãy đăng nhập để xem lịch sử làm bài đọc.')} />
             ) : history.isPending ? (
               <ReadingListSkeleton />
             ) : history.error ? (
@@ -526,13 +579,13 @@ export default function ReadingPracticeScreen() {
                 message={failureText(history.error)}
                 onRetry={() => void history.refetch()}
               />
-            ) : history.data?.length ? (
+            ) : history.data?.items.length ? (
               <View style={{ gap: 10 }}>
-                {(history.data as ReadingHistoryRow[]).map((row) => (
+                {(history.data.items as ReadingHistoryRow[]).map((row) => (
                   <ReadingHistoryCard
                     key={row._id}
                     row={row}
-                    onOpen={() => router.setParams({ attempt: row._id })}
+                    onOpen={() => router.setParams({ attempt: row.attempt_id || row._id })}
                   />
                 ))}
               </View>
@@ -567,7 +620,7 @@ export default function ReadingPracticeScreen() {
                     color: colors.textPrimary,
                   }}
                 >
-                  {isVi ? 'Chưa có lịch sử làm bài' : 'No history yet'}
+                  {rt('Chưa có lịch sử làm bài')}
                 </Text>
                 <Text
                   style={{
@@ -576,178 +629,86 @@ export default function ReadingPracticeScreen() {
                     color: colors.textSecondary,
                   }}
                 >
-                  {isVi
-                    ? 'Hoàn thành một bài luyện đọc để xem điểm số và phân tích kỹ năng tại đây.'
-                    : 'Complete a reading passage to see your score and skill breakdown here.'}
+                  {rt('Hoàn thành một bài luyện đọc để xem điểm số và phân tích kỹ năng tại đây.')}
                 </Text>
               </View>
             )}
           </>
         ) : (
           <>
-            {active.error ? (
-              <InlineBanner
-                message={
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+            >
+              {READING_FORMATS.map((item) => (
+                <AnimatedSelectionChip
+                  key={item.key}
+                  label={item.label}
+                  icon={item.icon}
+                  selected={kind === item.key}
+                  activeColor={colors.primary}
+                  onPress={() => {
+                    if (kind !== item.key) {
+                      setKind(item.key)
+                      setPage(1)
+                    }
+                  }}
+                />
+              ))}
+            </ScrollView>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                backgroundColor: colors.surface,
+                borderRadius: 16,
+                borderWidth: 1,
+                borderColor: colors.border,
+                paddingHorizontal: 12,
+                minHeight: 42,
+              }}
+            >
+              <Search size={15} color={colors.textTertiary} />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder={
                   isVi
-                    ? 'Chưa tải được phiên đang làm.'
-                    : 'Could not load in-progress sessions.'
+                    ? 'Tìm bài đọc theo tiêu đề…'
+                    : 'Search passages by title…'
                 }
-                onRetry={() => void active.refetch()}
-              />
-            ) : active.data?.length ? (
-              <View style={{ gap: 8 }}>
-                {active.data.map((row) => (
-                  <ReadingPendingCard
-                    key={row.session_id}
-                    title={row.passage_title}
-                    readingType={row.reading_type}
-                    onResume={() => router.setParams({ session: row.session_id })}
-                  />
-                ))}
-              </View>
-            ) : null}
-
-            <View style={{ gap: 8 }}>
-              <View
+                placeholderTextColor={colors.textTertiary}
+                returnKeyType="search"
+                autoCorrect={false}
                 style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingHorizontal: 2,
+                  flex: 1,
+                  fontSize: 13,
+                  fontWeight: '500',
+                  color: colors.textPrimary,
+                  paddingVertical: 8,
                 }}
-              >
-                <Text
+              />
+              {searchQuery.length > 0 ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={isVi ? 'Xóa tìm kiếm' : 'Clear search'}
+                  onPress={() => setSearchQuery('')}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   style={{
-                    fontSize: 12,
-                    fontWeight: '800',
-                    letterSpacing: 0.5,
-                    color: colors.textSecondary,
+                    width: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    backgroundColor: colors.surfaceSubtle,
+                    alignItems: 'center',
+                    justifyContent: 'center',
                   }}
                 >
-                  {isVi ? 'CHỌN ĐỊNH DẠNG BÀI ĐỌC' : 'CHOOSE READING FORMAT'}
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 12,
-                    fontWeight: '700',
-                    color: activeFormat.accent,
-                  }}
-                >
-                  {activeFormat.label}
-                </Text>
-              </View>
-
-              <View style={{ gap: 10 }}>
-                {[0, 2].map((rowStart) => (
-                  <View
-                    key={rowStart}
-                    style={{ flexDirection: 'row', gap: 10 }}
-                  >
-                    {READING_FORMATS.slice(rowStart, rowStart + 2).map((item) => {
-                      const isActive = kind === item.key
-                      const FormatIcon = item.icon
-                      return (
-                        <AnimatedPressable
-                          key={item.key}
-                          accessibilityRole="tab"
-                          accessibilityState={{ selected: isActive }}
-                          accessibilityLabel={item.label}
-                          onPress={() => {
-                            if (kind !== item.key) {
-                              setKind(item.key)
-                              setPage(1)
-                            }
-                          }}
-                          style={{
-                            flex: 1,
-                            padding: 13,
-                            borderRadius: 18,
-                            backgroundColor: isActive
-                              ? isDark
-                                ? item.softDark
-                                : item.softLight
-                              : colors.surface,
-                            borderWidth: 1.5,
-                            borderColor: isActive ? item.accent : colors.border,
-                            gap: 8,
-                            shadowColor: isActive ? item.accent : '#0F172A',
-                            shadowOffset: { width: 0, height: 3 },
-                            shadowOpacity: isActive ? 0.16 : isDark ? 0.18 : 0.04,
-                            shadowRadius: 8,
-                            elevation: isActive ? 3 : 1,
-                          }}
-                        >
-                          <View
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                            }}
-                          >
-                            <View
-                              style={{
-                                width: 34,
-                                height: 34,
-                                borderRadius: 11,
-                                backgroundColor: isActive
-                                  ? item.accent
-                                  : isDark
-                                    ? item.softDark
-                                    : item.softLight,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                              }}
-                            >
-                              <FormatIcon
-                                size={17}
-                                color={isActive ? '#FFFFFF' : item.accent}
-                              />
-                            </View>
-
-                            {isActive ? (
-                              <View
-                                style={{
-                                  width: 20,
-                                  height: 20,
-                                  borderRadius: 10,
-                                  backgroundColor: item.accent,
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                }}
-                              >
-                                <Check size={12} color="#FFFFFF" strokeWidth={3} />
-                              </View>
-                            ) : null}
-                          </View>
-
-                          <View style={{ gap: 2 }}>
-                            <Text
-                              numberOfLines={1}
-                              style={{
-                                fontSize: 13,
-                                fontWeight: '800',
-                                color: isActive ? item.accent : colors.textPrimary,
-                              }}
-                            >
-                              {item.label}
-                            </Text>
-                            <Text
-                              numberOfLines={1}
-                              style={{
-                                fontSize: 11,
-                                fontWeight: '500',
-                                color: colors.textSecondary,
-                              }}
-                            >
-                              {isVi ? item.subtitle : item.subtitleEn}
-                            </Text>
-                          </View>
-                        </AnimatedPressable>
-                      )
-                    })}
-                  </View>
-                ))}
-              </View>
+                  <X size={13} color={colors.textSecondary} />
+                </TouchableOpacity>
+              ) : null}
             </View>
 
             <View
@@ -761,11 +722,7 @@ export default function ReadingPracticeScreen() {
             >
               <AnimatedPressable
                 accessibilityRole="button"
-                accessibilityLabel={
-                  isVi
-                    ? 'Mở bộ lọc chủ đề và độ khó'
-                    : 'Toggle topic and difficulty filters'
-                }
+                accessibilityLabel={rt('Mở bộ lọc chủ đề và độ khó')}
                 onPress={() => setFiltersOpen((prev) => !prev)}
                 style={{
                   flexDirection: 'row',
@@ -805,7 +762,7 @@ export default function ReadingPracticeScreen() {
                         color: colors.textPrimary,
                       }}
                     >
-                      {isVi ? 'Bộ lọc chủ đề & độ khó' : 'Topic & difficulty filters'}
+                      {rt('Bộ lọc chủ đề & độ khó')}
                     </Text>
                     <Text
                       numberOfLines={1}
@@ -815,12 +772,8 @@ export default function ReadingPracticeScreen() {
                       }}
                     >
                       {activeFilterCount > 0
-                        ? isVi
-                          ? `Đang áp dụng ${activeFilterCount} bộ lọc`
-                          : `${activeFilterCount} filters active`
-                        : isVi
-                          ? 'Tất cả chủ đề · Mọi độ khó'
-                          : 'All topics · All levels'}
+                        ? rt('Đang áp dụng {{count}} bộ lọc', { count: activeFilterCount })
+                        : rt('Tất cả chủ đề · Mọi độ khó')}
                     </Text>
                   </View>
                 </View>
@@ -829,7 +782,7 @@ export default function ReadingPracticeScreen() {
                   {activeFilterCount > 0 ? (
                     <AnimatedPressable
                       accessibilityRole="button"
-                      accessibilityLabel={isVi ? 'Đặt lại bộ lọc' : 'Reset filters'}
+                      accessibilityLabel={rt('Đặt lại bộ lọc')}
                       onPress={handleResetFilters}
                       style={{
                         flexDirection: 'row',
@@ -851,7 +804,7 @@ export default function ReadingPracticeScreen() {
                           color: colors.textSecondary,
                         }}
                       >
-                        {isVi ? 'Đặt lại' : 'Reset'}
+                        {rt('Đặt lại')}
                       </Text>
                     </AnimatedPressable>
                   ) : null}
@@ -875,6 +828,7 @@ export default function ReadingPracticeScreen() {
                 >
                   <ContextFilter
                     domain="READING"
+                    readingType={kind}
                     value={context}
                     onChange={(value) => {
                       setSelectedContext(value)
@@ -890,11 +844,11 @@ export default function ReadingPracticeScreen() {
                         color: colors.textSecondary,
                       }}
                     >
-                      {isVi ? 'Độ khó bài đọc' : 'Passage difficulty'}
+                      {rt('Độ khó bài đọc')}
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       <AnimatedSelectionChip
-                        label={isVi ? 'Tất cả' : 'All'}
+                        label={rt('Tất cả')}
                         selected={difficulty === 'all'}
                         onPress={() => {
                           setDifficulty('all')
@@ -914,9 +868,86 @@ export default function ReadingPracticeScreen() {
                       ))}
                     </View>
                   </View>
+
+                  <View style={{ gap: 8 }}>
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '700',
+                        color: colors.textSecondary,
+                      }}
+                    >
+                      {isVi ? 'Trình độ CEFR' : 'CEFR Level'}
+                    </Text>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      <AnimatedSelectionChip
+                        label={rt('Tất cả')}
+                        selected={cefr === 'all'}
+                        onPress={() => {
+                          setCefr('all')
+                          setPage(1)
+                        }}
+                      />
+                      {CEFR_OPTIONS.map((lvl) => (
+                        <AnimatedSelectionChip
+                          key={lvl}
+                          label={lvl}
+                          selected={cefr === lvl}
+                          onPress={() => {
+                            setCefr(lvl)
+                            setPage(1)
+                          }}
+                        />
+                      ))}
+                    </View>
+                  </View>
                 </View>
               </AnimatedCollapsible>
             </View>
+
+            {showDeepLinkBanner ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  paddingHorizontal: 14,
+                  paddingVertical: 10,
+                  borderRadius: 14,
+                  backgroundColor: colors.primarySoft,
+                  borderWidth: 1,
+                  borderColor: colors.primary + '33',
+                }}
+              >
+                <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                  {isVi
+                    ? `Đang lọc theo gợi ý: ${[paramTopicName, cefr !== 'all' ? `CEFR ${cefr}` : '', difficulty !== 'all' ? difficulty : ''].filter(Boolean).join(' · ') || 'Ngữ cảnh bài học'}`
+                    : `Filtered by suggestion: ${[paramTopicName, cefr !== 'all' ? `CEFR ${cefr}` : '', difficulty !== 'all' ? difficulty : ''].filter(Boolean).join(' · ') || 'Lesson context'}`}
+                </Text>
+                <AnimatedPressable
+                  onPress={() => {
+                    setDismissedDeepLink(true)
+                    setSelectedContext('')
+                    setDifficulty('all')
+                    setCefr('all')
+                    setPage(1)
+                  }}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 5,
+                    borderRadius: 999,
+                    backgroundColor: colors.surface,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                  }}
+                >
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textPrimary }}>
+                    {isVi ? 'Bỏ lọc' : 'Clear'}
+                  </Text>
+                </AnimatedPressable>
+              </View>
+            ) : null}
 
             {catalog.isPending ? (
               <ReadingListSkeleton />
@@ -925,13 +956,25 @@ export default function ReadingPracticeScreen() {
                 message={failureText(catalog.error)}
                 onRetry={() => void catalog.refetch()}
               />
-            ) : catalog.data?.passages.length ? (
+            ) : filteredPassages.length ? (
               <View style={{ gap: 12 }}>
-                {catalog.data.passages.map((row) => (
+                {filteredPassages.map((row) => (
                   <ReadingPassageCard
                     key={row._id}
                     passage={row}
-                    onStartPractice={() => setPending(row)}
+                    onStartPractice={() => {
+                      if (!owner) {
+                        showToast({
+                          type: 'info',
+                          message: isVi
+                            ? 'Vui lòng đăng nhập để bắt đầu luyện đọc.'
+                            : 'Please sign in to start reading practice.',
+                        })
+                        router.push('/(auth)/login')
+                        return
+                      }
+                      void start(row)
+                    }}
                   />
                 ))}
               </View>
@@ -966,7 +1009,11 @@ export default function ReadingPracticeScreen() {
                     color: colors.textPrimary,
                   }}
                 >
-                  {isVi ? 'Không có bài đọc phù hợp' : 'No matching passages'}
+                  {trimmedSearch
+                    ? isVi
+                      ? 'Không tìm thấy bài đọc phù hợp'
+                      : 'No matching passages found'
+                    : rt('Không có bài đọc phù hợp')}
                 </Text>
                 <Text
                   style={{
@@ -975,14 +1022,16 @@ export default function ReadingPracticeScreen() {
                     color: colors.textSecondary,
                   }}
                 >
-                  {isVi
-                    ? 'Hãy thử đổi định dạng bài đọc hoặc bỏ bớt bộ lọc chủ đề, độ khó.'
-                    : 'Try switching formats or clearing topic/difficulty filters.'}
+                  {trimmedSearch
+                    ? isVi
+                      ? 'Hãy thử từ khóa khác hoặc xóa từ khóa tìm kiếm.'
+                      : 'Try another keyword or clear your search.'
+                    : rt('Hãy thử đổi định dạng bài đọc hoặc bỏ bớt bộ lọc chủ đề, độ khó.')}
                 </Text>
-                {activeFilterCount > 0 ? (
+                {activeFilterCount > 0 || trimmedSearch ? (
                   <AnimatedPressable
                     accessibilityRole="button"
-                    accessibilityLabel={isVi ? 'Xóa bộ lọc' : 'Clear filters'}
+                    accessibilityLabel={rt('Xóa bộ lọc')}
                     onPress={handleResetFilters}
                     style={{
                       paddingHorizontal: 14,
@@ -992,7 +1041,11 @@ export default function ReadingPracticeScreen() {
                     }}
                   >
                     <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
-                      {isVi ? 'Đặt lại bộ lọc' : 'Reset filters'}
+                      {trimmedSearch && activeFilterCount === 0
+                        ? isVi
+                          ? 'Xóa tìm kiếm'
+                          : 'Clear search'
+                        : rt('Đặt lại bộ lọc')}
                     </Text>
                   </AnimatedPressable>
                 ) : null}
@@ -1001,7 +1054,7 @@ export default function ReadingPracticeScreen() {
           </>
         )}
 
-        {totalPages > 1 ? (
+        {tab !== 'progress' && totalPages > 1 ? (
           <View
             style={{
               flexDirection: 'row',
@@ -1013,9 +1066,9 @@ export default function ReadingPracticeScreen() {
           >
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel={isVi ? 'Trang trước' : 'Previous page'}
-              disabled={page <= 1}
-              onPress={() => setPage((prev) => Math.max(1, prev - 1))}
+              accessibilityLabel={rt('Trang trước')}
+              disabled={currentPage <= 1}
+              onPress={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
               style={{
                 width: 40,
                 height: 40,
@@ -1025,7 +1078,7 @@ export default function ReadingPracticeScreen() {
                 borderColor: colors.border,
                 alignItems: 'center',
                 justifyContent: 'center',
-                opacity: page <= 1 ? 0.4 : 1,
+                opacity: currentPage <= 1 ? 0.4 : 1,
               }}
             >
               <ChevronLeft size={18} color={colors.textPrimary} />
@@ -1049,15 +1102,15 @@ export default function ReadingPracticeScreen() {
                   fontVariant: ['tabular-nums'],
                 }}
               >
-                {isVi ? 'Trang' : 'Page'} {page} / {totalPages}
+                {isVi ? 'Trang ' : 'Page '}{currentPage} / {totalPages}
               </Text>
             </View>
 
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel={isVi ? 'Trang tiếp' : 'Next page'}
-              disabled={page >= totalPages}
-              onPress={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+              accessibilityLabel={rt('Trang tiếp')}
+              disabled={currentPage >= totalPages}
+              onPress={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
               style={{
                 width: 40,
                 height: 40,
@@ -1067,7 +1120,7 @@ export default function ReadingPracticeScreen() {
                 borderColor: colors.border,
                 alignItems: 'center',
                 justifyContent: 'center',
-                opacity: page >= totalPages ? 0.4 : 1,
+                opacity: currentPage >= totalPages ? 0.4 : 1,
               }}
             >
               <ChevronRight size={18} color={colors.textPrimary} />
@@ -1075,15 +1128,6 @@ export default function ReadingPracticeScreen() {
           </View>
         ) : null}
       </ScrollView>
-
-      <ReadingTimeModeModal
-        visible={!!pending && !starting}
-        questionCount={
-          pending?.question_count || pending?.questions?.length || 0
-        }
-        onSelect={(mode) => void start(mode)}
-        onCancel={() => setPending(null)}
-      />
 
       {starting ? (
         <View
@@ -1112,7 +1156,7 @@ export default function ReadingPracticeScreen() {
           >
             <ActivityIndicator size="large" color={colors.primary} />
             <Text style={{ fontSize: 13, fontWeight: '700', color: colors.textPrimary }}>
-              {isVi ? 'Đang mở phiên luyện đọc…' : 'Opening reading session…'}
+              {rt('Đang mở phiên luyện đọc…')}
             </Text>
           </View>
         </View>

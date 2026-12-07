@@ -2,7 +2,7 @@
 import { View, Text, Modal, TouchableOpacity } from 'react-native'
 import { AlertCircle, ArrowLeft, PenTool } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 
 interface WritingExitModalProps {
   storageWarning?: boolean
@@ -18,6 +18,7 @@ export function WritingExitModal({
   onConfirmExit,
 }: WritingExitModalProps) {
   const { i18n } = useTranslation()
+  const { colors } = useTheme()
   const vi = i18n.language.startsWith('vi')
 
   return (
@@ -29,8 +30,8 @@ export function WritingExitModal({
     >
       <View className="flex-1 bg-black/60 items-center justify-center p-5">
         <View className="w-full max-w-sm bg-surface rounded-3xl p-6 border border-border shadow-2xl">
-          <View className="w-12 h-12 rounded-2xl bg-orange-500/15 items-center justify-center mb-4 self-center border border-orange-500/25">
-            <AlertCircle size={24} color="#ea580c" />
+          <View className="w-12 h-12 rounded-2xl bg-primarySoft items-center justify-center mb-4 self-center border border-primary/20">
+            <AlertCircle size={24} color={colors.primary} />
           </View>
 
           <Text className="text-base font-black text-textPrimary text-center mb-1.5">
@@ -51,7 +52,7 @@ export function WritingExitModal({
             <TouchableOpacity
               onPress={onClose}
               activeOpacity={0.85}
-              className="py-3.5 rounded-2xl bg-orange-600 flex-row items-center justify-center gap-2 shadow-sm"
+              className="py-3.5 rounded-2xl bg-primary flex-row items-center justify-center gap-2 shadow-sm"
             >
               <PenTool size={16} color="#ffffff" />
               <Text className="text-xs font-black text-white">
@@ -64,7 +65,7 @@ export function WritingExitModal({
               activeOpacity={0.8}
               className="py-3.5 rounded-2xl bg-surfaceSubtle border border-border flex-row items-center justify-center gap-2"
             >
-              <ArrowLeft size={16} color={theme.colors.textSecondary} />
+              <ArrowLeft size={16} color={colors.textSecondary} />
               <Text className="text-xs font-bold text-textSecondary">
                 {vi ? 'Thoát ra danh sách' : 'Return to list'}
               </Text>

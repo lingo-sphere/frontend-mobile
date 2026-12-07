@@ -7,10 +7,13 @@ export enum MistakeStatus {
 
 export interface UserMistakeItem {
   _id: string
+  question_type?: 'MULTIPLE_CHOICE' | 'FILL_BLANK' | 'ORDERING' | string
+  ordering_items?: string[]
   user_id: string
   question_id: string
   question_text: string
   question_data?: {
+    alternative_answers?: string[]
     listening_review?: {
       part: number | 'DICTATION'
       audio_url?: string
@@ -27,6 +30,7 @@ export interface UserMistakeItem {
     }
   }
   classification_snapshot?: {
+    question_type?: string
     domain?: string
     context_id?: string
     grammar_knowledge_id?: string
@@ -68,6 +72,7 @@ export interface BatchRecordMistakesPayload {
 }
 
 export interface QueryMistakesParams {
+  domain?: string
   status?: MistakeStatus
   topic?: string
   due_only?: boolean

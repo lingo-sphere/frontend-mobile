@@ -1,3 +1,4 @@
+import { showConfirm } from '@/components/ui/feedback/feedback.service'
 // Màn hình luyện nói Speaking tích hợp Speaking Hub, Danh mục 5 Part TOEIC, Workspace độc thoại/đối thoại và Lịch sử phân tích AI
 import React, { useState, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -5,12 +6,12 @@ import {
   View,
   Text,
   TouchableOpacity,
-  ScrollView,
   Modal,
   ActivityIndicator,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router, useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router'
 import {
   ArrowLeft,
   Mic,
@@ -22,7 +23,7 @@ import {
   History,
   X,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import {
   useSpeakingExercisesQuery,
   useSpeakingProfileQuery,
@@ -40,35 +41,80 @@ import { SpeakingHome } from '@/features/practice/components/speaking.home'
 import { SpeakingExerciseList } from '@/features/practice/components/speaking.exercise.list'
 import { SpeakingMonologueWorkspace } from '@/features/practice/components/speaking.monologue.workspace'
 import { SpeakingDialogueWorkspace } from '@/features/practice/components/speaking.dialogue.workspace'
-import { SpeakingHistoryView } from '@/features/practice/components/speaking.history.view'
+import { SpeakingHistoryView, type SpeakingHistorySort } from '@/features/practice/components/speaking.history.view'
 import { SpeakingResultView } from '@/features/practice/components/speaking.result.view'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/services/api.client'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { practiceService } from '@/features/practice/services/practice.service'
+import { longestSpeakingStreak } from '@/features/practice/lib/speaking.policy'
 
 type SpeakingTab = 'home' | 'list' | 'workspace' | 'history'
 
 export default function SpeakingPracticeScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { colors } = useTheme()
+  const [leaving, setLeaving] = useState(false)
+  const [workspaceDirty, setWorkspaceDirty] = useState(false)
   const [activeTab, setActiveTab] = useState<SpeakingTab>('home')
-  const { exercise_id, context_id } = useLocalSearchParams<{
+  const { exercise_id, context_id, focus, topic_name } = useLocalSearchParams<{
     exercise_id?: string
     context_id?: string
+    focus?: string
+    topic_name?: string
   }>()
+  const [dismissedFilterBanner, setDismissedFilterBanner] = useState(false)
+  const [activeContextId, setActiveContextId] = useState<string | undefined>(
+    context_id ? String(context_id) : undefined,
+  )
+  const [practiceFocus, setPracticeFocus] = useState<string>(focus ? String(focus) : '')
+  const owner = useAuthStore((s) => s.user?.user_id)
 
-  const { data: exercises, isLoading, isError, refetch } = useSpeakingExercisesQuery()
+  const { data: exercises, isLoading, isError, refetch } = useSpeakingExercisesQuery(
+    activeContextId ? { context_id: activeContextId } : undefined,
+  )
   const { data: userSpeakingProfile, refetch: refetchProfile } = useSpeakingProfileQuery()
   const { data: remoteAttempts = [], refetch: refetchAttempts } = useSpeakingAttemptsQuery(50)
+
+  const [historyPage, setHistoryPage] = useState(1)
+  const [historySort, setHistorySort] = useState<SpeakingHistorySort>('recent')
+  const historyQuery = useQuery({
+    queryKey: ['speaking', 'history', owner, historyPage, historySort],
+    enabled: Boolean(owner) && activeTab === 'history',
+    queryFn: () =>
+      practiceService.getMySpeakingAttemptsPaginated({
+        page: historyPage,
+        limit: 10,
+        sort_by: historySort,
+      }),
+  })
+  const cefrQuery = useQuery({
+    queryKey: ['speaking', 'cefr', owner],
+    enabled: Boolean(owner) && activeTab === 'home',
+    staleTime: 60_000,
+    queryFn: () =>
+      api.get<{ estimated_level: string; confidence: string }>(
+        `/practice/analytics/${encodeURIComponent(String(owner))}/skill/speaking/cefr`,
+        { period: '30d' },
+      ),
+  })
+  React.useEffect(() => {
+    const last = historyQuery.data?.total_pages
+    if (last && historyPage > last) setHistoryPage(last)
+  }, [historyQuery.data?.total_pages, historyPage])
 
   const [selectedExercise, setSelectedExercise] = useState<BackendSpeakingExercise | null>(null)
 
   const filteredListExercises = useMemo(() => {
     const all = exercises || []
-    if (!context_id) return all
+    if (!activeContextId) return all
     const matched = all.filter((ex) => {
       const meta = ex as BackendSpeakingExercise & { context_id?: string; topic_id?: string }
       const ctxId = meta.context_id || meta.topic_id
-      return Boolean(ctxId) && ctxId === context_id
+      return Boolean(ctxId) && ctxId === activeContextId
     })
     return matched.length > 0 ? matched : all
-  }, [exercises, context_id])
+  }, [exercises, activeContextId])
 
   React.useEffect(() => {
     if (exercise_id && exercises && exercises.length > 0) {
@@ -88,7 +134,7 @@ export default function SpeakingPracticeScreen() {
     exercise: BackendSpeakingExercise | any
   } | null>(null)
 
-  const activeExercise = selectedExercise || (exercises && exercises.length > 0 ? exercises[0] : null)
+  const activeExercise = selectedExercise
 
   const stats: SpeakingStats = useMemo(() => {
     const total = Math.max(userSpeakingProfile?.total_attempts || 0, remoteAttempts.length)
@@ -156,6 +202,15 @@ export default function SpeakingPracticeScreen() {
           ) / 10
         : 0)
 
+    const averageOf = (pick: (a: SpeakingAttempt) => number | null | undefined) => {
+      const values = remoteAttempts
+        .map(pick)
+        .filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+      return values.length
+        ? Math.round((values.reduce((sum, value) => sum + value, 0) / values.length) * 10) / 10
+        : 0
+    }
+
     return {
       total_attempts: total,
       average_score: avgScore,
@@ -163,10 +218,10 @@ export default function SpeakingPracticeScreen() {
       average_fluency: avgFluency,
       average_grammar: avgGrammar,
       average_vocabulary: avgVocab,
-      average_coherence: avgScore,
-      average_content: avgScore,
+      average_coherence: averageOf((a) => a.coherence_score),
+      average_content: averageOf((a) => a.content_score),
       total_practice_minutes: practiceMinutes,
-      best_streak: 0,
+      best_streak: longestSpeakingStreak(remoteAttempts),
     }
   }, [userSpeakingProfile, remoteAttempts])
 
@@ -194,6 +249,7 @@ export default function SpeakingPracticeScreen() {
   }, [stats])
 
   const handleSelectFromList = (exercise: BackendSpeakingExercise) => {
+    setWorkspaceDirty(false)
     setSelectedExercise(exercise)
     setActiveTab('workspace')
   }
@@ -201,6 +257,15 @@ export default function SpeakingPracticeScreen() {
   const handleSuccessfulPractice = () => {
     refetchProfile()
     refetchAttempts()
+    void historyQuery.refetch()
+  }
+
+  const handleQueuedPractice = () => {
+    setWorkspaceDirty(false)
+    setHistoryPage(1)
+    setHistorySort('recent')
+    setActiveTab('history')
+    void historyQuery.refetch()
   }
 
   const handleOpenAttemptDetail = (
@@ -210,11 +275,53 @@ export default function SpeakingPracticeScreen() {
     setSelectedAttemptForDetail({ attempt, exercise: exercise || activeExercise })
   }
 
+  const handleCompletedAttempt = (attempt: SpeakingAttempt) => {
+    setWorkspaceDirty(false)
+    setSelectedAttemptForDetail({ attempt, exercise: activeExercise })
+  }
+
+  const nextExerciseForDetail = useMemo(() => {
+    if (!selectedAttemptForDetail || !exercises || exercises.length <= 1) return null
+    const currentId = String(
+      selectedAttemptForDetail.exercise?._id ||
+        selectedAttemptForDetail.exercise?.id ||
+        selectedAttemptForDetail.attempt?.exercise_id ||
+        '',
+    )
+    const idx = exercises.findIndex((e) => e._id === currentId)
+    if (idx < 0 || idx + 1 >= exercises.length) return null
+    return exercises[idx + 1]
+  }, [selectedAttemptForDetail, exercises])
+
+  const confirmLeave = (leave: () => void) => showConfirm({
+    title: i18n.language.startsWith('vi') ? 'Rời bài luyện nói?' : 'Leave speaking practice?',
+    message: i18n.language.startsWith('vi') ? 'Bản thu chưa nộp sẽ không được gửi chấm. Bạn muốn rời bài?' : 'An unsubmitted recording will not be sent for grading. Leave practice?',
+    confirmText: i18n.language.startsWith('vi') ? 'Rời bài' : 'Leave',
+    cancelText: t('common.cancel'), onConfirm: leave,
+  })
+  const changeTab = (tab: SpeakingTab) => {
+    if (activeTab === 'workspace' && activeExercise && workspaceDirty && tab !== activeTab) {
+      confirmLeave(() => {
+        setWorkspaceDirty(false)
+        setActiveTab(tab)
+      })
+    } else {
+      if (tab !== 'workspace') setWorkspaceDirty(false)
+      setActiveTab(tab)
+    }
+  }
+  const vi = i18n.language !== 'en'
+  const isWorkspaceActive = activeTab === 'workspace' && Boolean(activeExercise)
+  usePreventRemove(
+    activeTab === 'workspace' && Boolean(activeExercise) && workspaceDirty && !leaving,
+    ({ repeat }) => confirmLeave(() => { setLeaving(true); setWorkspaceDirty(false); repeat() }),
+  )
+
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
-          <ActivityIndicator size="large" color={theme.colors.ai} />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
         <Text className="text-xs text-textSecondary font-semibold">
           {t('practice.preparingSpeaking')}
@@ -227,7 +334,7 @@ export default function SpeakingPracticeScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
         <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
-          <AlertCircle size={30} color={theme.colors.error} />
+          <AlertCircle size={30} color={colors.error} />
         </View>
         <Text className="text-base font-bold text-textPrimary">
           {t('practice.cannotLoadSpeaking')}
@@ -251,7 +358,7 @@ export default function SpeakingPracticeScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
         <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
-          <HelpCircle size={30} color={theme.colors.textTertiary} />
+          <HelpCircle size={30} color={colors.textTertiary} />
         </View>
         <Text className="text-base font-bold text-textPrimary">
           {t('practice.noSpeakingExercises')}
@@ -271,127 +378,190 @@ export default function SpeakingPracticeScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={Platform.OS === 'ios' && !isWorkspaceActive ? ['top', 'left', 'right'] : undefined}
+    >
       
       <View className="bg-surface border-b border-border/70">
-        <View className="flex-row items-center justify-between px-4 py-2.5">
+        {isWorkspaceActive && activeExercise ? (
+          <View className="flex-row items-center justify-between px-4 py-2">
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              hitSlop={6}
+              onPress={() => changeTab('list')}
+              className="w-10 h-10 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+              activeOpacity={0.7}
+            >
+              <ArrowLeft size={18} color={colors.textPrimary} />
+            </TouchableOpacity>
+            <View className="flex-1 items-center mx-2.5">
+              <Text className="text-sm font-black text-textPrimary" numberOfLines={1}>
+                {(vi ? activeExercise.title_vi || activeExercise.title : activeExercise.title) ||
+                  t('speaking.recordingStudio')}
+              </Text>
+              <Text className="text-[11px] text-textTertiary font-medium" numberOfLines={1}>
+                {`Part ${activeExercise.toeic_part ?? 1}${
+                  activeExercise.cefr_level ? ` · ${activeExercise.cefr_level}` : ''
+                }`}
+              </Text>
+            </View>
+            <View className="w-10" />
+          </View>
+        ) : (
+          <>
+            <View className="flex-row items-center justify-between px-4 py-2.5">
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={t('common.back')}
+                hitSlop={6}
+                onPress={() => {
+                  if (activeTab !== 'home') {
+                    changeTab('home')
+                  } else {
+                    router.back()
+                  }
+                }}
+                className="w-10 h-10 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
+                activeOpacity={0.7}
+              >
+                <ArrowLeft size={18} color={colors.textPrimary} />
+              </TouchableOpacity>
+              <View className="flex-1 items-center mx-2">
+                <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
+                  {activeTab === 'home'
+                    ? t('speaking.aiSpeakingHeader')
+                    : activeTab === 'list'
+                    ? t('speaking.toeicPartsHeader')
+                    : activeTab === 'history'
+                    ? t('speaking.speakingHistoryHeader')
+                    : t('speaking.recordingStudio')}
+                </Text>
+                <Text className="text-[11px] text-textTertiary font-medium">
+                  {activeTab === 'history'
+                    ? t('speaking.recordedAttemptsCount', { count: remoteAttempts.length })
+                    : t('speaking.aiTutorSubtitle')}
+                </Text>
+              </View>
+              <View className="w-10" />
+            </View>
+
+            <View className="flex-row px-4 pb-2.5 pt-1 gap-1.5">
+              <TouchableOpacity
+                className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+                  activeTab === 'home'
+                    ? 'bg-primary border-primary shadow-xs'
+                    : 'bg-surfaceSubtle border-border'
+                }`}
+                onPress={() => changeTab('home')}
+                activeOpacity={0.8}
+              >
+                <LayoutDashboard
+                  size={13}
+                  color={activeTab === 'home' ? colors.primaryForeground : colors.textSecondary}
+                />
+                <Text
+                  className={`text-[11px] font-bold ml-1 ${
+                    activeTab === 'home' ? 'text-primaryForeground' : 'text-textSecondary'
+                  }`}
+                >
+                  {t('speaking.tabOverview')}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+                  activeTab === 'list'
+                    ? 'bg-primary border-primary shadow-xs'
+                    : 'bg-surfaceSubtle border-border'
+                }`}
+                onPress={() => changeTab('list')}
+                activeOpacity={0.8}
+              >
+                <Layers
+                  size={13}
+                  color={activeTab === 'list' ? colors.primaryForeground : colors.textSecondary}
+                />
+                <Text
+                  className={`text-[11px] font-bold ml-1 ${
+                    activeTab === 'list' ? 'text-primaryForeground' : 'text-textSecondary'
+                  }`}
+                >
+                  {t('speaking.tabExercises')}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+                  activeTab === 'workspace'
+                    ? 'bg-primary border-primary shadow-xs'
+                    : 'bg-surfaceSubtle border-border'
+                }`}
+                onPress={() => changeTab(selectedExercise ? 'workspace' : 'list')}
+                activeOpacity={0.8}
+              >
+                <Mic
+                  size={13}
+                  color={activeTab === 'workspace' ? colors.primaryForeground : colors.textSecondary}
+                />
+                <Text
+                  className={`text-[11px] font-bold ml-1 ${
+                    activeTab === 'workspace' ? 'text-primaryForeground' : 'text-textSecondary'
+                  }`}
+                >
+                  {t('speaking.tabPractice')}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
+                  activeTab === 'history'
+                    ? 'bg-primary border-primary shadow-xs'
+                    : 'bg-surfaceSubtle border-border'
+                }`}
+                onPress={() => changeTab('history')}
+                activeOpacity={0.8}
+              >
+                <History
+                  size={13}
+                  color={activeTab === 'history' ? colors.primaryForeground : colors.textSecondary}
+                />
+                <Text
+                  className={`text-[11px] font-bold ml-1 ${
+                    activeTab === 'history' ? 'text-primaryForeground' : 'text-textSecondary'
+                  }`}
+                >
+                  {t('speaking.tabHistory', { count: remoteAttempts.length })}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+      </View>
+
+      <View className="flex-1 bg-background">
+      {!dismissedFilterBanner && (practiceFocus || topic_name || activeContextId) ? (
+        <View className="mx-4 mt-2.5 bg-primarySoft border border-primary/25 rounded-2xl px-3.5 py-2.5 flex-row items-center justify-between gap-2">
+          <Text className="flex-1 text-xs font-bold text-primary">
+            {i18n.language === 'en'
+              ? `Focus: ${[practiceFocus, topic_name].filter(Boolean).join(' · ') || 'Filtered context'}`
+              : `Trọng tâm luyện nói: ${[practiceFocus, topic_name].filter(Boolean).join(' · ') || 'Ngữ cảnh bài học'}`}
+          </Text>
           <TouchableOpacity
             onPress={() => {
-              if (activeTab !== 'home') {
-                setActiveTab('home')
-              } else {
-                router.back()
-              }
+              setDismissedFilterBanner(true)
+              setPracticeFocus('')
+              setActiveContextId(undefined)
             }}
-            className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
-            activeOpacity={0.7}
+            className="px-2.5 py-1 rounded-full bg-surface border border-border"
           >
-            <ArrowLeft size={18} color={theme.colors.textPrimary} />
-          </TouchableOpacity>
-          <View className="flex-1 items-center mx-2">
-            <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
-              {activeTab === 'home'
-                ? t('speaking.aiSpeakingHeader')
-                : activeTab === 'list'
-                ? t('speaking.toeicPartsHeader')
-                : activeTab === 'history'
-                ? t('speaking.speakingHistoryHeader')
-                : activeExercise?.title || t('speaking.recordingStudio')}
+            <Text className="text-[11px] font-bold text-textPrimary">
+              {i18n.language === 'en' ? 'Clear' : 'Bỏ lọc'}
             </Text>
-            <Text className="text-[11px] text-textTertiary font-medium">
-              {activeTab === 'workspace' && activeExercise
-                ? `Part ${activeExercise.toeic_part ?? 1} • ${activeExercise.exercise_type || 'READ_ALOUD'}`
-                : activeTab === 'history'
-                ? t('speaking.recordedAttemptsCount', { count: remoteAttempts.length })
-                : t('speaking.aiTutorSubtitle')}
-            </Text>
-          </View>
-          <View className="w-9" />
-        </View>
-
-        <View className="flex-row px-4 pb-2.5 pt-1 gap-1.5">
-          
-          <TouchableOpacity
-            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
-              activeTab === 'home'
-                ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border'
-            }`}
-            onPress={() => setActiveTab('home')}
-            activeOpacity={0.8}
-          >
-            <LayoutDashboard
-              size={13}
-              color={activeTab === 'home' ? '#ffffff' : theme.colors.textSecondary}
-            />
-            <Text
-              className={`text-[11px] font-bold ml-1 ${
-                activeTab === 'home' ? 'text-primaryForeground' : 'text-textSecondary'
-              }`}
-            >{t('speaking.tabOverview')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
-              activeTab === 'list'
-                ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border'
-            }`}
-            onPress={() => setActiveTab('list')}
-            activeOpacity={0.8}
-          >
-            <Layers
-              size={13}
-              color={activeTab === 'list' ? '#ffffff' : theme.colors.textSecondary}
-            />
-            <Text
-              className={`text-[11px] font-bold ml-1 ${
-                activeTab === 'list' ? 'text-primaryForeground' : 'text-textSecondary'
-              }`}
-            >{t('speaking.tabExercises')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
-              activeTab === 'workspace'
-                ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border'
-            }`}
-            onPress={() => setActiveTab('workspace')}
-            activeOpacity={0.8}
-          >
-            <Mic
-              size={13}
-              color={activeTab === 'workspace' ? '#ffffff' : theme.colors.textSecondary}
-            />
-            <Text
-              className={`text-[11px] font-bold ml-1 ${
-                activeTab === 'workspace' ? 'text-primaryForeground' : 'text-textSecondary'
-              }`}
-            >{t('speaking.tabPractice')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className={`flex-1 flex-row items-center justify-center py-2 rounded-xl border ${
-              activeTab === 'history'
-                ? 'bg-primary border-primary shadow-xs'
-                : 'bg-surfaceSubtle border-border'
-            }`}
-            onPress={() => setActiveTab('history')}
-            activeOpacity={0.8}
-          >
-            <History
-              size={13}
-              color={activeTab === 'history' ? '#ffffff' : theme.colors.textSecondary}
-            />
-            <Text
-              className={`text-[11px] font-bold ml-1 ${
-                activeTab === 'history' ? 'text-primaryForeground' : 'text-textSecondary'
-              }`}
-            >{t('speaking.tabHistory', { count: remoteAttempts.length })}</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      ) : null}
 
       {activeTab === 'home' && (
         <SpeakingHome
@@ -399,6 +569,7 @@ export default function SpeakingPracticeScreen() {
           progress={progress}
           userSpeakingProfile={userSpeakingProfile}
           exercises={exercises}
+          cefr={cefrQuery.data ?? null}
           onStartExercise={handleSelectFromList}
           onExploreExercises={() => setActiveTab('list')}
         />
@@ -413,59 +584,67 @@ export default function SpeakingPracticeScreen() {
 
       {activeTab === 'history' && (
         <SpeakingHistoryView
-          attempts={remoteAttempts}
+          attempts={historyQuery.data?.items ?? []}
+          kpiAttempts={remoteAttempts}
+          total={historyQuery.data?.total}
+          page={historyPage}
+          totalPages={historyQuery.data?.total_pages ?? 1}
+          sort={historySort}
+          loading={historyQuery.isFetching}
+          onPageChange={setHistoryPage}
+          onSortChange={(sort) => {
+            setHistorySort(sort)
+            setHistoryPage(1)
+          }}
           exercises={exercises}
           onSelectAttempt={handleOpenAttemptDetail}
           onStartPractice={() => setActiveTab('list')}
         />
       )}
 
-      {activeTab === 'workspace' && activeExercise && (
-        <View className="flex-1">
-          
-          <View className="py-2.5 px-4 bg-surface border-b border-border/60">
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
-              {exercises.map((ex, index) => {
-                const isSelected = activeExercise._id === ex._id
-                return (
-                  <TouchableOpacity
-                    key={ex._id}
-                    className={`px-3 py-1.5 rounded-xl border ${
-                      isSelected
-                        ? 'bg-primary border-primary shadow-xs'
-                        : 'bg-surfaceSubtle border-border/70'
-                    }`}
-                    onPress={() => setSelectedExercise(ex)}
-                    activeOpacity={0.8}
-                  >
-                    <Text
-                      className={`text-xs font-bold ${
-                        isSelected ? 'text-primaryForeground' : 'text-textSecondary'
-                      }`}
-                    >
-                      {t('practice.questionNumberPrefix', { num: index + 1 })}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </ScrollView>
-          </View>
+      {activeTab === 'workspace' && !activeExercise && (
+        <View className="flex-1 items-center justify-center p-6">
+          <Text className="text-sm font-bold text-textPrimary mb-1">
+            {t('speaking.tabExercises')}
+          </Text>
+          <TouchableOpacity
+            className="bg-primary px-5 py-2.5 rounded-2xl mt-3"
+            onPress={() => changeTab('list')}
+            activeOpacity={0.85}
+          >
+            <Text className="text-xs font-bold text-primaryForeground">
+              {t('speaking.toeicPartsHeader')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
+      {activeTab === 'workspace' && activeExercise ? (
+        <View className="flex-1">
           {(activeExercise.exercise_type === 'SHORT_DIALOGUE' || Boolean((activeExercise as any).dialogue_scenario)) ? (
             <SpeakingDialogueWorkspace
+              key={activeExercise._id}
               exercise={activeExercise}
-              onBack={() => setActiveTab('list')}
+              onBack={() => changeTab('list')}
               onSuccess={handleSuccessfulPractice}
+              onCompletedAttempt={handleCompletedAttempt}
+              onQueued={handleQueuedPractice}
+              onDirtyChange={setWorkspaceDirty}
             />
           ) : (
             <SpeakingMonologueWorkspace
+              key={activeExercise._id}
               exercise={activeExercise}
-              onBack={() => setActiveTab('list')}
+              onBack={() => changeTab('list')}
               onSuccess={handleSuccessfulPractice}
+              onCompletedAttempt={handleCompletedAttempt}
+              onQueued={handleQueuedPractice}
+              onDirtyChange={setWorkspaceDirty}
             />
           )}
         </View>
-      )}
+      ) : null}
+      </View>
 
       <Modal
         visible={Boolean(selectedAttemptForDetail)}
@@ -473,17 +652,24 @@ export default function SpeakingPracticeScreen() {
         presentationStyle="pageSheet"
         onRequestClose={() => setSelectedAttemptForDetail(null)}
       >
-        <SafeAreaView className="flex-1 bg-background">
+        <SafeAreaView
+          className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+          edges={Platform.OS === 'ios' ? ['top', 'left', 'right'] : undefined}
+        >
           <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border/70">
             <Text className="text-base font-black text-textPrimary">{t('speaking.detailTitle')}</Text>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={vi ? 'Đóng' : 'Close'}
+              hitSlop={6}
               onPress={() => setSelectedAttemptForDetail(null)}
-              className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border/60"
+              className="w-9 h-9 rounded-full bg-surfaceSubtle items-center justify-center border border-border/60"
             >
-              <X size={16} color={theme.colors.textPrimary} />
+              <X size={16} color={colors.textPrimary} />
             </TouchableOpacity>
           </View>
 
+          <View className="flex-1 bg-background">
           {selectedAttemptForDetail && (
             <SpeakingResultView
               attempt={selectedAttemptForDetail.attempt}
@@ -493,9 +679,27 @@ export default function SpeakingPracticeScreen() {
                 setSelectedAttemptForDetail(null)
                 setActiveTab('workspace')
               }}
+              onPracticeIssue={(issue) => {
+                setPracticeFocus(issue.original || issue.category || '')
+                setDismissedFilterBanner(false)
+                setSelectedExercise(selectedAttemptForDetail.exercise)
+                setSelectedAttemptForDetail(null)
+                setActiveTab('workspace')
+              }}
+              onNextExercise={
+                nextExerciseForDetail
+                  ? () => {
+                      setSelectedAttemptForDetail(null)
+                      setWorkspaceDirty(false)
+                      setSelectedExercise(nextExerciseForDetail)
+                      setActiveTab('workspace')
+                    }
+                  : undefined
+              }
               onClose={() => setSelectedAttemptForDetail(null)}
             />
           )}
+          </View>
         </SafeAreaView>
       </Modal>
     </SafeAreaView>

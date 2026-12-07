@@ -1,11 +1,13 @@
 // Màn hình Nâng cấp tài khoản VIP Premium và thanh toán tự động qua mã VietQR
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -21,6 +23,7 @@ import {
   RefreshCw,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import {
   subscriptionService,
@@ -29,6 +32,7 @@ import {
 import { useSubscriptionPlansQuery } from '@/features/upgrade/hooks/use.subscription.query'
 import type { SubscriptionPlanDto } from '@/features/upgrade/schemas/subscription.schema'
 import { VietQrPaymentContent } from '@/features/upgrade/components/vietqr.payment.content'
+import { checkPaymentOrderOnce, mergePaymentOrderStatus } from '@/features/upgrade/lib/payment.order'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
@@ -46,8 +50,10 @@ export interface DisplayPlan {
 export default function UpgradeVipScreen() {
   const { t, i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { colors } = useTheme()
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
+  const [refreshing, setRefreshing] = useState(false)
 
   const {
     data: remotePlans = [],
@@ -55,6 +61,15 @@ export default function UpgradeVipScreen() {
     isError: isPlansError,
     refetch: refetchPlans,
   } = useSubscriptionPlansQuery()
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true)
+    try {
+      await refetchPlans()
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refetchPlans])
 
   const perks = useMemo(
     () => [
@@ -134,10 +149,20 @@ export default function UpgradeVipScreen() {
 
   const finalAmount = selectedPlan?.price ?? 0
   const [isProcessing, setIsProcessing] = useState(false)
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false)
   const [order, setOrder] = useState<PaymentOrderResponse | null>(null)
   const [isPaid, setIsPaid] = useState(false)
   const [isOrderExpired, setIsOrderExpired] = useState(false)
   const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const handleUpgradePaid = () => {
+    setIsPaid(true)
+    if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
+    if (user) {
+      setUser({ ...user, is_premium: true })
+    }
+    void useAuthStore.getState().checkAuth()
+  }
 
   useEffect(() => {
     if (order && !isPaid && !isOrderExpired) {
@@ -145,11 +170,9 @@ export default function UpgradeVipScreen() {
         try {
           const statusRes = await subscriptionService.getPaymentOrderStatus(order.order_code)
           if (statusRes.status === 'PAID') {
-            setIsPaid(true)
-            if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
-            if (user) {
-              setUser({ ...user, is_premium: true })
-            }
+            handleUpgradePaid()
+          } else if (statusRes.status === 'UNDERPAID') {
+            setOrder((prev) => mergePaymentOrderStatus(prev, statusRes))
           } else if (statusRes.status === 'EXPIRED' || statusRes.status === 'CANCELLED') {
             setIsOrderExpired(true)
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
@@ -162,6 +185,29 @@ export default function UpgradeVipScreen() {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
     }
   }, [order, isPaid, isOrderExpired, user, setUser])
+
+  const handleCheckOrderStatus = async () => {
+    if (!order || isCheckingStatus) return
+    setIsCheckingStatus(true)
+    try {
+      await checkPaymentOrderOnce({
+        order,
+        locale: i18n.language === 'en' ? 'en-US' : 'vi-VN',
+        currencyLabel: t('common.currency'),
+        translate: t,
+        fetchStatus: (code) => subscriptionService.getPaymentOrderStatus(code),
+        onPaid: handleUpgradePaid,
+        onUpdateOrder: setOrder,
+        onExpired: () => {
+          setIsOrderExpired(true)
+          if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
+        },
+        onNotify: (toast) => showToast(toast),
+      })
+    } finally {
+      setIsCheckingStatus(false)
+    }
+  }
 
   const handleCreateOrder = async () => {
     if (!selectedPlan) return
@@ -223,7 +269,10 @@ export default function UpgradeVipScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top']}
+    >
       <View className="flex-row items-center px-4 py-3.5 border-b border-primary/10 bg-surface">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -239,7 +288,19 @@ export default function UpgradeVipScreen() {
         <View className="w-10" />
       </View>
 
-      <ScrollView contentContainerClassName="p-4 gap-5 pb-12" showsVerticalScrollIndicator={false}>
+      <View className="flex-1 bg-background">
+        <ScrollView
+        contentContainerClassName="p-4 gap-5 pb-12"
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+      >
         <View className="bg-surface rounded-3xl p-6 items-center border border-warning/30 shadow-sm relative overflow-hidden">
           <View className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-warningSoft/50" />
           <View className="w-16 h-16 rounded-2xl bg-warning items-center justify-center mb-3.5 shadow-sm">
@@ -424,7 +485,8 @@ export default function UpgradeVipScreen() {
             </View>
           )}
         </TouchableOpacity>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       {order ? (
         <AppModal
@@ -460,7 +522,9 @@ export default function UpgradeVipScreen() {
               waitingText={t('upgrade.autoActivating')}
               isExpiredFromServer={isOrderExpired}
               isRecreating={isProcessing}
+              isCheckingStatus={isCheckingStatus}
               onRecreateOrder={handleCreateOrder}
+              onCheckStatus={handleCheckOrderStatus}
               onExpired={() => setIsOrderExpired(true)}
             />
           )}

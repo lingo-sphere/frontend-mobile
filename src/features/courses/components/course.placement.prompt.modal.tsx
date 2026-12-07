@@ -31,7 +31,7 @@ import {
   ChevronDown,
   Award,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { userService } from '@/features/user/services/user.service'
 import { examService } from '@/features/toeic/services/exam.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -62,6 +62,7 @@ export function CoursePlacementPromptModal({
   courseTargetScore,
 }: CoursePlacementPromptModalProps) {
   const { t } = useTranslation()
+  const { colors, isDark } = useTheme()
   const { height: screenHeight } = useWindowDimensions()
   const modalMaxHeight = Math.min(Math.round(screenHeight * 0.85), 640)
 
@@ -187,16 +188,18 @@ export function CoursePlacementPromptModal({
     )
   }, [courseCategory, courseSkills])
 
-  const calculatedTotal = useMemo(() => {
-    const l = Number(listeningScore) || 0
-    const r = Number(readingScore) || 0
-    if (is4SkillsCourse) {
-      const s = Number(speakingScore) || 0
-      const w = Number(writingScore) || 0
-      return l + r + s + w
-    }
-    return l + r
-  }, [is4SkillsCourse, listeningScore, readingScore, speakingScore, writingScore])
+  const calculatedLrTotal = useMemo(() => {
+    const l = Math.min(495, Math.max(0, Number(listeningScore) || 0))
+    const r = Math.min(495, Math.max(0, Number(readingScore) || 0))
+    return Math.min(990, l + r)
+  }, [listeningScore, readingScore])
+
+  const calculatedSwTotal = useMemo(() => {
+    if (!is4SkillsCourse) return 0
+    const s = Math.min(200, Math.max(0, Number(speakingScore) || 0))
+    const w = Math.min(200, Math.max(0, Number(writingScore) || 0))
+    return Math.min(400, s + w)
+  }, [is4SkillsCourse, speakingScore, writingScore])
 
   const skillBadgeText = is4SkillsCourse
     ? t('courses.skills4Course')
@@ -208,18 +211,16 @@ export function CoursePlacementPromptModal({
         const placementExams = await examService.getActivePlacementExams()
         const matched =
           placementExams?.find((e) => {
+            const isFour =
+              e.placement_type === '4SKILLS' ||
+              e.skills_enabled === 'ALL' ||
+              e.skills_enabled === '4SKILLS' ||
+              e.skills_enabled === 'LRSW' ||
+              Boolean(e.title?.toLowerCase().includes('4'))
             if (type === '4skills') {
-              return (
-                e.is_system_placement &&
-                (e.title?.toLowerCase().includes('4') ||
-                  e.placement_type === '4SKILLS')
-              )
+              return e.is_system_placement && isFour
             }
-            return (
-              e.is_system_placement &&
-              (e.title?.toLowerCase().includes('2') ||
-                e.placement_type === '2SKILLS')
-            )
+            return e.is_system_placement && !isFour
           }) || placementExams?.[0]
 
         if (matched?._id) {
@@ -305,16 +306,32 @@ export function CoursePlacementPromptModal({
     try {
       setIsSavingScore(true)
       const skillsType = is4SkillsCourse ? '4SKILLS' : '2SKILLS'
+      const normalizedTarget =
+        courseTargetScore && courseTargetScore > 0 ? Math.min(990, courseTargetScore) : undefined
       const payload = {
-        placement_test_score: calculatedTotal,
+        placement_test_score: calculatedLrTotal,
         placement_listening_score: l,
         placement_reading_score: r,
         placement_speaking_score: is4SkillsCourse ? s : undefined,
         placement_writing_score: is4SkillsCourse ? w : undefined,
+        ...(is4SkillsCourse
+          ? {
+              placement_4skills_test_score: calculatedLrTotal,
+              placement_4skills_listening_score: l,
+              placement_4skills_reading_score: r,
+              placement_4skills_speaking_score: s,
+              placement_4skills_writing_score: w,
+              ...(normalizedTarget ? { target_toeic_4skills_score: normalizedTarget } : {}),
+            }
+          : {
+              placement_2skills_test_score: calculatedLrTotal,
+              placement_2skills_listening_score: l,
+              placement_2skills_reading_score: r,
+              ...(normalizedTarget ? { target_toeic_2skills_score: normalizedTarget } : {}),
+            }),
         placement_skills_type: skillsType,
-        target_toeic_score:
-          courseTargetScore && courseTargetScore > 0 ? courseTargetScore : undefined,
-        current_estimated_score: calculatedTotal,
+        target_toeic_score: normalizedTarget,
+        current_estimated_score: calculatedLrTotal,
         is_score_manually_edited: true,
         placement_tested_at: new Date().toISOString(),
       }
@@ -377,7 +394,7 @@ export function CoursePlacementPromptModal({
           <View className="flex-row justify-between items-center px-4 py-3 border-b border-borderLight bg-surface">
             <View className="flex-row items-center gap-2.5 flex-1 pr-2">
               <View className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center border border-primary/20">
-                <Sparkles size={16} color={theme.colors.primary} />
+                <Sparkles size={16} color={colors.primary} />
               </View>
               <View className="flex-1">
                 <View className="flex-row items-center gap-1.5 flex-wrap">
@@ -400,7 +417,7 @@ export function CoursePlacementPromptModal({
               className="w-7 h-7 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
               activeOpacity={0.7}
             >
-              <X size={13} color={theme.colors.textSecondary} />
+              <X size={13} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
@@ -416,13 +433,13 @@ export function CoursePlacementPromptModal({
             bounces={false}
             keyboardShouldPersistTaps="handled"
           >
-            <View className="p-3 rounded-2xl bg-warningSoft border border-amber-200 flex-row items-start gap-2.5">
-              <AlertTriangle size={18} color={theme.colors.warning} style={{ marginTop: 2 }} />
+            <View className="p-3 rounded-2xl bg-warningSoft border border-warning/30 flex-row items-start gap-2.5">
+              <AlertTriangle size={18} color={colors.warning} style={{ marginTop: 2 }} />
               <View className="flex-1 gap-1">
-                <Text className="text-[11px] font-bold text-amber-900">
+                <Text className="text-[11px] font-bold" style={{ color: isDark ? '#FCD34D' : '#92400E' }}>
                   {t('courses.noPlacementYet')}
                 </Text>
-                <Text className="text-[10px] text-amber-800 leading-4">
+                <Text className="text-[10px] text-textSecondary leading-4">
                   {t('courses.placementRecommendationDesc', { title: courseTitle || t('courses.thisCourse') })}
                 </Text>
               </View>
@@ -475,7 +492,7 @@ export function CoursePlacementPromptModal({
                   <View className="p-2.5 rounded-xl border border-border bg-surfaceSubtle flex-row items-center justify-between gap-2">
                     <View className="flex-1">
                       <View className="flex-row items-center gap-1">
-                        <Headphones size={12} color={theme.colors.textSecondary} />
+                        <Headphones size={12} color={colors.textSecondary} />
                         <Text className="text-[10px] font-bold text-textPrimary">
                           {t('courses.only2SkillsQuestion')}
                         </Text>
@@ -532,7 +549,7 @@ export function CoursePlacementPromptModal({
                   <View className="p-2.5 rounded-xl border border-border bg-surfaceSubtle flex-row items-center justify-between gap-2">
                     <View className="flex-1">
                       <View className="flex-row items-center gap-1">
-                        <Mic size={12} color={theme.colors.textSecondary} />
+                        <Mic size={12} color={colors.textSecondary} />
                         <Text className="text-[10px] font-bold text-textPrimary">
                           {t('courses.want4SkillsQuestion')}
                         </Text>
@@ -563,7 +580,7 @@ export function CoursePlacementPromptModal({
               >
                 <View className="flex-row items-center gap-2 flex-1 pr-2">
                   <View className="w-7 h-7 rounded-lg bg-primarySoft items-center justify-center">
-                    <FileText size={14} color={theme.colors.primary} />
+                    <FileText size={14} color={colors.primary} />
                   </View>
                   <View className="flex-1">
                     <Text className="text-[10px] font-bold text-textPrimary">
@@ -575,7 +592,7 @@ export function CoursePlacementPromptModal({
                   </View>
                 </View>
                 <Animated.View style={{ transform: [{ rotate: chevronInterpolate }] }}>
-                  <ChevronDown size={14} color={theme.colors.textTertiary} />
+                  <ChevronDown size={14} color={colors.textTertiary} />
                 </Animated.View>
               </TouchableOpacity>
 
@@ -633,15 +650,17 @@ export function CoursePlacementPromptModal({
                     </View>
                   )}
 
-                  <View className="flex-row items-center justify-between p-2 rounded-xl bg-surfaceSubtle border border-borderLight">
+                  <View className="flex-row items-center justify-between p-2 rounded-xl bg-surfaceSubtle border border-borderLight gap-2">
                     <View className="flex-row items-center gap-1.5">
-                      <Award size={13} color={theme.colors.warning} />
+                      <Award size={13} color={colors.warning} />
                       <Text className="text-[10px] font-bold text-textSecondary">
                         {t('courses.estimatedTotalScore')}
                       </Text>
                     </View>
-                    <Text className="text-xs font-black text-primary">
-                      {calculatedTotal} / {is4SkillsCourse ? '1390' : '990'}
+                    <Text className="text-[11px] font-black text-primary">
+                      {is4SkillsCourse
+                        ? `L&R ${calculatedLrTotal}/990 • S&W ${calculatedSwTotal}/400`
+                        : `${calculatedLrTotal} / 990`}
                     </Text>
                   </View>
 
@@ -682,7 +701,7 @@ export function CoursePlacementPromptModal({
               <Text className="text-[10px] font-bold text-textSecondary">
                 {t('courses.skipAndBuy')}
               </Text>
-              <ArrowRight size={12} color={theme.colors.textSecondary} />
+              <ArrowRight size={12} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
         </Animated.View>

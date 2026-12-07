@@ -1,5 +1,5 @@
 // Màn hình quản lý bộ sưu tập từ vựng hay sai và tiến độ phục hồi từ trên mobile
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   FlatList,
   ActivityIndicator,
   TextInput,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -16,62 +18,100 @@ import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
   AlertTriangle,
-  Play,
   RotateCcw,
   CheckCircle2,
   Volume2,
   Search,
-  BookOpen,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
+import { wrongWordsStatusParam } from '@/features/vocabulary/lib/vocabulary.parity'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
 
+const PAGE_SIZE = 12
+
 export default function WrongWordsScreen() {
-  const { t, i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { t } = useTranslation()
+  const { colors } = useTheme()
   const [activeTab, setActiveTab] = useState<'ACTIVE' | 'RECOVERED' | 'ALL'>('ACTIVE')
   const [searchQuery, setSearchQuery] = useState('')
+  const [page, setPage] = useState(1)
+  const [refreshing, setRefreshing] = useState(false)
   const [isStartingReview, setIsStartingReview] = useState(false)
   const { playPronunciation } = useImperativeAudioPlayer()
 
-  const { data, isLoading, refetch } = useQuery({
-    queryKey: ['vocabulary', 'wrong-words', activeTab, searchQuery],
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ['vocabulary', 'wrong-words', activeTab, searchQuery, page],
     queryFn: () =>
       vocabularyService.getWrongWords({
-        status: activeTab,
+        status: wrongWordsStatusParam(activeTab),
         search: searchQuery.trim() || undefined,
-        limit: 50,
+        page,
+        limit: PAGE_SIZE,
       }),
     staleTime: 30 * 1000,
   })
 
+  const handleRefresh = useCallback(async () => {
+    try {
+      setRefreshing(true)
+      await Promise.all([refetch()])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refetch])
+
   const items = data?.items || []
-  const pagination = data?.pagination || { quota_used: 0, max_quota: 100, total: 0 }
+  const pagination = data?.pagination || {
+    page: 1,
+    limit: PAGE_SIZE,
+    quota_used: 0,
+    max_quota: 100,
+    total: 0,
+    total_pages: 1,
+  }
+  const totalPages = Math.max(1, pagination.total_pages || 1)
 
   const handlePlayAudio = (word?: string, url?: string) => {
-    if (!word && !url) return
-    void playPronunciation({ word, accent: 'us', audioUrl: url })
+    void playPronunciation({
+      word,
+      accent: 'us',
+      audioUrl: url,
+    })
   }
 
   const handleStartReview = () => {
     if (items.length === 0) return
     setIsStartingReview(true)
-    router.push({
-      pathname: '/vocabulary/srs-review',
-      params: {
-        sourceType: 'WRONG_WORDS',
-        sessionType: 'REVIEW',
-        mode: 'SMART_ADAPTIVE',
-      },
-    })
-    setIsStartingReview(false)
+    try {
+      router.push({
+        pathname: '/vocabulary/srs-review',
+        params: {
+          sourceType: 'WRONG_WORDS',
+          mode: 'SMART_ADAPTIVE',
+          sessionType: 'REVIEW',
+        },
+      })
+    } catch {
+      showToast({
+        type: 'error',
+        message: t('vocabExtra.wrongWordsLoadError'),
+      })
+    } finally {
+      setIsStartingReview(false)
+    }
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top']}
+    >
       <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -81,10 +121,8 @@ export default function WrongWordsScreen() {
           <ArrowLeft size={18} color={theme.colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1">
-          <Text className="text-base font-black text-textPrimary">
-            {isVi ? 'Sổ Tay Từ Hay Sai' : 'Wrong Words Notebook'}
-          </Text>
-          <Text className="text-[11px] text-textTertiary font-medium">Wrong Words Collection</Text>
+          <Text className="text-base font-black text-textPrimary">{t('vocabExtra.wrongWordsTitle')}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium">{t('vocabExtra.wrongWordsSubtitle')}</Text>
         </View>
         <View className="w-9 h-9 rounded-xl bg-rose-500/10 items-center justify-center border border-rose-500/20">
           <AlertTriangle size={18} color="#f43f5e" />
@@ -96,26 +134,28 @@ export default function WrongWordsScreen() {
           <View className="flex-row items-center gap-1.5">
             <Sparkles size={14} color={theme.colors.primary} />
             <Text className="text-xs font-bold text-textSecondary">
-              {isVi
-                ? `Hạn mức lưu trữ: ${pagination.quota_used} / ${pagination.max_quota} từ`
-                : `Storage quota: ${pagination.quota_used} / ${pagination.max_quota} words`}
+              {t('vocabExtra.wrongWordsQuota', {
+                used: pagination.quota_used,
+                max: pagination.max_quota,
+              })}
             </Text>
           </View>
           <Text className="text-xs font-bold text-primary">
-            {isVi
-              ? `${pagination.total} từ ghi nhận`
-              : `${pagination.total} ${pagination.total === 1 ? 'word' : 'words'} tracked`}
+            {t('vocabExtra.wrongWordsRecorded', { count: pagination.total })}
           </Text>
         </View>
 
         <AnimatedSegmentedControl
           compact
           value={activeTab}
-          onChange={setActiveTab}
+          onChange={(tab) => {
+            setActiveTab(tab)
+            setPage(1)
+          }}
           options={[
-            { value: 'ACTIVE' as const, label: isVi ? 'Cần khắc phục' : 'Needs Review' },
-            { value: 'RECOVERED' as const, label: isVi ? 'Đã sửa' : 'Recovered' },
-            { value: 'ALL' as const, label: isVi ? 'Tất cả' : 'All' },
+            { value: 'ACTIVE' as const, label: t('vocabExtra.wrongWordsTabActive') },
+            { value: 'RECOVERED' as const, label: t('vocabExtra.wrongWordsTabRecovered') },
+            { value: 'ALL' as const, label: t('vocabExtra.wrongWordsTabAll') },
           ]}
         />
 
@@ -123,112 +163,171 @@ export default function WrongWordsScreen() {
           <Search size={15} color={theme.colors.textTertiary} />
           <TextInput
             value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder={isVi ? 'Tìm kiếm từ sai...' : 'Search wrong words...'}
+            onChangeText={(val) => {
+              setSearchQuery(val)
+              setPage(1)
+            }}
+            placeholder={t('vocabExtra.wrongWordsSearchPlaceholder')}
             placeholderTextColor={theme.colors.textTertiary}
             className="flex-1 ml-2 text-xs text-textPrimary font-medium p-0"
           />
         </View>
       </View>
 
+      <View className="flex-1 bg-background">
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="text-xs text-textTertiary mt-2 font-medium">
-            {isVi ? 'Đang tải danh sách từ sai...' : 'Loading wrong words...'}
+          <Text className="text-xs text-textTertiary mt-2 font-medium">{t('vocabExtra.wrongWordsLoading')}</Text>
+        </View>
+      ) : isError ? (
+        <View className="flex-1 items-center justify-center p-8">
+          <AlertTriangle size={40} color={theme.colors.error} />
+          <Text className="text-sm font-black text-textPrimary mt-3 text-center">
+            {t('vocabExtra.wrongWordsLoadError')}
           </Text>
+          <TouchableOpacity
+            onPress={() => void refetch()}
+            activeOpacity={0.85}
+            className="mt-4 px-5 py-2.5 rounded-xl bg-primary"
+          >
+            <Text className="text-xs font-black text-white">{t('common.retry')}</Text>
+          </TouchableOpacity>
         </View>
       ) : items.length === 0 ? (
         <View className="flex-1 items-center justify-center p-8">
           <CheckCircle2 size={40} color="#10b981" />
           <Text className="text-sm font-black text-textPrimary mt-3 text-center">
             {activeTab === 'ACTIVE'
-              ? isVi
-                ? 'Không có từ nào cần khắc phục!'
-                : 'No words left to fix!'
-              : isVi
-                ? 'Chưa có dữ liệu từ sai'
-                : 'No wrong words yet'}
+              ? t('vocabExtra.wrongWordsEmptyActiveTitle')
+              : t('vocabExtra.wrongWordsEmptyAllTitle')}
           </Text>
           <Text className="text-xs text-textTertiary mt-1 text-center">
             {activeTab === 'ACTIVE'
-              ? isVi
-                ? 'Tất cả các từ bạn làm sai trước đây đều đã được phục hồi thành công.'
-                : 'All words you previously missed have been recovered.'
-              : isVi
-                ? 'Khi bạn chọn sai đáp án trong quá trình luyện tập, hệ thống sẽ tự động lưu vào đây.'
-                : 'Words you miss during practice will automatically be saved here.'}
+              ? t('vocabExtra.wrongWordsEmptyActiveDesc')
+              : t('vocabExtra.wrongWordsEmptyAllDesc')}
           </Text>
         </View>
       ) : (
         <FlatList
           data={items}
           keyExtractor={(item) => item._id || item.lexical_item_id}
-          contentContainerClassName="p-4 gap-3 pb-24"
-          renderItem={({ item }) => (
-            <View className="bg-surface rounded-2xl p-4 border border-border shadow-xs">
-              <View className="flex-row justify-between items-start">
-                <View className="flex-1 mr-2">
-                  <View className="flex-row items-center gap-2">
-                    <Text className="text-base font-black text-textPrimary">{item.word}</Text>
-                    {item.part_of_speech ? (
-                      <View className="px-2 py-0.5 rounded-md bg-surfaceSubtle border border-border">
-                        <Text className="text-[10px] font-bold text-textTertiary">{item.part_of_speech}</Text>
-                      </View>
+          contentContainerClassName="p-4 gap-3 pb-28"
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
+          ListFooterComponent={
+            totalPages > 1 ? (
+              <View className="flex-row items-center justify-between pt-2">
+                <TouchableOpacity
+                  onPress={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page <= 1}
+                  className={`flex-row items-center gap-1 px-3 py-2 rounded-xl border border-border bg-surface ${
+                    page <= 1 ? 'opacity-40' : ''
+                  }`}
+                >
+                  <ChevronLeft size={14} color={theme.colors.textPrimary} />
+                  <Text className="text-xs font-bold text-textPrimary">{t('common.previous')}</Text>
+                </TouchableOpacity>
+                <Text className="text-xs font-bold text-textSecondary">
+                  {t('vocabExtra.wrongWordsPageInfo', { page, total: totalPages })}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page >= totalPages}
+                  className={`flex-row items-center gap-1 px-3 py-2 rounded-xl border border-border bg-surface ${
+                    page >= totalPages ? 'opacity-40' : ''
+                  }`}
+                >
+                  <Text className="text-xs font-bold text-textPrimary">{t('common.next')}</Text>
+                  <ChevronRight size={14} color={theme.colors.textPrimary} />
+                </TouchableOpacity>
+              </View>
+            ) : undefined
+          }
+          renderItem={({ item }) => {
+            const isRecovered = item.status === 'RECOVERED'
+            return (
+              <View className="bg-surface rounded-2xl p-4 border border-border shadow-xs">
+                <View className="flex-row justify-between items-start">
+                  <View className="flex-1 mr-2">
+                    <View className="flex-row flex-wrap items-center gap-2">
+                      <Text className="text-base font-black text-textPrimary">{item.word}</Text>
+                      {item.part_of_speech ? (
+                        <View className="px-2 py-0.5 rounded-md bg-surfaceSubtle border border-border">
+                          <Text className="text-[10px] font-bold text-textTertiary">{item.part_of_speech}</Text>
+                        </View>
+                      ) : null}
+                      {isRecovered ? (
+                        <View className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30">
+                          <Text className="text-[10px] font-black text-emerald-600 dark:text-emerald-400">
+                            {t('vocabExtra.wrongWordsTabRecovered')}
+                          </Text>
+                        </View>
+                      ) : (
+                        <View className="px-2 py-0.5 rounded-md bg-rose-500/10 border border-rose-500/20">
+                          <Text className="text-[10px] font-black text-rose-500">
+                            {t('vocabExtra.wrongWordsCountLabel', { count: item.wrong_count })}
+                          </Text>
+                        </View>
+                      )}
+                      {item.last_mistake_type ? (
+                        <View className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/20">
+                          <Text className="text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                            {item.last_mistake_type}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+
+                    {item.ipa ? (
+                      <Text className="text-xs text-textTertiary font-medium mt-0.5">/{item.ipa}/</Text>
                     ) : null}
-                    {item.is_recovered ? (
-                      <View className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30">
-                        <Text className="text-[10px] font-black text-emerald-600 dark:text-emerald-400">
-                          {isVi ? 'Đã sửa' : 'Recovered'}
-                        </Text>
-                      </View>
-                    ) : (
-                      <View className="px-2 py-0.5 rounded-md bg-rose-500/10 border border-rose-500/20">
-                        <Text className="text-[10px] font-black text-rose-500">
-                          {isVi ? `Sai ${item.error_count} lần` : `Missed ${item.error_count}x`}
-                        </Text>
-                      </View>
-                    )}
+
+                    <Text className="text-xs font-bold text-textSecondary mt-1.5 leading-snug">
+                      {item.meaning_vi}
+                    </Text>
+
+                    {item.example_en ? (
+                      <Text className="text-[11px] italic text-textTertiary mt-1 leading-4">
+                        "{item.example_en}"
+                      </Text>
+                    ) : null}
                   </View>
 
-                  {item.ipa ? (
-                    <Text className="text-xs text-textTertiary font-medium mt-0.5">{item.ipa}</Text>
+                  {item.audio_url || item.word ? (
+                    <TouchableOpacity
+                      onPress={() => handlePlayAudio(item.word, item.audio_url)}
+                      className="w-8 h-8 rounded-full bg-primarySoft items-center justify-center border border-primary/20"
+                    >
+                      <Volume2 size={16} color={theme.colors.primary} />
+                    </TouchableOpacity>
                   ) : null}
+                </View>
 
-                  <Text className="text-xs font-bold text-textSecondary mt-1.5 leading-snug">
-                    {item.meaning_vi}
+                <View className="flex-row items-center justify-between mt-3 pt-2.5 border-t border-border/60">
+                  <Text className="text-[11px] text-textTertiary">
+                    {t('vocabExtra.wrongWordsRecoveryProgress', { count: item.consecutive_correct })}
                   </Text>
-                </View>
-
-                {item.audio_url || item.word ? (
-                  <TouchableOpacity
-                    onPress={() => handlePlayAudio(item.word, item.audio_url)}
-                    className="w-8 h-8 rounded-full bg-primarySoft items-center justify-center border border-primary/20"
-                  >
-                    <Volume2 size={16} color={theme.colors.primary} />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-
-              <View className="flex-row items-center justify-between mt-3 pt-2.5 border-t border-border/60">
-                <Text className="text-[11px] text-textTertiary">
-                  {isVi
-                    ? `Tiến độ phục hồi: ${item.recovery_streak || 0}/2 lần đúng liên tiếp`
-                    : `Recovery progress: ${item.recovery_streak || 0}/2 correct in a row`}
-                </Text>
-                <View className="flex-row gap-1">
-                  {[0, 1].map((step) => (
-                    <View
-                      key={step}
-                      className={`w-3.5 h-1.5 rounded-full ${
-                        (item.recovery_streak || 0) > step ? 'bg-emerald-500' : 'bg-border'
-                      }`}
-                    />
-                  ))}
+                  <View className="flex-row gap-1">
+                    {[0, 1].map((step) => (
+                      <View
+                        key={step}
+                        className={`w-3.5 h-1.5 rounded-full ${
+                          item.consecutive_correct > step ? 'bg-emerald-500' : 'bg-border'
+                        }`}
+                      />
+                    ))}
+                  </View>
                 </View>
               </View>
-            </View>
-          )}
+            )
+          }}
         />
       )}
 
@@ -246,15 +345,14 @@ export default function WrongWordsScreen() {
               <>
                 <RotateCcw size={17} color="#ffffff" />
                 <Text className="text-xs font-black text-white">
-                  {isVi
-                    ? `Bắt đầu ôn tập ${Math.min(items.length, 20)} từ sai`
-                    : `Review ${Math.min(items.length, 20)} wrong ${Math.min(items.length, 20) === 1 ? 'word' : 'words'}`}
+                  {t('vocabExtra.wrongWordsStartReview', { count: Math.min(items.length, 20) })}
                 </Text>
               </>
             )}
           </TouchableOpacity>
         </View>
       )}
+      </View>
     </SafeAreaView>
   )
 }

@@ -1,3 +1,4 @@
+import { isValidEmail } from '@/features/auth/lib/validation'
 // Màn hình gửi yêu cầu và đặt lại mật khẩu mới cho học viên trên ứng dụng di động
 import { useState } from 'react'
 import {
@@ -39,6 +40,10 @@ export default function ForgotPasswordScreen() {
 
     if (!email.trim()) {
       setClientError(t('auth.enterEmailValidation'))
+      return
+    }
+    if (!isValidEmail(email)) {
+      setClientError(t('auth.invalidEmailFormat'))
       return
     }
 

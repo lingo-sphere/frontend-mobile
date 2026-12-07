@@ -21,9 +21,16 @@ import {
 } from '@/features/practice/types/writing.srs'
 import { writingSrsService } from '@/features/practice/services/writing.srs.service'
 import { WritingAction, WritingError, WritingSection } from '@/features/practice/components/writing.ui'
-import { theme } from '@/styles/theme'
+import { WritingCorrectionActions } from '@/features/practice/components/writing.correction.actions'
+import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
+import { useTheme } from '@/contexts/theme.context'
 const scalar = (value: unknown) => (typeof value === 'string' ? value : '')
+const isClassifiedContext = (id?: string | null) => {
+  const k = String(id || '').trim().toLowerCase()
+  return Boolean(k) && k !== 'general' && k !== 'unknown' && k !== 'unclassified'
+}
 export function WritingSrsView() {
+  const { colors } = useTheme()
   const { i18n } = useTranslation(),
     vi = i18n.language.startsWith('vi'),
     tr = (a: string, b: string) => (vi ? a : b)
@@ -153,10 +160,10 @@ export function WritingSrsView() {
     new Date(value).toLocaleString(vi ? 'vi-VN' : 'en-US')
   const pages = query.data ? Math.ceil(query.data.total / query.data.limit) : 0
   const chip = (text: string, active: boolean, onPress: () => void) => (
-    <WritingAction
+    <AnimatedSelectionChip
       key={text}
       label={text}
-      secondary={!active}
+      selected={active}
       onPress={onPress}
     />
   )
@@ -221,14 +228,14 @@ export function WritingSrsView() {
           />
         </WritingSection>
       )}
-      {error && <WritingError message={error} />}
+      {Boolean(error) ? <WritingError message={error} /> : null}
       <Text className="text-xs font-bold text-textSecondary">
         {tr('Trạng thái', 'Status')}
       </Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
+        contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
       >
         {[
           ['DUE', tr('Đến hạn', 'Due')],
@@ -245,7 +252,7 @@ export function WritingSrsView() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
+        contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
       >
         {['', 'GRAMMAR', 'VOCABULARY', 'COMMUNICATION'].map((key) =>
           chip(
@@ -275,7 +282,7 @@ export function WritingSrsView() {
             'Tìm mục tiêu hoặc câu sai',
             'Find a target or error',
           )}
-          placeholderTextColor={theme.colors.textTertiary}
+          placeholderTextColor={colors.textTertiary}
           className="flex-1 rounded-xl border border-border p-3 text-sm text-textPrimary bg-surface"
         />
         <WritingAction
@@ -298,7 +305,7 @@ export function WritingSrsView() {
           }
         />
       </View>
-      {filters.context_id && (
+      {Boolean(filters.context_id) ? (
         <Text className="text-sm text-textSecondary">
           {tr('Ngữ cảnh', 'Context')}:{' '}
           {(vi
@@ -307,7 +314,7 @@ export function WritingSrsView() {
             : query.data?.contexts.find((row) => row._id === filters.context_id)
                 ?.name_en) || tr('Ngữ cảnh đã lưu', 'Saved context')}
         </Text>
-      )}
+      ) : null}
       {query.isError && (
         <WritingError
           message={query.error.message}
@@ -329,7 +336,7 @@ export function WritingSrsView() {
           <RefreshControl
             refreshing={query.isRefetching}
             onRefresh={() => void query.refetch()}
-            tintColor={theme.colors.primary}
+            tintColor={colors.primary}
           />
         }
         ListEmptyComponent={
@@ -366,7 +373,7 @@ export function WritingSrsView() {
         renderItem={({ item }) => (
           <WritingSection>
             <View className="flex-row justify-between gap-2">
-              <Text className="flex-1 text-xs font-bold text-orange-700">
+              <Text className="flex-1 text-xs font-bold text-primary">
                 {kindName(item.writing.kind)}
               </Text>
               <Text className="text-xs text-textSecondary">
@@ -381,11 +388,11 @@ export function WritingSrsView() {
             >
               {label(item)}
             </Text>
-            {item.writing.original && (
+            {Boolean(item.writing.original) ? (
               <Text selectable className="text-sm italic text-textPrimary">
                 “{item.writing.original}”
               </Text>
-            )}
+            ) : null}
             <Text className="text-xs text-textSecondary">
               {tr('Lỗi ghi nhận', 'Recorded errors')}:{' '}
               {item.writing.error_count} ·{' '}
@@ -396,7 +403,6 @@ export function WritingSrsView() {
               {tr('Lịch tiếp theo', 'Next review')}: {date(item.due_at)}
             </Text>
             <WritingAction
-              secondary
               label={tr('Chi tiết & luyện lại', 'Details & practice')}
               onPress={() => {
                 setError('')
@@ -441,35 +447,40 @@ export function WritingSrsView() {
                 </View>
               </View>
             )}
-            {!!query.data?.contexts.length && (
-              <WritingSection>
-                <Text className="font-bold text-textPrimary">
-                  {tr('Bằng chứng theo ngữ cảnh', 'Evidence by context')}
-                </Text>
-                <Text className="text-xs text-textSecondary">
-                  {tr(
-                    'Đây là số quan sát, không phải phần trăm thành thạo.',
-                    'These are observation counts, not mastery percentages.',
-                  )}
-                </Text>
-                {query.data.contexts.map((row) => (
-                  <View key={row._id} className="gap-1">
-                    <Text className="font-semibold text-textPrimary">
-                      {row._id === 'GENERAL'
-                        ? tr('Chưa phân loại', 'Unclassified')
-                        : (vi ? row.name : row.name_en) ||
+            {(() => {
+              const classifiedContexts = (query.data?.contexts || []).filter((row) =>
+                isClassifiedContext(row._id),
+              )
+              if (!classifiedContexts.length) return null
+              return (
+                <WritingSection>
+                  <Text className="font-bold text-textPrimary">
+                    {tr('Bằng chứng theo ngữ cảnh', 'Evidence by context')}
+                  </Text>
+                  <Text className="text-xs text-textSecondary">
+                    {tr(
+                      'Đây là số quan sát, không phải phần trăm thành thạo.',
+                      'These are observation counts, not mastery percentages.',
+                    )}
+                  </Text>
+                  {classifiedContexts.map((row) => (
+                    <View key={row._id} className="gap-1">
+                      <Text className="font-semibold text-textPrimary">
+                        {(vi ? row.name : row.name_en) ||
+                          row.name ||
                           tr('Ngữ cảnh đã lưu', 'Saved context')}
-                    </Text>
-                    <Text className="text-xs text-textSecondary">
-                      {tr('Lỗi', 'Errors')}: {row.errors} ·{' '}
-                      {tr('Dùng đúng', 'Correct use')}: {row.applications} ·{' '}
-                      {tr('Độc lập', 'Independent')}:{' '}
-                      {row.independent_successes}
-                    </Text>
-                  </View>
-                ))}
-              </WritingSection>
-            )}
+                      </Text>
+                      <Text className="text-xs text-textSecondary">
+                        {tr('Lỗi', 'Errors')}: {row.errors} ·{' '}
+                        {tr('Dùng đúng', 'Correct use')}: {row.applications} ·{' '}
+                        {tr('Độc lập', 'Independent')}:{' '}
+                        {row.independent_successes}
+                      </Text>
+                    </View>
+                  ))}
+                </WritingSection>
+              )
+            })()}
           </View>
         }
       />
@@ -498,7 +509,7 @@ export function WritingSrsView() {
               }}
             />
             {query.data?.contexts
-              .filter((row) => row._id !== 'GENERAL')
+              .filter((row) => isClassifiedContext(row._id))
               .map((row) => (
                 <WritingAction
                   key={row._id}
@@ -560,18 +571,18 @@ export function WritingSrsView() {
                   >
                     {label(detail.data.item)}
                   </Text>
-                  {error && <WritingError message={error} />}
+                  {Boolean(error) ? <WritingError message={error} /> : null}
                   <WritingSection>
-                    {detail.data.item.writing.original && (
+                    {Boolean(detail.data.item.writing.original) ? (
                       <Text selectable className="text-base text-textPrimary">
                         {detail.data.item.writing.original}
                       </Text>
-                    )}
-                    {detail.data.item.writing.corrected && (
-                      <Text selectable className="text-base text-emerald-700">
+                    ) : null}
+                    {Boolean(detail.data.item.writing.corrected) ? (
+                      <Text selectable className="text-base text-success">
                         → {detail.data.item.writing.corrected}
                       </Text>
-                    )}
+                    ) : null}
                     <Text selectable className="text-sm text-textSecondary">
                       {detail.data.item.writing.explanation}
                     </Text>
@@ -593,6 +604,29 @@ export function WritingSrsView() {
                         )
                       }}
                     />
+                    {(() => {
+                      const itemKind = detail.data.item.writing.kind
+                      if (itemKind !== 'GRAMMAR' && itemKind !== 'VOCABULARY') return null
+                      const sourceSubId = String(
+                        detail.data.item.writing.last_error_submission_id ||
+                          detail.data.item.writing.last_submission_id ||
+                          '',
+                      )
+                      if (!sourceSubId || !detail.data.item.writing.original) return null
+                      const errorType = String(
+                        detail.data.item.writing.error_type || itemKind,
+                      ).toUpperCase()
+                      return (
+                        <WritingCorrectionActions
+                          submissionId={sourceSubId}
+                          error={{
+                            type: errorType,
+                            original: detail.data.item.writing.original,
+                            correction: detail.data.item.writing.corrected || '',
+                          }}
+                        />
+                      )
+                    })()}
                   </WritingSection>
                   <WritingSection>
                     <Text className="font-bold text-textPrimary">

@@ -280,15 +280,6 @@ export function StreakCelebrationModal() {
               : (t('dashboard.streakNormalDesc') || 'Một ngày học tập tuyệt vời đã hoàn thành. Hãy quay lại vào ngày mai để tiếp tục chuỗi nhé!')}
           </Text>
 
-          {streakFreezesLeft !== undefined && streakFreezesLeft > 0 && (
-            <View className="flex-row items-center justify-center gap-1.5 p-2 rounded-xl bg-slate-50 border border-slate-200/80 mb-4 w-full">
-              <ShieldCheck size={14} color="#0284c7" />
-              <Text className="text-[11px] text-slate-600">
-                {t('dashboard.streakFreezesCount', { count: streakFreezesLeft }) || `Bạn đang có ${streakFreezesLeft} Khiên bảo vệ Streak`}
-              </Text>
-            </View>
-          )}
-
           <TouchableOpacity
             className="w-full h-12 rounded-2xl items-center justify-center flex-row shadow-xs active:opacity-85"
             style={{ backgroundColor: '#f97316' }}

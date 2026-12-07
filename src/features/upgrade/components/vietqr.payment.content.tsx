@@ -19,8 +19,10 @@ import {
   Clock,
   RefreshCw,
   AlertCircle,
+  AlertTriangle,
 } from 'lucide-react-native'
 import type { PaymentOrderResponse } from '@/features/upgrade/services/subscription.service'
+import { getPayableAmount } from '@/features/upgrade/lib/payment.order'
 import { theme } from '@/styles/theme'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 
@@ -32,7 +34,9 @@ interface VietQrPaymentContentProps {
   itemTitle?: string
   isExpiredFromServer?: boolean
   isRecreating?: boolean
+  isCheckingStatus?: boolean
   onRecreateOrder?: () => void
+  onCheckStatus?: () => void
   onExpired?: () => void
 }
 
@@ -57,7 +61,9 @@ export function VietQrPaymentContent({
   itemTitle,
   isExpiredFromServer = false,
   isRecreating = false,
+  isCheckingStatus = false,
   onRecreateOrder,
+  onCheckStatus,
   onExpired,
 }: VietQrPaymentContentProps) {
   const { t, i18n } = useTranslation()
@@ -123,6 +129,10 @@ export function VietQrPaymentContent({
     }, 2000)
   }
 
+  const isUnderpaid = order.status === 'UNDERPAID'
+  const receivedAmount = order.received_amount ?? 0
+  const payableAmount = getPayableAmount(order)
+
   const handleCopyAll = () => {
     const bankName = order.bank_info?.bank_name || ''
     const accountNumber = order.bank_info?.account_number || ''
@@ -131,7 +141,7 @@ export function VietQrPaymentContent({
       `${t('upgrade.bankLabel')} ${bankName}`,
       `${t('upgrade.accountNumberLabel')} ${accountNumber}`,
       `${t('upgrade.accountNameLabel')} ${accountName}`,
-      `${t('upgrade.amountLabel')} ${order.amount}`,
+      `${t('upgrade.amountLabel')} ${payableAmount}`,
       `${t('upgrade.memoLabel')} ${order.order_code}`,
     ].join('\n')
 
@@ -177,6 +187,24 @@ export function VietQrPaymentContent({
   return (
     <View style={styles.root}>
       <Text style={styles.instruction}>{instructionText}</Text>
+
+      {isUnderpaid ? (
+        <View style={styles.underpaidBanner}>
+          <View style={styles.underpaidHeader}>
+            <AlertTriangle size={15} color="#B45309" />
+            <Text style={styles.underpaidTitle}>
+              {t('paymentQr.underpaidTitle', { defaultValue: 'Đơn hàng thanh toán chưa đủ tiền' })}
+            </Text>
+          </View>
+          <Text style={styles.underpaidDesc}>
+            {t('paymentQr.underpaidDesc', {
+              received: `${receivedAmount.toLocaleString(locale)} ${t('common.currency')}`,
+              remaining: `${payableAmount.toLocaleString(locale)} ${t('common.currency')}`,
+              defaultValue: `Đã nhận ${receivedAmount.toLocaleString(locale)} ${t('common.currency')}, còn thiếu ${payableAmount.toLocaleString(locale)} ${t('common.currency')}. Vui lòng quét mã QR mới bên dưới để chuyển nốt số tiền còn thiếu.`,
+            })}
+          </Text>
+        </View>
+      ) : null}
 
       {remainingSeconds !== null ? (
         <View
@@ -363,13 +391,13 @@ export function VietQrPaymentContent({
           <Text style={styles.infoLabel}>{t('upgrade.amountLabel')}</Text>
           <TouchableOpacity
             onPress={() =>
-              handleCopy(String(order.amount || 0), 'amount', t('paymentQr.copiedAmount'))
+              handleCopy(String(payableAmount || 0), 'amount', t('paymentQr.copiedAmount'))
             }
             activeOpacity={0.75}
             style={styles.copyChipPrimary}
           >
             <Text style={styles.copyChipAmount}>
-              {order.amount.toLocaleString(locale)} {t('common.currency')}
+              {payableAmount.toLocaleString(locale)} {t('common.currency')}
             </Text>
             {copiedField === 'amount' ? (
               <Check size={13} color="#059669" strokeWidth={2.5} />
@@ -421,9 +449,30 @@ export function VietQrPaymentContent({
           ) : null}
         </View>
       ) : (
-        <View style={styles.waitingRow}>
-          <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text style={styles.waitingText}>{waitingText}</Text>
+        <View style={styles.footerActions}>
+          {onCheckStatus ? (
+            <TouchableOpacity
+              onPress={onCheckStatus}
+              disabled={isCheckingStatus}
+              activeOpacity={0.8}
+              style={styles.manualCheckBtn}
+            >
+              {isCheckingStatus ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              ) : (
+                <RefreshCw size={14} color={theme.colors.primary} />
+              )}
+              <Text style={styles.manualCheckBtnText}>
+                {isCheckingStatus
+                  ? t('paymentQr.checkingStatus', { defaultValue: 'Đang kiểm tra...' })
+                  : t('paymentQr.checkStatus', { defaultValue: 'Tôi đã chuyển khoản — Kiểm tra ngay' })}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+          <View style={styles.waitingRow}>
+            <ActivityIndicator size="small" color={theme.colors.primary} />
+            <Text style={styles.waitingText}>{waitingText}</Text>
+          </View>
         </View>
       )}
     </View>
@@ -716,5 +765,52 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: '#ffffff',
+  },
+  underpaidBanner: {
+    width: '100%',
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1.5,
+    borderColor: '#F59E0B',
+    borderRadius: 14,
+    padding: 12,
+    gap: 4,
+  },
+  underpaidHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  underpaidTitle: {
+    fontSize: 12.5,
+    fontWeight: '900',
+    color: '#B45309',
+  },
+  underpaidDesc: {
+    fontSize: 11.5,
+    lineHeight: 16,
+    fontWeight: '600',
+    color: '#78350F',
+  },
+  footerActions: {
+    width: '100%',
+    gap: 8,
+  },
+  manualCheckBtn: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: '#EEF2FF',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+  },
+  manualCheckBtnText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: theme.colors.primary,
   },
 })

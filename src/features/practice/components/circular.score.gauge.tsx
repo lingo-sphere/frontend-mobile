@@ -1,7 +1,8 @@
+// Vòng tròn hiển thị điểm số hỗ trợ reactive Dark/Light mode thông qua useTheme
 import React from 'react'
 import { View, Text } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 
 export interface CircularScoreGaugeProps {
   score: number | string
@@ -17,17 +18,21 @@ export interface CircularScoreGaugeProps {
 export function CircularScoreGauge({
   score,
   sublabel,
-  percent = typeof score === 'number' ? score : 80,
+  percent = typeof score === 'number' ? score : 0,
   size = 88,
   strokeWidth = 7,
-  strokeColor = theme.colors.primary,
-  trackColor = '#e2e8f0',
+  strokeColor,
+  trackColor,
   textColor,
 }: CircularScoreGaugeProps) {
+  const { colors, isDark } = useTheme()
+  const resolvedStroke = strokeColor || colors.primary
+  const resolvedTrack = trackColor || (isDark ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0')
+
   const center = size / 2
   const radius = center - strokeWidth / 2 - 2
   const circumference = 2 * Math.PI * radius
-  const clampedPercent = Math.min(100, Math.max(0, percent))
+  const clampedPercent = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) : 0
   const strokeDashoffset = circumference * (1 - clampedPercent / 100)
 
   return (
@@ -36,21 +41,19 @@ export function CircularScoreGauge({
       className="relative items-center justify-center shrink-0"
     >
       <Svg width={size} height={size}>
-        {/* Track Circle */}
         <Circle
           cx={center}
           cy={center}
           r={radius}
-          stroke={trackColor}
+          stroke={resolvedTrack}
           strokeWidth={strokeWidth}
           fill="none"
         />
-        {/* Animated Progress Circle */}
         <Circle
           cx={center}
           cy={center}
           r={radius}
-          stroke={strokeColor}
+          stroke={resolvedStroke}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
@@ -61,13 +64,16 @@ export function CircularScoreGauge({
       </Svg>
       <View className="absolute inset-0 items-center justify-center">
         <Text
-          style={textColor ? { color: textColor } : undefined}
-          className="text-2xl font-black text-textPrimary tracking-tight text-center"
+          style={{ color: textColor || colors.textPrimary, fontVariant: ['tabular-nums'] }}
+          className="text-2xl font-black tracking-tight text-center"
         >
           {score}
         </Text>
         {sublabel ? (
-          <Text className="text-[9px] font-extrabold text-textTertiary uppercase tracking-wider text-center mt-0.5">
+          <Text
+            style={{ color: colors.textTertiary }}
+            className="text-[9px] font-extrabold uppercase tracking-wider text-center mt-0.5"
+          >
             {sublabel}
           </Text>
         ) : null}

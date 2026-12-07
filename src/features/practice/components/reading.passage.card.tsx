@@ -1,9 +1,8 @@
+import { readingText as rt } from '@/features/practice/lib/reading.text'
 // Bộ thẻ hiển thị bài đọc, phiên đang làm, lịch sử và khung tải cho màn hình Luyện đọc Reading
 import { Text, View } from 'react-native'
-import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
-  BookMarked,
   BookOpenText,
   Briefcase,
   CheckCircle2,
@@ -12,9 +11,9 @@ import {
   FileText,
   GitCompareArrows,
   Layers,
-  Play,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/contexts/theme.context'
 import type {
   ReadingAttemptResult,
@@ -29,9 +28,7 @@ export interface ReadingFormatMeta {
   key: ReadingType
   label: string
   shortLabel: string
-  shortLabelEn: string
   subtitle: string
-  subtitleEn: string
   accent: string
   softLight: string
   softDark: string
@@ -43,9 +40,7 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
     key: 'PART_6',
     label: 'TOEIC Part 6',
     shortLabel: 'Part 6',
-    shortLabelEn: 'Part 6',
     subtitle: 'Điền khuyết đoạn văn',
-    subtitleEn: 'Text completion',
     accent: '#2B35CE',
     softLight: '#EEF2FF',
     softDark: 'rgba(99, 102, 241, 0.2)',
@@ -55,10 +50,8 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
     key: 'PART_7',
     label: 'TOEIC Part 7',
     shortLabel: 'Part 7',
-    shortLabelEn: 'Part 7',
     subtitle: 'Đọc hiểu đơn & đa đoạn',
-    subtitleEn: 'Single & multiple passages',
-    accent: '#7C3AED',
+    accent: '#6D28D9',
     softLight: '#F5F3FF',
     softDark: 'rgba(139, 92, 246, 0.2)',
     icon: BookOpenText,
@@ -67,27 +60,30 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
     key: 'REAL_WORLD_TASK',
     label: 'Real-World Task',
     shortLabel: 'Thực tế',
-    shortLabelEn: 'Real-World',
     subtitle: 'Tình huống công sở',
-    subtitleEn: 'Workplace scenarios',
-    accent: '#0D9488',
+    accent: '#0F766E',
     softLight: '#F0FDFA',
-    softDark: 'rgba(20, 184, 166, 0.2)',
+    softDark: 'rgba(20, 184, 166, 0.18)',
     icon: Briefcase,
   },
   {
     key: 'INFO_MATCHING',
     label: 'Info Matching',
     shortLabel: 'Ghép nối',
-    shortLabelEn: 'Matching',
     subtitle: 'Ghép nối thông tin',
-    subtitleEn: 'Information matching',
-    accent: '#D97706',
-    softLight: '#FFFBEB',
-    softDark: 'rgba(245, 158, 11, 0.2)',
+    accent: '#475569',
+    softLight: '#F1F5F9',
+    softDark: 'rgba(148, 163, 184, 0.2)',
     icon: GitCompareArrows,
   },
 ] as const
+
+const DARK_FORMAT_ACCENTS: Record<ReadingType, string> = {
+  PART_6: '#A5B4FC',
+  PART_7: '#C4B5FD',
+  REAL_WORLD_TASK: '#5EEAD4',
+  INFO_MATCHING: '#CBD5E1',
+}
 
 export function getReadingFormatMeta(readingType?: string): ReadingFormatMeta {
   return (
@@ -129,10 +125,11 @@ export function ReadingPassageCard({
   passage,
   onStartPractice,
 }: ReadingPassageCardProps) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
+  const { i18n } = useTranslation()
+  const isVi = i18n.language.toLowerCase().startsWith('vi')
   const format = getReadingFormatMeta(passage.reading_type)
+  const formatTint = isDark ? DARK_FORMAT_ACCENTS[format.key] : format.accent
   const FormatIcon = format.icon
   const questionCount = passage.question_count ?? passage.questions?.length ?? 0
   const wordCount = passage.word_count || 0
@@ -142,16 +139,11 @@ export function ReadingPassageCard({
   const excerpt =
     passage.content_summary?.trim() ||
     passage.content.replace(/\s+/g, ' ').trim()
-  const displayTitle = isVi
-    ? passage.title_vi || passage.title
-    : passage.title || passage.title_vi
 
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={
-        isVi ? `Luyện đọc ${displayTitle}` : `Practice reading ${displayTitle}`
-      }
+      accessibilityLabel={`${rt('Luyện đọc')} ${passage.title_vi || passage.title}`}
       onPress={() => onStartPractice(passage)}
       style={{
         backgroundColor: colors.surface,
@@ -170,7 +162,7 @@ export function ReadingPassageCard({
       <View
         style={{
           width: 4.5,
-          backgroundColor: format.accent,
+          backgroundColor: colors.primary,
         }}
       />
 
@@ -224,15 +216,15 @@ export function ReadingPassageCard({
                 backgroundColor: isDark ? format.softDark : format.softLight,
               }}
             >
-              <FormatIcon size={11} color={format.accent} />
+              <FormatIcon size={11} color={formatTint} />
               <Text
                 style={{
                   fontSize: 11,
                   fontWeight: '700',
-                  color: format.accent,
+                  color: formatTint,
                 }}
               >
-                {isVi ? format.shortLabel : format.shortLabelEn}
+                {rt(format.shortLabel)}
               </Text>
             </View>
 
@@ -279,7 +271,7 @@ export function ReadingPassageCard({
                 color: colors.textSecondary,
               }}
             >
-              {isVi ? `~${estimatedMins} phút` : `~${estimatedMins} min`}
+              ~{rt('{{count}} phút', { count: estimatedMins })}
             </Text>
           </View>
         </View>
@@ -295,9 +287,9 @@ export function ReadingPassageCard({
               letterSpacing: -0.2,
             }}
           >
-            {displayTitle}
+            {passage.title_vi || passage.title}
           </Text>
-          {isVi && passage.title_vi ? (
+          {passage.title_vi ? (
             <Text
               numberOfLines={1}
               style={{
@@ -354,12 +346,12 @@ export function ReadingPassageCard({
                   color: colors.textSecondary,
                 }}
               >
-                {isVi ? `${wordCount} từ` : `${wordCount} words`}
+                {rt('{{count}} từ', { count: wordCount })}
               </Text>
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Layers size={13} color={format.accent} />
+              <Layers size={13} color={colors.primary} />
               <Text
                 style={{
                   fontSize: 12,
@@ -367,7 +359,7 @@ export function ReadingPassageCard({
                   color: colors.textPrimary,
                 }}
               >
-                {isVi ? `${questionCount} câu` : `${questionCount} Qs`}
+                {rt('{{count}} câu', { count: questionCount })}
               </Text>
             </View>
           </View>
@@ -380,8 +372,8 @@ export function ReadingPassageCard({
               paddingHorizontal: 14,
               paddingVertical: 8,
               borderRadius: 999,
-              backgroundColor: format.accent,
-              shadowColor: format.accent,
+              backgroundColor: colors.primary,
+              shadowColor: colors.primary,
               shadowOffset: { width: 0, height: 3 },
               shadowOpacity: 0.25,
               shadowRadius: 6,
@@ -389,96 +381,11 @@ export function ReadingPassageCard({
             }}
           >
             <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
-              {isVi ? 'Luyện đọc' : 'Practice'}
+              {rt('Luyện đọc')}
             </Text>
             <ArrowRight size={13} color="#FFFFFF" />
           </View>
         </View>
-      </View>
-    </AnimatedPressable>
-  )
-}
-
-export function ReadingPendingCard({
-  title,
-  readingType,
-  onResume,
-}: {
-  title: string
-  readingType: string
-  onResume: () => void
-}) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
-  const { colors, isDark } = useTheme()
-  const format = getReadingFormatMeta(readingType)
-
-  return (
-    <AnimatedPressable
-      accessibilityRole="button"
-      accessibilityLabel={isVi ? `Tiếp tục ${title}` : `Resume ${title}`}
-      onPress={onResume}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        padding: 13,
-        borderRadius: 18,
-        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
-        borderWidth: 1,
-        borderColor: isDark ? 'rgba(245, 158, 11, 0.32)' : '#FDE68A',
-      }}
-    >
-      <View
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: 13,
-          backgroundColor: isDark ? 'rgba(245, 158, 11, 0.22)' : '#FEF3C7',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <BookMarked size={19} color="#D97706" />
-      </View>
-
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text
-          style={{
-            fontSize: 11,
-            fontWeight: '700',
-            color: isDark ? '#FBBF24' : '#B45309',
-          }}
-        >
-          {isVi ? 'Đang làm dở' : 'In progress'} · {isVi ? format.shortLabel : format.shortLabelEn}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{
-            fontSize: 14,
-            fontWeight: '700',
-            color: colors.textPrimary,
-          }}
-        >
-          {title}
-        </Text>
-      </View>
-
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 4,
-          paddingHorizontal: 11,
-          paddingVertical: 7,
-          borderRadius: 999,
-          backgroundColor: '#D97706',
-        }}
-      >
-        <Play size={11} color="#FFFFFF" fill="#FFFFFF" />
-        <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
-          {isVi ? 'Tiếp tục' : 'Resume'}
-        </Text>
       </View>
     </AnimatedPressable>
   )
@@ -491,9 +398,9 @@ export function ReadingHistoryCard({
   row: ReadingAttemptResult & { passage_title?: string }
   onOpen: () => void
 }) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
+  const { i18n } = useTranslation()
+  const isVi = i18n.language.toLowerCase().startsWith('vi')
   const score = Math.max(0, Math.min(100, Math.round(row.score_percent || 0)))
   const tone =
     score >= 80
@@ -505,11 +412,7 @@ export function ReadingHistoryCard({
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={
-        isVi
-          ? `Xem kết quả ${row.passage_title || 'bài Reading'}`
-          : `View result for ${row.passage_title || 'Reading passage'}`
-      }
+      accessibilityLabel={`${rt('Xem kết quả')} ${row.passage_title || rt('bài Reading')}`}
       onPress={onOpen}
       style={{
         flexDirection: 'row',
@@ -552,13 +455,13 @@ export function ReadingHistoryCard({
             color: colors.textPrimary,
           }}
         >
-          {row.passage_title || (isVi ? 'Bài Reading đã lưu' : 'Saved Reading Passage')}
+          {row.passage_title || rt('Bài Reading đã lưu')}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <CheckCircle2 size={12} color={tone.color} />
             <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
-              {row.correct_count}/{row.total_questions} {isVi ? 'đúng' : 'correct'}
+              {rt('{{correct}}/{{total}} đúng', { correct: row.correct_count, total: row.total_questions })}
             </Text>
           </View>
           <Text style={{ fontSize: 11, color: colors.textTertiary }}>

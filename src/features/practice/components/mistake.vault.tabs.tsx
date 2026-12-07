@@ -10,6 +10,7 @@ interface Props {
   active: MistakeVaultSection
   objectiveDue: number
   speakingDue: number
+  writingDue?: number
   onChange: (section: MistakeVaultSection) => void
 }
 
@@ -17,6 +18,7 @@ export function MistakeVaultTabs({
   active,
   objectiveDue,
   speakingDue,
+  writingDue = 0,
   onChange,
 }: Props) {
   const { t } = useTranslation()
@@ -25,35 +27,31 @@ export function MistakeVaultTabs({
     key: MistakeVaultSection
     label: string
     icon: typeof Mic
-    color: string
     due: number
   }[] = [
     {
       key: 'OBJECTIVE',
       label: 'practice.sectionQuestions',
       icon: CheckSquare,
-      color: colors.primary,
       due: objectiveDue,
     },
     {
       key: 'SPEAKING',
       label: 'practice.sectionSpeaking',
       icon: Mic,
-      color: colors.success,
       due: speakingDue,
     },
     {
       key: 'WRITING',
       label: 'practice.sectionWriting',
       icon: PenTool,
-      color: colors.warning,
-      due: 0,
+      due: writingDue,
     },
   ]
 
   return (
     <View className="flex-row gap-2 px-4 pt-2 pb-3 bg-surface border-b border-border">
-      {tabs.map(({ key, label, icon: Icon, color, due }) => {
+      {tabs.map(({ key, label, icon: Icon, due }) => {
         const selected = active === key
         return (
           <TouchableOpacity
@@ -69,26 +67,26 @@ export function MistakeVaultTabs({
               paddingHorizontal: 6,
               paddingVertical: 12,
               borderWidth: 1,
-              borderColor: selected ? color : colors.border,
-              backgroundColor: selected ? color : colors.surfaceSubtle,
+              borderColor: selected ? colors.primary : colors.border,
+              backgroundColor: selected ? colors.primary : colors.surface,
             }}
           >
             <View className="flex-row items-center justify-center gap-1.5 mb-2">
-              <Icon size={18} color={selected ? '#ffffff' : color} />
-              {due > 0 && (
+              <Icon size={18} color={selected ? '#ffffff' : colors.textSecondary} />
+              {due > 0 ? (
                 <View
                   style={{
-                    backgroundColor: selected ? '#ffffff' : colors.surface,
+                    backgroundColor: selected ? '#ffffff' : colors.primarySoft,
                     borderRadius: 8,
                     paddingHorizontal: 5,
                     paddingVertical: 1,
                   }}
                 >
-                  <Text style={{ color, fontSize: 10, fontWeight: '800' }}>
+                  <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '800' }}>
                     {due}
                   </Text>
                 </View>
-              )}
+              ) : null}
             </View>
             <Text
               style={{

@@ -7,7 +7,7 @@
  * - Chấm điểm thời gian thực Realtime từng câu & Tự động lưu lỗi sai
  */
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -16,7 +16,11 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native'
+import { Image } from 'expo-image'
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import {
   X,
   Clock,
@@ -24,16 +28,91 @@ import {
   XCircle,
   Lightbulb,
   ArrowRight,
+  Volume2,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
+import { resolveMediaUrl } from '@/lib/media.utils'
 import { useGrammarSession } from '../hooks/use.grammar.session'
-import { Action, Notice, Loading } from '@/features/practice/components/practice.ui'
+import { Notice, Loading } from '@/features/practice/components/practice.ui'
 import type {
   GrammarSession,
   GrammarSessionResult,
 } from '@/features/practice/types/grammar.practice'
 import { GrammarVocabPopover } from '@/features/practice/components/grammar.vocab.popover'
 import { GrammarExitModal } from '@/features/practice/components/grammar.exit.modal'
+import { tokenizeOrderingAnswer } from '@/features/practice/lib/grammar.ordering'
+
+function GrammarQuestionMedia({
+  mediaId,
+  isVi,
+}: {
+  mediaId?: string
+  isVi: boolean
+}) {
+  const { colors } = useTheme()
+  const uri = mediaId ? resolveMediaUrl(mediaId) : ''
+  const isAudio = Boolean(
+    mediaId && /\.(mp3|wav|m4a|ogg|aac|webm)(\?|$)/i.test(mediaId),
+  )
+  const [imageFailed, setImageFailed] = useState(false)
+  const player = useAudioPlayer(isAudio && uri ? { uri } : null, {
+    updateInterval: 250,
+  })
+  const status = useAudioPlayerStatus(player)
+
+  useEffect(() => {
+    setImageFailed(false)
+  }, [uri])
+
+  useEffect(
+    () => () => {
+      player.pause()
+    },
+    [player],
+  )
+
+  if (!uri) return null
+
+  if (isAudio) {
+    return (
+      <TouchableOpacity
+        disabled={!status.isLoaded}
+        onPress={() => (status.playing ? player.pause() : player.play())}
+        activeOpacity={0.8}
+        className="mt-2 mb-1 flex-row items-center justify-center gap-2 bg-primarySoft border border-primary/25 rounded-xl py-2.5 px-3"
+      >
+        <Volume2 size={15} color={colors.primary} />
+        <Text className="text-xs font-bold text-primary">
+          {!status.isLoaded
+            ? isVi
+              ? 'Đang tải audio...'
+              : 'Loading audio...'
+            : status.playing
+              ? isVi
+                ? 'Tạm dừng đoạn nghe'
+                : 'Pause audio'
+              : isVi
+                ? 'Nghe audio câu hỏi'
+                : 'Play question audio'}
+        </Text>
+      </TouchableOpacity>
+    )
+  }
+
+  if (imageFailed) return null
+
+  return (
+    <View className="mt-2 mb-1 rounded-2xl overflow-hidden bg-surfaceSubtle border border-border/60">
+      <Image
+        source={{ uri }}
+        contentFit="contain"
+        style={{ width: '100%', height: 170 }}
+        accessibilityLabel={isVi ? 'Hình minh họa câu hỏi' : 'Question media'}
+        onError={() => setImageFailed(true)}
+      />
+    </View>
+  )
+}
 
 interface GrammarWorkspaceProps {
   session: GrammarSession
@@ -41,6 +120,8 @@ interface GrammarWorkspaceProps {
   onClose: () => void
   onFinish: (result: GrammarSessionResult) => void
   onRetry?: () => void
+  /** Nhãn nút thoát khi phiên tạo từ lỗi Speaking/Writing. */
+  exitLabel?: string
 }
 
 export function GrammarWorkspace({
@@ -48,9 +129,11 @@ export function GrammarWorkspace({
   userId,
   onClose,
   onFinish,
+  exitLabel,
 }: GrammarWorkspaceProps) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { t, i18n } = useTranslation()
+  const { colors } = useTheme()
+  const isVi = i18n.language.toLowerCase().startsWith('vi')
   const state = useGrammarSession(session, userId)
   const currentIndex = state.index,
     currentAnswer = state.currentAnswer
@@ -62,9 +145,13 @@ export function GrammarWorkspace({
   const checkedState = {
     isChecked: Boolean(state.checked),
     isCorrect: state.checked?.is_correct || false,
+    correctAnswer: state.checked?.correct_answer || '',
     explanationVi: state.checked?.explanation_vi || state.checked?.explanation,
   }
-  const reorderSelectedWords = currentAnswer ? currentAnswer.split(' ') : []
+  const reorderSelectedWords = useMemo(
+    () => tokenizeOrderingAnswer(currentAnswer, currentQuestion?.ordering_items || []),
+    [currentAnswer, currentQuestion?.ordering_items],
+  )
   const [showExitModal, setShowExitModal] = useState(false)
   const [exitError, setExitError] = useState('')
   const completed = useRef(false)
@@ -98,32 +185,48 @@ export function GrammarWorkspace({
       await state.exit()
       onClose()
     } catch {
-      setExitError(
-        isVi
-          ? 'Chưa lưu được tiến độ. Hãy thử lại hoặc tiếp tục làm bài.'
-          : 'Could not save progress. Please try again or continue practicing.',
-      )
+      setExitError(t('grammarPractice.saveProgressError'))
       setShowExitModal(false)
     }
   }
   if (!state.ready) return <Loading />
-  if (!currentQuestion)
-    return (
-      <Notice
-        error={
-          isVi
-            ? 'Phiên không có câu hỏi hợp lệ.'
-            : 'This session has no valid questions.'
-        }
-      />
-    )
+  if (!currentQuestion) return <Notice error={t('grammarPractice.invalidSession')} />
 
   const progressPercent = Math.round(
     ((currentIndex + 1) / totalQuestions) * 100,
   )
+  const normalizedCorrectAnswer = checkedState.correctAnswer.trim().toLowerCase()
+  const matchedCorrectOption =
+    currentQuestion.question_type === 'MULTIPLE_CHOICE' &&
+    currentQuestion.options &&
+    Boolean(normalizedCorrectAnswer)
+      ? currentQuestion.options.find(
+          (opt) =>
+            opt.key.trim().toLowerCase() === normalizedCorrectAnswer ||
+            opt.text.trim().toLowerCase() === normalizedCorrectAnswer,
+        )
+      : undefined
+  const displayCorrectAnswer = matchedCorrectOption
+    ? `${matchedCorrectOption.key}. ${matchedCorrectOption.text}`
+    : checkedState.correctAnswer
+  const questionTypeLabel =
+    currentQuestion.question_type === 'MULTIPLE_CHOICE'
+      ? t('grammarPractice.typeMultipleChoice')
+      : currentQuestion.question_type === 'FILL_BLANK'
+        ? t('grammarPractice.typeFillBlank')
+        : currentQuestion.question_type === 'SHORT_ANSWER'
+          ? isVi
+            ? 'Trả lời ngắn'
+            : 'Short answer'
+          : currentQuestion.question_type === 'ORDERING'
+            ? t('grammarPractice.typeOrdering')
+            : ''
 
   return (
-    <View className="flex-1 bg-surfaceSubtle">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      className="flex-1 bg-surfaceSubtle"
+    >
       {state.error || state.saveError || exitError ? (
         <Notice
           error={state.error || state.saveError || exitError}
@@ -145,15 +248,13 @@ export function GrammarWorkspace({
             className="text-xs font-black text-textPrimary flex-1"
             numberOfLines={1}
           >
-            {isVi
-              ? session.topic_name_vi || session.topic_name_en
-              : session.topic_name_en || session.topic_name_vi}
+            {session.topic_name_vi || session.topic_name_en}
           </Text>
         </View>
 
         <View className="flex-row items-center gap-3">
           <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-xl border border-border/60">
-            <Clock size={12} color={theme.colors.textSecondary} />
+            <Clock size={12} color={colors.textSecondary} />
             <Text className="font-mono text-xs font-bold text-textPrimary">
               {formattedTime}
             </Text>
@@ -161,9 +262,12 @@ export function GrammarWorkspace({
 
           <TouchableOpacity
             onPress={() => setShowExitModal(true)}
-            className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={isVi ? 'Thoát bài tập' : 'Exit exercise'}
+            className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
           >
-            <X size={16} color={theme.colors.textSecondary} />
+            <X size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -176,22 +280,36 @@ export function GrammarWorkspace({
         />
       </View>
 
-      <ScrollView className="flex-1 p-4" showsVerticalScrollIndicator={false}>
+      <ScrollView
+        className="flex-1 p-4"
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Question Counter Card */}
         <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
           <View className="flex-row items-center justify-between mb-2">
             <Text className="text-[10px] font-black uppercase tracking-wider text-primary">
-              {isVi ? 'Câu' : 'Question'} {currentIndex + 1} / {totalQuestions}
+              {t('grammarPractice.questionCounter', { current: currentIndex + 1, total: totalQuestions })}
             </Text>
             <Text className="text-[10px] font-bold text-textTertiary">
-              {currentQuestion.question_type === 'MULTIPLE_CHOICE' &&
-                (isVi ? 'Trắc nghiệm 4 đáp án' : 'Multiple choice')}
-              {currentQuestion.question_type === 'FILL_BLANK' &&
-                (isVi ? 'Điền vào chỗ trống' : 'Fill in the blank')}
-              {currentQuestion.question_type === 'ORDERING' &&
-                (isVi ? 'Ghép từ thành câu' : 'Sentence ordering')}
+              {questionTypeLabel}
             </Text>
           </View>
+
+          {/* Optional Instruction (VI / EN) */}
+          {Boolean(
+            isVi
+              ? currentQuestion.instruction_vi || currentQuestion.instruction_en
+              : currentQuestion.instruction_en || currentQuestion.instruction_vi,
+          ) ? (
+            <View className="bg-primary/5 border border-primary/15 rounded-xl px-3 py-2 mb-2.5">
+              <Text className="text-xs font-semibold text-primary leading-5">
+                {isVi
+                  ? currentQuestion.instruction_vi || currentQuestion.instruction_en
+                  : currentQuestion.instruction_en || currentQuestion.instruction_vi}
+              </Text>
+            </View>
+          ) : null}
 
           {/* Question Text English & Vietnamese */}
           <Text className="text-base font-black text-textPrimary leading-6 mb-1">
@@ -202,6 +320,12 @@ export function GrammarWorkspace({
               {currentQuestion.question_text_vi}
             </Text>
           ) : null}
+
+          {/* Optional Question Media (Image / Audio) */}
+          <GrammarQuestionMedia
+            mediaId={currentQuestion.media_id}
+            isVi={isVi}
+          />
 
           {/* Quick Vocab Popover for embedded words */}
           <GrammarVocabPopover
@@ -219,27 +343,34 @@ export function GrammarWorkspace({
                 {currentQuestion.options.map((opt) => {
                   const isSelected =
                     currentAnswer.toUpperCase() === opt.key.toUpperCase()
+                  const isCorrectOption =
+                    checkedState.isChecked &&
+                    Boolean(normalizedCorrectAnswer) &&
+                    (opt.key.trim().toLowerCase() === normalizedCorrectAnswer ||
+                      opt.text.trim().toLowerCase() === normalizedCorrectAnswer)
 
                   let optCardBg = 'bg-surfaceSubtle border-border/80'
-                  let keyBg = 'bg-surface border-border/80 text-textPrimary'
+                  let keyBg = 'bg-surface border-border/80'
+                  let keyTextColor = 'text-textPrimary'
                   let textColor = 'text-textPrimary'
 
-                  if (isSelected) {
-                    if (checkedState.isChecked) {
-                      if (checkedState.isCorrect) {
-                        optCardBg = 'bg-emerald-500/10 border-emerald-500/40'
-                        keyBg = 'bg-emerald-600 text-white'
-                        textColor = 'text-emerald-950 font-black'
-                      } else {
-                        optCardBg = 'bg-rose-500/10 border-rose-500/40'
-                        keyBg = 'bg-rose-600 text-white'
-                        textColor = 'text-rose-950 font-black'
-                      }
-                    } else {
-                      optCardBg = 'bg-primary/10 border-primary'
-                      keyBg = 'bg-primary text-white'
-                      textColor = 'text-primary font-black'
+                  if (checkedState.isChecked) {
+                    if (isCorrectOption || (isSelected && checkedState.isCorrect)) {
+                      optCardBg = 'bg-successSoft border-success/40'
+                      keyBg = 'bg-success border-success'
+                      keyTextColor = 'text-white'
+                      textColor = 'text-success font-black'
+                    } else if (isSelected && !checkedState.isCorrect) {
+                      optCardBg = 'bg-errorSoft border-error/40'
+                      keyBg = 'bg-error border-error'
+                      keyTextColor = 'text-white'
+                      textColor = 'text-error font-black'
                     }
+                  } else if (isSelected) {
+                    optCardBg = 'bg-primary/10 border-primary'
+                    keyBg = 'bg-primary border-primary'
+                    keyTextColor = 'text-white'
+                    textColor = 'text-primary font-black'
                   }
 
                   return (
@@ -262,9 +393,7 @@ export function GrammarWorkspace({
                       <View
                         className={`w-7 h-7 rounded-xl items-center justify-center border ${keyBg}`}
                       >
-                        <Text
-                          className={`text-xs font-black ${isSelected ? 'text-white' : 'text-textPrimary'}`}
-                        >
+                        <Text className={`text-xs font-black ${keyTextColor}`}>
                           {opt.key}
                         </Text>
                       </View>
@@ -279,11 +408,12 @@ export function GrammarWorkspace({
               </View>
             )}
 
-          {/* 2. FILL IN THE BLANK */}
-          {currentQuestion.question_type === 'FILL_BLANK' && (
+          {/* 2. FILL IN THE BLANK / SHORT ANSWER */}
+          {(currentQuestion.question_type === 'FILL_BLANK' ||
+            currentQuestion.question_type === 'SHORT_ANSWER') && (
             <View className="mt-4 gap-2">
               <Text className="text-[10px] font-black uppercase text-textTertiary tracking-wider">
-                {isVi ? 'Nhập câu trả lời chính xác:' : 'Enter the correct answer:'}
+                {t('grammarPractice.fillBlankPrompt')}
               </Text>
               <TextInput
                 value={currentAnswer}
@@ -298,12 +428,8 @@ export function GrammarWorkspace({
                   !isSubmitting &&
                   !state.pending
                 }
-                placeholder={
-                  isVi
-                    ? 'Nhập từ hoặc cụm từ chia thì...'
-                    : 'Type a word or conjugated phrase...'
-                }
-                placeholderTextColor={theme.colors.textTertiary}
+                placeholder={t('grammarPractice.fillBlankPlaceholder')}
+                placeholderTextColor={colors.textTertiary}
                 className="bg-surfaceSubtle border border-border rounded-2xl px-4 py-3.5 text-xs font-bold text-textPrimary leading-5"
               />
             </View>
@@ -317,9 +443,7 @@ export function GrammarWorkspace({
                 <View className="min-h-[70px] rounded-2xl border-2 border-dashed border-primary/30 bg-surfaceSubtle p-3 flex-row flex-wrap items-center gap-1.5">
                   {reorderSelectedWords.length === 0 ? (
                     <Text className="text-xs text-textTertiary font-medium">
-                      {isVi
-                        ? 'Chạm vào các khối từ bên dưới để ghép thành câu hoàn chỉnh...'
-                        : 'Tap the word blocks below to build a complete sentence...'}
+                      {t('grammarPractice.orderingDropHint')}
                     </Text>
                   ) : (
                     reorderSelectedWords.map((word, idx) => (
@@ -338,7 +462,7 @@ export function GrammarWorkspace({
                         <Text className="text-xs font-black text-white">
                           {word}
                         </Text>
-                        <X size={12} color="#ffffff" className="opacity-80" />
+                        <X size={12} color="#ffffff" style={{ opacity: 0.8 }} />
                       </TouchableOpacity>
                     ))
                   )}
@@ -348,13 +472,13 @@ export function GrammarWorkspace({
                 <View>
                   <View className="flex-row items-center justify-between mb-2">
                     <Text className="text-[10px] font-black uppercase text-textTertiary tracking-wider">
-                      {isVi ? 'Ngân hàng từ:' : 'Word bank:'}
+                      {t('grammarPractice.wordBank')}
                     </Text>
                     {reorderSelectedWords.length > 0 &&
                       !checkedState.isChecked && (
                         <TouchableOpacity onPress={handleResetReorder}>
                           <Text className="text-[11px] font-bold text-primary">
-                            {isVi ? 'Đặt lại' : 'Reset'}
+                            {t('grammarPractice.reset')}
                           </Text>
                         </TouchableOpacity>
                       )}
@@ -406,57 +530,64 @@ export function GrammarWorkspace({
           <View
             className={`p-4 rounded-3xl mb-4 border shadow-sm ${
               checkedState.isCorrect
-                ? 'bg-emerald-500/10 border-emerald-500/30'
-                : 'bg-rose-500/10 border-rose-500/30'
+                ? 'bg-successSoft border-success/30'
+                : 'bg-errorSoft border-error/30'
             }`}
           >
             <View className="flex-row items-start gap-2.5">
               {checkedState.isCorrect ? (
                 <CheckCircle2
                   size={20}
-                  color={theme.colors.success}
-                  className="mt-0.5"
+                  color={colors.success}
+                  style={{ marginTop: 2 }}
                 />
               ) : (
                 <XCircle
                   size={20}
-                  color={theme.colors.error}
-                  className="mt-0.5"
+                  color={colors.error}
+                  style={{ marginTop: 2 }}
                 />
               )}
               <View className="flex-1">
                 <Text
                   className={`text-sm font-black ${
                     checkedState.isCorrect
-                      ? 'text-emerald-800'
-                      : 'text-rose-800'
+                      ? 'text-success'
+                      : 'text-error'
                   }`}
                 >
                   {checkedState.isCorrect
-                    ? isVi
-                      ? 'Chính Xác! Làm Rất Tốt!'
-                      : 'Correct! Well Done!'
-                    : isVi
-                      ? 'Chưa Chính Xác!'
-                      : 'Not Quite Right!'}
+                    ? t('grammarPractice.correctTitle')
+                    : t('grammarPractice.incorrectTitle')}
                 </Text>
                 {!checkedState.isCorrect && (
                   <Text className="text-[11px] text-textSecondary mt-0.5">
-                    {isVi
-                      ? 'Câu hỏi này đã được tự động lưu vào Sổ tay lỗi sai để bạn ôn tập.'
-                      : 'This question was automatically saved to your Mistake Notebook for review.'}
+                    {t('grammarPractice.savedToMistakesHint')}
                   </Text>
                 )}
               </View>
             </View>
+
+            {!checkedState.isCorrect && Boolean(displayCorrectAnswer) ? (
+              <View className="mt-3 pt-2.5 border-t border-border/40 flex-row flex-wrap items-center gap-1.5">
+                <Text className="text-xs font-bold text-textSecondary">
+                  {isVi ? 'Đáp án đúng:' : 'Correct answer:'}
+                </Text>
+                <View className="bg-successSoft border border-success/30 px-2 py-0.5 rounded-lg">
+                  <Text className="text-xs font-black text-success">
+                    {displayCorrectAnswer}
+                  </Text>
+                </View>
+              </View>
+            ) : null}
 
             {/* Instruction / Explanation */}
             {checkedState.explanationVi ? (
               <View className="mt-3 pt-2.5 border-t border-border/40 flex-row items-start gap-1.5">
                 <Lightbulb
                   size={14}
-                  color={theme.colors.warning}
-                  className="mt-0.5"
+                  color={colors.warning}
+                  style={{ marginTop: 2 }}
                 />
                 <Text className="text-xs text-textPrimary leading-5 flex-1 font-medium">
                   {checkedState.explanationVi}
@@ -468,17 +599,63 @@ export function GrammarWorkspace({
       </ScrollView>
 
       {/* Bottom Sticky Action Bar */}
-      <View className="p-4 bg-surface border-t border-border/80 flex-row items-center justify-between">
-        <Text className="text-xs font-bold text-textTertiary">
-          {currentIndex + 1} / {totalQuestions} {isVi ? 'câu' : 'questions'}
-        </Text>
+      <View className="px-4 py-3 bg-surface border-t border-border/80 flex-row items-center justify-between gap-3">
+        {!checkedState.isChecked && !state.pending ? (
+          <TouchableOpacity
+            onPress={handleNextOrFinish}
+            disabled={isChecking || isSubmitting}
+            hitSlop={6}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            className={`min-h-[44px] px-2 justify-center ${
+              isChecking || isSubmitting ? 'opacity-40' : ''
+            }`}
+          >
+            <Text className="text-xs font-bold text-textSecondary">
+              {currentIndex < totalQuestions - 1
+                ? isVi
+                  ? 'Bỏ qua'
+                  : 'Skip'
+                : isVi
+                  ? 'Nộp bài'
+                  : 'Submit'}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <Text
+            className="text-xs font-bold text-textTertiary"
+            style={{ fontVariant: ['tabular-nums'] }}
+          >
+            {currentIndex + 1} / {totalQuestions} {t('grammarPractice.questionsUnit')}
+          </Text>
+        )}
 
-        {!checkedState.isChecked ? (
+        {state.pending ? (
+          <TouchableOpacity
+            onPress={() => void state.submit()}
+            disabled={isSubmitting}
+            activeOpacity={0.85}
+            className={`min-h-[44px] px-6 py-2.5 rounded-2xl bg-primary flex-row items-center justify-center gap-1.5 shadow-sm ${
+              isSubmitting ? 'opacity-40' : ''
+            }`}
+          >
+            {isSubmitting ? (
+              <ActivityIndicator size="small" color="#ffffff" />
+            ) : (
+              <>
+                <Text className="text-xs font-black text-primaryForeground">
+                  {isVi ? 'Thử nộp lại' : 'Retry submit'}
+                </Text>
+                <ArrowRight size={15} color="#ffffff" />
+              </>
+            )}
+          </TouchableOpacity>
+        ) : !checkedState.isChecked ? (
           <TouchableOpacity
             onPress={handleCheckAnswer}
             disabled={!currentAnswer.trim() || isChecking}
             activeOpacity={0.85}
-            className={`px-7 py-3 rounded-2xl bg-primary flex-row items-center gap-1.5 shadow-sm ${
+            className={`min-h-[44px] px-7 py-2.5 rounded-2xl bg-primary flex-row items-center justify-center gap-1.5 shadow-sm ${
               !currentAnswer.trim() || isChecking ? 'opacity-40' : ''
             }`}
           >
@@ -486,7 +663,7 @@ export function GrammarWorkspace({
               <ActivityIndicator size="small" color="#ffffff" />
             ) : (
               <Text className="text-xs font-black text-primaryForeground">
-                {isVi ? 'Kiểm Tra' : 'Check'}
+                {t('grammarPractice.checkAnswer')}
               </Text>
             )}
           </TouchableOpacity>
@@ -495,7 +672,7 @@ export function GrammarWorkspace({
             onPress={handleNextOrFinish}
             disabled={isSubmitting}
             activeOpacity={0.85}
-            className="px-6 py-3 rounded-2xl bg-primary flex-row items-center gap-1.5 shadow-sm"
+            className="min-h-[44px] px-6 py-2.5 rounded-2xl bg-primary flex-row items-center justify-center gap-1.5 shadow-sm"
           >
             {isSubmitting ? (
               <ActivityIndicator size="small" color="#ffffff" />
@@ -503,12 +680,8 @@ export function GrammarWorkspace({
               <>
                 <Text className="text-xs font-black text-primaryForeground">
                   {currentIndex < totalQuestions - 1
-                    ? isVi
-                      ? 'Câu Tiếp Theo'
-                      : 'Next Question'
-                    : isVi
-                      ? 'Xem Kết Quả'
-                      : 'View Results'}
+                    ? t('grammarPractice.nextQuestion')
+                    : t('grammarPractice.viewResults')}
                 </Text>
                 <ArrowRight size={15} color="#ffffff" />
               </>
@@ -517,33 +690,16 @@ export function GrammarWorkspace({
         )}
       </View>
 
-      {!checkedState.isChecked && !state.pending && (
-        <View className="px-4 pb-3 bg-surface">
-          <Action
-            secondary
-            label={
-              currentIndex < totalQuestions - 1
-                ? isVi
-                  ? 'Bỏ qua câu này'
-                  : 'Skip this question'
-                : isVi
-                  ? 'Nộp bài với các đáp án hiện tại'
-                  : 'Submit current answers'
-            }
-            disabled={isChecking || isSubmitting}
-            onPress={handleNextOrFinish}
-          />
-        </View>
-      )}
       {/* Exit Confirmation Modal */}
       <GrammarExitModal
         visible={showExitModal}
+        exitLabel={exitLabel}
         onClose={() => setShowExitModal(false)}
         onConfirmExit={() => {
           setShowExitModal(false)
           void leave()
         }}
       />
-    </View>
+    </KeyboardAvoidingView>
   )
 }

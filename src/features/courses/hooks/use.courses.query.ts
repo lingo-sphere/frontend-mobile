@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient, queryOptions } from '@tanstack/r
 import { courseService, type CourseQueryParams } from '@/features/courses/services/course.service'
 import { courseKeys } from '@/features/courses/keys/course.keys'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { hasCourseAccessPrivileges } from '@/features/auth/lib/premium.status'
 
 export const courseQueries = {
   list: (params?: CourseQueryParams, enabled = true) =>
@@ -89,7 +90,7 @@ export function useUserEnrollments(enabled = true) {
   const isEnrolled = useCallback(
     (courseIdOrSlug: string) => {
       if (!courseIdOrSlug || !currentUser) return false
-      if (currentUser?.is_premium || currentUser?.role === 'INSTRUCTOR') {
+      if (hasCourseAccessPrivileges(currentUser)) {
         return true
       }
       return enrolledCourseIds.includes(String(courseIdOrSlug))

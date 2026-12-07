@@ -14,7 +14,7 @@ export interface TargetVocabularyRef {
 }
 
 export interface GrammarLevelSummary {
-  level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
+  level: 'A1' | 'A2' | 'B1' | 'B2' | 'C1'
   display_name: string
   meaning: string
   is_unlocked: boolean
@@ -72,7 +72,27 @@ export interface GrammarQuestionItem {
   target_vocabularies?: TargetVocabularyRef[]
 }
 
+/** Nguồn lỗi Speaking/Writing mà phiên Grammar này được tạo ra để khắc phục. */
+export interface SpeakingGrammarSource {
+  source_kind?: 'SPEAKING' | 'WRITING'
+  attempt_id: string
+  exercise_id: string
+  exercise_title: string
+  issue_id: string
+  turn_number: number
+  original: string
+  corrected: string
+  category: string
+  explanation: string
+  recorded_at: string
+  mapping_version: string
+  rule_code: string
+  topic_code: string
+  theory_slug: string | null
+}
+
 export interface GrammarSession {
+  speaking_grammar_source?: SpeakingGrammarSource | null
   revision?: number
   status?: 'IN_PROGRESS' | 'COMPLETED' | 'ABANDONED'
   answers?: Record<string, string>

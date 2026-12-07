@@ -2,7 +2,7 @@
 import { View, Text, Modal, TouchableOpacity } from 'react-native'
 import { AlertCircle, ArrowLeft, Play } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 
 interface ReadingExitModalProps {
   visible: boolean
@@ -16,6 +16,7 @@ export function ReadingExitModal({
   onConfirmExit,
 }: ReadingExitModalProps) {
   const { t } = useTranslation()
+  const { colors } = useTheme()
 
   return (
     <Modal
@@ -26,8 +27,8 @@ export function ReadingExitModal({
     >
       <View className="flex-1 bg-black/60 items-center justify-center p-5">
         <View className="w-full max-w-sm bg-surface rounded-3xl p-6 border border-border shadow-2xl">
-          <View className="w-12 h-12 rounded-2xl bg-amber-500/15 items-center justify-center mb-4 self-center border border-amber-500/25">
-            <AlertCircle size={24} color={theme.colors.warning} />
+          <View className="w-12 h-12 rounded-2xl bg-warningSoft items-center justify-center mb-4 self-center border border-warning/25">
+            <AlertCircle size={24} color={colors.warning} />
           </View>
 
           <Text className="text-base font-black text-textPrimary text-center mb-1.5">
@@ -55,7 +56,7 @@ export function ReadingExitModal({
               activeOpacity={0.8}
               className="py-3.5 rounded-2xl bg-surfaceSubtle border border-border flex-row items-center justify-center gap-2"
             >
-              <ArrowLeft size={16} color={theme.colors.textSecondary} />
+              <ArrowLeft size={16} color={colors.textSecondary} />
               <Text className="text-xs font-bold text-textSecondary">
                 {t('practice.exitToList')}
               </Text>

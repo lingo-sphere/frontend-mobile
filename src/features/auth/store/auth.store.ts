@@ -2,6 +2,8 @@
 import { useSyncExternalStore } from 'react'
 import i18n from '@/i18n/i18n.config'
 import { authService } from '@/features/auth/services/auth.service'
+import { mergeAuthUserWithProfile } from '@/features/auth/lib/premium.status'
+import { notificationService } from '@/features/notifications/services/notification.service'
 import { userService } from '@/features/user/services/user.service'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import {
@@ -22,6 +24,7 @@ interface AuthState {
   isHydrated: boolean
   isLoading: boolean
   error: string | null
+  isKickedOut: boolean
   kickoutMessage: string | null
   kickoutReason: SessionKickoutReason
   setUser: (user: User | null) => void
@@ -99,6 +102,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   isHydrated: false,
   isLoading: true,
   error: null,
+  isKickedOut: false,
   kickoutMessage: null,
   kickoutReason: 'OTHER_DEVICE',
 
@@ -128,19 +132,8 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
         throw new Error(i18n.t('auth.adminNotAllowed'))
       }
-      let isPremium = Boolean(res.user?.is_premium)
-      let profileUser: Partial<User> = {}
-      try {
-        const profileRes = await userService.getProfile()
-        if (profileRes) {
-          if (profileRes.is_premium) isPremium = true
-          if (profileRes.profile) profileUser = profileRes.profile
-          if (profileRes.gamification) {
-            profileUser.streak_count = profileRes.gamification.current_streak ?? profileUser.streak_count
-          }
-        }
-      } catch {}
-      const finalUser = { ...res.user, ...profileUser, is_premium: isPremium }
+      const profileRes = await userService.getProfile().catch(() => null)
+      const finalUser = mergeAuthUserWithProfile(res.user, profileRes) || res.user
       await storage.set(STORAGE_KEYS.USER, finalUser)
       Analytics.userLoggedIn({ method: 'credentials' })
       await storage.set('lingo_streak_pending_login', 'true')
@@ -169,19 +162,8 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
         throw new Error(i18n.t('auth.adminNotAllowed'))
       }
-      let isPremium = Boolean(res.user?.is_premium)
-      let profileUser: Partial<User> = {}
-      try {
-        const profileRes = await userService.getProfile()
-        if (profileRes) {
-          if (profileRes.is_premium) isPremium = true
-          if (profileRes.profile) profileUser = profileRes.profile
-          if (profileRes.gamification) {
-            profileUser.streak_count = profileRes.gamification.current_streak ?? profileUser.streak_count
-          }
-        }
-      } catch {}
-      const finalUser = { ...res.user, ...profileUser, is_premium: isPremium }
+      const profileRes = await userService.getProfile().catch(() => null)
+      const finalUser = mergeAuthUserWithProfile(res.user, profileRes) || res.user
       await storage.set(STORAGE_KEYS.USER, finalUser)
       Analytics.userLoggedIn({ method: 'google' })
       await storage.set('lingo_streak_pending_login', 'true')
@@ -224,9 +206,15 @@ export const useAuthStore = create<AuthState>((set) => ({
         set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
         throw new Error(i18n.t('auth.adminNotAllowed'))
       }
+      const profileRes = res.user ? await userService.getProfile().catch(() => null) : null
+      const finalUser = res.user ? (mergeAuthUserWithProfile(res.user, profileRes) || res.user) : null
+      if (finalUser) {
+        await storage.set(STORAGE_KEYS.USER, finalUser)
+        await storage.set('lingo_streak_pending_login', 'true')
+      }
       set({
-        user: res.user || null,
-        isAuthenticated: Boolean(res.user),
+        user: finalUser,
+        isAuthenticated: Boolean(finalUser),
         isHydrated: true,
         isLoading: false,
       })
@@ -277,20 +265,20 @@ export const useAuthStore = create<AuthState>((set) => ({
     set({ isLoading: true })
     stopSessionStream()
     try {
+      const deviceId = await storage.get<string>('lingosphere_unique_device_id').catch(() => null)
+      if (deviceId) {
+        await notificationService.unregisterDevice(deviceId).catch(() => {})
+      }
       await authService.logout()
     } catch {
     } finally {
       getQueryClient().clear()
-      set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false, error: null, kickoutMessage: null, kickoutReason: 'OTHER_DEVICE' })
+      set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false, error: null, isKickedOut: false, kickoutMessage: null, kickoutReason: 'OTHER_DEVICE' })
     }
   },
 
   triggerKickout: async (message?: string, reason?: SessionKickoutReason) => {
     stopSessionStream()
-    getQueryClient().clear()
-    await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
-    await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
-    await storage.remove(STORAGE_KEYS.USER)
     const isBlocked = reason === 'ACCOUNT_BLOCKED' || isAccountBlockedMessage(message || '')
     const resolvedReason: SessionKickoutReason = isBlocked ? 'ACCOUNT_BLOCKED' : 'OTHER_DEVICE'
     const resolvedMessage = isBlocked
@@ -298,16 +286,27 @@ export const useAuthStore = create<AuthState>((set) => ({
         ? message
         : 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
       : message || i18n.t('common.sessionTerminatedDesc')
+    // Bật isKickedOut trước để màn thi đang mở kịp auto-submit trước khi token bị xóa.
     set({
-      user: null,
+      isKickedOut: true,
       kickoutReason: resolvedReason,
       kickoutMessage: resolvedMessage,
       error: null,
     })
+    setTimeout(() => {
+      void (async () => {
+        getQueryClient().clear()
+        await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
+        await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
+        await storage.remove(STORAGE_KEYS.USER)
+        set({ user: null })
+      })()
+    }, 1200)
   },
 
   clearKickout: () => {
     set({
+      isKickedOut: false,
       kickoutMessage: null,
       kickoutReason: 'OTHER_DEVICE',
       isAuthenticated: false,
@@ -346,19 +345,8 @@ export const useAuthStore = create<AuthState>((set) => ({
           set({ user: null, isAuthenticated: false, isHydrated: true, isLoading: false })
           return
         }
-        let isPremium = Boolean(user?.is_premium)
-        let profileUser: Partial<User> = {}
-        try {
-          const profileRes = await userService.getProfile()
-          if (profileRes) {
-            if (profileRes.is_premium) isPremium = true
-            if (profileRes.profile) profileUser = profileRes.profile
-            if (profileRes.gamification) {
-              profileUser.streak_count = profileRes.gamification.current_streak ?? profileUser.streak_count
-            }
-          }
-        } catch {}
-        const finalUser = { ...user, ...profileUser, is_premium: isPremium }
+        const profileRes = await userService.getProfile().catch(() => null)
+        const finalUser = mergeAuthUserWithProfile(user, profileRes) || user
         await storage.set(STORAGE_KEYS.USER, finalUser)
         set({ user: finalUser, isAuthenticated: true, isHydrated: true, isLoading: false })
       } catch (profileErr: unknown) {

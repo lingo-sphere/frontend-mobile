@@ -12,7 +12,7 @@ import { router } from 'expo-router'
 import { ArrowLeft } from 'lucide-react-native'
 import i18n from 'i18next'
 import { useTranslation } from 'react-i18next'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import {
   PRACTICE_DIFFICULTIES,
   practiceDifficultyLabel,
@@ -32,6 +32,7 @@ export function Action({
   busy?: boolean
   secondary?: boolean
 }) {
+  const { colors } = useTheme()
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -42,7 +43,7 @@ export function Action({
       className={`min-h-11 rounded-xl border px-4 py-3 items-center justify-center ${secondary ? 'bg-surface border-border' : 'bg-primary border-primary'} ${disabled || busy ? 'opacity-50' : ''}`}
     >
       {busy ? (
-        <ActivityIndicator color={secondary ? theme.colors.primary : '#fff'} />
+        <ActivityIndicator color={secondary ? colors.primary : '#fff'} />
       ) : (
         <Text
           className={`font-semibold text-sm ${secondary ? 'text-textPrimary' : 'text-white'}`}
@@ -79,11 +80,12 @@ export function Panel({ children }: { children: ReactNode }) {
   )
 }
 export function Loading() {
+  const { colors } = useTheme()
   const { i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
   return (
     <View className="p-6 flex-row gap-2 items-center">
-      <ActivityIndicator color={theme.colors.primary} />
+      <ActivityIndicator color={colors.primary} />
       <Text className="text-textSecondary">{isVi ? 'Đang tải…' : 'Loading…'}</Text>
     </View>
   )
@@ -133,13 +135,14 @@ export function PracticeScreen({
   children: ReactNode
   onBack?: () => void
 }) {
+  const { colors } = useTheme()
   const { i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
   return (
     <SafeAreaView className="flex-1 bg-background">
       <View className="px-4 py-2 border-b border-border bg-surface flex-row items-center">
         <TouchableOpacity accessibilityRole="button" accessibilityLabel={isVi ? 'Quay lại' : 'Back'} onPress={onBack || (() => router.back())} className="min-h-11 flex-row items-center gap-2 pr-4">
-          <ArrowLeft size={19} color={theme.colors.textPrimary} />
+          <ArrowLeft size={19} color={colors.textPrimary} />
           <Text className="text-sm font-semibold text-textPrimary">{isVi ? 'Quay lại' : 'Back'}</Text>
         </TouchableOpacity>
       </View>
@@ -172,6 +175,7 @@ export function SearchField({
   onChange: (value: string) => void
   placeholder?: string
 }) {
+  const { colors } = useTheme()
   const { i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const resolvedPlaceholder = placeholder ?? (isVi ? 'Tìm kiếm bài tập…' : 'Search exercises…')
@@ -181,7 +185,7 @@ export function SearchField({
       value={value}
       onChangeText={onChange}
       placeholder={resolvedPlaceholder}
-      placeholderTextColor={theme.colors.textTertiary}
+      placeholderTextColor={colors.textTertiary}
       className="min-h-11 rounded-xl border border-border bg-surface px-3 text-sm text-textPrimary"
     />
   )

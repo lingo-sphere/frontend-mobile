@@ -1,5 +1,6 @@
 // Hook quản lý đăng ký thiết bị nhận thông báo đẩy và điều hướng khi người dùng tương tác với thông báo
 
+import { resolveNotificationRoute } from '@/features/notifications/lib/notification.route'
 import { useEffect, useRef } from 'react'
 import { Platform } from 'react-native'
 import * as Notifications from 'expo-notifications'
@@ -113,13 +114,17 @@ export function usePushNotifications() {
 
     responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data as Record<string, unknown> | undefined
-      const actionUrl = data?.action_url
+      // Link từ backend là đường dẫn Web (ví dụ /exams/attempts/...), nên phải đổi sang route Mobile trước khi mở.
+      const route = resolveNotificationRoute({
+        action_url: typeof data?.action_url === 'string' ? data.action_url : null,
+        notification_type: typeof data?.notification_type === 'string' ? data.notification_type : null,
+        notification_category: typeof data?.notification_category === 'string' ? data.notification_category : null,
+        source_service: typeof data?.source_service === 'string' ? data.source_service : null,
+        source_id: typeof data?.source_id === 'string' ? data.source_id : null,
+        data: (data?.data as Record<string, unknown> | undefined) ?? null,
+      })
       setTimeout(() => {
-        if (typeof actionUrl === 'string' && actionUrl.trim().length > 0) {
-          router.push(actionUrl as never)
-        } else {
-          router.push('/notifications' as never)
-        }
+        router.push((route ?? '/notifications') as never)
       }, 150)
     })
 

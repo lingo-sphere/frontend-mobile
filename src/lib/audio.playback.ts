@@ -12,6 +12,35 @@ export interface PlayPronunciationParams {
   word?: string | null
   accent?: 'us' | 'uk'
   audioUrl?: string | null
+  onMissingAudio?: () => Promise<string | null | undefined>
+}
+
+const reachableAudioUrlCache = new Map<string, boolean>()
+
+async function isAudioUrlReachable(url: string): Promise<boolean> {
+  if (!url) return false
+  if (reachableAudioUrlCache.get(url) === true) return true
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null
+  const timer = controller ? setTimeout(() => controller.abort(), 3500) : null
+  try {
+    const res = await fetch(url, {
+      method: 'HEAD',
+      signal: controller?.signal,
+    })
+    const ok = res.ok || res.status === 405
+    if (ok) {
+      if (reachableAudioUrlCache.size > 200) {
+        reachableAudioUrlCache.clear()
+      }
+      reachableAudioUrlCache.set(url, true)
+    }
+    return ok
+  } catch {
+    return false
+  } finally {
+    if (timer) clearTimeout(timer)
+  }
 }
 
 export async function ensurePlaybackAudioMode(): Promise<void> {
@@ -37,6 +66,7 @@ export function useImperativeAudioPlayer(options?: UseImperativeAudioPlayerOptio
   const status = useAudioPlayerStatus(player)
 
   const pendingPlayRef = useRef(false)
+  const awaitingStartRef = useRef(false)
   const fallbackUrlRef = useRef<string | null>(null)
   const activeRequestIdRef = useRef(0)
   const onFinishRef = useRef(options?.onFinish)
@@ -48,6 +78,7 @@ export function useImperativeAudioPlayer(options?: UseImperativeAudioPlayerOptio
   useEffect(() => {
     if (status.playing) {
       pendingPlayRef.current = false
+      awaitingStartRef.current = false
       return
     }
 
@@ -55,11 +86,14 @@ export function useImperativeAudioPlayer(options?: UseImperativeAudioPlayerOptio
       const nextFallback = fallbackUrlRef.current
       fallbackUrlRef.current = null
       pendingPlayRef.current = true
+      awaitingStartRef.current = true
       try {
         player.replace({ uri: nextFallback })
+        void player.seekTo(0).catch(() => undefined)
         player.play()
       } catch {
         pendingPlayRef.current = false
+        awaitingStartRef.current = false
         onFinishRef.current?.()
       }
       return
@@ -67,21 +101,26 @@ export function useImperativeAudioPlayer(options?: UseImperativeAudioPlayerOptio
 
     if (status.error) {
       pendingPlayRef.current = false
+      awaitingStartRef.current = false
       onFinishRef.current?.()
       return
     }
 
-    if (status.isLoaded && pendingPlayRef.current && !status.didJustFinish) {
+    if (status.isLoaded && pendingPlayRef.current) {
       try {
+        if (status.didJustFinish || status.currentTime > 0) {
+          void player.seekTo(0).catch(() => undefined)
+        }
         player.play()
       } catch {
         pendingPlayRef.current = false
+        awaitingStartRef.current = false
       }
     }
-  }, [player, status.didJustFinish, status.error, status.isLoaded, status.playing])
+  }, [player, status.currentTime, status.didJustFinish, status.error, status.isLoaded, status.playing])
 
   useEffect(() => {
-    if (status.didJustFinish) {
+    if (status.didJustFinish && !awaitingStartRef.current) {
       pendingPlayRef.current = false
       fallbackUrlRef.current = null
       onFinishRef.current?.()
@@ -110,9 +149,11 @@ export function useImperativeAudioPlayer(options?: UseImperativeAudioPlayerOptio
           ? fallbackResolved
           : null
       pendingPlayRef.current = true
+      awaitingStartRef.current = true
 
       try {
         player.replace({ uri: targetUrl })
+        void player.seekTo(0).catch(() => undefined)
         player.play()
         return true
       } catch {
@@ -121,15 +162,18 @@ export function useImperativeAudioPlayer(options?: UseImperativeAudioPlayerOptio
           fallbackUrlRef.current = null
           try {
             player.replace({ uri: retryUrl })
+            void player.seekTo(0).catch(() => undefined)
             player.play()
             return true
           } catch {
             pendingPlayRef.current = false
+            awaitingStartRef.current = false
             onFinishRef.current?.()
             return false
           }
         }
         pendingPlayRef.current = false
+        awaitingStartRef.current = false
         onFinishRef.current?.()
         return false
       }
@@ -138,9 +182,41 @@ export function useImperativeAudioPlayer(options?: UseImperativeAudioPlayerOptio
   )
 
   const playPronunciation = useCallback(
-    async ({ word, accent = 'us', audioUrl }: PlayPronunciationParams): Promise<boolean> => {
+    async ({
+      word,
+      accent = 'us',
+      audioUrl,
+      onMissingAudio,
+    }: PlayPronunciationParams): Promise<boolean> => {
+      const primaryResolved = audioUrl ? resolveAudioUrl(audioUrl) : ''
       const ttsFallback = word ? buildPronunciationAudioUrl(word, accent) : ''
-      return playUrl(audioUrl, ttsFallback)
+
+      if (primaryResolved) {
+        const reachable = await isAudioUrlReachable(primaryResolved)
+        if (reachable) {
+          return playUrl(primaryResolved, ttsFallback)
+        }
+      }
+
+      if (ttsFallback) {
+        if (onMissingAudio) {
+          void onMissingAudio().catch(() => undefined)
+        }
+        return playUrl(ttsFallback)
+      }
+
+      if (onMissingAudio) {
+        try {
+          const generatedUrl = await onMissingAudio()
+          if (generatedUrl) {
+            return playUrl(generatedUrl)
+          }
+        } catch {
+          return false
+        }
+      }
+
+      return false
     },
     [playUrl],
   )
@@ -148,6 +224,7 @@ export function useImperativeAudioPlayer(options?: UseImperativeAudioPlayerOptio
   const stop = useCallback(() => {
     activeRequestIdRef.current += 1
     pendingPlayRef.current = false
+    awaitingStartRef.current = false
     fallbackUrlRef.current = null
     try {
       player.pause()

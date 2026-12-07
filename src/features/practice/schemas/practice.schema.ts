@@ -18,7 +18,13 @@ export const BackendListeningExerciseSchema = z.object({
   status: z.string().default('ACTIVE'),
 }).passthrough()
 
-export const BackendListeningExerciseListSchema = z.array(BackendListeningExerciseSchema)
+export const BackendListeningExerciseListSchema = z.union([
+  z.array(BackendListeningExerciseSchema),
+  z.object({
+    items: z.array(BackendListeningExerciseSchema),
+    pagination: z.record(z.string(), z.unknown()).optional(),
+  }).passthrough(),
+])
 
 export const BackendSpeakingExerciseSchema = z.object({
   _id: z.string(),

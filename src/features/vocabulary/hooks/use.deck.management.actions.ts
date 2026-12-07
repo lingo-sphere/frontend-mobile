@@ -1,16 +1,22 @@
 // Custom hook tập trung xử lý chuyển Công khai/Riêng tư, lưu bộ thẻ và xóa/hủy lưu bộ thẻ đồng bộ với Web trên di động
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useRouter } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import { vocabularyKeys } from '@/features/vocabulary/keys/vocabulary.keys'
 import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
-import { isDeckOwnedByUser } from '@/features/vocabulary/utils/deck.filter.utils'
+import {
+  extractDeckQuotaError,
+  FREE_MAX_SAVED_DECKS,
+  isDeckOwnedByUser,
+} from '@/features/vocabulary/utils/deck.filter.utils'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 
 export function useDeckManagementActions() {
   const { i18n } = useTranslation()
+  const router = useRouter()
   const isVi = i18n.language !== 'en'
   const queryClient = useQueryClient()
   const userId = useAuthStore((state) => state.user?.user_id)
@@ -44,6 +50,15 @@ export function useDeckManagementActions() {
     async (deck: Deck) => {
       const deckId = String(deck._id || deck.id || '')
       if (!deckId) return
+      if (deck.forked_from_deck_id) {
+        showToast({
+          type: 'info',
+          message: isVi
+            ? 'Bộ thẻ tùy biến từ cộng đồng chỉ dùng riêng tư để bảo vệ quyền tác giả gốc.'
+            : 'Decks customized from community decks stay private to protect the original author.',
+        })
+        return
+      }
       const currentVis = (deck.visibility || 'PRIVATE').toUpperCase()
       const title = isVi && deck.name_vi ? deck.name_vi : deck.name || deck.title || ''
 
@@ -187,7 +202,23 @@ export function useDeckManagementActions() {
         setBusyDeckId(deckId)
         await vocabularyService.enrollDeck(deckId)
         await queryClient.invalidateQueries({ queryKey: vocabularyKeys.all })
-      } catch {
+      } catch (err) {
+        const quotaErr = extractDeckQuotaError(err)
+        if (quotaErr) {
+          showConfirm({
+            title: isVi ? 'Đạt giới hạn gói Miễn phí' : 'Free Plan Limit Reached',
+            message:
+              quotaErr.message ||
+              (isVi
+                ? `Gói Miễn phí chỉ lưu/học tối đa ${FREE_MAX_SAVED_DECKS} bộ thẻ có sẵn (Hệ thống & Cộng đồng). Gỡ bớt bộ đã học xong hoặc nâng cấp VIP để mở khóa không giới hạn!`
+                : `Free plan allows up to ${FREE_MAX_SAVED_DECKS} saved decks (System & Community). Remove a completed deck or upgrade to VIP for unlimited decks!`),
+            confirmText: isVi ? 'Nâng cấp VIP' : 'Upgrade VIP',
+            cancelText: isVi ? 'Để sau' : 'Later',
+            variant: 'primary',
+            onConfirm: () => router.push('/upgrade'),
+          })
+          return
+        }
         showToast({
           type: 'error',
           message: isVi
@@ -198,7 +229,7 @@ export function useDeckManagementActions() {
         setBusyDeckId(null)
       }
     },
-    [isVi, queryClient, userId],
+    [isVi, queryClient, router, userId],
   )
 
   return {

@@ -10,6 +10,7 @@ interface ExamRoomHeaderProps {
   title: string
   timerText: string
   isUrgent?: boolean
+  isCritical?: boolean
   answeredCount: number
   totalQuestions: number
   submitLabel: string
@@ -22,6 +23,7 @@ export function ExamRoomHeader({
   title,
   timerText,
   isUrgent = false,
+  isCritical = false,
   answeredCount,
   totalQuestions,
   submitLabel,
@@ -29,10 +31,20 @@ export function ExamRoomHeader({
   onBack,
   onSubmit,
 }: ExamRoomHeaderProps) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { t } = useTranslation()
   const progressPercent =
     totalQuestions > 0 ? Math.min(100, Math.round((answeredCount / totalQuestions) * 100)) : 0
+  const timerBackgroundColor = isCritical
+    ? '#E11D48'
+    : isUrgent
+      ? '#B45309'
+      : 'rgba(255, 255, 255, 0.16)'
+  const timerBorderColor = isCritical
+    ? '#FECDD3'
+    : isUrgent
+      ? '#FDE68A'
+      : 'rgba(255, 255, 255, 0.22)'
+  const timerIconColor = isCritical ? '#FFFFFF' : isUrgent ? '#FEF3C7' : '#FFFFFF'
 
   return (
     <SafeAreaView
@@ -59,7 +71,7 @@ export function ExamRoomHeader({
         >
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel={isVi ? 'Quay lại' : 'Go back'}
+            accessibilityLabel={t('examUi.back')}
             onPress={onBack}
             style={{
               width: 38,
@@ -96,16 +108,12 @@ export function ExamRoomHeader({
                 paddingHorizontal: 10,
                 paddingVertical: 3.5,
                 borderRadius: 999,
-                backgroundColor: isUrgent
-                  ? 'rgba(244, 63, 94, 0.34)'
-                  : 'rgba(255, 255, 255, 0.16)',
+                backgroundColor: timerBackgroundColor,
                 borderWidth: 1,
-                borderColor: isUrgent
-                  ? 'rgba(254, 205, 211, 0.7)'
-                  : 'rgba(255, 255, 255, 0.22)',
+                borderColor: timerBorderColor,
               }}
             >
-              <Clock size={12} color="#FFFFFF" />
+              <Clock size={12} color={timerIconColor} />
               <Text
                 style={{
                   fontSize: 12.5,
@@ -170,9 +178,7 @@ export function ExamRoomHeader({
                 fontVariant: ['tabular-nums'],
               }}
             >
-              {isVi
-                ? `Đã làm ${answeredCount}/${totalQuestions} câu`
-                : `Answered ${answeredCount}/${totalQuestions}`}
+              {t('examUi.answeredOf', { answered: answeredCount, total: totalQuestions })}
             </Text>
             <Text
               style={{

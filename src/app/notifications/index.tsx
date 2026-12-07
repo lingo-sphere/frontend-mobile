@@ -1,4 +1,5 @@
 // Màn hình Trung tâm thông báo hệ thống hiển thị nhắc nhở học tập và ưu đãi
+import { resolveNotificationRoute } from '@/features/notifications/lib/notification.route'
 import { useState, useEffect, useMemo } from 'react'
 import {
   View,
@@ -8,9 +9,11 @@ import {
   ScrollView,
   ActivityIndicator,
   RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, type Href } from 'expo-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
@@ -37,6 +40,7 @@ import {
 
 export default function NotificationsScreen() {
   const { t, i18n } = useTranslation()
+  const queryClient = useQueryClient()
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [selectedTab, setSelectedTab] = useState('ALL')
@@ -72,92 +76,29 @@ export default function NotificationsScreen() {
       setNotifications((prev) =>
         prev.map((n) => (n._id === item._id ? { ...n, is_read: true } : n)),
       )
-      await notificationService.markAsRead(item._id)
-    }
-
-    const rawUrl = (item.action_url || '').trim()
-    if (item.notification_type === 'PRACTICE_REVIEW_RESOLVED' && item.source_id) {
-      const screen = item.data?.skill === 'SPEAKING' ? 'speaking-result' : 'writing-result'
-      router.push(`/practice/${screen}?submission_id=${encodeURIComponent(item.source_id)}` as Href)
-      return
-    }
-    let cleanUrl = rawUrl
-    if (cleanUrl.startsWith('undefined')) {
-      cleanUrl = cleanUrl.replace(/^undefined/, '')
-    }
-    if (cleanUrl.startsWith('http://') || cleanUrl.startsWith('https://')) {
-      const match = cleanUrl.match(/https?:\/\/[^\/]+(\/.*)?/)
-      cleanUrl = match?.[1] || ''
-    }
-
-    if (cleanUrl.includes('/course/')) {
-      const courseMatch = cleanUrl.match(/\/course\/([a-zA-Z0-9_-]+)/)
-      if (courseMatch?.[1]) {
-        router.push(`/course/${courseMatch[1]}` as `/course/${string}`)
-        return
-      }
-    }
-
-    if (cleanUrl === '/courses' || cleanUrl.startsWith('/courses/')) {
-      router.push('/(tabs)/courses')
-      return
-    }
-
-    if (cleanUrl.startsWith('/toeic') || cleanUrl.startsWith('/exams')) {
-      router.push('/toeic')
-      return
-    }
-
-    if (cleanUrl.startsWith('/vocabulary')) {
-      if (cleanUrl.includes('notebook')) {
-        router.push('/vocabulary/notebook')
-      } else if (cleanUrl.includes('review')) {
-        router.push('/vocabulary/srs-review')
+      // Revert khi server không xác nhận để người dùng không tưởng thông báo đã được đánh dấu.
+      const updated = await notificationService.markAsRead(item._id)
+      if (!updated) {
+        setNotifications((prev) => prev.map((n) => (n._id === item._id ? { ...n, is_read: false } : n)))
       } else {
-        router.push('/(tabs)/vocabulary')
+        // Làm mới badge chuông trên Home và cache thông báo.
+        void queryClient.invalidateQueries({ queryKey: ['notifications'] })
       }
-      return
     }
 
-    if (
-      cleanUrl.startsWith('/practice') ||
-      cleanUrl.startsWith('/reading') ||
-      cleanUrl.startsWith('/grammar')
-    ) {
-      if (cleanUrl.startsWith('/practice/grammar') || cleanUrl.startsWith('/grammar')) {
-        router.push('/practice/grammar')
-      } else if (cleanUrl.startsWith('/practice/listening') || cleanUrl.startsWith('/listening')) {
-        router.push('/practice/listening')
-      } else if (cleanUrl.startsWith('/practice/writing') || cleanUrl.startsWith('/writing')) {
-        router.push('/practice/writing')
-      } else {
-        router.push('/(tabs)/practice')
-      }
-      return
-    }
-
-    if (cleanUrl.startsWith('/cart')) {
-      router.push('/cart')
-      return
-    }
-
-    if (cleanUrl.startsWith('/ai')) {
-      router.push('/ai/chat')
-      return
-    }
-
-    if (
-      item.source_id &&
-      (item.notification_category === 'COURSE' || item.source_service === 'COURSE')
-    ) {
-      router.push(`/course/${item.source_id}` as `/course/${string}`)
-      return
-    }
+    const route = resolveNotificationRoute(item)
+    if (route) router.push(route as Href)
   }
 
   const handleMarkAllRead = async () => {
+    const previous = notifications
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
-    await notificationService.markAllAsRead()
+    const ok = await notificationService.markAllAsRead()
+    if (!ok) {
+      setNotifications(previous)
+    } else {
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] })
+    }
   }
 
   const filteredNotifications = notifications.filter((n) => {
@@ -264,7 +205,10 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top']}
+    >
       <View className="flex-row items-center px-4 py-3.5 border-b border-slate-100 bg-surface shadow-xs">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -347,7 +291,8 @@ export default function NotificationsScreen() {
         </ScrollView>
       </View>
 
-      {isLoading ? (
+      <View className="flex-1 bg-background">
+        {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text className="mt-3 text-sm font-bold text-slate-500">{t('notifications.loading')}</Text>
@@ -459,7 +404,8 @@ export default function NotificationsScreen() {
             )
           }}
         />
-      )}
+        )}
+      </View>
     </SafeAreaView>
   )
 }

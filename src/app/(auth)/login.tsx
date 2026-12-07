@@ -1,4 +1,5 @@
 // Màn hình xác thực đăng nhập và đăng ký hợp nhất với hiệu ứng chuyển đổi tab mượt mà cho ứng dụng di động
+import { isValidEmail } from '@/features/auth/lib/validation'
 import { useState } from 'react'
 import {
   View,
@@ -98,6 +99,10 @@ export default function LoginScreen() {
       setClientError(t('auth.enterEmailValidation'))
       return
     }
+    if (!isValidEmail(email)) {
+      setClientError(t('auth.invalidEmailFormat'))
+      return
+    }
     if (!password) {
       setClientError(t('auth.enterPasswordValidation'))
       return
@@ -120,6 +125,10 @@ export default function LoginScreen() {
     }
     if (!email.trim()) {
       setClientError(t('auth.enterEmailValidation'))
+      return
+    }
+    if (!isValidEmail(email)) {
+      setClientError(t('auth.invalidEmailFormat'))
       return
     }
     if (!password || password.length < 6) {

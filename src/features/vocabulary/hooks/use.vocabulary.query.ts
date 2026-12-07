@@ -112,6 +112,15 @@ export function useMyEnrollmentsQuery(enabled = true) {
   return useQuery(vocabularyQueries.myEnrollments(enabled, userId))
 }
 
+export function useFreeDeckLimitsQuery() {
+  return useQuery({
+    queryKey: ['vocabulary', 'free-deck-limits'],
+    queryFn: () => vocabularyService.getFreeDeckLimits(),
+    staleTime: 60 * 1000,
+    placeholderData: { free_owned_decks_limit: 2, free_saved_decks_limit: 3 },
+  })
+}
+
 export function useTopicsQuery(params?: { cefr_level?: string }, enabled = true) {
   return useQuery(vocabularyQueries.topics(params, enabled))
 }

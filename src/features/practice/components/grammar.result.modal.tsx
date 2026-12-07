@@ -9,7 +9,7 @@
  *                3. Củng cố & Lộ trình (SRS Roadmap & Tra cứu lý thuyết)
  */
 
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -25,10 +25,14 @@ import {
   Trophy,
   Clock,
   CheckCircle2,
+  XCircle,
   AlertCircle,
   RotateCcw,
   BookOpen,
   Check,
+  Lightbulb,
+  Sparkles,
+  AlertTriangle,
   FileText,
   Layers,
   ChevronDown,
@@ -36,11 +40,11 @@ import {
   Bookmark,
   ExternalLink,
   ChevronRight,
-  AlertTriangle,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { CircularScoreGauge } from '@/features/practice/components/circular.score.gauge'
 import type {
+  GrammarQuestionItem,
   GrammarSessionResult,
   GrammarSessionResultDetail,
 } from '@/features/practice/types/grammar.practice'
@@ -48,46 +52,115 @@ import type {
 interface GrammarResultModalProps {
   visible: boolean
   result: GrammarSessionResult | null
+  questions?: GrammarQuestionItem[]
   topicTitle: string
   topicTitleEn?: string
   cefrLevel?: string
+  theorySlug?: string | null
   onClose: () => void
   onRetry: () => void
   onReviewMistakes?: () => void
 }
 
-type TabType = 'questions' | 'review_srs'
+function formatAnswerDisplay(
+  rawAnswer: string | undefined,
+  question?: GrammarQuestionItem,
+): string {
+  const trimmed = (rawAnswer || '').trim()
+  if (!trimmed) return ''
+  if (
+    question?.question_type === 'MULTIPLE_CHOICE' &&
+    question.options?.length
+  ) {
+    const normalized = trimmed.toLowerCase()
+    const matched = question.options.find(
+      (opt) =>
+        opt.key.trim().toLowerCase() === normalized ||
+        opt.text.trim().toLowerCase() === normalized,
+    )
+    if (matched) return `${matched.key}. ${matched.text}`
+  }
+  return trimmed
+}
+
+function cleanExplanation(raw?: string): string {
+  const trimmed = (raw || '').trim()
+  if (!trimmed) return ''
+  return trimmed
+    .replace(
+      /^(?:Đáp án đúng|Correct answer)\s*:\s*[^.\n—–-]+[.\n—–-]?\s*/i,
+      '',
+    )
+    .trim()
+}
+
+type TabType = 'mistakes' | 'all_questions' | 'review_srs'
 type QuestionFilter = 'ALL' | 'WRONG' | 'CORRECT'
 
 export function GrammarResultModal({
   visible,
   result,
+  questions,
   topicTitle,
   topicTitleEn,
   cefrLevel,
+  theorySlug,
   onClose,
   onRetry,
   onReviewMistakes,
 }: GrammarResultModalProps) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
-  if (!result) return null
+  const details = result?.details ?? []
+  const isPassed = (result?.accuracy_rate || 0) >= 80
+  const wrongCount = (result?.incorrect_count || 0) + (result?.skipped_count || 0)
+  const defaultTab: TabType = wrongCount > 0 ? 'mistakes' : 'all_questions'
+  const { t, i18n } = useTranslation()
+  const isVi = i18n.language.toLowerCase().startsWith('vi')
+  const { colors } = useTheme()
+  const [activeTab, setActiveTab] = useState<TabType>(defaultTab)
 
-  const isPassed = (result.accuracy_rate || 0) >= 80
-  const wrongCount = (result.incorrect_count || 0) + (result.skipped_count || 0)
-  const [activeTab, setActiveTab] = useState<TabType>('questions')
-
+  // Filter for all_questions tab
   const [activeFilter, setActiveFilter] = useState<QuestionFilter>('ALL')
 
+  // Expanded questions map for accordion
   const [expandedIndices, setExpandedIndices] = useState<Record<number, boolean>>(() => {
     const initial: Record<number, boolean> = {}
-    ;(result.details || [])
+    details
       .filter((d) => !d.is_correct)
+      .slice(0, 3)
       .forEach((d) => {
         initial[d.question_index] = true
       })
     return initial
   })
+
+  useEffect(() => {
+    if (!visible || !result) return
+    const nextWrong = (result.incorrect_count || 0) + (result.skipped_count || 0)
+    setActiveTab(nextWrong > 0 ? 'mistakes' : 'all_questions')
+    setActiveFilter('ALL')
+    const initial: Record<number, boolean> = {}
+    ;(result.details || [])
+      .filter((d) => !d.is_correct)
+      .slice(0, 3)
+      .forEach((d) => {
+        initial[d.question_index] = true
+      })
+    setExpandedIndices(initial)
+  }, [visible, result])
+
+  const mistakesList = useMemo(
+    () => details.filter((d) => !d.is_correct),
+    [details]
+  )
+
+  const filteredQuestions = useMemo(() => {
+    if (activeFilter === 'WRONG') return details.filter((d) => !d.is_correct)
+    if (activeFilter === 'CORRECT') return details.filter((d) => d.is_correct)
+    return details
+  }, [details, activeFilter])
+
+  // Phải return sau toàn bộ hooks để không vi phạm Rules of Hooks khi result đổi từ null -> object.
+  if (!result) return null
 
   const toggleExpand = (idx: number) => {
     setExpandedIndices((prev) => ({
@@ -96,33 +169,27 @@ export function GrammarResultModal({
     }))
   }
 
-  const allFilteredExpanded = useMemo(() => {
-    const list =
-      activeFilter === 'WRONG'
-        ? (result.details || []).filter((d) => !d.is_correct)
-        : activeFilter === 'CORRECT'
-          ? (result.details || []).filter((d) => d.is_correct)
-          : result.details || []
-    return list.length > 0 && list.every((d) => expandedIndices[d.question_index])
-  }, [result.details, activeFilter, expandedIndices])
+  const findQuestion = (detail: GrammarSessionResultDetail) =>
+    questions?.find(
+      (q) =>
+        (detail.question_id && q.question_id === detail.question_id) ||
+        q.question_index === detail.question_index,
+    )
 
-  const filteredQuestions = useMemo(() => {
-    const list = result.details || []
-    if (activeFilter === 'WRONG') return list.filter((d) => !d.is_correct)
-    if (activeFilter === 'CORRECT') return list.filter((d) => d.is_correct)
-    return list
-  }, [result.details, activeFilter])
+  const allFilteredExpanded =
+    filteredQuestions.length > 0 &&
+    filteredQuestions.every((d) => Boolean(expandedIndices[d.question_index]))
 
-  const toggleExpandAll = () => {
-    if (allFilteredExpanded) {
-      setExpandedIndices({})
-    } else {
-      const all: Record<number, boolean> = {}
-      filteredQuestions.forEach((d) => {
-        all[d.question_index] = true
-      })
-      setExpandedIndices(all)
-    }
+  const expandAll = () => {
+    const all: Record<number, boolean> = {}
+    details.forEach((d) => {
+      all[d.question_index] = true
+    })
+    setExpandedIndices(all)
+  }
+
+  const collapseAll = () => {
+    setExpandedIndices({})
   }
 
   const formattedTime = (() => {
@@ -141,25 +208,44 @@ export function GrammarResultModal({
     }
   }
 
+  const resultWithSlug = result as GrammarSessionResult & {
+    theory_slug?: string | null
+    slug?: string | null
+  }
+  const resolvedTheorySlug =
+    theorySlug || resultWithSlug.theory_slug || resultWithSlug.slug || null
+
+  const handleOpenGrammarTheory = () => {
+    onClose()
+    if (resolvedTheorySlug) {
+      router.push({
+        pathname: '/practice/grammar-theory',
+        params: { slug: resolvedTheorySlug },
+      } as any)
+    } else {
+      router.push('/practice/grammar' as any)
+    }
+  }
+
   const scoreColor = isPassed
     ? {
-        badgeBg: 'bg-emerald-500/10',
-        badgeBorder: 'border-emerald-500/30',
-        text: 'text-emerald-700',
-        tag: isVi ? 'Đạt chuẩn' : 'Passed',
+        badgeBg: 'bg-successSoft',
+        badgeBorder: 'border-success/30',
+        text: 'text-success',
+        tag: t('grammarPractice.statusPass'),
       }
     : result.accuracy_rate >= 60
     ? {
-        badgeBg: 'bg-amber-500/10',
-        badgeBorder: 'border-amber-500/30',
-        text: 'text-amber-700',
-        tag: isVi ? 'Khá tốt' : 'Good',
+        badgeBg: 'bg-warningSoft',
+        badgeBorder: 'border-warning/30',
+        text: 'text-warning',
+        tag: t('grammarPractice.statusGood'),
       }
     : {
-        badgeBg: 'bg-rose-500/10',
-        badgeBorder: 'border-rose-500/30',
-        text: 'text-rose-700',
-        tag: isVi ? 'Cần ôn tập' : 'Needs Review',
+        badgeBg: 'bg-errorSoft',
+        badgeBorder: 'border-error/30',
+        text: 'text-error',
+        tag: t('grammarPractice.statusReview'),
       }
 
   return (
@@ -174,74 +260,120 @@ export function GrammarResultModal({
         <View className="px-4 py-3.5 bg-surface border-b border-border/80 flex-row items-center justify-between">
           <View className="flex-1 pr-3">
             <View className="flex-row items-center gap-1.5">
-              <Text className="text-base font-black text-textPrimary">
-                {isVi ? 'Kết Quả Luyện Ngữ Pháp' : 'Grammar Practice Results'}
-              </Text>
+              <Text className="text-base font-black text-textPrimary">{t('grammarPractice.resultTitle')}</Text>
               {isPassed && (
-                <View className="bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  <Text className="text-[10px] font-bold text-emerald-700">
-                    {isVi ? 'Đạt chuẩn' : 'Passed'}
-                  </Text>
+                <View className="bg-successSoft px-2 py-0.5 rounded-full border border-success/25">
+                  <Text className="text-[10px] font-bold text-success">{t('grammarPractice.statusPass')}</Text>
                 </View>
               )}
             </View>
             <Text className="text-xs text-textTertiary font-medium" numberOfLines={1}>
-              {isVi ? topicTitle : topicTitleEn || topicTitle}
+              {topicTitle}
             </Text>
           </View>
           <TouchableOpacity
             onPress={onClose}
-            className="w-9 h-9 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={isVi ? 'Đóng' : 'Close'}
+            className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
             activeOpacity={0.7}
           >
-            <X size={18} color={theme.colors.textSecondary} />
+            <X size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
 
-        {/* 2 Segmented Tabs */}
+        {/* 3 Segmented Tabs */}
         <View className="flex-row px-4 pt-2.5 pb-2 bg-surface border-b border-border/50 gap-2">
+          {/* Tab 1: Câu sai */}
           <TouchableOpacity
-            onPress={() => setActiveTab('questions')}
-            className={`flex-1 py-2 px-2 rounded-xl items-center flex-row justify-center gap-1.5 ${
-              activeTab === 'questions' ? 'bg-primary' : 'bg-surfaceSubtle'
+            onPress={() => setActiveTab('mistakes')}
+            className={`flex-1 py-2 px-2 rounded-xl items-center flex-row justify-center gap-1 ${
+              activeTab === 'mistakes' ? 'bg-primary' : 'bg-surfaceSubtle'
+            }`}
+            activeOpacity={0.8}
+          >
+            <AlertTriangle
+              size={13}
+              color={activeTab === 'mistakes' ? '#ffffff' : colors.textSecondary}
+            />
+            <Text
+              numberOfLines={1}
+              className={`text-[11px] font-black ${
+                activeTab === 'mistakes' ? 'text-primaryForeground' : 'text-textSecondary'
+              }`}
+            >
+              {isVi ? 'Câu sai' : 'Mistakes'}
+            </Text>
+            <View
+              className={`px-1.5 py-0.5 rounded-full ${
+                wrongCount > 0
+                  ? activeTab === 'mistakes'
+                    ? 'bg-error'
+                    : 'bg-errorSoft'
+                  : 'bg-border/60'
+              }`}
+            >
+              <Text
+                className={`text-[9px] font-bold ${
+                  wrongCount > 0
+                    ? activeTab === 'mistakes'
+                      ? 'text-white'
+                      : 'text-error'
+                    : 'text-textTertiary'
+                }`}
+              >
+                {wrongCount}
+              </Text>
+            </View>
+          </TouchableOpacity>
+
+          {/* Tab 2: Tất cả */}
+          <TouchableOpacity
+            onPress={() => setActiveTab('all_questions')}
+            className={`flex-1 py-2 px-2 rounded-xl items-center flex-row justify-center gap-1 ${
+              activeTab === 'all_questions' ? 'bg-primary' : 'bg-surfaceSubtle'
             }`}
             activeOpacity={0.8}
           >
             <FileText
               size={13}
-              color={activeTab === 'questions' ? '#ffffff' : theme.colors.textSecondary}
+              color={activeTab === 'all_questions' ? '#ffffff' : colors.textSecondary}
             />
             <Text
+              numberOfLines={1}
               className={`text-[11px] font-black ${
-                activeTab === 'questions' ? 'text-primaryForeground' : 'text-textSecondary'
+                activeTab === 'all_questions' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
             >
-              {isVi ? 'Bài Làm & Giải Thích' : 'Questions & Notes'}
+              {isVi ? 'Tất cả' : 'All'}
             </Text>
-            <View className="bg-surface/85 px-1.5 py-0.2 rounded-full">
+            <View className="bg-surface/80 px-1.5 py-0.5 rounded-full">
               <Text className="text-[9px] font-bold text-textTertiary">
                 {result.total_questions}
               </Text>
             </View>
           </TouchableOpacity>
 
+          {/* Tab 3: Lịch ôn */}
           <TouchableOpacity
             onPress={() => setActiveTab('review_srs')}
-            className={`flex-1 py-2 px-2 rounded-xl items-center flex-row justify-center gap-1.5 ${
+            className={`flex-1 py-2 px-2 rounded-xl items-center flex-row justify-center gap-1 ${
               activeTab === 'review_srs' ? 'bg-primary' : 'bg-surfaceSubtle'
             }`}
             activeOpacity={0.8}
           >
             <Layers
               size={13}
-              color={activeTab === 'review_srs' ? '#ffffff' : theme.colors.textSecondary}
+              color={activeTab === 'review_srs' ? '#ffffff' : colors.textSecondary}
             />
             <Text
+              numberOfLines={1}
               className={`text-[11px] font-black ${
                 activeTab === 'review_srs' ? 'text-primaryForeground' : 'text-textSecondary'
               }`}
             >
-              {isVi ? 'Củng Cố SRS' : 'SRS Review'}
+              {isVi ? 'Lịch ôn' : 'SRS'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -254,18 +386,17 @@ export function GrammarResultModal({
               {/* Circular SVG Accuracy Gauge */}
               <CircularScoreGauge
                 score={`${result.accuracy_rate}%`}
-                sublabel={isVi ? 'CHÍNH XÁC' : 'ACCURACY'}
+                sublabel={t('grammarPractice.accuracySublabel')}
                 percent={result.accuracy_rate}
                 size={84}
                 strokeWidth={7}
                 strokeColor={
                   result.accuracy_rate >= 80
-                    ? theme.colors.success
+                    ? colors.success
                     : result.accuracy_rate >= 60
-                    ? theme.colors.warning
-                    : theme.colors.error
+                    ? colors.warning
+                    : colors.error
                 }
-                trackColor="#e2e8f0"
               />
 
               {/* Title & Level info */}
@@ -273,7 +404,7 @@ export function GrammarResultModal({
                 <View className="flex-row flex-wrap items-center gap-1.5 mb-1">
                   <View className="bg-primary/10 px-2 py-0.5 rounded-md">
                     <Text className="text-[10px] font-bold text-primary uppercase">
-                      {isVi ? 'Luyện Tập Ngữ Pháp' : 'Grammar Practice'}
+                      {t('grammarPractice.practiceLabel')}
                     </Text>
                   </View>
                   {(cefrLevel || result.cefr_level) && (
@@ -285,15 +416,15 @@ export function GrammarResultModal({
                   )}
                   {result.total_questions ? (
                     <Text className="text-[10px] text-textTertiary font-medium">
-                      · {result.total_questions} {isVi ? 'câu trắc nghiệm' : 'questions'}
+                      · {t('grammarPractice.questionsCount', { count: result.total_questions })}
                     </Text>
                   ) : null}
                 </View>
 
                 <Text className="text-sm font-black text-textPrimary leading-5" numberOfLines={2}>
-                  {isVi ? topicTitle || result.topic_name_vi : topicTitleEn || result.topic_name_en || topicTitle}
+                  {topicTitle || result.topic_name_vi}
                 </Text>
-                {(topicTitleEn || result.topic_name_en) && isVi && (
+                {(topicTitleEn || result.topic_name_en) && (
                   <Text className="text-xs text-textTertiary mt-0.5" numberOfLines={1}>
                     {topicTitleEn || result.topic_name_en}
                   </Text>
@@ -301,53 +432,35 @@ export function GrammarResultModal({
               </View>
             </View>
 
-            {/* 4 Quick Stat Cards */}
-            <View className="flex-row flex-wrap gap-2 mt-4 pt-3 border-t border-border/60">
-              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+            {/* 3 Quick Stat Cards: Correct, Wrong, Time */}
+            <View className="flex-row gap-2 mt-4 pt-3 border-t border-border/60">
+              <View className="flex-1 bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                    {isVi ? 'Số câu đúng' : 'Correct'}
-                  </Text>
-                  <CheckCircle2 size={13} color={theme.colors.success} />
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">{t('grammarPractice.correctCountLabel')}</Text>
+                  <CheckCircle2 size={13} color={colors.success} />
                 </View>
                 <Text className="text-base font-black text-textPrimary mt-0.5">
                   {result.correct_count}/{result.total_questions}
                 </Text>
               </View>
 
-              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+              <View className="flex-1 bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                    {isVi ? 'Chưa đúng' : 'Incorrect'}
-                  </Text>
-                  <AlertTriangle size={13} color={wrongCount > 0 ? theme.colors.error : theme.colors.success} />
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">{t('grammarPractice.wrongCountLabel')}</Text>
+                  <AlertTriangle size={13} color={wrongCount > 0 ? colors.error : colors.success} />
                 </View>
-                <Text className={`text-base font-black mt-0.5 ${wrongCount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
-                  {wrongCount} {isVi ? 'câu' : wrongCount === 1 ? 'item' : 'items'}
+                <Text className={`text-base font-black mt-0.5 ${wrongCount > 0 ? 'text-error' : 'text-success'}`}>
+                  {wrongCount} {t('grammarPractice.questionsUnit')}
                 </Text>
               </View>
 
-              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
+              <View className="flex-1 bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                    {isVi ? 'Thời gian' : 'Time'}
-                  </Text>
-                  <Clock size={13} color={theme.colors.primary} />
+                  <Text className="text-[10px] font-bold text-textTertiary uppercase">{t('grammarPractice.timeLabel')}</Text>
+                  <Clock size={13} color={colors.primary} />
                 </View>
                 <Text className="text-base font-black text-textPrimary mt-0.5">
                   {formattedTime}
-                </Text>
-              </View>
-
-              <View className="flex-1 min-w-[45%] bg-surfaceSubtle/70 p-2.5 rounded-xl border border-border/60">
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-[10px] font-bold text-textTertiary uppercase">
-                    {isVi ? 'Độ chính xác' : 'Accuracy'}
-                  </Text>
-                  <Trophy size={13} color={result.accuracy_rate >= 80 ? theme.colors.success : theme.colors.warning} />
-                </View>
-                <Text className={`text-base font-black mt-0.5 ${result.accuracy_rate >= 80 ? 'text-emerald-600' : 'text-amber-600'}`}>
-                  {result.accuracy_rate}%
                 </Text>
               </View>
             </View>
@@ -356,172 +469,97 @@ export function GrammarResultModal({
             <View className="mt-3.5 bg-surfaceSubtle p-3 rounded-2xl border border-border/60">
               <Text className="text-xs text-textSecondary leading-5">
                 <Text className="font-bold text-textPrimary">
-                  {isPassed
-                    ? isVi
-                      ? 'Đánh giá: '
-                      : 'Feedback: '
-                    : isVi
-                      ? 'Nhận xét: '
-                      : 'Note: '}
+                  {isPassed ? t('grammarPractice.feedbackPassPrefix') : t('grammarPractice.feedbackTipPrefix')}
                 </Text>
                 {isPassed
-                  ? isVi
-                    ? 'Bạn đã nắm rất vững cấu trúc và cách áp dụng chủ điểm ngữ pháp này! Hãy duy trì phong độ và tiếp tục thử thách các chủ điểm nâng cao.'
-                    : 'You have a strong grasp of this grammar topic! Keep up the momentum and challenge yourself with more advanced topics.'
+                  ? t('grammarPractice.feedbackPassBody')
                   : result.accuracy_rate >= 60
-                  ? isVi
-                    ? 'Kết quả khá tốt! Bạn chỉ nhầm lẫn ở một số câu bẫy đặc biệt hoặc ngoại lệ. Hãy xem lại giải thích bên dưới.'
-                    : 'Good progress! You only missed a few tricky exceptions. Review the explanations below.'
-                  : isVi
-                    ? 'Chủ điểm này còn một số cấu trúc bạn chưa nắm chắc. Hãy dành thời gian xem kỹ giải thích và luyện tập lại để nâng cao độ chính xác.'
-                    : 'Some structures in this topic need more practice. Review the explanations carefully and try again to boost your accuracy.'}
+                  ? t('grammarPractice.feedbackGoodBody')
+                  : t('grammarPractice.feedbackReviewBody')}
               </Text>
             </View>
           </View>
 
-          {/* UNIFIED TAB: ALL QUESTIONS WITH FILTERS & EXPLANATIONS */}
-          {activeTab === 'questions' && (
-            <View className="space-y-3 pb-6">
-              {wrongCount > 0 && (
-                <View className="bg-surface rounded-2xl p-3.5 border border-border/80 mb-1">
-                  <View className="flex-row items-start gap-2.5">
-                    <AlertCircle size={17} color={theme.colors.warning} className="mt-0.5" />
+          {/* TAB 1: MISTAKES & EXPLANATIONS */}
+          {activeTab === 'mistakes' && (
+            <View className="gap-3 pb-6">
+              {/* SRS Mistake Sync Alert Banner */}
+              {wrongCount > 0 ? (
+                <View className="bg-warningSoft rounded-2xl p-3.5 border border-warning/30 mb-2">
+                  <View className="flex-row items-start gap-2">
+                    <AlertCircle size={18} color={colors.warning} style={{ marginTop: 2 }} />
                     <View className="flex-1">
                       <Text className="text-xs font-black text-textPrimary">
-                        {isVi
-                          ? `Đã tự động lưu ${wrongCount} câu chưa đúng vào Sổ tay lỗi sai SRS`
-                          : `Saved ${wrongCount} ${wrongCount === 1 ? 'item' : 'items'} to your SRS Mistake Notebook`}
+                        {t('grammarPractice.autoSavedTitle', { count: wrongCount })}
                       </Text>
-                      <Text className="text-[11px] text-textSecondary mt-0.5 leading-4">
-                        {isVi
-                          ? 'Các câu này được lên lịch ôn tập ngắt quãng để ghi nhớ cấu trúc lâu dài.'
-                          : 'These items are scheduled with Spaced Repetition for long-term retention.'}
+                      <Text className="text-[11px] text-textSecondary mt-0.5 font-medium leading-4">
+                        {t('grammarPractice.autoSavedDesc')}
                       </Text>
                     </View>
                   </View>
                   <TouchableOpacity
                     onPress={handleOpenMistakesVault}
-                    className="mt-2.5 py-2 px-3 rounded-xl bg-surfaceSubtle border border-border flex-row items-center justify-center gap-1.5"
+                    className="mt-2.5 py-2 px-3 rounded-xl bg-warning/15 border border-warning/30 flex-row items-center justify-center gap-1.5"
                     activeOpacity={0.8}
                   >
-                    <BookOpen size={13} color={theme.colors.primary} />
-                    <Text className="text-xs font-black text-primary">
-                      {isVi ? 'Mở Sổ Tay Lỗi Sai Ôn Tập' : 'Open Mistake Notebook'}
+                    <BookOpen size={13} color={colors.warning} />
+                    <Text className="text-xs font-black text-warning">
+                      {t('grammarPractice.openMistakesBtn')}
                     </Text>
                   </TouchableOpacity>
+                </View>
+              ) : (
+                <View className="bg-successSoft rounded-2xl p-5 border border-success/30 items-center mb-2">
+                  <CheckCircle2 size={36} color={colors.success} style={{ marginBottom: 8 }} />
+                  <Text className="text-sm font-black text-textPrimary text-center">
+                    {t('grammarPractice.perfectTitle')}
+                  </Text>
+                  <Text className="text-xs text-textSecondary text-center mt-1 font-medium leading-4">
+                    {t('grammarPractice.perfectDesc')}
+                  </Text>
                 </View>
               )}
 
-              {/* Filter Chips + Expand/Collapse All */}
-              <View className="flex-row flex-wrap items-center justify-between gap-2 mb-1">
-                <View className="flex-row gap-1.5">
-                  <TouchableOpacity
-                    onPress={() => setActiveFilter('ALL')}
-                    className={`px-2.5 py-1 rounded-lg ${
-                      activeFilter === 'ALL'
-                        ? 'bg-primary'
-                        : 'bg-surface border border-border'
-                    }`}
-                  >
-                    <Text
-                      className={`text-[11px] font-bold ${
-                        activeFilter === 'ALL' ? 'text-primaryForeground' : 'text-textSecondary'
-                      }`}
-                    >
-                      {isVi ? 'Tất cả' : 'All'} ({result.total_questions})
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => setActiveFilter('WRONG')}
-                    className={`px-2.5 py-1 rounded-lg ${
-                      activeFilter === 'WRONG'
-                        ? 'bg-rose-600'
-                        : 'bg-surface border border-border'
-                    }`}
-                  >
-                    <Text
-                      className={`text-[11px] font-bold ${
-                        activeFilter === 'WRONG' ? 'text-white' : 'text-rose-600'
-                      }`}
-                    >
-                      {isVi ? 'Làm sai' : 'Wrong'} ({wrongCount})
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={() => setActiveFilter('CORRECT')}
-                    className={`px-2.5 py-1 rounded-lg ${
-                      activeFilter === 'CORRECT'
-                        ? 'bg-emerald-600'
-                        : 'bg-surface border border-border'
-                    }`}
-                  >
-                    <Text
-                      className={`text-[11px] font-bold ${
-                        activeFilter === 'CORRECT' ? 'text-white' : 'text-emerald-700'
-                      }`}
-                    >
-                      {isVi ? 'Làm đúng' : 'Correct'} ({result.correct_count})
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                <TouchableOpacity
-                  onPress={toggleExpandAll}
-                  className="px-2.5 py-1 rounded-lg bg-surface border border-border"
-                >
-                  <Text className="text-[10px] font-bold text-textSecondary">
-                    {allFilteredExpanded
-                      ? (isVi ? 'Thu gọn' : 'Collapse all')
-                      : (isVi ? 'Mở hết' : 'Expand all')}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-
-              {filteredQuestions.length === 0 ? (
-                <View className="bg-surface rounded-2xl p-6 border border-border items-center">
-                  <CheckCircle2 size={32} color={theme.colors.success} className="mb-2" />
-                  <Text className="text-sm font-black text-textPrimary text-center">
-                    {activeFilter === 'WRONG'
-                      ? (isVi ? 'Tuyệt vời! Bạn không làm sai câu nào' : 'Awesome! Zero mistakes')
-                      : (isVi ? 'Không có câu hỏi khớp bộ lọc' : 'No matching questions')}
-                  </Text>
-                </View>
-              ) : (
+              {/* Mistakes Accordion List */}
+              {mistakesList.length > 0 && (
                 <View className="gap-2.5">
-                  {filteredQuestions.map((detail) => {
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-xs font-black text-textPrimary uppercase tracking-wider">
+                      {t('grammarPractice.wrongDetailsTitle', { count: mistakesList.length })}
+                    </Text>
+                  </View>
+
+                  {mistakesList.map((detail) => {
                     const isExpanded = expandedIndices[detail.question_index]
+                    const matchedQuestion = findQuestion(detail)
+                    const formattedUserAnswer = formatAnswerDisplay(
+                      detail.user_answer,
+                      matchedQuestion,
+                    )
+                    const formattedCorrectAnswer = formatAnswerDisplay(
+                      detail.correct_answer,
+                      matchedQuestion,
+                    )
+                    const explanationText = cleanExplanation(
+                      detail.explanation_vi || detail.explanation,
+                    )
                     return (
                       <View
                         key={detail.question_id || detail.question_index}
-                        className="bg-surface rounded-2xl border border-border/80 overflow-hidden"
+                        className={`bg-surface rounded-2xl border overflow-hidden ${
+                          isExpanded ? 'border-error/40 shadow-sm' : 'border-border/80'
+                        }`}
                       >
                         <TouchableOpacity
                           onPress={() => toggleExpand(detail.question_index)}
-                          className="flex-row items-start justify-between p-3.5 bg-surfaceSubtle/35"
+                          className="flex-row items-start justify-between p-3.5 bg-surface"
                           activeOpacity={0.7}
                         >
                           <View className="flex-1 pr-2">
                             <View className="flex-row items-center gap-1.5 mb-1">
-                              <View
-                                className={`px-2 py-0.5 rounded-md ${
-                                  detail.is_correct ? 'bg-emerald-500/12' : 'bg-rose-500/12'
-                                }`}
-                              >
-                                <Text
-                                  className={`text-[10px] font-black ${
-                                    detail.is_correct ? 'text-emerald-700' : 'text-rose-700'
-                                  }`}
-                                >
-                                  {isVi ? 'Câu' : 'Q'} {detail.question_index + 1} ·{' '}
-                                  {detail.is_correct
-                                    ? isVi
-                                      ? 'Đúng'
-                                      : 'Correct'
-                                    : isVi
-                                      ? 'Chưa đúng'
-                                      : 'Wrong'}
+                              <View className="bg-errorSoft px-2 py-0.5 rounded-md border border-error/25">
+                                <Text className="text-[10px] font-black text-error">
+                                  {isVi ? `Câu ${detail.question_index + 1}` : `Q${detail.question_index + 1}`}
                                 </Text>
                               </View>
                               <Text className="text-[10px] font-bold text-textTertiary uppercase">
@@ -538,53 +576,43 @@ export function GrammarResultModal({
                           </View>
                           <View className="w-6 h-6 rounded-full bg-surfaceSubtle items-center justify-center">
                             {isExpanded ? (
-                              <ChevronUp size={14} color={theme.colors.textSecondary} />
+                              <ChevronUp size={14} color={colors.textSecondary} />
                             ) : (
-                              <ChevronDown size={14} color={theme.colors.textSecondary} />
+                              <ChevronDown size={14} color={colors.textSecondary} />
                             )}
                           </View>
                         </TouchableOpacity>
 
                         {isExpanded && (
-                          <View className="border-t border-border/60 p-3.5 gap-2.5">
+                          <View className="border-t border-border/60 bg-surfaceSubtle/40 p-3.5 gap-2.5">
+                            {/* Answers Comparison - Inline UI matching Web */}
                             <View className="flex-row flex-wrap items-center gap-1.5 pt-0.5">
-                              <Text className="text-xs text-textSecondary font-medium">
-                                {isVi ? 'Đáp án của bạn:' : 'Your answer:'}
-                              </Text>
-                              <View className={`px-2 py-0.5 rounded ${detail.is_correct ? 'bg-emerald-500/12' : 'bg-rose-500/12'}`}>
-                                <Text
-                                  className={`text-xs font-semibold ${
-                                    detail.is_correct ? 'text-emerald-700' : 'text-rose-600 line-through'
-                                  }`}
-                                >
-                                  {detail.user_answer || (isVi ? '(Bỏ qua)' : '(Skipped)')}
+                              <Text className="text-xs text-textSecondary font-medium">{t('grammarPractice.yourAnswer')}</Text>
+                              <View className="bg-errorSoft px-1.5 py-0.5 rounded">
+                                <Text className="text-xs text-error font-medium line-through">
+                                  {formattedUserAnswer || t('grammarPractice.skipped')}
                                 </Text>
                               </View>
-                              {!detail.is_correct && detail.correct_answer ? (
-                                <>
-                                  <Text className="text-xs text-textTertiary">→</Text>
-                                  <Text className="text-xs text-textSecondary font-medium">
-                                    {isVi ? 'Đáp án đúng:' : 'Correct answer:'}
-                                  </Text>
-                                  <View className="bg-emerald-500/12 px-2 py-0.5 rounded">
-                                    <Text className="text-xs font-bold text-emerald-700">
-                                      {detail.correct_answer}
-                                    </Text>
-                                  </View>
-                                </>
-                              ) : null}
+                              <Text className="text-xs text-textTertiary">➔</Text>
+                              <Text className="text-xs text-textSecondary font-medium">{t('grammarPractice.correctAnswer')}</Text>
+                              <View className="bg-successSoft px-1.5 py-0.5 rounded">
+                                <Text className="text-xs text-success font-bold">
+                                  {formattedCorrectAnswer}
+                                </Text>
+                              </View>
                             </View>
 
-                            {(detail.explanation_vi || detail.explanation) ? (
-                              <View className="bg-surfaceSubtle/65 p-3 rounded-xl border border-border/70 gap-1">
-                                <View className="flex-row items-center gap-1.5">
-                                  <BookOpen size={13} color={theme.colors.primary} />
-                                  <Text className="text-[11px] font-black text-primary">
-                                    {isVi ? 'Giải thích chi tiết' : 'Detailed explanation'}
+                            {/* Explanation */}
+                            {Boolean(explanationText) ? (
+                              <View className="bg-surface p-3 rounded-xl border border-border/60 gap-1">
+                                <View className="flex-row items-center gap-1">
+                                  <Lightbulb size={13} color={colors.warning} />
+                                  <Text className="text-[11px] font-black text-textPrimary">
+                                    {t('grammarPractice.grammarExplanation')}
                                   </Text>
                                 </View>
                                 <Text className="text-xs text-textSecondary leading-5">
-                                  {detail.explanation_vi || detail.explanation}
+                                  {explanationText}
                                 </Text>
                               </View>
                             ) : null}
@@ -598,15 +626,204 @@ export function GrammarResultModal({
             </View>
           )}
 
+          {/* TAB 2: ALL QUESTIONS WITH FILTERS */}
+          {activeTab === 'all_questions' && (
+            <View className="gap-3 pb-6">
+              {/* Filter Chips + Expand/Collapse All */}
+              <View className="flex-row items-center justify-between mb-2">
+                <View className="flex-row gap-1.5">
+                  <TouchableOpacity
+                    onPress={() => setActiveFilter('ALL')}
+                    className={`px-2.5 py-1 rounded-lg ${
+                      activeFilter === 'ALL'
+                        ? 'bg-primary'
+                        : 'bg-surface border border-border'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        activeFilter === 'ALL' ? 'text-primaryForeground' : 'text-textSecondary'
+                      }`}
+                    >
+                      {t('grammarPractice.filterAll', { count: result.total_questions })}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => setActiveFilter('WRONG')}
+                    className={`px-2.5 py-1 rounded-lg ${
+                      activeFilter === 'WRONG'
+                        ? 'bg-error'
+                        : 'bg-surface border border-border'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        activeFilter === 'WRONG' ? 'text-white' : 'text-error'
+                      }`}
+                    >
+                      {t('grammarPractice.filterWrong', { count: wrongCount })}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => setActiveFilter('CORRECT')}
+                    className={`px-2.5 py-1 rounded-lg ${
+                      activeFilter === 'CORRECT'
+                        ? 'bg-success'
+                        : 'bg-surface border border-border'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        activeFilter === 'CORRECT' ? 'text-white' : 'text-success'
+                      }`}
+                    >
+                      {t('grammarPractice.filterCorrect', { count: result.correct_count })}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <TouchableOpacity
+                  onPress={allFilteredExpanded ? collapseAll : expandAll}
+                  className="px-2 py-1 rounded-lg bg-surfaceSubtle border border-border"
+                >
+                  <Text className="text-[10px] font-bold text-textSecondary">
+                    {allFilteredExpanded
+                      ? isVi
+                        ? 'Thu gọn tất cả'
+                        : 'Collapse all'
+                      : t('grammarPractice.expandAll')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* List of Filtered Questions */}
+              <View className="gap-2.5">
+                {filteredQuestions.map((detail) => {
+                  const isExpanded = expandedIndices[detail.question_index]
+                  const matchedQuestion = findQuestion(detail)
+                  const formattedUserAnswer = formatAnswerDisplay(
+                    detail.user_answer,
+                    matchedQuestion,
+                  )
+                  const formattedCorrectAnswer = formatAnswerDisplay(
+                    detail.correct_answer,
+                    matchedQuestion,
+                  )
+                  const explanationText = cleanExplanation(
+                    detail.explanation_vi || detail.explanation,
+                  )
+                  return (
+                    <View
+                      key={detail.question_id || detail.question_index}
+                      className={`bg-surface rounded-2xl border overflow-hidden ${
+                        detail.is_correct ? 'border-success/30' : 'border-error/30'
+                      }`}
+                    >
+                      <TouchableOpacity
+                        onPress={() => toggleExpand(detail.question_index)}
+                        className="flex-row items-start justify-between p-3.5 bg-surface"
+                        activeOpacity={0.7}
+                      >
+                        <View className="flex-1 pr-2">
+                          <View className="flex-row items-center gap-1.5 mb-1">
+                            <View
+                              className={`px-2 py-0.5 rounded-md ${
+                                detail.is_correct ? 'bg-successSoft' : 'bg-errorSoft'
+                              }`}
+                            >
+                              <Text
+                                className={`text-[10px] font-black ${
+                                  detail.is_correct ? 'text-success' : 'text-error'
+                                }`}
+                              >
+                                {isVi
+                                  ? `Câu ${detail.question_index + 1}`
+                                  : `Q${detail.question_index + 1}`}{' '}
+                                ({detail.is_correct ? t('grammarPractice.correctTag') : t('grammarPractice.wrongTag')})
+                              </Text>
+                            </View>
+                            <Text className="text-[10px] font-bold text-textTertiary uppercase">
+                              [{detail.exercise_type || detail.question_type || 'GRAMMAR'}]
+                            </Text>
+                          </View>
+                          <Text className="text-xs font-bold text-textPrimary leading-5">
+                            {detail.question_text_en ||
+                              detail.question_text ||
+                              (isVi
+                                ? `Câu hỏi số ${detail.question_index + 1}`
+                                : `Question ${detail.question_index + 1}`)}
+                          </Text>
+                        </View>
+                        <View className="w-6 h-6 rounded-full bg-surfaceSubtle items-center justify-center">
+                          {isExpanded ? (
+                            <ChevronUp size={14} color={colors.textSecondary} />
+                          ) : (
+                            <ChevronDown size={14} color={colors.textSecondary} />
+                          )}
+                        </View>
+                      </TouchableOpacity>
+
+                      {isExpanded && (
+                        <View className="border-t border-border/60 bg-surfaceSubtle/40 p-3.5 gap-2.5">
+                          {/* Answer summary - Inline UI */}
+                          <View className="flex-row flex-wrap items-center gap-1.5 pt-0.5">
+                            <Text className="text-xs text-textSecondary font-medium">{t('grammarPractice.yourAnswer')}</Text>
+                            <View className={`px-1.5 py-0.5 rounded ${detail.is_correct ? 'bg-successSoft' : 'bg-errorSoft'}`}>
+                              <Text
+                                className={`text-xs font-medium ${
+                                  detail.is_correct ? 'text-success' : 'text-error line-through'
+                                }`}
+                              >
+                                {formattedUserAnswer || t('grammarPractice.skipped')}
+                              </Text>
+                            </View>
+                            {!detail.is_correct && Boolean(formattedCorrectAnswer) ? (
+                              <>
+                                <Text className="text-xs text-textTertiary">➔</Text>
+                                <Text className="text-xs text-textSecondary font-medium">{t('grammarPractice.correctAnswer')}</Text>
+                                <View className="bg-successSoft px-1.5 py-0.5 rounded">
+                                  <Text className="text-xs font-bold text-success">
+                                    {formattedCorrectAnswer}
+                                  </Text>
+                                </View>
+                              </>
+                            ) : null}
+                          </View>
+
+                          {/* Explanation */}
+                          {Boolean(explanationText) ? (
+                            <View className="bg-surface p-3 rounded-xl border border-border/60 gap-1">
+                              <View className="flex-row items-center gap-1">
+                                <Lightbulb size={13} color={colors.warning} />
+                                <Text className="text-[11px] font-black text-textPrimary">
+                                  {t('grammarPractice.detailedExplanation')}
+                                </Text>
+                              </View>
+                              <Text className="text-xs text-textSecondary leading-5">
+                                {explanationText}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+                      )}
+                    </View>
+                  )
+                })}
+              </View>
+            </View>
+          )}
+
           {/* TAB 3: REVIEW & SRS ROADMAP */}
           {activeTab === 'review_srs' && (
-            <View className="space-y-3 pb-6">
+            <View className="gap-3 pb-6">
               {/* Pedagogical SRS Card */}
-              <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-xs gap-3">
+              <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm gap-3">
                 <View className="flex-row items-center gap-2 pb-2 border-b border-border/50">
-                  <Bookmark size={16} color={theme.colors.primary} />
+                  <Bookmark size={16} color={colors.primary} />
                   <Text className="text-xs font-black text-textPrimary">
-                    {isVi ? 'Củng Cố Kiến Thức Lâu Dài (SRS)' : 'Long-Term Retention (SRS)'}
+                    {t('grammarPractice.srsTitle')}
                   </Text>
                 </View>
 
@@ -618,7 +835,7 @@ export function GrammarResultModal({
                     </>
                   ) : (
                     <>
-                      Based on the Ebbinghaus forgetting curve, reviewing mistakes after 1, 3, and 7 days improves grammar retention by up to{' '}
+                      Based on the Ebbinghaus forgetting curve, reviewing mistakes after 1 day, 3 days, and 7 days boosts grammar retention up to{' '}
                       <Text className="font-bold text-primary">85%</Text>.
                     </>
                   )}
@@ -626,25 +843,21 @@ export function GrammarResultModal({
 
                 <View className="bg-surfaceSubtle p-3 rounded-xl border border-border/60 gap-2">
                   <View className="flex-row items-center gap-2">
-                    <View className="w-2 h-2 rounded-full bg-emerald-500" />
+                    <View className="w-2 h-2 rounded-full bg-success" />
                     <Text className="text-xs text-textPrimary font-bold">
-                      {isVi ? 'Ghi nhớ tích cực:' : 'Active recall:'}
+                      {t('grammarPractice.activeRecallLabel')}
                     </Text>
                     <Text className="text-xs text-textSecondary flex-1">
-                      {isVi
-                        ? 'Luyện lại chủ đề ngay sau khi đọc giải thích.'
-                        : 'Retry this topic right after reading the explanations.'}
+                      {t('grammarPractice.activeRecallDesc')}
                     </Text>
                   </View>
                   <View className="flex-row items-center gap-2">
-                    <View className="w-2 h-2 rounded-full bg-amber-500" />
+                    <View className="w-2 h-2 rounded-full bg-warning" />
                     <Text className="text-xs text-textPrimary font-bold">
-                      {isVi ? 'Sổ tay lỗi sai:' : 'Mistake Notebook:'}
+                      {t('grammarPractice.mistakeVaultLabel')}
                     </Text>
                     <Text className="text-xs text-textSecondary flex-1">
-                      {isVi
-                        ? 'Hệ thống tự động kích hoạt thẻ flashcard và câu hỏi trắc nghiệm đảo.'
-                        : 'Automatically generates flashcards and shuffled review quizzes.'}
+                      {t('grammarPractice.mistakeVaultDesc')}
                     </Text>
                   </View>
                 </View>
@@ -653,33 +866,30 @@ export function GrammarResultModal({
                 <View className="gap-2 pt-1">
                   <TouchableOpacity
                     onPress={handleOpenMistakesVault}
-                    className="p-3 rounded-xl bg-surfaceSubtle border border-border flex-row items-center justify-between"
+                    className="p-3 rounded-xl bg-warningSoft border border-warning/30 flex-row items-center justify-between"
                     activeOpacity={0.8}
                   >
                     <View className="flex-row items-center gap-2">
-                      <BookOpen size={16} color={theme.colors.primary} />
-                      <Text className="text-xs font-black text-textPrimary">
-                        {isVi ? 'Mở Sổ Tay Lỗi Sai Của Bạn' : 'Open Your Mistake Notebook'}
+                      <BookOpen size={16} color={colors.warning} />
+                      <Text className="text-xs font-black text-warning">
+                        {t('grammarPractice.openYourMistakes')}
                       </Text>
                     </View>
-                    <ChevronRight size={16} color={theme.colors.textSecondary} />
+                    <ChevronRight size={16} color={colors.warning} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    onPress={() => {
-                      onClose()
-                      router.push('/practice/grammar-theory' as any)
-                    }}
+                    onPress={handleOpenGrammarTheory}
                     className="p-3 rounded-xl bg-primary/10 border border-primary/20 flex-row items-center justify-between"
                     activeOpacity={0.8}
                   >
                     <View className="flex-row items-center gap-2">
-                      <FileText size={16} color={theme.colors.primary} />
+                      <FileText size={16} color={colors.primary} />
                       <Text className="text-xs font-black text-primary">
-                        {isVi ? 'Tra Cứu Sổ Tay Lý Thuyết Ngữ Pháp' : 'Browse Grammar Theory Handbook'}
+                        {t('grammarPractice.openGrammarTheory')}
                       </Text>
                     </View>
-                    <ExternalLink size={14} color={theme.colors.primary} />
+                    <ExternalLink size={14} color={colors.primary} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -694,10 +904,8 @@ export function GrammarResultModal({
             className="flex-1 py-3.5 rounded-2xl bg-surfaceSubtle border border-border flex-row items-center justify-center gap-2"
             activeOpacity={0.8}
           >
-            <RotateCcw size={16} color={theme.colors.textPrimary} />
-            <Text className="text-xs font-extrabold text-textPrimary">
-              {isVi ? 'Luyện Lại' : 'Try Again'}
-            </Text>
+            <RotateCcw size={16} color={colors.textPrimary} />
+            <Text className="text-xs font-extrabold text-textPrimary">{t('grammarPractice.retryBtn')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -707,7 +915,7 @@ export function GrammarResultModal({
           >
             <Check size={16} color="#ffffff" />
             <Text className="text-xs font-extrabold text-primaryForeground">
-              {isVi ? 'Về Danh Sách' : 'Back to List'}
+              {t('grammarPractice.backToList')}
             </Text>
           </TouchableOpacity>
         </View>

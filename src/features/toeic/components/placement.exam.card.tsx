@@ -14,7 +14,7 @@ import {
   CheckCircle2,
 } from 'lucide-react-native'
 import type { BackendToeicExam } from '@/features/toeic/schemas/exam.schema'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 
 export interface PlacementExamCardProps {
   exam: BackendToeicExam
@@ -39,12 +39,19 @@ export function PlacementExamCard({
   onPress,
 }: PlacementExamCardProps) {
   const { t } = useTranslation()
+  const { colors, isDark } = useTheme()
   const isFourSkills = isFourSkillsExam(exam)
 
-  const accentColor = isFourSkills ? '#5B21B6' : theme.colors.primary
-  const accentSoftBg = isFourSkills ? '#F3E8FF' : theme.colors.primarySoft
-  const accentBorder = isFourSkills ? '#DDD6FE' : '#C7D2FE'
-  const ctaBg = isFourSkills ? '#4338CA' : theme.colors.primary
+  const accentColor = isFourSkills ? colors.ai : colors.primary
+  const accentSoftBg = isFourSkills ? colors.aiSoft : colors.primarySoft
+  const accentBorder = isFourSkills
+    ? isDark
+      ? 'rgba(168, 85, 247, 0.35)'
+      : '#DDD6FE'
+    : isDark
+      ? 'rgba(99, 102, 241, 0.35)'
+      : '#C7D2FE'
+  const ctaBg = isFourSkills ? (isDark ? '#6D28D9' : '#4338CA') : colors.primary
 
   const skills = isFourSkills
     ? [
@@ -94,8 +101,8 @@ export function PlacementExamCard({
               </View>
 
               {isFourSkills ? (
-                <View className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200">
-                  <Text className="text-[10px] font-black text-amber-700 tracking-wide">
+                <View className="px-2 py-1 rounded-lg bg-warningSoft border border-warning/30">
+                  <Text className="text-[10px] font-black text-warning tracking-wide">
                     {t('toeic.badgeComprehensive')}
                   </Text>
                 </View>
@@ -105,11 +112,11 @@ export function PlacementExamCard({
 
           <View
             className={`flex-row items-center gap-1 px-2.5 py-1 rounded-full border ${
-              ready ? 'bg-emerald-50 border-emerald-200' : 'bg-surfaceSubtle border-border'
+              ready ? 'bg-successSoft border-success/30' : 'bg-surfaceSubtle border-border'
             }`}
           >
-            {ready ? <CheckCircle2 size={11} color="#059669" /> : null}
-            <Text className={`text-[10px] font-bold ${ready ? 'text-emerald-700' : 'text-textTertiary'}`}>
+            {ready ? <CheckCircle2 size={11} color={colors.success} /> : null}
+            <Text className={`text-[10px] font-bold ${ready ? 'text-success' : 'text-textTertiary'}`}>
               {ready ? t('toeic.readyStatus') : t('toeic.updating')}
             </Text>
           </View>
@@ -160,7 +167,7 @@ export function PlacementExamCard({
           <View className="w-[1px] h-4 bg-border" />
 
           <View className="flex-row items-center gap-1.5 flex-1 justify-end">
-            <Users size={14} color={theme.colors.streak} />
+            <Users size={14} color={colors.streak} />
             <Text
               className="text-xs font-extrabold text-textPrimary"
               numberOfLines={1}
@@ -183,14 +190,14 @@ export function PlacementExamCard({
         <View
           className="w-full py-3.5 rounded-2xl flex-row items-center justify-center gap-2 shadow-xs"
           style={{
-            backgroundColor: ready ? ctaBg : theme.colors.surfaceSubtle,
+            backgroundColor: ready ? ctaBg : colors.surfaceSubtle,
             borderWidth: ready ? 0 : 1,
-            borderColor: theme.colors.border,
+            borderColor: colors.border,
           }}
         >
           <Text
             className="text-sm font-black tracking-wide"
-            style={{ color: ready ? '#ffffff' : theme.colors.textTertiary }}
+            style={{ color: ready ? '#ffffff' : colors.textTertiary }}
           >
             {ready ? t('toeic.startExamCta') : t('toeic.notAvailable')}
           </Text>

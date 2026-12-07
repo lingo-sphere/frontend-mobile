@@ -1,6 +1,5 @@
 // Màn hình Luyện viết Writing với giao diện Studio, thẻ dạng bài có icon riêng, tìm kiếm và bộ lọc độ khó thu gọn mượt mà
 import { useEffect, useMemo, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import {
   RefreshControl,
   ScrollView,
@@ -17,10 +16,10 @@ import Animated, {
 } from 'react-native-reanimated'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { router, useLocalSearchParams, type Href } from 'expo-router'
+import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
-  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -33,6 +32,7 @@ import {
   X,
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { hasCourseAccessPrivileges } from '@/features/auth/lib/premium.status'
 import { useTheme } from '@/contexts/theme.context'
 import {
   useMyWritingSubmissionsQuery,
@@ -58,17 +58,23 @@ import {
   WritingListSkeleton,
   getWritingFormatMeta,
 } from '@/features/practice/components/writing.exercise.card'
+import { PracticeGradingJobs } from '@/features/practice/components/practice.grading.jobs'
 import { WritingDetailModal } from '@/features/practice/components/writing.detail.modal'
+import { ContextFilter } from '@/features/practice/components/context.filter'
 import { WritingWorkspace } from '@/features/practice/components/writing.workspace'
 import { WritingResultModal } from '@/features/practice/components/writing.result.modal'
 import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
 import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
 import { AnimatedCollapsible } from '@/components/ui/motion/animated.collapsible'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { showConfirm } from '@/components/ui/feedback/feedback.service'
 import {
   MOTION_SPRING,
   useMotionReduced,
 } from '@/components/ui/motion/motion.tokens'
+
+const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
+type CefrFilter = 'all' | (typeof CEFR_LEVELS)[number]
 
 function InlineBanner({
   message,
@@ -129,31 +135,48 @@ function InlineBanner({
 
 export default function WritingPracticeScreen() {
   const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const isVi = i18n.language !== 'en'
+  const tr = (viText: string, enText: string) => (isVi ? viText : enText)
   const { colors, isDark } = useTheme()
   const reducedMotion = useMotionReduced()
-  const owner = useAuthStore((s) => s.user?.user_id)
+  const currentUser = useAuthStore((s) => s.user)
+  const owner = currentUser?.user_id
   const client = useQueryClient()
+
   const tabOptions = useMemo(
     () =>
       [
-        { value: 'list', label: isVi ? 'Danh sách bài viết' : 'Writing Tasks', icon: PenLine },
-        { value: 'history', label: isVi ? 'Lịch sử làm bài' : 'History', icon: History },
+        {
+          value: 'list' as const,
+          label: isVi ? 'Danh sách bài viết' : 'Exercises',
+          icon: PenLine,
+        },
+        {
+          value: 'history' as const,
+          label: isVi ? 'Lịch sử làm bài' : 'History',
+          icon: History,
+        },
       ] as const,
     [isVi],
   )
 
-  const params = useLocalSearchParams<{
-    context_id?: string
-    exercise_type?: string
+  // Deep link ?context_id=...&exercise_type=... lọc bài theo ngữ cảnh hoặc dạng bài, giống Web.
+  const routeParams = useLocalSearchParams<{
+    context_id?: string | string[]
+    exercise_type?: string | string[]
   }>()
-  const paramContextId = typeof params.context_id === 'string' ? params.context_id : ''
-  const paramExerciseType = typeof params.exercise_type === 'string' ? params.exercise_type : ''
+  const routeContext = Array.isArray(routeParams.context_id)
+    ? routeParams.context_id[0]
+    : routeParams.context_id
+  const routeExerciseType = Array.isArray(routeParams.exercise_type)
+    ? routeParams.exercise_type[0]
+    : routeParams.exercise_type
 
   const [tab, setTab] = useState<'list' | 'history'>('list')
   const [search, setSearch] = useState('')
-  const [type, setType] = useState(paramExerciseType)
+  const [type, setType] = useState(() => (typeof routeExerciseType === 'string' ? routeExerciseType : ''))
   const [difficulty, setDifficulty] = useState<PracticeDifficulty | 'all'>('all')
+  const [cefr, setCefr] = useState<CefrFilter>('all')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [page, setPage] = useState(1)
   const [refreshing, setRefreshing] = useState(false)
@@ -163,8 +186,10 @@ export default function WritingPracticeScreen() {
     seconds: number
     parent?: string
     version?: number
+    initialContent?: string
   } | null>(null)
   const [result, setResult] = useState<WritingSubmission | null>(null)
+  const [queuedNotice, setQueuedNotice] = useState(false)
 
   const chevronProgress = useSharedValue(0)
   useEffect(() => {
@@ -181,9 +206,34 @@ export default function WritingPracticeScreen() {
     ],
   }))
 
-  const exercises = useWritingExercisesQuery()
+  const [selectedContext, setSelectedContext] = useState('')
+  const [contextDismissed, setContextDismissed] = useState(false)
+  const contextId =
+    selectedContext ||
+    (routeContext && /^[a-f\d]{24}$/i.test(routeContext) && !contextDismissed
+      ? routeContext
+      : '')
+  const [historyStandard, setHistoryStandard] = useState<
+    'all' | 'TOEIC' | 'PRACTICAL'
+  >('all')
+  const [historyLevel, setHistoryLevel] = useState<
+    'all' | 'BASIC' | 'INTERMEDIATE' | 'ADVANCED'
+  >('all')
+  const [historySort, setHistorySort] = useState<
+    'recent' | 'highest_score' | 'lowest_score'
+  >('recent')
+
+  const exercises = useWritingExercisesQuery(
+    contextId ? { context_id: contextId } : undefined,
+  )
   const history = useMyWritingSubmissionsQuery(
-    { page, limit: 20 },
+    {
+      page,
+      limit: 20,
+      grading_standard: historyStandard !== 'all' ? historyStandard : undefined,
+      writing_level: historyLevel !== 'all' ? historyLevel : undefined,
+      sort_by: historySort,
+    },
     tab === 'history',
   )
 
@@ -192,26 +242,38 @@ export default function WritingPracticeScreen() {
     enabled: !!owner && !workspace,
     queryFn: async () => {
       const prefix = `writing-draft:${owner}:`
-      const keys = (await AsyncStorage.getAllKeys()).filter(
-        (key) => key.startsWith(prefix) && key.endsWith(':practice'),
-      )
-      const pairs = await AsyncStorage.multiGet(keys)
-      return pairs.flatMap(([key, text]) => {
-        try {
-          const value = JSON.parse(text || 'null') as MobileWritingDraft | null
-          return value?.content?.trim()
-            ? [
-                {
-                  key,
-                  exerciseId: key.slice(prefix.length).split(':')[0],
-                  draft: value,
-                },
-              ]
-            : []
-        } catch {
-          return []
-        }
+      const keys = (await AsyncStorage.getAllKeys()).filter((key) => {
+        if (!key.startsWith(prefix)) return false
+        const rest = key.slice(prefix.length)
+        const parts = rest.split(':')
+        return parts.length >= 2 && Boolean(parts[0]) && Boolean(parts[1])
       })
+      const pairs = await AsyncStorage.multiGet(keys)
+      return pairs
+        .flatMap(([key, text]) => {
+          try {
+            const value = JSON.parse(text || 'null') as MobileWritingDraft | null
+            if (!value?.content?.trim()) return []
+            const rest = key.slice(prefix.length)
+            const [exerciseId, ...scopeParts] = rest.split(':')
+            const scope = scopeParts.join(':') || 'practice'
+            return [
+              {
+                key,
+                exerciseId,
+                scope,
+                draft: value,
+              },
+            ]
+          } catch {
+            return []
+          }
+        })
+        .sort((a, b) => {
+          const timeB = Date.parse(b.draft.updated_at || '') || 0
+          const timeA = Date.parse(a.draft.updated_at || '') || 0
+          return timeB - timeA
+        })
     },
   })
 
@@ -223,32 +285,47 @@ export default function WritingPracticeScreen() {
     return map
   }, [exercises.data])
 
+  const typeToeicPart = useMemo(() => {
+    const map: Record<string, number> = {}
+    for (const row of exercises.data || []) {
+      if (row.grading_standard === 'TOEIC' && row.toeic_part && !map[row.exercise_type]) {
+        map[row.exercise_type] = row.toeic_part
+      }
+    }
+    return map
+  }, [exercises.data])
+
   const types = useMemo(
     () => [...new Set(exercises.data?.map((row) => row.exercise_type) || [])],
     [exercises.data],
   )
 
-  const matching = useMemo(() => {
-    const base = (exercises.data || []).filter(
-      (row) =>
-        (!type || row.exercise_type === type) &&
-        (!search ||
-          `${row.title} ${row.title_vi || ''} ${row.description || ''}`
-            .toLowerCase()
-            .includes(search.trim().toLowerCase())),
-    )
-    if (!paramContextId) return base
-    const byContext = base.filter((row) => {
-      const meta = row as WritingExercise & { context_id?: string; topic_id?: string }
-      const ctxId = meta.context_id || meta.topic_id
-      return Boolean(ctxId) && ctxId === paramContextId
-    })
-    return byContext.length > 0 ? byContext : base
-  }, [exercises.data, type, search, paramContextId])
+  const matching = useMemo(
+    () =>
+      (exercises.data || []).filter(
+        (row) =>
+          (!type || row.exercise_type === type) &&
+          (!search ||
+            `${row.title} ${row.title_vi || ''} ${row.description || ''}`
+              .toLowerCase()
+              .includes(search.trim().toLowerCase())),
+      ),
+    [exercises.data, type, search],
+  )
+
+  const matchingByCefr = useMemo(
+    () =>
+      cefr === 'all'
+        ? matching
+        : matching.filter(
+            (row) => (row.cefr_level || '').toUpperCase() === cefr,
+          ),
+    [matching, cefr],
+  )
 
   const counts = useMemo(
     () =>
-      matching.reduce(
+      matchingByCefr.reduce(
         (acc, row) => {
           acc[
             resolvePracticeDifficulty(
@@ -261,12 +338,43 @@ export default function WritingPracticeScreen() {
         },
         { EASY: 0, MEDIUM: 0, HARD: 0 },
       ),
-    [matching],
+    [matchingByCefr],
   )
+
+  const matchingByDifficulty = useMemo(
+    () =>
+      difficulty === 'all'
+        ? matching
+        : matching.filter(
+            (row) =>
+              resolvePracticeDifficulty(
+                row.difficulty_level,
+                row.writing_level,
+                row.cefr_level,
+              ) === difficulty,
+          ),
+    [matching, difficulty],
+  )
+
+  const cefrCounts = useMemo(() => {
+    const acc: Record<string, number> = {
+      A1: 0,
+      A2: 0,
+      B1: 0,
+      B2: 0,
+      C1: 0,
+      C2: 0,
+    }
+    for (const row of matchingByDifficulty) {
+      const lvl = (row.cefr_level || '').toUpperCase()
+      if (lvl in acc) acc[lvl]++
+    }
+    return acc
+  }, [matchingByDifficulty])
 
   const rows = useMemo(
     () =>
-      matching.filter(
+      matchingByCefr.filter(
         (row) =>
           difficulty === 'all' ||
           resolvePracticeDifficulty(
@@ -275,7 +383,7 @@ export default function WritingPracticeScreen() {
             row.cefr_level,
           ) === difficulty,
       ),
-    [matching, difficulty],
+    [matchingByCefr, difficulty],
   )
 
   const totalListPages = Math.max(1, Math.ceil(rows.length / 9))
@@ -285,8 +393,13 @@ export default function WritingPracticeScreen() {
     [rows, current],
   )
 
+  const drawerFilterCount =
+    (difficulty !== 'all' ? 1 : 0) +
+    (cefr !== 'all' ? 1 : 0) +
+    (Boolean(contextId) ? 1 : 0)
   const activeFilterCount =
-    (difficulty !== 'all' ? 1 : 0) + (type ? 1 : 0) + (search.trim() ? 1 : 0)
+    drawerFilterCount + (type ? 1 : 0) + (search.trim() ? 1 : 0)
+  const filterButtonActive = drawerFilterCount > 0 || filtersOpen
 
   const refresh = () => {
     void client.invalidateQueries({
@@ -315,36 +428,38 @@ export default function WritingPracticeScreen() {
     setSearch('')
     setType('')
     setDifficulty('all')
+    setCefr('all')
+    setSelectedContext('')
+    setContextDismissed(true)
     setPage(1)
   }
 
   if (workspace) {
     return (
-      <>
-        <WritingWorkspace
-          key={`${workspace.exercise.id}:${workspace.parent || 'practice'}`}
-          exercise={workspace.exercise}
-          timeLimitSeconds={workspace.seconds}
-          parentSubmissionId={workspace.parent}
-          versionNumber={workspace.version || 1}
-          onBack={() => {
-            setWorkspace(null)
-            refresh()
-          }}
-          onFinish={(value) => {
-            setWorkspace(null)
-            setResult(value)
-            refresh()
-          }}
-        />
-        <WritingResultModal
-          visible={!!result}
-          submission={result}
-          exercise={workspace.exercise}
-          onClose={() => setResult(null)}
-          onTryAgain={() => setResult(null)}
-        />
-      </>
+      <WritingWorkspace
+        key={`${workspace.exercise.id}:${workspace.parent || 'practice'}`}
+        exercise={workspace.exercise}
+        timeLimitSeconds={workspace.seconds}
+        initialContent={workspace.initialContent}
+        parentSubmissionId={workspace.parent}
+        versionNumber={workspace.version || 1}
+        onBack={() => {
+          setWorkspace(null)
+          refresh()
+        }}
+        onFinish={(value) => {
+          setWorkspace(null)
+          setResult(value)
+          refresh()
+        }}
+        onQueued={() => {
+          setWorkspace(null)
+          setQueuedNotice(true)
+          setTab('history')
+          setPage(1)
+          refresh()
+        }}
+      />
     )
   }
 
@@ -359,19 +474,21 @@ export default function WritingPracticeScreen() {
       ): item is {
         key: string
         exerciseId: string
+        scope: string
         draft: MobileWritingDraft
         exercise: WritingExercise
       } => Boolean(item.exercise),
     )
+    .sort((a, b) => {
+      const timeB = Date.parse(b.draft.updated_at || '') || 0
+      const timeA = Date.parse(a.draft.updated_at || '') || 0
+      return timeB - timeA
+    })
 
   const totalHeaderCount =
     tab === 'list'
-      ? isVi
-        ? `${exercises.data?.length ?? 0} bài`
-        : `${exercises.data?.length ?? 0} tasks`
-      : isVi
-        ? `${history.data?.total ?? history.data?.items.length ?? 0} bài`
-        : `${history.data?.total ?? history.data?.items.length ?? 0} saved`
+      ? `${exercises.data?.length ?? 0} ${tr('bài', 'tasks')}`
+      : `${history.data?.total ?? history.data?.items.length ?? 0} ${tr('bài', 'items')}`
 
   const totalPages =
     tab === 'list' ? totalListPages : history.data?.total_pages ?? 1
@@ -382,10 +499,10 @@ export default function WritingPracticeScreen() {
       <SafeAreaView
         edges={['top']}
         style={{
-          backgroundColor: '#2B35CE',
+          backgroundColor: colors.primary,
           borderBottomLeftRadius: 28,
           borderBottomRightRadius: 28,
-          shadowColor: '#1E2594',
+          shadowColor: colors.primaryActive,
           shadowOffset: { width: 0, height: 8 },
           shadowOpacity: 0.22,
           shadowRadius: 16,
@@ -403,7 +520,7 @@ export default function WritingPracticeScreen() {
           >
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel={isVi ? 'Quay lại' : 'Go back'}
+              accessibilityLabel={tr('Quay lại', 'Back')}
               onPress={() => router.back()}
               style={{
                 width: 40,
@@ -429,7 +546,7 @@ export default function WritingPracticeScreen() {
                   letterSpacing: -0.3,
                 }}
               >
-                {isVi ? 'Luyện viết Writing' : 'Writing Practice'}
+                {tr('Luyện viết Writing', 'Writing Practice')}
               </Text>
               <Text
                 style={{
@@ -438,9 +555,10 @@ export default function WritingPracticeScreen() {
                   color: 'rgba(255, 255, 255, 0.82)',
                 }}
               >
-                {isVi
-                  ? 'Chấm điểm AI chi tiết & lưu bản nháp'
-                  : 'Detailed AI grading & auto-saved drafts'}
+                {tr(
+                  'Chấm điểm AI chi tiết & lưu bản nháp',
+                  'Detailed AI grading & saved drafts',
+                )}
               </Text>
             </View>
 
@@ -492,24 +610,178 @@ export default function WritingPracticeScreen() {
           gap: 14,
         }}
       >
+        <PracticeGradingJobs skill="WRITING" />
+        {queuedNotice ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              padding: 12,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: colors.primary,
+              backgroundColor: colors.surface,
+            }}
+          >
+            <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
+              {tr(
+                'Bài viết đã được lưu và đang được chấm. Kết quả sẽ xuất hiện trong Lịch sử, bạn không cần nộp lại.',
+                'Your writing is saved and being graded. Results will appear in History — no need to resubmit.',
+              )}
+            </Text>
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel={tr('Đóng thông báo', 'Dismiss notice')}
+              onPress={() => setQueuedNotice(false)}
+            >
+              <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+                {tr('Đóng', 'Dismiss')}
+              </Text>
+            </AnimatedPressable>
+          </View>
+        ) : null}
+        {contextId ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              padding: 12,
+              borderRadius: 14,
+              borderWidth: 1,
+              borderColor: colors.primary,
+              backgroundColor: colors.surface,
+            }}
+          >
+            <Text
+              style={{
+                flex: 1,
+                fontSize: 12,
+                fontWeight: '700',
+                color: colors.textPrimary,
+              }}
+            >
+              {tr(
+                'Đang lọc bài theo chủ đề đã chọn',
+                'Filtering tasks by selected topic',
+              )}
+            </Text>
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel={tr('Bỏ lọc chủ đề', 'Clear topic filter')}
+              onPress={() => {
+                setSelectedContext('')
+                setContextDismissed(true)
+                setPage(1)
+              }}
+            >
+              <Text
+                style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}
+              >
+                {tr('Bỏ lọc', 'Clear')}
+              </Text>
+            </AnimatedPressable>
+          </View>
+        ) : null}
         {tab === 'history' ? (
           <>
+            {owner ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{
+                  gap: 6,
+                  alignItems: 'center',
+                  paddingRight: 8,
+                }}
+              >
+                {(
+                  [
+                    ['all', tr('Mọi chuẩn', 'All standards')],
+                    ['PRACTICAL', tr('Luyện tập', 'Practical')],
+                    ['TOEIC', 'TOEIC'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <AnimatedSelectionChip
+                    key={`std-${key}`}
+                    label={label}
+                    selected={historyStandard === key}
+                    onPress={() => {
+                      setHistoryStandard(key)
+                      setPage(1)
+                    }}
+                  />
+                ))}
+                <View
+                  style={{
+                    width: 1,
+                    height: 18,
+                    backgroundColor: colors.border,
+                    marginHorizontal: 2,
+                  }}
+                />
+                {(
+                  [
+                    ['all', tr('Mọi cấp độ', 'All levels')],
+                    ['BASIC', tr('Cơ bản', 'Basic')],
+                    ['INTERMEDIATE', tr('Trung cấp', 'Intermediate')],
+                    ['ADVANCED', tr('Nâng cao', 'Advanced')],
+                  ] as const
+                ).map(([key, label]) => (
+                  <AnimatedSelectionChip
+                    key={`lvl-${key}`}
+                    label={label}
+                    selected={historyLevel === key}
+                    onPress={() => {
+                      setHistoryLevel(key)
+                      setPage(1)
+                    }}
+                  />
+                ))}
+                <View
+                  style={{
+                    width: 1,
+                    height: 18,
+                    backgroundColor: colors.border,
+                    marginHorizontal: 2,
+                  }}
+                />
+                {(
+                  [
+                    ['recent', tr('Mới nhất', 'Newest')],
+                    ['highest_score', tr('Điểm cao', 'Highest')],
+                    ['lowest_score', tr('Điểm thấp', 'Lowest')],
+                  ] as const
+                ).map(([key, label]) => (
+                  <AnimatedSelectionChip
+                    key={`sort-${key}`}
+                    label={label}
+                    selected={historySort === key}
+                    onPress={() => {
+                      setHistorySort(key)
+                      setPage(1)
+                    }}
+                  />
+                ))}
+              </ScrollView>
+            ) : null}
             {!owner ? (
               <InlineBanner
-                message={
-                  isVi
-                    ? 'Hãy đăng nhập để xem lịch sử bài viết.'
-                    : 'Please sign in to view your writing history.'
-                }
-                retryLabel={isVi ? 'Thử lại' : 'Retry'}
+                message={tr(
+                  'Hãy đăng nhập để xem lịch sử bài viết.',
+                  'Sign in to view your writing history.',
+                )}
               />
             ) : history.isPending ? (
               <WritingListSkeleton />
             ) : history.error ? (
               <InlineBanner
                 message={failureText(history.error)}
+                retryLabel={tr('Thử lại', 'Retry')}
                 onRetry={() => void history.refetch()}
-                retryLabel={isVi ? 'Thử lại' : 'Retry'}
               />
             ) : history.data?.items.length ? (
               <View style={{ gap: 10 }}>
@@ -556,7 +828,7 @@ export default function WritingPracticeScreen() {
                     color: colors.textPrimary,
                   }}
                 >
-                  {isVi ? 'Chưa có bài viết đã nộp' : 'No submitted essays yet'}
+                  {tr('Chưa có bài viết đã nộp', 'No submissions yet')}
                 </Text>
                 <Text
                   style={{
@@ -565,9 +837,10 @@ export default function WritingPracticeScreen() {
                     color: colors.textSecondary,
                   }}
                 >
-                  {isVi
-                    ? 'Hoàn thành một bài tập viết để nhận nhận xét AI và lưu lại lịch sử tiến bộ.'
-                    : 'Complete a writing task to receive AI feedback and track your progress.'}
+                  {tr(
+                    'Hoàn thành một bài tập viết để nhận nhận xét AI và lưu lại lịch sử tiến bộ.',
+                    'Complete a writing task to receive AI feedback and track your progress.',
+                  )}
                 </Text>
               </View>
             )}
@@ -576,44 +849,123 @@ export default function WritingPracticeScreen() {
           <>
             {drafts.error ? (
               <InlineBanner
-                message={
-                  isVi
-                    ? 'Chưa đọc được bản nháp trên thiết bị.'
-                    : 'Could not load drafts from this device.'
-                }
+                message={tr(
+                  'Chưa đọc được bản nháp trên thiết bị.',
+                  'Unable to read saved drafts on this device.',
+                )}
+                retryLabel={tr('Thử lại', 'Retry')}
                 onRetry={() => void drafts.refetch()}
-                retryLabel={isVi ? 'Thử lại' : 'Retry'}
               />
             ) : resolvedDrafts.length ? (
-              <View style={{ gap: 8 }}>
-                {resolvedDrafts.map((row) => {
-                  const words = row.draft.content.trim().split(/\s+/).filter(Boolean).length
-                  return (
-                    <WritingDraftCard
-                      key={row.key}
-                      title={
-                        (isVi
+              (() => {
+                const maxDrafts = hasCourseAccessPrivileges(currentUser) ? 10 : 3
+                const visibleDrafts = resolvedDrafts.slice(0, maxDrafts)
+                return (
+                  <View style={{ gap: 8 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingHorizontal: 2,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: '700',
+                          color: colors.textSecondary,
+                        }}
+                      >
+                        {isVi
+                          ? `Bản nháp trên thiết bị (${visibleDrafts.length}/${maxDrafts})`
+                          : `Saved drafts (${visibleDrafts.length}/${maxDrafts})`}
+                      </Text>
+                      {resolvedDrafts.length > maxDrafts ? (
+                        <Text
+                          style={{
+                            fontSize: 11,
+                            fontWeight: '700',
+                            color: colors.warning,
+                          }}
+                        >
+                          {isVi
+                            ? `Đạt giới hạn ${maxDrafts} bản nháp`
+                            : `Limit of ${maxDrafts} drafts reached`}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={{ gap: 10, paddingRight: 6 }}
+                    >
+                      {visibleDrafts.map((row) => {
+                        const words = row.draft.content
+                          .trim()
+                          .split(/\s+/)
+                          .filter(Boolean).length
+                        const draftTitle = isVi
                           ? row.exercise.title_vi || row.exercise.title
-                          : row.exercise.title || row.exercise.title_vi) || ''
-                      }
-                      wordCount={words}
-                      onResume={() =>
-                        setWorkspace({
-                          exercise: row.exercise,
-                          seconds:
-                            row.draft.time_limit_seconds &&
-                            row.draft.time_limit_seconds > 0
-                              ? row.draft.time_limit_seconds
-                              : writingTimeOptions(
-                                  row.exercise.exercise_type,
-                                  row.exercise.estimated_minutes,
-                                ).normal,
-                        })
-                      }
-                    />
-                  )
-                })}
-              </View>
+                          : row.exercise.title || row.exercise.title_vi || ''
+                        const scopeLabel =
+                          row.scope === 'practice'
+                            ? undefined
+                            : row.scope === 'review'
+                              ? tr('Ôn tập', 'Review')
+                              : tr('Viết lại', 'Rewrite')
+                        return (
+                          <WritingDraftCard
+                            key={row.key}
+                            compactHorizontal
+                            title={draftTitle}
+                            wordCount={words}
+                            updatedAt={row.draft.updated_at}
+                            cefrLevel={row.exercise.cefr_level}
+                            scopeLabel={scopeLabel}
+                            onDelete={() => {
+                              showConfirm({
+                                title: tr('Xóa bản nháp?', 'Delete draft?'),
+                                message: isVi
+                                  ? `Bạn có chắc muốn xóa bản nháp "${draftTitle}"? Nội dung chưa nộp sẽ bị mất vĩnh viễn.`
+                                  : `Are you sure you want to delete the draft "${draftTitle}"? Unsubmitted content will be permanently lost.`,
+                                confirmText: tr('Xóa bản nháp', 'Delete draft'),
+                                cancelText: tr('Hủy', 'Cancel'),
+                                variant: 'destructive',
+                                onConfirm: async () => {
+                                  await AsyncStorage.removeItem(row.key)
+                                  await drafts.refetch()
+                                },
+                              })
+                            }}
+                            onResume={() => {
+                              const isParentObjectId =
+                                row.scope !== 'practice' &&
+                                /^[a-f\d]{24}$/i.test(row.scope)
+                              setWorkspace({
+                                exercise: row.exercise,
+                                seconds:
+                                  row.draft.time_limit_seconds &&
+                                  row.draft.time_limit_seconds > 0
+                                    ? row.draft.time_limit_seconds
+                                    : writingTimeOptions(
+                                        row.exercise.exercise_type,
+                                        row.exercise.estimated_minutes,
+                                      ).normal,
+                                parent: isParentObjectId ? row.scope : undefined,
+                                initialContent:
+                                  row.scope !== 'practice' && !isParentObjectId
+                                    ? row.draft.content
+                                    : undefined,
+                              })
+                            }}
+                          />
+                        )
+                      })}
+                    </ScrollView>
+                  </View>
+                )
+              })()
             ) : null}
 
             <View style={{ gap: 10 }}>
@@ -634,15 +986,16 @@ export default function WritingPracticeScreen() {
                 >
                   <Search size={17} color={colors.textTertiary} />
                   <TextInput
-                    accessibilityLabel={isVi ? 'Tìm kiếm bài viết' : 'Search writing tasks'}
+                    accessibilityLabel={tr('Tìm kiếm bài viết', 'Search writing tasks')}
                     value={search}
                     onChangeText={(value) => {
                       setSearch(value)
                       setPage(1)
                     }}
-                    placeholder={
-                      isVi ? 'Tìm bài viết theo chủ đề…' : 'Search tasks by topic…'
-                    }
+                    placeholder={tr(
+                      'Tìm bài viết theo chủ đề…',
+                      'Search writing topics…',
+                    )}
                     placeholderTextColor={colors.textTertiary}
                     style={{
                       flex: 1,
@@ -654,7 +1007,10 @@ export default function WritingPracticeScreen() {
                   {search.length > 0 ? (
                     <AnimatedPressable
                       accessibilityRole="button"
-                      accessibilityLabel={isVi ? 'Xóa từ khóa tìm kiếm' : 'Clear search'}
+                      accessibilityLabel={tr(
+                        'Xóa từ khóa tìm kiếm',
+                        'Clear search query',
+                      )}
                       onPress={() => {
                         setSearch('')
                         setPage(1)
@@ -675,23 +1031,21 @@ export default function WritingPracticeScreen() {
 
                 <AnimatedPressable
                   accessibilityRole="button"
-                  accessibilityLabel={isVi ? 'Mở bộ lọc độ khó' : 'Toggle difficulty filter'}
+                  accessibilityLabel={tr('Mở bộ lọc', 'Toggle filters')}
                   onPress={() => setFiltersOpen((prev) => !prev)}
                   style={{
                     minHeight: 46,
                     paddingHorizontal: 13,
                     borderRadius: 16,
-                    backgroundColor:
-                      difficulty !== 'all' || filtersOpen
-                        ? isDark
-                          ? 'rgba(99, 102, 241, 0.22)'
-                          : '#EEF2FF'
-                        : colors.surface,
+                    backgroundColor: filterButtonActive
+                      ? isDark
+                        ? 'rgba(99, 102, 241, 0.22)'
+                        : '#EEF2FF'
+                      : colors.surface,
                     borderWidth: 1,
-                    borderColor:
-                      difficulty !== 'all' || filtersOpen
-                        ? colors.primary
-                        : colors.border,
+                    borderColor: filterButtonActive
+                      ? colors.primary
+                      : colors.border,
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 6,
@@ -700,7 +1054,7 @@ export default function WritingPracticeScreen() {
                   <SlidersHorizontal
                     size={16}
                     color={
-                      difficulty !== 'all' || filtersOpen
+                      filterButtonActive
                         ? colors.primary
                         : colors.textSecondary
                     }
@@ -709,19 +1063,41 @@ export default function WritingPracticeScreen() {
                     style={{
                       fontSize: 13,
                       fontWeight: '700',
-                      color:
-                        difficulty !== 'all' || filtersOpen
-                          ? colors.primary
-                          : colors.textPrimary,
+                      color: filterButtonActive
+                        ? colors.primary
+                        : colors.textPrimary,
                     }}
                   >
-                    {isVi ? 'Độ khó' : 'Difficulty'}
+                    {tr('Bộ lọc', 'Filters')}
                   </Text>
+                  {drawerFilterCount > 0 ? (
+                    <View
+                      style={{
+                        minWidth: 18,
+                        height: 18,
+                        paddingHorizontal: 5,
+                        borderRadius: 9,
+                        backgroundColor: colors.primary,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: '800',
+                          color: '#FFFFFF',
+                        }}
+                      >
+                        {drawerFilterCount}
+                      </Text>
+                    </View>
+                  ) : null}
                   <Animated.View style={chevronStyle}>
                     <ChevronDown
                       size={15}
                       color={
-                        difficulty !== 'all' || filtersOpen
+                        filterButtonActive
                           ? colors.primary
                           : colors.textSecondary
                       }
@@ -738,16 +1114,84 @@ export default function WritingPracticeScreen() {
                     borderWidth: 1,
                     borderColor: colors.border,
                     padding: 13,
-                    gap: 10,
+                    gap: 12,
                   }}
                 >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
+                  <ContextFilter
+                    domain="WRITING"
+                    value={contextId}
+                    onChange={(val) => {
+                      setSelectedContext(val)
+                      setContextDismissed(!val)
+                      setPage(1)
                     }}
-                  >
+                  />
+                  <View style={{ gap: 8 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 12,
+                          fontWeight: '700',
+                          color: colors.textSecondary,
+                        }}
+                      >
+                        {tr('Lọc theo độ khó', 'Difficulty')}
+                      </Text>
+                      {activeFilterCount > 0 ? (
+                        <AnimatedPressable
+                          accessibilityRole="button"
+                          accessibilityLabel={tr('Đặt lại bộ lọc', 'Reset filters')}
+                          onPress={handleResetFilters}
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: 4,
+                          }}
+                        >
+                          <RotateCcw size={11} color={colors.primary} />
+                          <Text
+                            style={{
+                              fontSize: 12,
+                              fontWeight: '700',
+                              color: colors.primary,
+                            }}
+                          >
+                            {tr('Đặt lại', 'Reset')}
+                          </Text>
+                        </AnimatedPressable>
+                      ) : null}
+                    </View>
+
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      <AnimatedSelectionChip
+                        label={`${tr('Tất cả', 'All')} (${matchingByCefr.length})`}
+                        selected={difficulty === 'all'}
+                        onPress={() => {
+                          setDifficulty('all')
+                          setPage(1)
+                        }}
+                      />
+                      {PRACTICE_DIFFICULTIES.map((level) => (
+                        <AnimatedSelectionChip
+                          key={level}
+                          label={`${practiceDifficultyLabel(level, isVi)} (${counts[level]})`}
+                          selected={difficulty === level}
+                          onPress={() => {
+                            setDifficulty(level)
+                            setPage(1)
+                          }}
+                        />
+                      ))}
+                    </View>
+                  </View>
+
+                  <View style={{ gap: 8 }}>
                     <Text
                       style={{
                         fontSize: 12,
@@ -755,191 +1199,93 @@ export default function WritingPracticeScreen() {
                         color: colors.textSecondary,
                       }}
                     >
-                      {isVi ? 'Lọc theo độ khó' : 'Filter by difficulty'}
+                      {tr('Lọc theo trình độ CEFR', 'CEFR level')}
                     </Text>
-                    {activeFilterCount > 0 ? (
-                      <AnimatedPressable
-                        accessibilityRole="button"
-                        accessibilityLabel={isVi ? 'Đặt lại bộ lọc' : 'Reset filters'}
-                        onPress={handleResetFilters}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 4,
-                        }}
-                      >
-                        <RotateCcw size={11} color={colors.primary} />
-                        <Text
-                          style={{
-                            fontSize: 12,
-                            fontWeight: '700',
-                            color: colors.primary,
-                          }}
-                        >
-                          {isVi ? 'Đặt lại' : 'Reset'}
-                        </Text>
-                      </AnimatedPressable>
-                    ) : null}
-                  </View>
-
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    <AnimatedSelectionChip
-                      label={isVi ? `Tất cả (${matching.length})` : `All (${matching.length})`}
-                      selected={difficulty === 'all'}
-                      onPress={() => {
-                        setDifficulty('all')
-                        setPage(1)
-                      }}
-                    />
-                    {PRACTICE_DIFFICULTIES.map((level) => (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       <AnimatedSelectionChip
-                        key={level}
-                        label={`${practiceDifficultyLabel(level, isVi)} (${counts[level]})`}
-                        selected={difficulty === level}
+                        label={`${tr('Tất cả', 'All')} (${matchingByDifficulty.length})`}
+                        selected={cefr === 'all'}
                         onPress={() => {
-                          setDifficulty(level)
+                          setCefr('all')
                           setPage(1)
                         }}
                       />
-                    ))}
+                      {CEFR_LEVELS.map((lvl) => (
+                        <AnimatedSelectionChip
+                          key={lvl}
+                          label={`${lvl} (${cefrCounts[lvl] || 0})`}
+                          selected={cefr === lvl}
+                          onPress={() => {
+                            setCefr(lvl)
+                            setPage(1)
+                          }}
+                        />
+                      ))}
+                    </View>
                   </View>
                 </View>
               </AnimatedCollapsible>
             </View>
 
-            <View style={{ gap: 8 }}>
-              <Text
-                style={{
-                  fontSize: 12,
-                  fontWeight: '800',
-                  letterSpacing: 0.5,
-                  color: colors.textSecondary,
-                  paddingHorizontal: 2,
-                }}
-              >
-                {isVi ? 'DẠNG BÀI VIẾT' : 'TASK TYPES'}
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 10, paddingRight: 8 }}
-              >
-                {['', ...types].map((key) => {
-                  const meta = getWritingFormatMeta(key, isVi)
-                  const Icon = meta.icon
-                  const isActive = type === key
-                  const count = key
-                    ? typeCounts[key] || 0
-                    : exercises.data?.length || 0
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingRight: 8 }}
+            >
+              {['', ...types].map((key) => {
+                const meta = getWritingFormatMeta(key, isVi)
+                const Icon = meta.icon
+                const isActive = type === key
+                const count = key
+                  ? typeCounts[key] || 0
+                  : exercises.data?.length || 0
+                const pillLabel = !key
+                  ? `${meta.shortLabel} (${count})`
+                  : typeToeicPart[key]
+                    ? `Part ${typeToeicPart[key]} · ${meta.shortLabel} (${count})`
+                    : `${meta.shortLabel} (${count})`
+                const activeBg = key ? meta.accent : colors.primary
 
-                  return (
-                    <AnimatedPressable
-                      key={key || 'all'}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: isActive }}
-                      accessibilityLabel={meta.label}
-                      onPress={() => {
-                        setType(key)
-                        setPage(1)
-                      }}
+                return (
+                  <AnimatedPressable
+                    key={key || 'all'}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: isActive }}
+                    accessibilityLabel={pillLabel}
+                    onPress={() => {
+                      setType(key)
+                      setPage(1)
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
+                      borderRadius: 999,
+                      backgroundColor: isActive ? activeBg : colors.surface,
+                      borderWidth: 1,
+                      borderColor: isActive ? activeBg : colors.border,
+                    }}
+                  >
+                    <Icon
+                      size={13}
+                      color={isActive ? '#FFFFFF' : meta.accent}
+                    />
+                    <Text
+                      numberOfLines={1}
                       style={{
-                        minWidth: 126,
-                        paddingHorizontal: 12,
-                        paddingVertical: 11,
-                        borderRadius: 18,
-                        backgroundColor: isActive
-                          ? isDark
-                            ? meta.softDark
-                            : meta.softLight
-                          : colors.surface,
-                        borderWidth: 1.5,
-                        borderColor: isActive ? meta.accent : colors.border,
-                        gap: 8,
-                        shadowColor: isActive ? meta.accent : '#0F172A',
-                        shadowOffset: { width: 0, height: 3 },
-                        shadowOpacity: isActive ? 0.16 : isDark ? 0.16 : 0.04,
-                        shadowRadius: 8,
-                        elevation: isActive ? 2 : 1,
+                        fontSize: 12.5,
+                        fontWeight: '700',
+                        color: isActive ? '#FFFFFF' : colors.textPrimary,
                       }}
                     >
-                      <View
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 8,
-                        }}
-                      >
-                        <View
-                          style={{
-                            width: 30,
-                            height: 30,
-                            borderRadius: 10,
-                            backgroundColor: isActive
-                              ? meta.accent
-                              : isDark
-                                ? meta.softDark
-                                : meta.softLight,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <Icon
-                            size={15}
-                            color={isActive ? '#FFFFFF' : meta.accent}
-                          />
-                        </View>
-                        {isActive ? (
-                          <View
-                            style={{
-                              width: 18,
-                              height: 18,
-                              borderRadius: 9,
-                              backgroundColor: meta.accent,
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                            }}
-                          >
-                            <Check size={11} color="#FFFFFF" strokeWidth={3} />
-                          </View>
-                        ) : (
-                          <Text
-                            style={{
-                              fontSize: 11,
-                              fontWeight: '700',
-                              color: colors.textTertiary,
-                            }}
-                          >
-                            {count}
-                          </Text>
-                        )}
-                      </View>
-                      <View style={{ gap: 1 }}>
-                        <Text
-                          numberOfLines={1}
-                          style={{
-                            fontSize: 12,
-                            fontWeight: '800',
-                            color: isActive ? meta.accent : colors.textPrimary,
-                          }}
-                        >
-                          {meta.shortLabel}
-                        </Text>
-                        <Text
-                          style={{
-                            fontSize: 11,
-                            fontWeight: '600',
-                            color: colors.textSecondary,
-                          }}
-                        >
-                          {count} {isVi ? 'bài tập' : 'tasks'}
-                        </Text>
-                      </View>
-                    </AnimatedPressable>
-                  )
-                })}
-              </ScrollView>
-            </View>
+                      {pillLabel}
+                    </Text>
+                  </AnimatedPressable>
+                )
+              })}
+            </ScrollView>
 
             <View
               style={{
@@ -958,12 +1304,12 @@ export default function WritingPracticeScreen() {
               >
                 {isVi
                   ? `Tìm thấy ${rows.length} bài · Hiển thị ${rows.length ? (current - 1) * 9 + 1 : 0}–${Math.min(current * 9, rows.length)}`
-                  : `Found ${rows.length} tasks · Showing ${rows.length ? (current - 1) * 9 + 1 : 0}–${Math.min(current * 9, rows.length)}`}
+                  : `${rows.length} tasks · Showing ${rows.length ? (current - 1) * 9 + 1 : 0}–${Math.min(current * 9, rows.length)}`}
               </Text>
               {activeFilterCount > 0 ? (
                 <AnimatedPressable
                   accessibilityRole="button"
-                  accessibilityLabel={isVi ? 'Xóa bộ lọc' : 'Clear filters'}
+                  accessibilityLabel={tr('Xóa bộ lọc', 'Clear filters')}
                   onPress={handleResetFilters}
                   style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
                 >
@@ -975,7 +1321,7 @@ export default function WritingPracticeScreen() {
                       color: colors.primary,
                     }}
                   >
-                    {isVi ? 'Đặt lại' : 'Reset'}
+                    {tr('Đặt lại', 'Reset')}
                   </Text>
                 </AnimatedPressable>
               ) : null}
@@ -986,8 +1332,8 @@ export default function WritingPracticeScreen() {
             ) : exercises.error ? (
               <InlineBanner
                 message={failureText(exercises.error)}
+                retryLabel={tr('Thử lại', 'Retry')}
                 onRetry={() => void exercises.refetch()}
-                retryLabel={isVi ? 'Thử lại' : 'Retry'}
               />
             ) : pagedRows.length ? (
               <View style={{ gap: 12 }}>
@@ -1030,7 +1376,7 @@ export default function WritingPracticeScreen() {
                     color: colors.textPrimary,
                   }}
                 >
-                  {isVi ? 'Không tìm thấy bài viết phù hợp' : 'No matching writing tasks'}
+                  {tr('Không tìm thấy bài viết phù hợp', 'No matching tasks found')}
                 </Text>
                 <Text
                   style={{
@@ -1039,14 +1385,15 @@ export default function WritingPracticeScreen() {
                     color: colors.textSecondary,
                   }}
                 >
-                  {isVi
-                    ? 'Hãy thử đổi từ khóa tìm kiếm, dạng bài hoặc mức độ khó khác.'
-                    : 'Try changing your search keyword, task type, or difficulty.'}
+                  {tr(
+                    'Hãy thử đổi từ khóa tìm kiếm, dạng bài hoặc mức độ khó khác.',
+                    'Try changing your search keyword, format, or difficulty level.',
+                  )}
                 </Text>
                 {activeFilterCount > 0 ? (
                   <AnimatedPressable
                     accessibilityRole="button"
-                    accessibilityLabel={isVi ? 'Đặt lại bộ lọc' : 'Reset filters'}
+                    accessibilityLabel={tr('Đặt lại bộ lọc', 'Reset filters')}
                     onPress={handleResetFilters}
                     style={{
                       paddingHorizontal: 14,
@@ -1056,7 +1403,7 @@ export default function WritingPracticeScreen() {
                     }}
                   >
                     <Text style={{ fontSize: 13, fontWeight: '700', color: '#FFFFFF' }}>
-                      {isVi ? 'Đặt lại bộ lọc' : 'Reset filters'}
+                      {tr('Đặt lại bộ lọc', 'Reset filters')}
                     </Text>
                   </AnimatedPressable>
                 ) : null}
@@ -1077,7 +1424,7 @@ export default function WritingPracticeScreen() {
           >
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel={isVi ? 'Trang trước' : 'Previous page'}
+              accessibilityLabel={tr('Trang trước', 'Previous page')}
               disabled={currentPage <= 1}
               onPress={() => setPage((prev) => Math.max(1, prev - 1))}
               style={{
@@ -1113,15 +1460,13 @@ export default function WritingPracticeScreen() {
                   fontVariant: ['tabular-nums'],
                 }}
               >
-                {isVi
-                  ? `Trang ${currentPage} / ${totalPages}`
-                  : `Page ${currentPage} / ${totalPages}`}
+                {tr('Trang', 'Page')} {currentPage} / {totalPages}
               </Text>
             </View>
 
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel={isVi ? 'Trang tiếp' : 'Next page'}
+              accessibilityLabel={tr('Trang tiếp', 'Next page')}
               disabled={currentPage >= totalPages}
               onPress={() => setPage((prev) => Math.min(totalPages, prev + 1))}
               style={{
@@ -1164,10 +1509,27 @@ export default function WritingPracticeScreen() {
           setResult(null)
           setTab('history')
         }}
+        onNextExercise={(() => {
+          if (!result) return undefined
+          const pool = rows.length ? rows : exercises.data || []
+          const idx = pool.findIndex((row) => row.id === result.exercise_id)
+          const next = idx >= 0 && idx + 1 < pool.length ? pool[idx + 1] : null
+          if (!next) return undefined
+          return () => {
+            setResult(null)
+            setWorkspace({
+              exercise: next,
+              seconds: writingTimeOptions(
+                next.exercise_type,
+                next.estimated_minutes,
+              ).normal,
+            })
+          }
+        })()}
         onTryAgain={() => {
-          const exercise = exercises.data?.find(
-            (row) => row.id === result?.exercise_id,
-          )
+          const exercise =
+            result?.exercise ||
+            exercises.data?.find((row) => row.id === result?.exercise_id)
           if (exercise) {
             setWorkspace({
               exercise,
@@ -1180,6 +1542,13 @@ export default function WritingPracticeScreen() {
             })
           }
           setResult(null)
+        }}
+        onReviewMistakes={() => {
+          setResult(null)
+          router.push({
+            pathname: '/practice/mistakes',
+            params: { section: 'WRITING' },
+          })
         }}
       />
     </View>

@@ -60,6 +60,9 @@ export interface ListeningPracticeSession {
   totalSeconds: number
   groups: ListeningGroup[]
   status: string
+  exerciseId?: string
+  difficulty?: string
+  preset?: string
   settings?: {
     untimed?: boolean
     unlimited_replay?: boolean
@@ -84,10 +87,14 @@ export interface ListeningResult {
   correct_count: number
   total_questions?: number
   total_blanks?: number
+  total_time_seconds?: number
   details?: {
     question_id?: string
     question_index: number
     question_text?: string
+    question_type?: string
+    image_url?: string
+    transcript?: string
     user_answer: string
     correct_answer: string
     is_correct: boolean
@@ -98,7 +105,7 @@ export interface ListeningResult {
   }[]
   segment_results?: {
     segment_index: number
-    text: string
+    text?: string
     answers: {
       blank_index: number
       user_answer: string

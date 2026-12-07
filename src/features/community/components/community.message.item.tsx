@@ -41,14 +41,18 @@ export interface CommunityMessageItemProps {
   isMe: boolean
   myUserId?: string
   canDeleteOthers: boolean
+  canPin?: boolean
   dateLabel: string | null
   showSenderHeader: boolean
   showAvatar: boolean
   isGroupedBelow: boolean
   onReply: (item: ChatMessage) => void
   onDelete: (messageId: string) => void
+  onPin?: (messageId: string) => void
+  onUnpin?: (messageId: string) => void
   onQuickLike: (item: ChatMessage) => void
   onOpenReactionPicker: (item: ChatMessage, e: GestureResponderEvent, align: 'left' | 'right') => void
+  onOpenReactionDetails?: (item: ChatMessage) => void
   onOpenImageViewer: (images: string[], index: number) => void
   onPressBubble: () => void
 }
@@ -91,14 +95,18 @@ export function CommunityMessageItem({
   isMe,
   myUserId,
   canDeleteOthers,
+  canPin = false,
   dateLabel,
   showSenderHeader,
   showAvatar,
   isGroupedBelow,
   onReply,
   onDelete,
+  onPin,
+  onUnpin,
   onQuickLike,
   onOpenReactionPicker,
+  onOpenReactionDetails,
   onOpenImageViewer,
   onPressBubble,
 }: CommunityMessageItemProps) {
@@ -153,6 +161,18 @@ export function CommunityMessageItem({
       >
         <CornerUpLeft size={13} color="#64748B" strokeWidth={2.1} />
       </TouchableOpacity>
+
+      {canPin && (onPin || onUnpin) ? (
+        <TouchableOpacity
+          onPress={() => (item.is_pinned ? onUnpin?.(item._id) : onPin?.(item._id))}
+          className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-border"
+          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+          activeOpacity={0.7}
+          accessibilityLabel={item.is_pinned ? 'Unpin' : 'Pin'}
+        >
+          <Pin size={13} color={item.is_pinned ? '#D97706' : '#64748B'} strokeWidth={2} />
+        </TouchableOpacity>
+      ) : null}
 
       {canDelete ? (
         <TouchableOpacity
@@ -379,7 +399,7 @@ export function CommunityMessageItem({
 
               {!item.is_deleted && hasReactions ? (
                 <TouchableOpacity
-                  onPress={() => onQuickLike(item)}
+                  onPress={() => (onOpenReactionDetails ? onOpenReactionDetails(item) : onQuickLike(item))}
                   onLongPress={(e) => onOpenReactionPicker(item, e, align)}
                   delayLongPress={240}
                   activeOpacity={0.8}

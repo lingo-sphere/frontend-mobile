@@ -38,3 +38,27 @@ export function useTopStreakLeaderboardQuery(limit: number = 50) {
     champion,
   }
 }
+
+export function useMonthlyStudyTimeLeaderboardQuery(limit: number = 50) {
+  const query = useQuery({
+    queryKey: ['users', 'leaderboard', 'study_time', limit],
+    queryFn: () => userService.getLeaderboard({ timeframe: 'study_time', limit }),
+    staleTime: 60 * 1000,
+  })
+
+  const rankedLeaders = useMemo(() => {
+    const raw = query.data ?? []
+    return [...raw]
+      .sort((a, b) => (b.study_minutes ?? 0) - (a.study_minutes ?? 0))
+      .map((entry, idx) => ({
+        ...entry,
+        rank: idx + 1,
+        study_minutes: Math.max(0, Math.round(entry.study_minutes ?? 0)),
+      }))
+  }, [query.data])
+
+  return {
+    ...query,
+    leaders: rankedLeaders,
+  }
+}

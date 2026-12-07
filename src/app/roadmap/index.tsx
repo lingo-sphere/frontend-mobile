@@ -1,11 +1,13 @@
 // Màn hình lộ trình học tập và chinh phục mục tiêu điểm số TOEIC cá nhân hóa từ dữ liệu thật
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -21,8 +23,9 @@ import {
   Edit3,
   Award,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { currentPlacementScores } from '@/features/toeic/lib/score.upgrade'
 import {
   useCoursesProgressQuery,
   useExamHistoryQuery,
@@ -43,81 +46,83 @@ interface RoadmapCheckpoint {
 }
 
 export default function RoadmapScreen() {
-  const { t, i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { t } = useTranslation()
+  const { colors } = useTheme()
   const user = useAuthStore((state) => state.user)
   const [showEditTargetModal, setShowEditTargetModal] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const [skillsMode, setSkillsMode] = useState<'2SKILLS' | '4SKILLS'>(
+    user?.placement_skills_type === '4SKILLS' ? '4SKILLS' : '2SKILLS',
+  )
 
-  const { data: coursesProgress = [], isLoading: isLoadingCourses } = useCoursesProgressQuery()
-  const { data: rawExamHistory = [], isLoading: isLoadingExams } = useExamHistoryQuery()
-  const { data: vocabProgress, isLoading: isLoadingVocab } = useVocabProgressQuery()
+  const {
+    data: coursesProgress = [],
+    isLoading: isLoadingCourses,
+    refetch: refetchCoursesProgress,
+  } = useCoursesProgressQuery()
+  const {
+    data: rawExamHistory = [],
+    isLoading: isLoadingExams,
+    refetch: refetchExamHistory,
+  } = useExamHistoryQuery()
+  const {
+    data: vocabProgress,
+    isLoading: isLoadingVocab,
+    refetch: refetchVocabProgress,
+  } = useVocabProgressQuery()
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true)
+    try {
+      await Promise.all([
+        refetchCoursesProgress(),
+        refetchExamHistory(),
+        refetchVocabProgress(),
+      ])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refetchCoursesProgress, refetchExamHistory, refetchVocabProgress])
 
   const examHistory = Array.isArray(rawExamHistory) ? rawExamHistory : []
-  const is4SkillsTarget = user?.placement_skills_type === '4SKILLS'
-  const targetScore =
-    Number(
-      (is4SkillsTarget
-        ? user?.target_toeic_4skills_score || user?.target_toeic_score
-        : user?.target_toeic_2skills_score || user?.target_toeic_score) || user?.target_score,
-    ) || 0
-  const placementScore =
-    Number(
-      is4SkillsTarget
-        ? user?.placement_4skills_test_score ||
-            user?.placement_test_score ||
-            user?.placement_2skills_test_score
-        : user?.placement_2skills_test_score ||
-            user?.placement_test_score ||
-            user?.placement_4skills_test_score,
-    ) || 0
-  const currentScore = Number(user?.current_estimated_score || placementScore) || 0
-  const hasPlacementTested = Boolean(
-    user?.placement_tested_at || placementScore > 0 || currentScore > 0,
-  )
-  const learnedWordsCount = Array.isArray(vocabProgress)
-    ? vocabProgress.length
-    : typeof vocabProgress?.learned_words === 'number'
-      ? Number(vocabProgress.learned_words)
-      : 0
+  const placement = currentPlacementScores(user, skillsMode)
+  const is4Skills = skillsMode === '4SKILLS'
+  const maxScore = placement.maxScore
+  const rawTarget = placement.target || Number(user?.target_score) || 0
+  const targetScore = rawTarget > 990 ? 990 : rawTarget
+  const currentScore = placement.lrTotal || Math.min(990, Number(user?.current_estimated_score) || 0)
+  const hasPlacementTested = Boolean(user?.placement_tested_at || currentScore > 0 || placement.swTotal > 0)
+  const learnedWordsCount = typeof vocabProgress?.learned_words === 'number' ? Number(vocabProgress.learned_words) : 0
 
   const checkpoints: RoadmapCheckpoint[] = useMemo(() => {
     return [
       {
         id: 'stage-1',
         title: hasPlacementTested
-          ? isVi
-            ? 'Đã hoàn thành Đánh giá năng lực đầu vào'
-            : 'Placement Assessment Completed'
-          : isVi
-            ? 'Khởi động & Đánh giá năng lực đầu vào'
-            : 'Kickoff & Placement Assessment',
-        targetScore: currentScore > 0 ? `${currentScore} TOEIC` : isVi ? 'Đầu vào' : 'Baseline',
-        duration: isVi ? '1 - 2 ngày' : '1 - 2 days',
+          ? t('roadmapExtra.phase1DoneTitle')
+          : t('roadmapExtra.phase1TodoTitle'),
+        targetScore:
+          currentScore > 0
+            ? is4Skills
+              ? `L&R ${currentScore}/990 • S&W ${placement.swTotal}/400`
+              : `${currentScore}/${maxScore} TOEIC`
+            : t('roadmapExtra.phase1TargetFallback'),
+        duration: t('roadmapExtra.phase1Duration'),
         status: hasPlacementTested ? 'COMPLETED' : 'IN_PROGRESS',
         description: hasPlacementTested
-          ? isVi
-            ? `Bạn đã có kết quả điểm đầu vào là ${currentScore}/990 TOEIC. Bạn có thể thi lại bất kỳ lúc nào để cập nhật hồ sơ.`
-            : `Your placement score is ${currentScore}/990 TOEIC. You can retake the test anytime to update your profile.`
-          : isVi
-            ? 'Làm bài thi thử đầu vào chuẩn ETS để hệ thống AI định vị chính xác trình độ xuất phát và tối ưu lộ trình cho bạn.'
-            : 'Take an ETS-standard placement test so AI can pinpoint your starting level and optimize your roadmap.',
-        skills: isVi
-          ? ['Listening 100 câu', 'Reading 100 câu', 'ETS Diagnostic']
-          : ['Listening 100 Qs', 'Reading 100 Qs', 'ETS Diagnostic'],
+          ? t('roadmapExtra.phase1DoneDesc', { current: currentScore, max: maxScore })
+          : t('roadmapExtra.phase1TodoDesc'),
+        skills: is4Skills
+          ? ['Listening 495', 'Reading 495', 'Speaking 200', 'Writing 200']
+          : ['Listening 100 câu', 'Reading 100 câu', 'ETS Diagnostic'],
         actionRoute: '/placement-test',
-        actionLabel: hasPlacementTested
-          ? isVi
-            ? 'Xem đề thi / Thi lại'
-            : 'View Tests / Retake'
-          : isVi
-            ? 'Làm bài thi ngay'
-            : 'Take Test Now',
+        actionLabel: hasPlacementTested ? t('roadmapExtra.phase1DoneAction') : t('roadmapExtra.phase1TodoAction'),
       },
       {
         id: 'stage-2',
-        title: isVi ? 'Nền tảng từ vựng & ngữ pháp cốt lõi' : 'Core Vocabulary & Grammar Foundation',
-        targetScore: '450 - 550+',
-        duration: isVi ? '2 - 4 tuần' : '2 - 4 weeks',
+        title: t('roadmapExtra.phase2Title'),
+        targetScore: is4Skills ? 'L&R 450-550 • S&W 120+' : '450 - 550+',
+        duration: t('roadmapExtra.phase2Duration'),
         status:
           learnedWordsCount >= 100
             ? 'COMPLETED'
@@ -126,23 +131,19 @@ export default function RoadmapScreen() {
             : 'LOCKED',
         description:
           learnedWordsCount >= 100
-            ? isVi
-              ? `Tuyệt vời! Bạn đã tích lũy ${learnedWordsCount} từ vựng và nắm vững các chủ điểm ngữ pháp trọng tâm.`
-              : `Awesome! You have mastered ${learnedWordsCount} words and core grammar topics.`
-            : isVi
-              ? `Học các từ vựng ETS thông dụng qua Flashcards SRS và củng cố ngữ pháp Part 5 & 6 (Hiện đã học: ${learnedWordsCount}/100 từ).`
-              : `Learn high-frequency ETS vocabulary with SRS flashcards and reinforce Part 5 & 6 grammar (Learned: ${learnedWordsCount}/100 words).`,
-        skills: isVi
-          ? ['44 IPA', '600 ETS Words', 'Ngữ pháp Part 5 & 6']
-          : ['44 IPA', '600 ETS Words', 'Part 5 & 6 Grammar'],
-        actionRoute: '/(tabs)/vocabulary',
-        actionLabel: isVi ? 'Học từ vựng & ngữ pháp' : 'Study Vocabulary & Grammar',
+            ? t('roadmapExtra.phase2DoneDesc', { count: learnedWordsCount })
+            : t('roadmapExtra.phase2TodoDesc', { count: learnedWordsCount }),
+        skills: is4Skills
+          ? ['44 IPA', '600 ETS Words', 'Ngữ pháp cốt lõi', 'Phát âm & Câu mẫu']
+          : ['44 IPA', '600 ETS Words', 'Ngữ pháp Part 5 & 6'],
+        actionRoute: '/vocabulary',
+        actionLabel: t('roadmapExtra.phase2Action'),
       },
       {
         id: 'stage-3',
-        title: isVi ? 'Luyện kỹ năng & Khóa học chuyên sâu' : 'Skill Mastery & Intensive Courses',
-        targetScore: '550 - 750+',
-        duration: isVi ? '4 - 8 tuần' : '4 - 8 weeks',
+        title: t('roadmapExtra.phase3Title'),
+        targetScore: is4Skills ? 'L&R 550-750 • S&W 220+' : '550 - 750+',
+        duration: t('roadmapExtra.phase3Duration'),
         status:
           coursesProgress.length > 0
             ? 'IN_PROGRESS'
@@ -151,28 +152,24 @@ export default function RoadmapScreen() {
             : 'LOCKED',
         description:
           coursesProgress.length > 0
-            ? isVi
-              ? `Bạn đang theo học ${coursesProgress.length} khóa học chuyên sâu. Tiếp tục hoàn thành bài giảng và vượt qua Mini Test.`
-              : `You are enrolled in ${coursesProgress.length} intensive ${coursesProgress.length === 1 ? 'course' : 'courses'}. Keep completing lessons and mini tests.`
-            : isVi
-              ? 'Đăng ký khóa học mục tiêu phù hợp với band điểm để được giảng viên hướng dẫn chiến thuật và giải đề chi tiết.'
-              : 'Enroll in a course matching your target score band for instructor strategies and detailed walkthroughs.',
-        skills: ['Part 1 - 4 Audio', 'Part 7 Passages', 'Time Strategy'],
+            ? t('roadmapExtra.phase3ActiveDesc', { count: coursesProgress.length })
+            : 'Đăng ký khóa học mục tiêu phù hợp với band điểm để được giảng viên hướng dẫn chiến thuật và giải đề chi tiết.',
+        skills: is4Skills
+          ? ['Listening & Reading', 'Speaking AI Studio', 'Writing AI Essay', 'Time Strategy']
+          : ['Part 1 - 4 Audio', 'Part 7 Passages', 'Time Strategy'],
         actionRoute: '/(tabs)/courses',
-        actionLabel:
-          coursesProgress.length > 0
-            ? isVi
-              ? 'Tiếp tục khóa học'
-              : 'Continue Courses'
-            : isVi
-              ? 'Khám phá khóa học'
-              : 'Explore Courses',
+        actionLabel: coursesProgress.length > 0 ? t('roadmapExtra.phase3ActionContinue') : t('roadmapExtra.phase3ActionExplore'),
       },
       {
         id: 'stage-4',
-        title: isVi ? 'Luyện đề thi mô phỏng Full Test' : 'Full-Length Mock Exam Practice',
-        targetScore: targetScore > 0 ? `${Math.max(450, targetScore - 100)}+` : '750+',
-        duration: isVi ? '3 - 6 tuần' : '3 - 6 weeks',
+        title: t('roadmapExtra.phase4Title'),
+        targetScore:
+          targetScore > 0
+            ? `${Math.max(450, targetScore - 100)}+`
+            : is4Skills
+              ? 'L&R 750+ • S&W 280+'
+              : '750+',
+        duration: t('roadmapExtra.phase4Duration'),
         status:
           examHistory.length >= 3
             ? 'COMPLETED'
@@ -183,128 +180,150 @@ export default function RoadmapScreen() {
             : 'LOCKED',
         description:
           examHistory.length > 0
-            ? isVi
-              ? `Đã hoàn thành ${examHistory.length} bài thi thử. Tiếp tục rèn luyện kỹ năng phân bổ thời gian 120 phút.`
-              : `Completed ${examHistory.length} mock ${examHistory.length === 1 ? 'exam' : 'exams'}. Keep sharpening your 120-minute pacing.`
-            : isVi
-              ? 'Thực hành các đề thi Full Test 200 câu với giao diện và đồng hồ đếm ngược mô phỏng kỳ thi thật.'
-              : 'Practice 200-question full tests with an authentic exam interface and countdown timer.',
+            ? t('roadmapExtra.phase4DoneDesc', { count: examHistory.length, mode: is4Skills ? '4 skills' : '120m' })
+            : t('roadmapExtra.phase4TodoDesc'),
         skills: ['Full Test 120m', 'AI Error Analysis', 'Score Maximizer'],
         actionRoute: '/toeic',
-        actionLabel: isVi ? 'Luyện đề TOEIC' : 'Practice TOEIC Exams',
+        actionLabel: t('roadmapExtra.phase4Action'),
       },
       {
         id: 'stage-5',
-        title: isVi ? 'Cán đích điểm mục tiêu TOEIC' : 'Reach Your TOEIC Target Score',
-        targetScore: targetScore > 0 ? `${targetScore} TOEIC` : isVi ? 'Mục tiêu' : 'Target',
-        duration: isVi ? 'Chặng cuối' : 'Final Milestone',
+        title: t('roadmapExtra.phase5Title'),
+        targetScore: targetScore > 0 ? `${targetScore} TOEIC` : t('roadmapExtra.phase5TargetFallback'),
+        duration: t('roadmapExtra.phase5Duration'),
         status:
           targetScore > 0 && currentScore >= targetScore
             ? 'COMPLETED'
             : 'LOCKED',
         description:
           targetScore > 0 && currentScore >= targetScore
-            ? isVi
-              ? `Xuất sắc! Bạn đã đạt mốc ${currentScore} điểm, vượt mục tiêu đề ra (${targetScore} điểm).`
-              : `Outstanding! You reached ${currentScore} points, surpassing your ${targetScore} target.`
+            ? t('roadmapExtra.phase5ReachedDesc', { current: currentScore, target: targetScore })
             : targetScore > 0
-            ? isVi
-              ? `Mục tiêu của bạn là ${targetScore} điểm. Hãy duy trì chuỗi học và thi thử để sẵn sàng cho kỳ thi thực tế.`
-              : `Your target is ${targetScore} points. Keep up your study streak and mock tests to get exam-ready.`
-            : isVi
-              ? 'Chưa thiết lập mục tiêu điểm số. Vui lòng chọn mốc điểm bạn mong muốn đạt được.'
-              : 'No target score set yet. Choose the score milestone you want to achieve.',
-        skills: isVi
-          ? ['Chứng chỉ hoàn thành', 'Thống kê năng lực', 'ETS Benchmark']
-          : ['Completion Certificate', 'Performance Analytics', 'ETS Benchmark'],
+            ? t('roadmapExtra.phase5TargetDesc', { target: targetScore })
+            : t('roadmapExtra.phase5NoTargetDesc'),
+        skills: ['Chứng chỉ hoàn thành', 'Thống kê năng lực', 'ETS Benchmark'],
         actionRoute: '/toeic',
-        actionLabel: isVi ? 'Thi thử xác nhận' : 'Take Confirmation Test',
+        actionLabel: t('roadmapExtra.phase5Action'),
       },
     ]
-  }, [hasPlacementTested, currentScore, learnedWordsCount, coursesProgress, examHistory, targetScore, isVi])
+  }, [hasPlacementTested, currentScore, learnedWordsCount, coursesProgress, examHistory, targetScore, is4Skills, maxScore, placement.swTotal, t])
 
   const isLoading = isLoadingCourses || isLoadingExams || isLoadingVocab
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top']}
+    >
       <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
           className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 mr-2.5"
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
-          <ArrowLeft size={18} color={theme.colors.textPrimary} />
+          <ArrowLeft size={18} color={colors.textPrimary} />
         </TouchableOpacity>
-        <View className="flex-1">
-          <Text className="text-base font-black text-textPrimary">{t('roadmap.title')}</Text>
-          <Text className="text-[11px] text-textTertiary font-medium">
-            {targetScore > 0
-              ? isVi
-                ? `Lộ trình mục tiêu: ${targetScore} TOEIC`
-                : `Target roadmap: ${targetScore} TOEIC`
-              : isVi
-                ? 'Lộ trình tối ưu hóa ETS'
-                : 'ETS-Optimized Roadmap'}
+        <View className="flex-1 min-w-0 mr-2">
+          <Text className="text-base font-black text-textPrimary" numberOfLines={1}>{t('roadmap.title')}</Text>
+          <Text className="text-[11px] text-textTertiary font-medium" numberOfLines={1}>
+            {targetScore > 0 ? t('roadmapExtra.headerTarget', { score: targetScore }) : t('roadmapExtra.headerDefault')}
           </Text>
         </View>
-        <View className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center border border-primary/20">
-          <Compass size={18} color={theme.colors.primary} />
+        <View className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center border border-primary/20 shrink-0">
+          <Compass size={18} color={colors.primary} />
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="p-4 gap-3.5 pb-12">
+      <View className="flex-1 bg-background">
+        <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="p-4 gap-3.5 pb-12"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
+      >
         <View className="bg-surface rounded-3xl border border-border/80 p-4 shadow-sm">
-          <View className="flex-row justify-between items-center mb-2.5">
+          <View className="flex-row justify-between items-center gap-2 mb-2.5">
             <TouchableOpacity
               onPress={() => setShowEditTargetModal(true)}
               activeOpacity={0.7}
-              className="flex-row items-center gap-1.5 bg-primary px-3 py-1.5 rounded-xl shadow-sm"
+              className="flex-row items-center gap-1.5 bg-primary px-3 py-1.5 rounded-xl shadow-sm flex-shrink"
             >
               <Target size={14} color="#ffffff" />
-              <Text className="text-xs font-black text-white">
-                {targetScore > 0
-                  ? isVi
-                    ? `Mục tiêu: ${targetScore} TOEIC`
-                    : `Target: ${targetScore} TOEIC`
-                  : isVi
-                    ? 'Đặt mục tiêu TOEIC'
-                    : 'Set TOEIC Target'}
+              <Text className="text-xs font-black text-white flex-shrink" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                {targetScore > 0 ? t('roadmapExtra.targetBadge', { score: targetScore }) : t('roadmapExtra.setTargetBadge')}
               </Text>
               <Edit3 size={11} color="#ffffff" style={{ marginLeft: 2 }} />
             </TouchableOpacity>
 
-            <View className="bg-surfaceSubtle px-2.5 py-1.5 rounded-xl border border-border/60 flex-row items-center gap-1">
-              <Award size={13} color={theme.colors.primary} />
-              <Text className="text-[11px] font-bold text-textSecondary">
-                {currentScore > 0
-                  ? isVi
-                    ? `Hiện tại: ${currentScore} / 990`
-                    : `Current: ${currentScore} / 990`
-                  : isVi
-                    ? 'Chưa có điểm'
-                    : 'No score yet'}
+            <View className="bg-surfaceSubtle px-2.5 py-1.5 rounded-xl border border-border/60 flex-row items-center gap-1 flex-shrink">
+              <Award size={13} color={colors.primary} />
+              <Text className="text-[11px] font-bold text-textSecondary flex-shrink" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
+                {currentScore > 0 ? t('roadmapExtra.currentBadge', { current: currentScore, max: maxScore }) : t('roadmapExtra.noScoreBadge')}
               </Text>
             </View>
           </View>
 
+          <View className="flex-row gap-2 mb-3">
+            {(['2SKILLS', '4SKILLS'] as const).map((mode) => (
+              <TouchableOpacity
+                key={mode}
+                onPress={() => setSkillsMode(mode)}
+                activeOpacity={0.85}
+                className={`flex-1 py-2 px-2 rounded-xl border items-center ${
+                  skillsMode === mode ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border'
+                }`}
+              >
+                <Text
+                  className={`text-xs font-extrabold ${
+                    skillsMode === mode ? 'text-white' : 'text-textSecondary'
+                  }`}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
+                  {mode === '4SKILLS' ? '4 kỹ năng (L&R 990 + S&W 400)' : '2 kỹ năng (/990)'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {is4Skills && (placement.listening > 0 || placement.reading > 0 || placement.speaking > 0 || placement.writing > 0) ? (
+            <View className="flex-row flex-wrap gap-1.5 mb-2.5">
+              <Text className="text-[11px] font-bold text-textSecondary bg-surfaceSubtle px-2 py-0.5 rounded-lg border border-border/60">
+                L: {placement.listening}/495
+              </Text>
+              <Text className="text-[11px] font-bold text-textSecondary bg-surfaceSubtle px-2 py-0.5 rounded-lg border border-border/60">
+                R: {placement.reading}/495
+              </Text>
+              <Text className="text-[11px] font-bold text-textSecondary bg-surfaceSubtle px-2 py-0.5 rounded-lg border border-border/60">
+                S: {placement.speaking}/200
+              </Text>
+              <Text className="text-[11px] font-bold text-textSecondary bg-surfaceSubtle px-2 py-0.5 rounded-lg border border-border/60">
+                W: {placement.writing}/200
+              </Text>
+            </View>
+          ) : null}
+
           <Text className="text-sm font-black text-textPrimary mb-1.5">{t('roadmap.etsRoadmap')}</Text>
           <Text className="text-xs text-textSecondary leading-5">
-            {isVi
-              ? 'Lộ trình học tập thông minh dựa trên kết quả thi đánh giá năng lực thực tế, tiến độ bài giảng và lịch sử thi thử của bạn.'
-              : 'A smart study roadmap built from your actual placement results, lesson progress, and mock exam history.'}
+            {t('roadmapExtra.heroDesc')}
           </Text>
         </View>
 
         <Text className="text-xs font-extrabold text-textPrimary px-1 uppercase tracking-wide">
-          {isVi ? 'Các chặng cột mốc học tập' : 'Learning Milestones'}
+          {t('roadmapExtra.milestonesTitle')}
         </Text>
 
         {isLoading ? (
           <View className="py-12 items-center justify-center">
-            <ActivityIndicator size="small" color={theme.colors.primary} />
-            <Text className="text-xs text-textTertiary mt-2 font-medium">
-              {isVi ? 'Đang đồng bộ dữ liệu lộ trình...' : 'Syncing roadmap data...'}
-            </Text>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text className="text-xs text-textTertiary mt-2 font-medium">{t('roadmapExtra.syncing')}</Text>
           </View>
         ) : (
           <View className="gap-3">
@@ -330,7 +349,7 @@ export default function RoadmapScreen() {
                       ) : isInProgress ? (
                         <Sparkles size={16} color="#ffffff" />
                       ) : (
-                        <Lock size={14} color={theme.colors.textTertiary} />
+                        <Lock size={14} color={colors.textTertiary} />
                       )}
                     </View>
                     {index < checkpoints.length - 1 ? (
@@ -388,8 +407,8 @@ export default function RoadmapScreen() {
                         size={15}
                         color={
                           isCompleted || isInProgress
-                            ? theme.colors.white
-                            : theme.colors.textTertiary
+                            ? colors.white
+                            : colors.textTertiary
                         }
                       />
                     </TouchableOpacity>
@@ -399,7 +418,8 @@ export default function RoadmapScreen() {
             })}
           </View>
         )}
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <UserScoreEditModal
         visible={showEditTargetModal}

@@ -4,6 +4,7 @@ import { Image as ExpoImage } from 'expo-image'
 import {
   BookOpen,
   Check,
+  Heart,
   Infinity as InfinityIcon,
   Trash2,
   User,
@@ -17,22 +18,32 @@ import { AnimatedSkeleton } from '@/components/ui/motion/animated.skeleton'
 interface CartCourseCardProps {
   item: CartItem
   isSelected: boolean
+  isFavorite?: boolean
   effectivePrice: number
   locale: string
   currencyLabel: string
+  lifetimeLabel: string
   removeLabel: string
+  wishlistLabel: string
   onToggle: () => void
+  onOpenCourse: () => void
+  onToggleWishlist?: () => void
   onRemove: () => void
 }
 
 export function CartCourseCard({
   item,
   isSelected,
+  isFavorite = false,
   effectivePrice,
   locale,
   currencyLabel,
+  lifetimeLabel,
   removeLabel,
+  wishlistLabel,
   onToggle,
+  onOpenCourse,
+  onToggleWishlist,
   onRemove,
 }: CartCourseCardProps) {
   const { colors, isDark } = useTheme()
@@ -45,11 +56,7 @@ export function CartCourseCard({
       : 0
 
   return (
-    <AnimatedPressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: isSelected }}
-      accessibilityLabel={item.title}
-      onPress={onToggle}
+    <View
       style={{
         backgroundColor: colors.surface,
         borderRadius: 22,
@@ -82,10 +89,15 @@ export function CartCourseCard({
           gap: 11,
         }}
       >
-        <View
+        <AnimatedPressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: isSelected }}
+          accessibilityLabel={item.title}
+          onPress={onToggle}
+          hitSlop={8}
           style={{
-            width: 22,
-            height: 22,
+            width: 24,
+            height: 24,
             borderRadius: 7,
             alignItems: 'center',
             justifyContent: 'center',
@@ -95,9 +107,12 @@ export function CartCourseCard({
           }}
         >
           {isSelected ? <Check size={13} color="#FFFFFF" strokeWidth={3} /> : null}
-        </View>
+        </AnimatedPressable>
 
-        <View
+        <AnimatedPressable
+          accessibilityRole="button"
+          accessibilityLabel={item.title}
+          onPress={onOpenCourse}
           style={{
             width: 82,
             height: 82,
@@ -146,9 +161,25 @@ export function CartCourseCard({
               </Text>
             </View>
           ) : null}
-        </View>
+        </AnimatedPressable>
 
         <View style={{ flex: 1, gap: 5 }}>
+          {item.category ? (
+            <View
+              style={{
+                alignSelf: 'flex-start',
+                paddingHorizontal: 7,
+                paddingVertical: 2,
+                borderRadius: 6,
+                backgroundColor: isDark ? 'rgba(99, 102, 241, 0.16)' : '#EEF2FF',
+              }}
+            >
+              <Text style={{ fontSize: 9.5, fontWeight: '800', color: colors.primary }}>
+                {item.category.replace(/_/g, ' ')}
+              </Text>
+            </View>
+          ) : null}
+
           <View
             style={{
               flexDirection: 'row',
@@ -157,37 +188,73 @@ export function CartCourseCard({
               gap: 8,
             }}
           >
-            <Text
-              numberOfLines={2}
-              style={{
-                flex: 1,
-                fontSize: 13.5,
-                fontWeight: '800',
-                lineHeight: 19,
-                color: colors.textPrimary,
-                letterSpacing: -0.1,
-              }}
-            >
-              {item.title}
-            </Text>
-
             <AnimatedPressable
               accessibilityRole="button"
-              accessibilityLabel={removeLabel}
-              onPress={onRemove}
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 10,
-                backgroundColor: isDark ? 'rgba(244, 63, 94, 0.14)' : '#FFF1F2',
-                borderWidth: 1,
-                borderColor: isDark ? 'rgba(244, 63, 94, 0.28)' : '#FECDD3',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
+              accessibilityLabel={item.title}
+              onPress={onOpenCourse}
+              style={{ flex: 1 }}
             >
-              <Trash2 size={13} color={colors.error} />
+              <Text
+                numberOfLines={2}
+                style={{
+                  fontSize: 13.5,
+                  fontWeight: '800',
+                  lineHeight: 19,
+                  color: colors.textPrimary,
+                  letterSpacing: -0.1,
+                }}
+              >
+                {item.title}
+              </Text>
             </AnimatedPressable>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {onToggleWishlist ? (
+                <AnimatedPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={wishlistLabel}
+                  onPress={onToggleWishlist}
+                  style={{
+                    width: 30,
+                    height: 30,
+                    borderRadius: 10,
+                    backgroundColor: isFavorite
+                      ? (isDark ? 'rgba(244, 63, 94, 0.18)' : '#FFF1F2')
+                      : colors.surfaceSubtle,
+                    borderWidth: 1,
+                    borderColor: isFavorite
+                      ? (isDark ? 'rgba(244, 63, 94, 0.35)' : '#FECDD3')
+                      : colors.border,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Heart
+                    size={13}
+                    color={isFavorite ? '#F43F5E' : colors.textSecondary}
+                    fill={isFavorite ? '#F43F5E' : 'transparent'}
+                  />
+                </AnimatedPressable>
+              ) : null}
+
+              <AnimatedPressable
+                accessibilityRole="button"
+                accessibilityLabel={removeLabel}
+                onPress={onRemove}
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 10,
+                  backgroundColor: isDark ? 'rgba(244, 63, 94, 0.14)' : '#FFF1F2',
+                  borderWidth: 1,
+                  borderColor: isDark ? 'rgba(244, 63, 94, 0.28)' : '#FECDD3',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Trash2 size={13} color={colors.error} />
+              </AnimatedPressable>
+            </View>
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -227,7 +294,7 @@ export function CartCourseCard({
             >
               <InfinityIcon size={10} color="#10B981" />
               <Text style={{ fontSize: 10, fontWeight: '700', color: '#059669' }}>
-                Trọn đời
+                {lifetimeLabel}
               </Text>
             </View>
           </View>
@@ -267,7 +334,7 @@ export function CartCourseCard({
           </View>
         </View>
       </View>
-    </AnimatedPressable>
+    </View>
   )
 }
 

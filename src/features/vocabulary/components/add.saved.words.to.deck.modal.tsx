@@ -1,5 +1,5 @@
-// Modal đóng gói các từ vựng đã chọn từ Sổ tay vào Bộ thẻ Flashcard (Min 5 từ, Max 30 từ)
-import { useState } from 'react'
+// Modal đóng gói các từ vựng đã chọn từ Sổ tay vào Bộ thẻ Flashcard (Min 5 từ, Max 100 từ)
+import { useRef, useState } from 'react'
 import {
   View,
   Text,
@@ -9,6 +9,9 @@ import {
   ActivityIndicator,
   Share,
 } from 'react-native'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { randomUUID } from 'expo-crypto'
+import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useRouter } from 'expo-router'
 import {
@@ -26,7 +29,15 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { AppModal } from '@/components/ui/modal/app.modal'
-import { showToast } from '@/components/ui/feedback/feedback.service'
+import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useFreeDeckLimitsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
+import {
+  extractDeckQuotaError,
+  FREE_MAX_OWNED_DECKS,
+  isDeckOwnedByUser,
+  isVocabularyVipUser,
+} from '@/features/vocabulary/utils/deck.filter.utils'
 import {
   vocabularyService,
   type SavedMeaningItem,
@@ -34,7 +45,7 @@ import {
 } from '@/features/vocabulary/services/vocabulary.service'
 
 export const MIN_DECK_WORDS = 5
-export const MAX_DECK_WORDS = 30
+export const MAX_DECK_WORDS = 100
 
 interface AddSavedWordsToDeckModalProps {
   visible: boolean
@@ -56,6 +67,8 @@ export function AddSavedWordsToDeckModal({
   const { i18n } = useTranslation()
   const isEn = i18n.language === 'en'
   const router = useRouter()
+  const queryClient = useQueryClient()
+  const activeOpRef = useRef<{ fingerprint: string; operationId: string } | null>(null)
 
   const [mode, setMode] = useState<'create' | 'existing'>('create')
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null)
@@ -76,18 +89,33 @@ export function AddSavedWordsToDeckModal({
   const isMinSatisfied = selectedCount >= MIN_DECK_WORDS
   const isMaxSatisfied = selectedCount <= MAX_DECK_WORDS
 
-  const targetExistingDeck = existingDecks.find((d) => (d._id || d.id) === selectedDeckId)
+  const editableDecks = existingDecks.filter(
+    (d) => (d.creator_type || 'USER').toUpperCase() !== 'SYSTEM',
+  )
+  const authUser = useAuthStore((state) => state.user)
+  const { data: freeDeckLimits } = useFreeDeckLimitsQuery()
+  const ownedDecksLimit = freeDeckLimits?.free_owned_decks_limit ?? FREE_MAX_OWNED_DECKS
+  const isVipUser = isVocabularyVipUser(authUser)
+  const ownedDecksCount = existingDecks.filter((d) => isDeckOwnedByUser(d, userId)).length
+  const isCreateLimitReached = !isVipUser && ownedDecksCount >= ownedDecksLimit
+
+  const targetExistingDeck = editableDecks.find((d) => (d._id || d.id) === selectedDeckId)
   const currentDeckCount = targetExistingDeck?.card_count || 0
   const isExistingDeckOverflow =
     mode === 'existing' && targetExistingDeck && currentDeckCount + selectedCount > MAX_DECK_WORDS
+  const isForkCreateBlocked =
+    mode === 'existing' &&
+    Boolean(targetExistingDeck) &&
+    !isDeckOwnedByUser(targetExistingDeck!, userId) &&
+    isCreateLimitReached
 
   const canSubmit =
     !isSubmitting &&
     isMinSatisfied &&
     isMaxSatisfied &&
     (mode === 'create'
-      ? deckName.trim().length > 0
-      : Boolean(selectedDeckId) && !isExistingDeckOverflow)
+      ? deckName.trim().length > 0 && !isCreateLimitReached
+      : Boolean(selectedDeckId) && !isExistingDeckOverflow && !isForkCreateBlocked)
 
   const handleClose = () => {
     if (isSubmitting) return
@@ -114,61 +142,86 @@ export function AddSavedWordsToDeckModal({
   const handleSubmit = async () => {
     if (!canSubmit) return
 
+    const sortedWordKeys = selectedWords
+      .map((w) => `${w.lexical_item_id}:${w.meaning_index}`)
+      .sort()
+      .join(',')
+    const fingerprint = JSON.stringify({
+      mode,
+      deckId: selectedDeckId || '',
+      deckName: deckName.trim(),
+      visibility,
+      removeAfterAdd,
+      words: sortedWordKeys,
+    })
+    const storageKey = `vocab-package-op:${userId || 'guest'}:${fingerprint}`
+
     try {
       setIsSubmitting(true)
-      let targetDeckId = selectedDeckId
+      let operationId =
+        activeOpRef.current?.fingerprint === fingerprint
+          ? activeOpRef.current.operationId
+          : null
 
-      // 1. Tạo bộ thẻ mới nếu ở tab 'create'
-      if (mode === 'create') {
-        const newDeck = await vocabularyService.createDeck({
-          name: deckName.trim(),
-          description:
-            deckDescription.trim() ||
-            (isEn ? 'Personal notebook deck' : 'Bộ thẻ tạo từ sổ tay cá nhân'),
-          visibility,
-          settings: {
-            target_band: targetBand,
-          },
-        })
-
-        targetDeckId = newDeck._id || (newDeck as { id?: string }).id || null
-
-        if (targetDeckId) {
-          try {
-            await vocabularyService.enrollDeck(targetDeckId)
-          } catch {}
-        }
+      if (!operationId) {
+        try {
+          operationId = await AsyncStorage.getItem(storageKey)
+        } catch {}
+      }
+      if (!operationId) {
+        operationId = randomUUID()
+        activeOpRef.current = { fingerprint, operationId }
+        try {
+          await AsyncStorage.setItem(storageKey, operationId)
+        } catch {}
       }
 
-      if (!targetDeckId) {
-        throw new Error(isEn ? 'Cannot identify target deck' : 'Không thể xác định bộ thẻ mục tiêu')
-      }
-
-      // 2. Thêm từng từ vào bộ thẻ
-      for (const word of selectedWords) {
-        await vocabularyService.addCardToDeck(targetDeckId, {
+      const res = await vocabularyService.packageSavedWords({
+        operation_id: operationId,
+        ...(mode === 'existing' && selectedDeckId ? { deck_id: selectedDeckId } : {}),
+        ...(mode === 'create'
+          ? {
+              name: deckName.trim(),
+              description:
+                deckDescription.trim() ||
+                (isEn ? 'Personal notebook deck' : 'Bộ thẻ tạo từ sổ tay cá nhân'),
+              visibility,
+              settings: { target_band: targetBand },
+            }
+          : {}),
+        words: selectedWords.map((word) => ({
           lexical_item_id: word.lexical_item_id,
           meaning_index: word.meaning_index,
-          front_text: word.word,
-          back_text: word.meaning,
-        })
-      }
+          word: word.word,
+          meaning: word.meaning,
+          part_of_speech: word.part_of_speech,
+          ipa: word.ipa,
+          cefr: word.cefr,
+          examples: word.examples,
+          audio_us: word.audio_us,
+          audio_uk: word.audio_uk,
+        })),
+        remove_after_add: removeAfterAdd,
+      })
 
-      // 3. Nếu bật xóa khỏi sổ tay
-      const removedIds: string[] = []
-      if (removeAfterAdd && userId) {
-        for (const word of selectedWords) {
-          try {
-            await vocabularyService.unsaveVocabulary(userId, word.lexical_item_id, word.meaning_index)
-            removedIds.push(word.saved_id)
-          } catch {}
-        }
-      }
+      const targetDeckId = res.deck_id || selectedDeckId || ''
+      const removedIds =
+        Array.isArray(res.removed_ids) && res.removed_ids.length > 0
+          ? res.removed_ids
+          : removeAfterAdd
+            ? selectedWords.map((w) => w.saved_id)
+            : []
 
-      if (mode === 'create') {
+      activeOpRef.current = null
+      try {
+        await AsyncStorage.removeItem(storageKey)
+      } catch {}
+      void queryClient.invalidateQueries({ queryKey: ['vocabulary'] })
+
+      if (mode === 'create' && targetDeckId) {
         setCreatedSuccess({
           deckId: targetDeckId,
-          deckName: deckName.trim(),
+          deckName: res.deck_name || deckName.trim(),
           visibility,
           removedIds,
         })
@@ -176,7 +229,26 @@ export function AddSavedWordsToDeckModal({
         onSuccess(removedIds)
         handleClose()
       }
-    } catch {
+    } catch (err) {
+      const quotaErr = extractDeckQuotaError(err)
+      if (quotaErr) {
+        showConfirm({
+          title: isEn ? 'Free Plan Limit Reached' : 'Đạt giới hạn gói Miễn phí',
+          message:
+            quotaErr.message ||
+            (isEn
+              ? `Free plan allows creating up to ${FREE_MAX_OWNED_DECKS} personal decks. Upgrade to VIP for unlimited decks!`
+              : `Gói Miễn phí chỉ tạo tối đa ${FREE_MAX_OWNED_DECKS} bộ thẻ cá nhân. Vui lòng nâng cấp VIP để tạo không giới hạn!`),
+          confirmText: isEn ? 'Upgrade VIP' : 'Nâng cấp VIP',
+          cancelText: isEn ? 'Later' : 'Để sau',
+          variant: 'primary',
+          onConfirm: () => {
+            handleClose()
+            router.push('/upgrade')
+          },
+        })
+        return
+      }
       showToast({
         title: isEn ? 'Error' : 'Lỗi',
         message:
@@ -383,6 +455,32 @@ export function AddSavedWordsToDeckModal({
             </View>
           )}
 
+          {/* Cảnh báo giới hạn tạo bộ thẻ gói Free */}
+          {isCreateLimitReached && (mode === 'create' || isForkCreateBlocked) ? (
+            <View className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 flex-row items-center justify-between gap-2">
+              <View className="flex-row items-start gap-2 flex-1">
+                <AlertCircle size={15} color="#d97706" style={{ marginTop: 1 }} />
+                <Text className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 flex-1 leading-4">
+                  {isEn
+                    ? `Free plan allows max ${ownedDecksLimit} personal decks (${ownedDecksCount}/${ownedDecksLimit}). Upgrade to VIP for unlimited decks.`
+                    : `Gói Miễn phí tạo tối đa ${ownedDecksLimit} bộ thẻ cá nhân (${ownedDecksCount}/${ownedDecksLimit}). Nâng cấp VIP để tạo không giới hạn.`}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => {
+                  handleClose()
+                  router.push('/upgrade')
+                }}
+                activeOpacity={0.8}
+                className="bg-amber-500 px-2.5 py-1.5 rounded-xl shrink-0"
+              >
+                <Text className="text-[10px] font-black text-white">
+                  {isEn ? 'Go VIP' : 'Nâng cấp'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
           {/* Mode Switcher */}
           <View className="flex-row bg-surfaceSubtle p-1 rounded-2xl border border-border/80">
             <TouchableOpacity
@@ -539,10 +637,10 @@ export function AddSavedWordsToDeckModal({
               </View>
             </View>
           ) : (
-            /* Mode 2: Existing Decks List */
+            /* Mode 2: Existing Decks List (loại trừ bộ thẻ hệ thống vượt ngưỡng 30 thẻ) */
             <View className="gap-2">
-              {existingDecks.length > 0 ? (
-                existingDecks.map((deck, idx) => {
+              {editableDecks.length > 0 ? (
+                editableDecks.map((deck, idx) => {
                   const deckId = deck._id || deck.id || ''
                   const isSelected = selectedDeckId === deckId
                   const count = deck.card_count || 0

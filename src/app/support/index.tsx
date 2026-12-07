@@ -6,12 +6,13 @@ import {
   TouchableOpacity,
   ScrollView,
   RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Headphones } from 'lucide-react-native'
+import { ArrowLeft } from 'lucide-react-native'
 import { SupportHero } from '@/features/support/components/support.hero'
 import { SupportChannels } from '@/features/support/components/support.channels'
 import { SupportFaqList } from '@/features/support/components/support.faq.list'
@@ -57,7 +58,13 @@ export default function SupportScreen() {
   }
 
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}>
+    <SafeAreaView
+      edges={['top']}
+      style={{
+        flex: 1,
+        backgroundColor: Platform.OS === 'ios' ? colors.surface : colors.background,
+      }}
+    >
       <View
         style={{
           flexDirection: 'row',
@@ -96,25 +103,11 @@ export default function SupportScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          onPress={() => setTicketModalVisible(true)}
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 16,
-            backgroundColor: colors.primarySoft,
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderWidth: 1,
-            borderColor: 'rgba(43, 53, 206, 0.2)',
-          }}
-          activeOpacity={0.7}
-        >
-          <Headphones size={18} color={colors.primary} />
-        </TouchableOpacity>
+        <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
@@ -183,7 +176,8 @@ export default function SupportScreen() {
             LingoSphere Mobile • v1.0.1 (Build 58)
           </Text>
         </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       <SupportTicketModal
         visible={ticketModalVisible}

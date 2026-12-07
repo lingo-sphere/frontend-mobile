@@ -7,11 +7,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react-native'
+import { GraduationCap, Search, SlidersHorizontal, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/contexts/theme.context'
 import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
+import { ContextFilter } from '@/features/practice/components/context.filter'
 import {
+  speakingCefrLevels,
   speakingDifficulties,
   speakingParts,
   speakingTypes,
@@ -50,7 +52,7 @@ export function SpeakingExerciseFilters({ filters }: Props) {
             autoCorrect={false}
             returnKeyType="search"
           />
-          {!!filters.searchQuery && (
+          {Boolean(filters.searchQuery) ? (
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={vi ? 'Xóa tìm kiếm' : 'Clear search'}
@@ -59,14 +61,14 @@ export function SpeakingExerciseFilters({ filters }: Props) {
             >
               <X size={16} color={colors.textSecondary} />
             </TouchableOpacity>
-          )}
+          ) : null}
         </View>
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel={
             vi
-              ? 'Bộ lọc dạng bài và độ khó'
-              : 'Exercise type and difficulty filters'
+              ? 'Bộ lọc dạng bài, trình độ và độ khó'
+              : 'Exercise type, CEFR and difficulty filters'
           }
           accessibilityState={{ expanded }}
           onPress={() => setExpanded((value) => !value)}
@@ -77,36 +79,21 @@ export function SpeakingExerciseFilters({ filters }: Props) {
           }`}
         >
           <SlidersHorizontal size={20} color={colors.primary} />
-          {filters.activeFilterCount > 0 && (
+          {filters.activeFilterCount > 0 ? (
             <View className="absolute -right-1 -top-1 h-5 min-w-5 items-center justify-center rounded-full border-2 border-surface bg-primary px-1">
               <Text className="text-[9px] font-bold text-white">
                 {filters.activeFilterCount}
               </Text>
             </View>
-          )}
+          ) : null}
         </TouchableOpacity>
       </View>
 
-      <View className="flex-row items-center justify-between gap-2">
-        <Text className="flex-1 text-[11px] font-bold text-textSecondary">
-          {selectedPart ? (vi ? selectedPart.vi : selectedPart.en) : ''}
+      {selectedPart ? (
+        <Text className="text-[11px] font-bold text-textSecondary">
+          {vi ? selectedPart.vi : selectedPart.en}
         </Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityState={{ expanded }}
-          onPress={() => setExpanded((value) => !value)}
-          className="flex-row items-center gap-1 py-1"
-        >
-          <Text className="text-[11px] font-semibold text-primary">
-            {vi ? 'Lọc chi tiết' : 'More filters'}
-          </Text>
-          <ChevronDown
-            size={13}
-            color={colors.primary}
-            style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
-          />
-        </TouchableOpacity>
-      </View>
+      ) : null}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -127,8 +114,13 @@ export function SpeakingExerciseFilters({ filters }: Props) {
         ))}
       </ScrollView>
 
-      {expanded && (
+      {expanded ? (
         <View className="gap-3 border-t border-border pt-3">
+          <ContextFilter
+            domain="SPEAKING"
+            value={filters.selectedContext}
+            onChange={filters.setSelectedContext}
+          />
           <Text className="text-[10px] font-bold uppercase tracking-wider text-textTertiary">
             {vi ? 'Dạng bài luyện' : 'Exercise type'}
           </Text>
@@ -145,6 +137,25 @@ export function SpeakingExerciseFilters({ filters }: Props) {
                 icon={type.icon}
                 selected={filters.selectedType === type.id}
                 onPress={() => filters.setSelectedType(type.id)}
+              />
+            ))}
+          </ScrollView>
+          <Text className="text-[10px] font-bold uppercase tracking-wider text-textTertiary">
+            {vi ? 'Trình độ CEFR' : 'CEFR level'}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8, paddingBottom: 2 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            {speakingCefrLevels.map((cefr) => (
+              <AnimatedSelectionChip
+                key={cefr.id}
+                label={vi ? cefr.vi : cefr.en}
+                icon={cefr.id === 'ALL' ? GraduationCap : undefined}
+                selected={filters.selectedCefr === cefr.id}
+                onPress={() => filters.setSelectedCefr(cefr.id)}
               />
             ))}
           </ScrollView>
@@ -168,7 +179,7 @@ export function SpeakingExerciseFilters({ filters }: Props) {
             ))}
           </ScrollView>
         </View>
-      )}
+      ) : null}
     </View>
   )
 }

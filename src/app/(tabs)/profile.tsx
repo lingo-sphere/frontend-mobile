@@ -1,5 +1,4 @@
-// Màn hình hồ sơ học viên hiển thị thông tin tài khoản, thống kê điểm số và các tùy chọn cài đặt
-import { showProgressWebNotice } from '@/features/progress/services/progress.web.notice'
+// Màn hình Hồ sơ học viên tối giản chuẩn Native: gộp chỉ số Streak/Đầu vào/Mục tiêu, bỏ trùng lặp và bỏ hộp icon cầu vồng
 import { useState } from 'react'
 import {
   View,
@@ -15,23 +14,19 @@ import { useTranslation } from 'react-i18next'
 import {
   User as UserIcon,
   Crown,
-  Flame,
-  Target,
   Globe,
   ChevronRight,
   HelpCircle,
-  Edit3,
   Award,
   Settings,
   Lock,
   TrendingUp,
+  FileEdit,
   History,
-  ArrowRight,
-  Sparkles,
-  ShieldCheck,
-  Camera,
+  Heart,
   Moon,
   Sun,
+  type LucideIcon,
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { changeLanguage } from '@/i18n/i18n.config'
@@ -44,13 +39,86 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 import { AnimatedSwitch } from '@/components/ui/motion/animated.switch'
 
+interface ProfileRowProps {
+  icon: LucideIcon
+  label: string
+  subtitle?: string
+  badge?: string
+  isLast?: boolean
+  onPress: () => void
+}
+
+function ProfileMenuRow({ icon: Icon, label, subtitle, badge, isLast = false, onPress }: ProfileRowProps) {
+  const { colors } = useTheme()
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.72}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 15,
+        paddingVertical: 13,
+        gap: 12,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
+        <Icon size={18} color={colors.textSecondary} strokeWidth={1.85} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: colors.textPrimary }} numberOfLines={1}>
+            {label}
+          </Text>
+          {subtitle ? (
+            <Text style={{ fontSize: 11.5, color: colors.textTertiary, marginTop: 1 }} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        {badge ? (
+          <View
+            style={{
+              backgroundColor: colors.surfaceSubtle,
+              paddingHorizontal: 6,
+              paddingVertical: 2,
+              borderRadius: 6,
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}
+          >
+            <Text style={{ fontSize: 10, fontWeight: '800', color: colors.textSecondary }}>{badge}</Text>
+          </View>
+        ) : null}
+        <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2} />
+      </View>
+      {!isLast ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 45,
+            right: 0,
+            bottom: 0,
+            height: 1,
+            backgroundColor: colors.borderLight,
+          }}
+        />
+      ) : null}
+    </TouchableOpacity>
+  )
+}
+
 export default function ProfileScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark, setTheme } = useTheme()
   const user = useAuthStore((s) => s.user)
   const checkAuth = useAuthStore((s) => s.checkAuth)
   const avatarUri = resolveMediaUrl(user?.avatar_url)
+
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
@@ -80,10 +148,35 @@ export default function ProfileScreen() {
     : user?.target_toeic_2skills_score ?? user?.target_toeic_score ?? 0
   const targetScore = rawActiveTarget > 0 ? rawActiveTarget : null
 
+  const cardSurface = {
+    backgroundColor: colors.surface,
+    borderRadius: 18,
+    borderCurve: 'continuous' as const,
+    borderWidth: 1,
+    borderColor: isDark ? colors.border : '#E6EAF2',
+    overflow: 'hidden' as const,
+  }
+
+  const speakingScore = user?.placement_speaking_score ?? user?.placement_4skills_speaking_score
+  const writingScore = user?.placement_writing_score ?? user?.placement_4skills_writing_score
+  const placementParts: string[] = []
+  if (user?.placement_listening_score != null) {
+    placementParts.push(`${isVi ? 'Nghe' : 'L'} ${user.placement_listening_score}`)
+  }
+  if (user?.placement_reading_score != null) {
+    placementParts.push(`${isVi ? 'Đọc' : 'R'} ${user.placement_reading_score}`)
+  }
+  if (speakingScore != null) {
+    placementParts.push(`${isVi ? 'Nói' : 'S'} ${speakingScore}`)
+  }
+  if (writingScore != null) {
+    placementParts.push(`${isVi ? 'Viết' : 'W'} ${writingScore}`)
+  }
+
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 30, gap: 18 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -94,43 +187,31 @@ export default function ProfileScreen() {
           />
         }
       >
-        <View className="relative overflow-hidden rounded-3xl bg-[#0f172a] p-5 shadow-sm border border-slate-800 mb-5">
-          <View className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-primary/25 pointer-events-none" />
-          <View className="absolute -left-8 -bottom-8 w-28 h-28 rounded-full bg-indigo-500/20 pointer-events-none" />
-
-          <View className="flex-row items-center justify-between mb-4">
-            <View className="flex-row items-center gap-1.5 bg-slate-800/80 px-2.5 py-1 rounded-xl border border-slate-700">
-              <ShieldCheck size={12} color="#38bdf8" />
-              <Text className="text-[10px] font-black text-slate-300 uppercase tracking-wider">
-                {t('profile.officialLearner')}
-              </Text>
-            </View>
-
-            {isPremium ? (
-              <View className="flex-row items-center bg-amber-400 px-2.5 py-1 rounded-xl gap-1">
-                <Crown size={12} color="#451a03" />
-                <Text className="text-[10px] font-black text-amber-950 uppercase tracking-wider">{t('profile.vipPro')}</Text>
-              </View>
-            ) : (
-              <TouchableOpacity
-                onPress={() => router.push('/upgrade')}
-                className="flex-row items-center bg-amber-500/20 px-2.5 py-1 rounded-xl border border-amber-500/30 gap-1"
-                activeOpacity={0.8}
-              >
-                <Sparkles size={11} color="#f59e0b" />
-                <Text className="text-[10px] font-black text-amber-400 uppercase">{t('profile.upgradeVip')}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          <View className="flex-row items-center justify-between">
-            <View className="flex-row items-center flex-1 mr-3">
-              <TouchableOpacity
-                onPress={() => setShowEditModal(true)}
-                activeOpacity={0.8}
-                className="relative mr-3.5"
-              >
-                <View className="w-14 h-14 rounded-full bg-slate-800 border-2 border-primary/40 items-center justify-center overflow-hidden">
+        <View style={cardSurface}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: 16,
+              gap: 12,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, minWidth: 0, gap: 13 }}>
+              <TouchableOpacity onPress={() => setShowEditModal(true)} activeOpacity={0.82}>
+                <View
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 28,
+                    backgroundColor: colors.primarySoft,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    overflow: 'hidden',
+                  }}
+                >
                   {avatarUri && failedAvatarUri !== avatarUri ? (
                     <ExpoImage
                       source={{ uri: avatarUri }}
@@ -139,336 +220,427 @@ export default function ProfileScreen() {
                       onError={() => setFailedAvatarUri(avatarUri)}
                     />
                   ) : (
-                    <UserIcon size={26} color="#818cf8" />
+                    <UserIcon size={24} color={colors.primary} strokeWidth={1.9} />
                   )}
-                </View>
-                <View className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-primary border-2 border-slate-900 items-center justify-center">
-                  <Camera size={11} color="#ffffff" />
                 </View>
               </TouchableOpacity>
 
-              <View className="flex-1">
-                <Text className="text-lg font-black text-white leading-6" numberOfLines={1}>
-                  {user?.full_name || t('profile.defaultLearnerName')}
-                </Text>
-                <Text className="text-xs text-slate-400 mt-0.5" numberOfLines={1}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text
+                    style={{
+                      fontSize: 17,
+                      fontWeight: '800',
+                      color: colors.textPrimary,
+                      letterSpacing: -0.25,
+                      flexShrink: 1,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {user?.full_name || t('profile.defaultLearnerName')}
+                  </Text>
+                  {isPremium ? (
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 3,
+                        backgroundColor: '#FEF3C7',
+                        paddingHorizontal: 6,
+                        paddingVertical: 2,
+                        borderRadius: 6,
+                      }}
+                    >
+                      <Crown size={10} color="#B45309" strokeWidth={2.4} />
+                      <Text style={{ fontSize: 10, fontWeight: '900', color: '#92400E' }}>VIP</Text>
+                    </View>
+                  ) : null}
+                </View>
+
+                <Text
+                  style={{ fontSize: 12.5, color: colors.textSecondary, marginTop: 2 }}
+                  numberOfLines={1}
+                >
                   {user?.email || 'learner@lingosphere.vn'}
                 </Text>
-              </View>
-            </View>
 
-            <TouchableOpacity
-              className="w-10 h-10 rounded-2xl bg-slate-800 border border-slate-700 items-center justify-center"
-              onPress={() => setShowEditModal(true)}
-              activeOpacity={0.7}
-            >
-              <Edit3 size={16} color="#818cf8" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View className="bg-surface rounded-3xl p-4 border border-border shadow-xs mb-5 flex-row items-center justify-between">
-          <View className="flex-1 flex-row items-center justify-center gap-2 py-1">
-            <View className="w-9 h-9 rounded-2xl bg-streakSoft border border-streak/25 items-center justify-center">
-              <Flame size={18} color="#ea580c" />
-            </View>
-            <View>
-              <Text className="text-base font-black text-textPrimary leading-snug">{user?.streak_count || 0}</Text>
-              <Text className="text-[10px] font-bold text-textTertiary">{t('profile.streakTitle')}</Text>
-            </View>
-          </View>
-
-          <View className="w-[1px] h-7 bg-border" />
-
-          <TouchableOpacity
-            className="flex-1 flex-row items-center justify-center gap-2 py-1"
-            onPress={() => setShowScoreModal(true)}
-            activeOpacity={0.7}
-          >
-            <View className="w-9 h-9 rounded-2xl bg-primarySoft border border-primary/20 items-center justify-center">
-              <Target size={18} color={colors.primary} />
-            </View>
-            <View>
-              <View className="flex-row items-center gap-1.5">
-                <Text className="text-base font-black text-primary leading-snug">
-                  {targetScore ? `${targetScore}+` : i18n.language === 'en' ? 'Set Goal' : 'Chưa đặt'}
-                </Text>
-                <View className="bg-primarySoft px-1.5 py-0.5 rounded-md border border-primary/20">
-                  <Text className="text-[9px] font-black text-primary">
-                    {is4SkillsTarget ? '4 KN' : '2 KN'}
+                {user?.bio ? (
+                  <Text
+                    style={{ fontSize: 12, color: colors.textTertiary, marginTop: 3, lineHeight: 16.5 }}
+                    numberOfLines={2}
+                  >
+                    {user.bio}
                   </Text>
-                </View>
-              </View>
-              <Text className="text-[10px] font-bold text-primary">{t('profile.editTargetScore')}</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        <View className="bg-surface rounded-3xl p-5 border border-border mb-5 shadow-xs">
-          <View className="flex-row items-center justify-between mb-3.5">
-            <View className="flex-row items-center gap-2.5">
-              <View className="w-9 h-9 rounded-2xl bg-primarySoft border border-primary/20 items-center justify-center">
-                <Award size={18} color={colors.primary} />
-              </View>
-              <View>
-                <Text className="text-sm font-black text-textPrimary leading-snug">{t('profile.diagnosticTestTitle')}</Text>
-                <Text className="text-[10px] text-textTertiary font-semibold">{t('profile.diagnosticTestSubtitle')}</Text>
+                ) : null}
               </View>
             </View>
 
             <TouchableOpacity
-              onPress={() => router.push('/placement-test' as never)}
-              className="bg-primary px-3.5 py-1.5 rounded-xl shadow-xs"
-              activeOpacity={0.8}
+              onPress={() => setShowEditModal(true)}
+              activeOpacity={0.75}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 10,
+                borderCurve: 'continuous',
+                backgroundColor: colors.surfaceSubtle,
+              }}
             >
-              <Text className="text-[11px] font-black text-white">
-                {user?.placement_test_score ? t('profile.retakeTest') : t('profile.takeTest')}
+              <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
+                {isVi ? 'Sửa' : 'Edit'}
               </Text>
             </TouchableOpacity>
           </View>
 
-          {user?.placement_test_score ? (
-            <View className="flex-row items-center justify-around bg-surfaceSubtle py-3 px-2 rounded-2xl border border-borderLight">
-              <View className="items-center">
-                <Text className="text-lg font-black text-primary">{user.placement_test_score}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary mt-0.5">{t('profile.totalScore')}</Text>
+          {!isPremium ? (
+            <TouchableOpacity
+              onPress={() => router.push('/upgrade')}
+              activeOpacity={0.82}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: 16,
+                paddingVertical: 11,
+                backgroundColor: isDark ? '#171C36' : '#18181B',
+                gap: 10,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+                <Crown size={15} color="#FBBF24" strokeWidth={2.2} />
+                <Text
+                  style={{ fontSize: 12.5, fontWeight: '700', color: '#F8FAFC', flexShrink: 1 }}
+                  numberOfLines={1}
+                >
+                  {isVi ? 'Nâng cấp VIP mở khóa không giới hạn' : 'Upgrade to VIP for unlimited access'}
+                </Text>
               </View>
-              <View className="w-[1px] h-7 bg-border" />
-              <View className="items-center">
-                <Text className="text-lg font-black text-textPrimary">{user.placement_listening_score ?? '-'}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary mt-0.5">{t('profile.listeningScore')}</Text>
-              </View>
-              <View className="w-[1px] h-7 bg-border" />
-              <View className="items-center">
-                <Text className="text-lg font-black text-textPrimary">{user.placement_reading_score ?? '-'}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary mt-0.5">{t('profile.readingScore')}</Text>
-              </View>
-            </View>
-          ) : (
-            <Text className="text-xs text-textSecondary leading-5">
-              {t('profile.notTakenDiagnostic')}
-            </Text>
-          )}
+              <ChevronRight size={15} color="#FDE68A" />
+            </TouchableOpacity>
+          ) : null}
         </View>
 
-        <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
-          <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-3.5 bg-amber-500 rounded-full" />
-            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wider">
-              {t('profile.badgesSectionTitle')}
-            </Text>
+        <View style={cardSurface}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14 }}>
+            <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6 }}>
+              <Text
+                style={{
+                  fontSize: 18,
+                  fontWeight: '900',
+                  color: '#EA580C',
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {user?.streak_count || 0}
+              </Text>
+              <Text
+                style={{ fontSize: 11, fontWeight: '600', color: colors.textTertiary, marginTop: 2 }}
+                numberOfLines={1}
+              >
+                {t('profile.streakTitle')}
+              </Text>
+            </View>
+
+            <View style={{ width: 1, height: 30, backgroundColor: colors.borderLight }} />
+
+            <TouchableOpacity
+              onPress={() => router.push('/placement-test' as never)}
+              activeOpacity={0.72}
+              style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6 }}
+            >
+              <Text
+                style={{
+                  fontSize: 18,
+                  fontWeight: '900',
+                  color: colors.textPrimary,
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {user?.placement_test_score ? user.placement_test_score : '—'}
+              </Text>
+              <Text
+                style={{ fontSize: 11, fontWeight: '600', color: colors.textTertiary, marginTop: 2 }}
+                numberOfLines={1}
+              >
+                {isVi ? 'Đầu vào' : 'Placement'}
+              </Text>
+            </TouchableOpacity>
+
+            <View style={{ width: 1, height: 30, backgroundColor: colors.borderLight }} />
+
+            <TouchableOpacity
+              onPress={() => setShowScoreModal(true)}
+              activeOpacity={0.72}
+              style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6 }}
+            >
+              <Text
+                style={{
+                  fontSize: 18,
+                  fontWeight: '900',
+                  color: colors.primary,
+                  fontVariant: ['tabular-nums'],
+                }}
+                numberOfLines={1}
+              >
+                {targetScore ? `${targetScore}+` : isVi ? 'Đặt' : 'Set'}
+              </Text>
+              <Text
+                style={{ fontSize: 11, fontWeight: '600', color: colors.primary, marginTop: 2 }}
+                numberOfLines={1}
+              >
+                {isVi ? `Mục tiêu · ${is4SkillsTarget ? '4KN' : '2KN'}` : `Goal · ${is4SkillsTarget ? '4S' : '2S'}`}
+              </Text>
+            </TouchableOpacity>
           </View>
+
+          <TouchableOpacity
+            onPress={() => router.push('/placement-test' as never)}
+            activeOpacity={0.75}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 15,
+              paddingVertical: 10,
+              borderTopWidth: 1,
+              borderTopColor: colors.borderLight,
+              backgroundColor: colors.surfaceSubtle,
+              gap: 8,
+            }}
+          >
+            <Text
+              style={{
+                flex: 1,
+                fontSize: 12,
+                fontWeight: '600',
+                color: colors.textSecondary,
+                fontVariant: ['tabular-nums'],
+              }}
+              numberOfLines={1}
+            >
+              {placementParts.length > 0
+                ? placementParts.join(' · ')
+                : isVi
+                  ? 'Chưa làm bài kiểm tra đầu vào TOEIC'
+                  : 'Take placement test to measure your level'}
+            </Text>
+            <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary, flexShrink: 0 }}>
+              {user?.placement_test_score ? t('profile.retakeTest') : t('profile.takeTest')} ›
+            </Text>
+          </TouchableOpacity>
         </View>
 
         {achievements && achievements.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, marginBottom: 20 }}>
-            {achievements.map((ach, idx) => (
-              <View
-                key={(ach._id as string) || (ach.id as string) || String(idx)}
-                className="w-28 bg-surface rounded-2xl p-3 items-center border border-border shadow-xs"
-              >
-                <View className="w-10 h-10 rounded-2xl items-center justify-center mb-1.5 bg-warningSoft border border-warning/25">
-                  <Award size={20} color="#f59e0b" />
+          <View>
+            <Text
+              style={{
+                fontSize: 15,
+                fontWeight: '800',
+                color: colors.textPrimary,
+                letterSpacing: -0.2,
+                marginBottom: 10,
+              }}
+            >
+              {t('profile.badgesSectionTitle')}
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+              {achievements.map((ach, idx) => (
+                <View
+                  key={(ach._id as string) || (ach.id as string) || String(idx)}
+                  style={{
+                    width: 112,
+                    backgroundColor: colors.surface,
+                    borderRadius: 16,
+                    borderCurve: 'continuous',
+                    padding: 12,
+                    alignItems: 'center',
+                    borderWidth: 1,
+                    borderColor: isDark ? colors.border : '#E6EAF2',
+                  }}
+                >
+                  <Award size={20} color="#D97706" strokeWidth={2} />
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: '700',
+                      color: colors.textPrimary,
+                      textAlign: 'center',
+                      marginTop: 6,
+                    }}
+                    numberOfLines={1}
+                  >
+                    {(ach.title as string) || (ach.name as string) || 'Badge'}
+                  </Text>
                 </View>
-                <Text className="text-xs font-black text-textPrimary text-center" numberOfLines={1}>
-                  {(ach.title as string) || (ach.name as string) || t('profile.badgeFallback', { defaultValue: 'Badge' })}
-                </Text>
-                <Text className="text-[10px] font-bold text-warning mt-0.5 text-center" numberOfLines={1}>
-                  {t('profile.badgeEarned')}
-                </Text>
-              </View>
-            ))}
-          </ScrollView>
-        ) : (
-          <View className="flex-row justify-between mb-5">
-            <View className="w-[48.5%] bg-surface rounded-3xl py-4 px-2 items-center border border-border shadow-xs">
-              <View className="w-11 h-11 rounded-2xl items-center justify-center mb-2 bg-streakSoft border border-streak/25 shadow-2xs">
-                <Flame size={20} color="#ea580c" />
-              </View>
-              <Text className="text-xs font-extrabold text-textPrimary text-center">{t('profile.badgePersistent')}</Text>
-              <View className="bg-streakSoft px-2.5 py-0.5 rounded-full mt-1.5 border border-streak/25">
-                <Text className="text-[10px] font-black text-streak">{user?.streak_count || 0} {t('profile.badgeDaysUnit')}</Text>
-              </View>
-            </View>
-
-            <View className="w-[48.5%] bg-surface rounded-3xl py-4 px-2 items-center border border-border shadow-xs">
-              <View className="w-11 h-11 rounded-2xl items-center justify-center mb-2 bg-successSoft border border-success/25 shadow-2xs">
-                <Target size={20} color="#059669" />
-              </View>
-              <Text className="text-xs font-extrabold text-textPrimary text-center">{t('profile.badgeTarget')}</Text>
-              <View className="bg-successSoft px-2.5 py-0.5 rounded-full mt-1.5 border border-success/25">
-                <Text className="text-[10px] font-black text-success">
-                  {targetScore ? `${targetScore}+ TOEIC` : is4SkillsTarget ? 'TOEIC 4 KN' : 'TOEIC 2 KN'}
-                </Text>
-              </View>
-            </View>
+              ))}
+            </ScrollView>
           </View>
-        )}
+        ) : null}
 
-        <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
-          <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-3.5 bg-primary rounded-full" />
-            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wider">
-              {t('profile.progressSectionTitle')}
-            </Text>
-          </View>
-        </View>
-
-        <View className="bg-surface rounded-3xl border border-border mb-5 overflow-hidden shadow-xs">
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 border-b border-borderLight active:bg-surfaceSubtle"
-            onPress={showProgressWebNotice}
-            activeOpacity={0.7}
+        <View>
+          <Text
+            style={{
+              fontSize: 15,
+              fontWeight: '800',
+              color: colors.textPrimary,
+              letterSpacing: -0.2,
+              marginBottom: 8,
+            }}
           >
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-successSoft border border-success/20 shadow-2xs">
-                <TrendingUp size={18} color="#059669" />
-              </View>
-              <Text className="text-[13px] font-bold text-textPrimary">{t('profile.progressAnalysis')}</Text>
-            </View>
-            <View className="flex-row items-center gap-1.5">
-              <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border">
-                <Text className="text-[10px] font-extrabold text-textSecondary">WEB</Text>
-              </View>
-              <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 border-b border-borderLight active:bg-surfaceSubtle"
-            onPress={() => router.push('/exam-history')}
-            activeOpacity={0.7}
-          >
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-aiSoft border border-ai/20 shadow-2xs">
-                <History size={18} color="#9333ea" />
-              </View>
-              <Text className="text-[13px] font-bold text-textPrimary">{t('profile.examHistory')}</Text>
-            </View>
-            <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 active:bg-surfaceSubtle"
-            onPress={() => router.push('/upgrade')}
-            activeOpacity={0.7}
-          >
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-warningSoft border border-warning/30 shadow-2xs">
-                <Crown size={18} color="#d97706" />
-              </View>
-              <Text className="text-[13px] font-extrabold text-textPrimary">{t('profile.upgradeVipAccount')}</Text>
-            </View>
-            <View className="flex-row items-center gap-1 bg-amber-100 px-2.5 py-1 rounded-full border border-amber-300">
-              <Text className="text-[10px] font-black text-amber-950 uppercase">{t('profile.upgradeVipBadge')}</Text>
-              <ArrowRight size={11} color="#78350f" />
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        <View className="flex-row items-center justify-between mt-3 mb-3 px-1">
-          <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-3.5 bg-textTertiary rounded-full" />
-            <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wider">
-              {t('profile.settingsSectionTitle')}
-            </Text>
+            {isVi ? 'Học tập' : 'Learning'}
+          </Text>
+          <View style={cardSurface}>
+            <ProfileMenuRow
+              icon={TrendingUp}
+              label={t('profile.progressAnalysis')}
+              badge="WEB"
+              onPress={() => router.push('/progress')}
+            />
+            <ProfileMenuRow
+              icon={History}
+              label={t('profile.examHistory')}
+              onPress={() => router.push('/exam-history')}
+            />
+            <ProfileMenuRow
+              icon={FileEdit}
+              label={t('profile.personalNotes')}
+              onPress={() => router.push('/notes')}
+            />
+            <ProfileMenuRow
+              icon={Heart}
+              label={t('profile.favoriteCourses')}
+              isLast
+              onPress={() => router.push('/wishlist')}
+            />
           </View>
         </View>
 
-        <View className="bg-surface rounded-3xl border border-border mb-6 overflow-hidden shadow-xs">
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 border-b border-borderLight active:bg-surfaceSubtle"
-            onPress={() => router.push('/settings')}
-            activeOpacity={0.7}
+        <View>
+          <Text
+            style={{
+              fontSize: 15,
+              fontWeight: '800',
+              color: colors.textPrimary,
+              letterSpacing: -0.2,
+              marginBottom: 8,
+            }}
           >
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-surfaceSubtle border border-border shadow-2xs">
-                <Settings size={18} color={colors.textSecondary} />
-              </View>
-              <Text className="text-[13px] font-bold text-textPrimary">{t('profile.systemSettings')}</Text>
-            </View>
-            <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
-          </TouchableOpacity>
+            {isVi ? 'Cài đặt' : 'Preferences'}
+          </Text>
+          <View style={cardSurface}>
+            <ProfileMenuRow
+              icon={Settings}
+              label={t('profile.systemSettings')}
+              onPress={() => router.push('/settings')}
+            />
 
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 border-b border-borderLight active:bg-surfaceSubtle"
-            onPress={() => setShowPasswordModal(true)}
-            activeOpacity={0.7}
-          >
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-warningSoft border border-warning/20 shadow-2xs">
-                <Lock size={18} color="#d97706" />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: 15,
+                paddingVertical: 11,
+                gap: 12,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
+                {isDark ? (
+                  <Moon size={18} color={colors.textSecondary} strokeWidth={1.85} />
+                ) : (
+                  <Sun size={18} color={colors.textSecondary} strokeWidth={1.85} />
+                )}
+                <Text style={{ fontSize: 14, fontWeight: '600', color: colors.textPrimary }} numberOfLines={1}>
+                  {t('settings.themeModeTitle')}
+                </Text>
               </View>
-              <Text className="text-[13px] font-bold text-textPrimary">{t('profile.changePassword')}</Text>
-            </View>
-            <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
-          </TouchableOpacity>
-
-          <View className="flex-row items-center justify-between p-3.5 border-b border-borderLight">
-            <View className="flex-row items-center flex-1 min-w-0 mr-3">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-primarySoft border border-primary/20">
-                {isDark ? <Moon size={18} color={colors.primary} /> : <Sun size={18} color={colors.primary} />}
+              <View style={{ width: 50, flexShrink: 0 }}>
+                <AnimatedSwitch
+                  value={isDark}
+                  onValueChange={(enabled) => setTheme(enabled ? 'dark' : 'light')}
+                  accessibilityLabel={t('settings.themeModeTitle')}
+                />
               </View>
-              <View className="flex-1 min-w-0">
-                <Text className="text-[13px] font-bold text-textPrimary">{t('settings.themeModeTitle')}</Text>
-                <Text className="text-[11px] font-medium text-textTertiary mt-0.5">{t('settings.themeModeDesc')}</Text>
-              </View>
-            </View>
-            <View style={{ width: 50, flexShrink: 0 }}>
-              <AnimatedSwitch
-                value={isDark}
-                onValueChange={(enabled) => setTheme(enabled ? 'dark' : 'light')}
-                accessibilityLabel={t('settings.themeModeTitle')}
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: 45,
+                  right: 0,
+                  bottom: 0,
+                  height: 1,
+                  backgroundColor: colors.borderLight,
+                }}
               />
             </View>
-          </View>
 
-          <View className="flex-row items-center justify-between p-3.5 border-b border-borderLight">
-            <View className="flex-row items-center flex-1 min-w-0 mr-3">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-infoSoft border border-info/20 shadow-2xs">
-                <Globe size={18} color="#0284c7" />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: 15,
+                paddingVertical: 11,
+                gap: 12,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
+                <Globe size={18} color={colors.textSecondary} strokeWidth={1.85} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: colors.textPrimary }} numberOfLines={1}>
+                    {t('profile.displayLanguage')}
+                  </Text>
+                  <Text style={{ fontSize: 11.5, color: colors.textTertiary }}>
+                    {isEnglish ? 'English (EN)' : 'Tiếng Việt (VI)'}
+                  </Text>
+                </View>
               </View>
-              <View className="flex-1">
-                <Text className="text-[13px] font-bold text-textPrimary">{t('profile.displayLanguage')}</Text>
-                <Text className="text-[11px] font-medium text-textTertiary mt-0.5">
-                  {isEnglish ? 'EN · English' : 'VI · Tiếng Việt'}
-                </Text>
+              <View style={{ width: 50, flexShrink: 0 }}>
+                <AnimatedSwitch
+                  value={isEnglish}
+                  onValueChange={(next) => void handleToggleLanguage(next)}
+                  accessibilityLabel={t('profile.displayLanguage')}
+                />
               </View>
-            </View>
-            <View style={{ width: 50, flexShrink: 0 }}>
-              <AnimatedSwitch
-                value={isEnglish}
-                onValueChange={(next) => void handleToggleLanguage(next)}
-                accessibilityLabel={t('profile.displayLanguage')}
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  left: 45,
+                  right: 0,
+                  bottom: 0,
+                  height: 1,
+                  backgroundColor: colors.borderLight,
+                }}
               />
             </View>
-          </View>
 
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 active:bg-surfaceSubtle"
-            onPress={() => router.push('/support')}
-            activeOpacity={0.7}
-          >
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-primarySoft border border-primary/20 shadow-2xs">
-                <HelpCircle size={18} color={colors.primary} />
-              </View>
-              <Text className="text-[13px] font-bold text-textPrimary">{t('profile.helpAndSupport')}</Text>
-            </View>
-            <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
-          </TouchableOpacity>
+            <ProfileMenuRow
+              icon={Lock}
+              label={t('profile.changePassword')}
+              onPress={() => setShowPasswordModal(true)}
+            />
+            <ProfileMenuRow
+              icon={HelpCircle}
+              label={t('profile.helpAndSupport')}
+              isLast
+              onPress={() => router.push('/support')}
+            />
+          </View>
         </View>
 
-        <Text className="text-[11px] text-textTertiary text-center mb-2">{t('profile.versionInfo')}</Text>
+        <Text style={{ fontSize: 11, color: colors.textTertiary, textAlign: 'center', marginTop: 2 }}>
+          {t('profile.versionInfo')}
+        </Text>
       </ScrollView>
 
-      {user && (
+      {user ? (
         <ChangePasswordModal
           visible={showPasswordModal}
           userId={user.user_id}
           onClose={() => setShowPasswordModal(false)}
         />
-      )}
+      ) : null}
 
       <UserEditModal
         visible={showEditModal}

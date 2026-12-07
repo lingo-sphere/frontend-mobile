@@ -1,3 +1,4 @@
+import { examScoreSummary } from '../lib/exam.review'
 // Hook quản lý và tổng hợp dữ liệu lịch sử thi TOEIC và kiểm tra khóa học cho ứng dụng di động
 import { useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,6 +28,8 @@ export interface UnifiedTestAttempt {
   submittedAt: string
   durationSeconds?: number
   listeningScore?: number
+  speakingScore?: number | null
+  writingScore?: number | null
   readingScore?: number
   isBestAttempt?: boolean
   status?: string
@@ -83,6 +86,11 @@ export function useExamHistory() {
         (Boolean(attempt.exam_title && /(?:placement|\u0111\u1ea7u\s*v\u00e0o)/i.test(attempt.exam_title)))
       )
 
+      const summary = examScoreSummary(attempt as Record<string, unknown>)
+      const lrScore = summary.lrTotal ?? 0
+      const totalQ = attempt.total_questions || 200
+      const correctQ = attempt.correct_questions || 0
+
       list.push({
         id: String(attempt._id || `toeic_${attempt.exam_id || idx}`),
         sourceType: 'TOEIC',
@@ -93,19 +101,21 @@ export function useExamHistory() {
         subtitle: isPlacement
           ? (attempt.exam_code ? `${t('toeic.placementCode')}: ${attempt.exam_code}` : t('examHistory.evaluation'))
           : (attempt.exam_code ? `${t('toeic.examCodeLabel')}: ${attempt.exam_code}` : undefined),
-        examId: attempt.exam_id,
-        totalQuestions: attempt.total_questions || 200,
-        correctCount: attempt.correct_questions || 0,
-        incorrectCount: Math.max(0, (attempt.total_questions || 200) - (attempt.correct_questions || 0)),
-        scoreDisplay: `${attempt.total_scaled_score || 0}/990`,
-        scoreValue: attempt.total_scaled_score || 0,
-        isPassed: (attempt.total_scaled_score || 0) >= 450,
+        examId: attempt.exam_id || undefined,
+        totalQuestions: totalQ,
+        correctCount: correctQ,
+        incorrectCount: Math.max(0, totalQ - correctQ),
+        scoreDisplay: summary.label,
+        scoreValue: lrScore,
+        isPassed: lrScore >= 450,
         submittedAt: attempt.submitted_at || attempt.created_at || new Date().toISOString(),
         durationSeconds: attempt.total_time_seconds || 0,
-        listeningScore: attempt.listening_scaled_score,
-        readingScore: attempt.reading_scaled_score,
-        isBestAttempt: attempt.is_best_attempt,
-        status: attempt.status,
+        listeningScore: attempt.listening_scaled_score ?? undefined,
+        readingScore: attempt.reading_scaled_score ?? undefined,
+        speakingScore: attempt.speaking_scaled_score ?? null,
+        writingScore: attempt.writing_scaled_score ?? null,
+        isBestAttempt: Boolean(attempt.is_best_attempt),
+        status: attempt.status ?? undefined,
       })
     })
 
@@ -181,7 +191,7 @@ export function useExamHistory() {
     const passRate = Math.round((passed / total) * 100)
     const totalCorrect = unifiedList.reduce((acc, curr) => acc + curr.correctCount, 0)
     const avgScore = Math.round(
-      unifiedList.reduce((acc, curr) => acc + curr.scoreValue, 0) / total
+      unifiedList.filter(item => item.sourceType === 'COURSE').reduce((acc, curr) => acc + curr.scoreValue, 0) / Math.max(1, unifiedList.filter(item => item.sourceType === 'COURSE').length)
     )
 
     return { total, passed, passRate, avgScore, totalCorrect }

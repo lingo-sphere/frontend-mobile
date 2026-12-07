@@ -37,6 +37,11 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
 
   const [fullName, setFullName] = useState(user?.full_name || '')
   const [phoneNumber, setPhoneNumber] = useState(user?.phone_number || '')
+  const [bio, setBio] = useState(user?.bio || '')
+  const [gender, setGender] = useState<string>(user?.gender || '')
+  const [dateOfBirth, setDateOfBirth] = useState(
+    user?.date_of_birth ? String(user.date_of_birth).slice(0, 10) : '',
+  )
   const [avatarUrl, setAvatarUrl] = useState(user?.avatar_url || '')
   const [localPreviewUri, setLocalPreviewUri] = useState<string | null>(null)
   const [failedPreviewUri, setFailedPreviewUri] = useState<string | null>(null)
@@ -55,6 +60,9 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
     if (visible && !wasVisible) {
       setFullName(user?.full_name || '')
       setPhoneNumber(user?.phone_number || '')
+      setBio(user?.bio || '')
+      setGender(user?.gender || '')
+      setDateOfBirth(user?.date_of_birth ? String(user.date_of_birth).slice(0, 10) : '')
       setAvatarUrl(user?.avatar_url || '')
       setLocalPreviewUri(null)
       setFailedPreviewUri(null)
@@ -65,7 +73,15 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
       setIsPickerVisible(false)
       setIsPickerSessionActive(false)
     }
-  }, [visible, user?.full_name, user?.phone_number, user?.avatar_url])
+  }, [
+    visible,
+    user?.full_name,
+    user?.phone_number,
+    user?.bio,
+    user?.gender,
+    user?.date_of_birth,
+    user?.avatar_url,
+  ])
 
   useEffect(() => {
     return () => {
@@ -158,11 +174,23 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
       return
     }
 
+    const dobTrimmed = dateOfBirth.trim()
+    if (dobTrimmed && !/^\d{4}-\d{2}-\d{2}$/.test(dobTrimmed)) {
+      showToast({
+        type: 'warning',
+        message: t('profile.dateOfBirthInvalid'),
+      })
+      return
+    }
+
     try {
       setIsSubmitting(true)
       const updatedUser = await userService.updateProfile({
         full_name: fullName.trim(),
         phone_number: phoneNumber.trim() || undefined,
+        bio: bio.trim(),
+        gender: gender || undefined,
+        date_of_birth: dobTrimmed || undefined,
         avatar_url: avatarUrl,
       })
 
@@ -171,6 +199,9 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
           ...user,
           full_name: updatedUser.full_name || fullName.trim(),
           phone_number: updatedUser.phone_number ?? (phoneNumber.trim() || undefined),
+          bio: updatedUser.bio ?? bio.trim(),
+          gender: updatedUser.gender ?? (gender || undefined),
+          date_of_birth: updatedUser.date_of_birth ?? (dobTrimmed || undefined),
           avatar_url: updatedUser.avatar_url ?? avatarUrl,
         })
       }
@@ -327,6 +358,73 @@ export function UserEditModal({ visible, onClose }: UserEditModalProps) {
                 keyboardType="phone-pad"
               />
             </View>
+          </View>
+
+          <View className="gap-1.5">
+            <Text className="text-xs font-bold text-textSecondary">
+              {t('profile.genderLabel', { defaultValue: 'Giới tính' })}
+            </Text>
+            <View className="flex-row gap-2">
+              {(
+                [
+                  { value: 'MALE', label: t('profile.genderMale', { defaultValue: 'Nam' }) },
+                  { value: 'FEMALE', label: t('profile.genderFemale', { defaultValue: 'Nữ' }) },
+                  { value: 'OTHER', label: t('profile.genderOther', { defaultValue: 'Khác' }) },
+                ] as const
+              ).map((opt) => {
+                const selected = gender === opt.value
+                return (
+                  <TouchableOpacity
+                    key={opt.value}
+                    onPress={() => setGender(opt.value)}
+                    className={`flex-1 py-2.5 rounded-xl border items-center ${
+                      selected ? 'bg-primarySoft border-primary' : 'bg-background border-border'
+                    }`}
+                  >
+                    <Text
+                      className={`text-xs font-bold ${
+                        selected ? 'text-primary' : 'text-textSecondary'
+                      }`}
+                    >
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
+          </View>
+
+          <View className="gap-1.5">
+            <Text className="text-xs font-bold text-textSecondary">
+              {t('profile.dateOfBirthLabel', { defaultValue: 'Ngày sinh (YYYY-MM-DD)' })}
+            </Text>
+            <View className="flex-row items-center bg-background border border-border rounded-xl px-3 h-11">
+              <TextInput
+                className="flex-1 text-xs font-semibold text-textPrimary"
+                value={dateOfBirth}
+                onChangeText={setDateOfBirth}
+                placeholder="2002-08-15"
+                placeholderTextColor={theme.colors.textTertiary}
+              />
+            </View>
+          </View>
+
+          <View className="gap-1.5">
+            <Text className="text-xs font-bold text-textSecondary">
+              {t('profile.bioLabel', { defaultValue: 'Giới thiệu bản thân' })}
+            </Text>
+            <TextInput
+              className="bg-background border border-border rounded-xl px-3 py-2.5 text-xs font-medium text-textPrimary min-h-[76px]"
+              value={bio}
+              onChangeText={setBio}
+              placeholder={t('profile.bioPlaceholder', {
+                defaultValue: 'Mục tiêu học tập, ngành nghề hoặc sở thích...',
+              })}
+              placeholderTextColor={theme.colors.textTertiary}
+              multiline
+              textAlignVertical="top"
+              maxLength={300}
+            />
           </View>
         </View>
       </AppModal>

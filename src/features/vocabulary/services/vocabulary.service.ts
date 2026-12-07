@@ -2,6 +2,12 @@
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
 import {
+  unwrapEnrollmentDecks,
+  wrongWordsStatusParam,
+  normalizeWrongWord,
+  type NormalizedWrongWord,
+} from '@/features/vocabulary/lib/vocabulary.parity'
+import {
   DeckSchema,
   DeckListSchema,
   BackendTopicSchema,
@@ -39,7 +45,114 @@ export interface SavedMeaningItem {
   audio_us?: string
   audio_uk?: string
   saved_at: string
+  speaking_sources?: Array<{
+    part?: number
+    question?: string
+    submitted_at?: string
+    attempt_id?: string
+  }>
 }
+
+export interface LexicalItemDetail {
+  _id?: string
+  id?: string
+  word?: string
+  w?: string
+  ipa?: string
+  p?: string
+  cefr_level?: string
+  l?: string
+  audio_url_us?: string
+  audio_url_uk?: string
+  us?: string
+  uk?: string
+  meanings?: Array<{
+    pos?: string
+    part_of_speech?: string
+    definition?: string
+    meaning_vi?: string
+    examples?: Array<{ en?: string; vi?: string; e?: string; v?: string }>
+    synonyms?: string[]
+    antonyms?: string[]
+    usage_patterns?: string[]
+  }>
+  m?: Array<{
+    p?: string
+    d?: string
+    ex?: Array<{ e?: string; v?: string }>
+    syn?: string[]
+    ant?: string[]
+    pat?: string[]
+  }>
+  usage_notes?: string
+  collocations?: string[]
+  cefr?: string
+}
+
+export interface LearningSessionSummaryItem {
+  session_id: string
+  source_type: string
+  source_id?: string | null
+  session_mode?: string
+  session_type?: string
+  status?: string
+  total_items?: number
+  resolved_count?: number
+  correct_count?: number
+  elapsed_seconds?: number
+  revision?: number
+  deck_title?: string
+  topic_name?: string
+  updated_at?: string
+}
+
+export interface LearningSessionDetailResponse {
+  session_id: string
+  session_key?: string
+  source_type?: string
+  source_id?: string | null
+  session_mode?: string
+  session_type?: string
+  status?: string
+  total_items?: number
+  resolved_count?: number
+  correct_count?: number
+  elapsed_seconds?: number
+  revision?: number
+  draft?: Record<string, unknown> | null
+}
+
+export interface PackageSavedWordsPayload {
+  operation_id: string
+  deck_id?: string
+  name?: string
+  description?: string
+  visibility?: 'PRIVATE' | 'PUBLIC'
+  settings?: Record<string, unknown>
+  words: Array<{
+    lexical_item_id: string
+    meaning_index: number
+    word: string
+    meaning: string
+    part_of_speech?: string
+    ipa?: string
+    cefr?: string
+    examples?: Array<{ en: string; vi?: string }>
+    audio_us?: string
+    audio_uk?: string
+  }>
+  remove_after_add?: boolean
+}
+
+export interface PackageSavedWordsResponse {
+  deck_id: string
+  deck_name?: string
+  added_count?: number
+  removed_ids?: string[]
+  removed_count?: number
+}
+
+export type { NormalizedWrongWord }
 
 export interface SavedVocabularyResponse {
   items: SavedMeaningItem[]
@@ -54,6 +167,20 @@ export interface SavedVocabularyResponse {
 export type { Deck, BackendTopic, BackendIpaSymbol, BackendGrammarPoint, BackendGrammarFormulaDetail, ToeicTip, LookupResponse, SearchHistoryResponse }
 
 export const vocabularyService = {
+  async getFreeDeckLimits(): Promise<{ free_owned_decks_limit: number; free_saved_decks_limit: number }> {
+    try {
+      const data = await api.get<{ free_owned_decks_limit?: number; free_saved_decks_limit?: number }>(
+        '/vocabulary/flashcards/decks/free-limits',
+      )
+      return {
+        free_owned_decks_limit: Math.max(1, Number(data?.free_owned_decks_limit) || 2),
+        free_saved_decks_limit: Math.max(1, Number(data?.free_saved_decks_limit) || 3),
+      }
+    } catch {
+      return { free_owned_decks_limit: 2, free_saved_decks_limit: 3 }
+    }
+  },
+
   async getPublicDecks(params?: { topic_id?: string; cefr_level?: string; search?: string }): Promise<Deck[]> {
     return api.get<Deck[]>(
       API_CONFIG.ENDPOINTS.VOCABULARY.PUBLIC_DECKS,
@@ -126,6 +253,19 @@ export const vocabularyService = {
     )
   },
 
+  async getLexicalItemById(lexicalItemId: string): Promise<LexicalItemDetail> {
+    return api.get<LexicalItemDetail>(API_CONFIG.ENDPOINTS.VOCABULARY.ITEM_BY_ID(lexicalItemId))
+  },
+
+  async autoGenerateAudio(payload: {
+    lexical_item_id?: string
+    word?: string
+    accent?: 'us' | 'uk'
+    cefr_level?: string
+  }): Promise<{ success: boolean; audio_url_us?: string; audio_url_uk?: string }> {
+    return api.post('/vocabulary/audio/auto-generate', payload)
+  },
+
   async lookup(query: string, limit: number = 8): Promise<LookupResponse> {
     return api.get<LookupResponse>(
       API_CONFIG.ENDPOINTS.VOCABULARY.LOOKUP,
@@ -187,7 +327,8 @@ export const vocabularyService = {
   },
 
   async getMyEnrollments(): Promise<Deck[]> {
-    return api.get<Deck[]>(API_CONFIG.ENDPOINTS.VOCABULARY.MY_ENROLLMENTS, undefined, DeckListSchema)
+    const raw = await api.get<unknown>(API_CONFIG.ENDPOINTS.VOCABULARY.MY_ENROLLMENTS)
+    return unwrapEnrollmentDecks(raw)
   },
 
   async updateDeck(
@@ -297,7 +438,7 @@ export const vocabularyService = {
     return api.delete(`${API_CONFIG.ENDPOINTS.VOCABULARY.SAVED}/${lexicalItemId}/${meaningIndex}?user_id=${userId}`)
   },
 
-  async getSavedVocabulary(params?: { page?: number; limit?: number }): Promise<SavedVocabularyResponse> {
+  async getSavedVocabulary(params?: { page?: number; limit?: number; search?: string }): Promise<SavedVocabularyResponse> {
     return api.get<SavedVocabularyResponse>(API_CONFIG.ENDPOINTS.VOCABULARY.SAVED, params as Record<string, unknown>)
   },
 
@@ -322,7 +463,15 @@ export const vocabularyService = {
     session_mode?: string
     session_type?: 'LEARN_NEW' | 'REVIEW'
     session_size?: number
-  }): Promise<{ session_id: string; total_items: number; session_type: string; session_mode: string }> {
+    session_key?: string
+  }): Promise<{
+    session_id: string
+    session_key?: string
+    total_items: number
+    session_type: string
+    session_mode: string
+    revision?: number
+  }> {
     return api.post(API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_START, data)
   },
 
@@ -333,6 +482,11 @@ export const vocabularyService = {
   ): Promise<{
     is_completed: boolean
     session_id?: string
+    question_id?: string
+    queue_item_id?: string
+    meaning_index?: number
+    revision?: number
+    notice?: string
     lexical_item_id?: string
     mode?: string
     progress?: {
@@ -340,7 +494,10 @@ export const vocabularyService = {
       total: number
       current_index?: number
       is_relearning?: boolean
+      is_recovery?: boolean
       unresolved_count?: number
+      recovery_total?: number
+      recovery_resolved?: number
     }
     prompt?: {
       word?: string
@@ -355,6 +512,7 @@ export const vocabularyService = {
       word_length?: number
       context_sentence_en?: string
       context_sentence_vi?: string
+      is_recovery?: boolean
     }
     options?: Array<{ id: string; text: string; word?: string; meaning_vi?: string }>
   }> {
@@ -368,6 +526,8 @@ export const vocabularyService = {
     sessionId: string,
     data: {
       lexical_item_id?: string
+      question_id?: string
+      request_key?: string
       mode?: string
       answer_raw: string
       time_spent_seconds?: number
@@ -381,6 +541,8 @@ export const vocabularyService = {
     message?: string
     is_recovery?: boolean
     is_recovered?: boolean
+    bonus_xp?: number
+    revision?: number
     progress: {
       resolved: number
       total: number
@@ -408,26 +570,52 @@ export const vocabularyService = {
     accuracy_percent: number
     total_items?: number
     assessment_type?: 'TESTED' | 'SELF_REPORTED' | string
+    skill_breakdown?: { meaning: number | null; spelling: number | null; listening: number | null; context: number | null }
+    weak_words?: Array<{ id?: string; _id?: string; word: string; meaning_vi?: string; meaning?: string; ipa?: string }>
+    xp_earned: number
   }> {
     return api.post(API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_COMPLETE(sessionId), {})
   },
 
-  async getWrongWords(params?: { status?: string; page?: number; limit?: number; search?: string }): Promise<{
-    items: Array<{
-      _id: string
-      user_id: string
-      lexical_item_id: string
-      word: string
-      ipa?: string
-      meaning_vi: string
-      part_of_speech?: string
-      audio_url?: string
-      error_count: number
-      recovery_streak: number
-      is_recovered: boolean
-      error_type?: string
-      last_error_at?: string
-    }>
+  async listLearningSessions(): Promise<LearningSessionSummaryItem[]> {
+    const res = await api.get<LearningSessionSummaryItem[] | { items?: LearningSessionSummaryItem[] }>(
+      API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_START,
+    )
+    return Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : []
+  },
+
+  async readLearningSession(sessionId: string): Promise<LearningSessionDetailResponse> {
+    return api.get<LearningSessionDetailResponse>(
+      `${API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_START}/${sessionId}`,
+    )
+  },
+
+  async saveLearningSession(
+    sessionId: string,
+    payload: {
+      action: 'SAVE' | 'PAUSE' | 'RESUME'
+      expected_revision: number
+      elapsed_seconds?: number
+      draft?: Record<string, unknown>
+    },
+  ): Promise<{ revision?: number; status?: string }> {
+    return api.put(
+      `${API_CONFIG.ENDPOINTS.VOCABULARY.LEARNING_SESSION_START}/${sessionId}`,
+      payload,
+    )
+  },
+
+  async packageSavedWords(payload: PackageSavedWordsPayload): Promise<PackageSavedWordsResponse> {
+    return api.post<PackageSavedWordsResponse>('/vocabulary/flashcards/package', payload)
+  },
+
+  async getWrongWords(params?: {
+    status?: 'ACTIVE' | 'RECOVERED' | 'ALL'
+    page?: number
+    limit?: number
+    search?: string
+  }): Promise<{
+    items: NormalizedWrongWord[]
     pagination: {
       page: number
       limit: number
@@ -437,7 +625,34 @@ export const vocabularyService = {
       max_quota: number
     }
   }> {
-    return api.get('/vocabulary/wrong-words', params as Record<string, unknown>)
+    const statusParam = params?.status ? wrongWordsStatusParam(params.status) : undefined
+    const raw = await api.get<{
+      items?: Array<Record<string, unknown>>
+      pagination: {
+        page: number
+        limit: number
+        total: number
+        total_pages: number
+        quota_used: number
+        max_quota: number
+      }
+    }>('/vocabulary/wrong-words', {
+      ...(params?.page ? { page: params.page } : {}),
+      ...(params?.limit ? { limit: params.limit } : {}),
+      ...(params?.search ? { search: params.search } : {}),
+      ...(statusParam ? { status: statusParam } : {}),
+    })
+    return {
+      items: Array.isArray(raw?.items) ? raw.items.map((item) => normalizeWrongWord(item)) : [],
+      pagination: raw?.pagination || {
+        page: params?.page || 1,
+        limit: params?.limit || 12,
+        total: 0,
+        total_pages: 1,
+        quota_used: 0,
+        max_quota: 0,
+      },
+    }
   },
 }
 

@@ -107,6 +107,12 @@ export interface SubmitReadingAttemptPayload {
 
 export interface ReadingAttemptResult {
   _id: string
+  attempt_id?: string
+  passage_title?: string
+  passage_title_vi?: string
+  reading_type?: string
+  cefr_level?: string
+  difficulty_level?: string
   user_id: string
   passage_id: string
   domain: string
@@ -129,6 +135,24 @@ export interface ReadingAttemptResult {
   }
   status: string
   completed_at: string
+}
+
+export type ReadingHistorySort = 'recent' | 'highest' | 'lowest'
+
+export interface ReadingHistoryQueryParams {
+  passage_id?: string
+  reading_type?: string
+  sort?: ReadingHistorySort
+  limit?: number
+  page?: number
+}
+
+export interface ReadingAttemptHistoryPage {
+  items: ReadingAttemptResult[]
+  total: number
+  page: number
+  limit: number
+  total_pages: number
 }
 
 export interface SkillBreakdownItem {
@@ -224,11 +248,11 @@ export interface ReadingSession {
   session_id: string
   revision: number
   status: 'OPEN' | 'SUBMITTED'
-  time_mode: TimerPresetMode
+  time_mode: TimerPresetMode | 'UNTIMED'
   started_at: string
-  deadline_at: string
+  deadline_at: string | null
   server_now: string
-  time_limit_seconds: number
+  time_limit_seconds: number | null
   answers: Record<string, string>
   passage: ReadingPassage
   result?: ReadingAttemptResultEnhanced

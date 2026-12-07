@@ -1,4 +1,12 @@
 // Màn hình Giỏ hàng phong cách Checkout hiện đại cho phép chọn khóa học và thanh toán VietQR tự động
+import { courseKeys } from '@/features/courses/keys/course.keys'
+import { courseService } from '@/features/courses/services/course.service'
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
+import {
+  checkPaymentOrderOnce,
+  isFreeCourseCheckout,
+  mergePaymentOrderStatus,
+} from '@/features/upgrade/lib/payment.order'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -25,12 +33,16 @@ import {
 import { useTheme } from '@/contexts/theme.context'
 import { cartService } from '@/features/cart/services/cart.service'
 import { cartKeys } from '@/features/cart/keys/cart.keys'
+import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
+import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
+import { getCartItemEffectivePrice } from '@/features/cart/lib/cart.display'
 import type { Cart, CartItem } from '@/features/cart/types/cart.types'
 import {
   CartCourseCard,
   CartSkeletonList,
 } from '@/features/cart/components/cart.course.card'
 import { CartOrderSummary } from '@/features/cart/components/cart.order.summary'
+import { CartRecommendedSection } from '@/features/cart/components/cart.recommended.section'
 import {
   subscriptionService,
   type PaymentOrderResponse,
@@ -42,23 +54,25 @@ import { AppModal } from '@/components/ui/modal/app.modal'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 
-function getItemEffectivePrice(item: CartItem): number {
-  const rawPrice = item.price || 0
-  const rawDiscount = item.discount_price || 0
-  return rawDiscount > 0 && rawDiscount < rawPrice ? rawDiscount : rawPrice
-}
-
 export default function CartScreen() {
   const { t, i18n } = useTranslation()
   const { colors, isDark } = useTheme()
   const insets = useSafeAreaInsets()
   const queryClient = useQueryClient()
   const user = useAuthStore((s) => s.user)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
 
-  const [cart, setCart] = useState<Cart | null>(null)
+  const {
+    data: cart = null,
+    isLoading,
+    isError: isCartError,
+    refetch: refetchCartQuery,
+  } = useCartQuery(isAuthenticated)
+  const { isInWishlist, toggleWishlist } = useWishlist(isAuthenticated)
+
   const [selectedCourseIds, setSelectedCourseIds] = useState<string[]>([])
-  const [isLoading, setIsLoading] = useState(true)
   const [isProcessing, setIsProcessing] = useState(false)
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false)
   const [order, setOrder] = useState<PaymentOrderResponse | null>(null)
   const [isPaid, setIsPaid] = useState(false)
   const [isOrderExpired, setIsOrderExpired] = useState(false)
@@ -69,8 +83,9 @@ export default function CartScreen() {
   const hasInitializedSelectionRef = useRef(false)
   const purchasedCourseIdsRef = useRef<string[]>([])
 
-  const syncSelectionWithCart = useCallback((nextCart: Cart | null) => {
-    const validIds = (nextCart?.items || []).map((item) => item.course_id)
+  const syncSelectionWithCart = useCallback((nextCart: Cart | null | undefined) => {
+    if (!nextCart) return
+    const validIds = (nextCart.items || []).map((item) => item.course_id)
     if (!hasInitializedSelectionRef.current) {
       hasInitializedSelectionRef.current = true
       setSelectedCourseIds(validIds)
@@ -80,25 +95,30 @@ export default function CartScreen() {
     setSelectedCourseIds((prev) => prev.filter((id) => validSet.has(id)))
   }, [])
 
-  const fetchCart = useCallback(async (showSpinner = true) => {
+  useEffect(() => {
+    syncSelectionWithCart(cart)
+  }, [cart, syncSelectionWithCart])
+
+  useEffect(() => {
+    if (isCartError) {
+      showToast({ type: 'error', message: t('errors.networkError') })
+    }
+  }, [isCartError, t])
+
+  const fetchCart = useCallback(async (_showSpinner = true) => {
     try {
-      if (showSpinner) setIsLoading(true)
-      const data = await cartService.getCart()
-      setCart(data)
-      syncSelectionWithCart(data)
+      const res = await refetchCartQuery()
+      if (res.data) syncSelectionWithCart(res.data)
     } catch {
       showToast({ type: 'error', message: t('errors.networkError') })
-    } finally {
-      setIsLoading(false)
     }
-  }, [syncSelectionWithCart, t])
+  }, [refetchCartQuery, syncSelectionWithCart, t])
 
   const onRefresh = async () => {
     setRefreshing(true)
     try {
-      const data = await cartService.getCart()
-      setCart(data)
-      syncSelectionWithCart(data)
+      const res = await refetchCartQuery()
+      if (res.data) syncSelectionWithCart(res.data)
     } catch {
       showToast({ type: 'error', message: t('errors.networkError') })
     } finally {
@@ -106,26 +126,21 @@ export default function CartScreen() {
     }
   }
 
-  useEffect(() => {
-    let active = true
-    cartService
-      .getCart()
-      .then((data) => {
-        if (!active) return
-        setCart(data)
-        syncSelectionWithCart(data)
-      })
-      .catch(() => {
-        if (!active) return
-        showToast({ type: 'error', message: t('errors.networkError') })
-      })
-      .finally(() => {
-        if (active) setIsLoading(false)
-      })
-    return () => {
-      active = false
+  const finalizePaidCourses = useCallback(async () => {
+    setIsPaid(true)
+    if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
+    const boughtIds = purchasedCourseIdsRef.current
+    if (boughtIds.length > 0) {
+      await Promise.all(
+        boughtIds.map((courseId) => cartService.removeFromCart(courseId).catch(() => null)),
+      )
     }
-  }, [syncSelectionWithCart, t])
+    await queryClient.invalidateQueries({ queryKey: cartKeys.all })
+    // Mua xong phải làm mới danh sách khóa học đã ghi danh (staleTime 2 phút) như Web.
+    void queryClient.invalidateQueries({ queryKey: courseKeys.all })
+    refreshAfterActivity(queryClient)
+    void fetchCart()
+  }, [fetchCart, queryClient])
 
   useEffect(() => {
     if (order && !isPaid && !isOrderExpired) {
@@ -133,16 +148,9 @@ export default function CartScreen() {
         try {
           const statusRes = await subscriptionService.getPaymentOrderStatus(order.order_code)
           if (statusRes.status === 'PAID') {
-            setIsPaid(true)
-            if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
-            const boughtIds = purchasedCourseIdsRef.current
-            if (boughtIds.length > 0) {
-              await Promise.all(
-                boughtIds.map((courseId) => cartService.removeFromCart(courseId).catch(() => null)),
-              )
-            }
-            await queryClient.invalidateQueries({ queryKey: cartKeys.all })
-            void fetchCart()
+            await finalizePaidCourses()
+          } else if (statusRes.status === 'UNDERPAID') {
+            setOrder((prev) => mergePaymentOrderStatus(prev, statusRes))
           } else if (statusRes.status === 'EXPIRED' || statusRes.status === 'CANCELLED') {
             setIsOrderExpired(true)
             if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
@@ -154,7 +162,30 @@ export default function CartScreen() {
     return () => {
       if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
     }
-  }, [order, isPaid, isOrderExpired, fetchCart, queryClient])
+  }, [order, isPaid, isOrderExpired, finalizePaidCourses])
+
+  const handleCheckOrderStatus = async () => {
+    if (!order || isCheckingStatus) return
+    setIsCheckingStatus(true)
+    try {
+      await checkPaymentOrderOnce({
+        order,
+        locale: i18n.language === 'en' ? 'en-US' : 'vi-VN',
+        currencyLabel: t('common.currency'),
+        translate: t,
+        fetchStatus: (code) => subscriptionService.getPaymentOrderStatus(code),
+        onPaid: finalizePaidCourses,
+        onUpdateOrder: setOrder,
+        onExpired: () => {
+          setIsOrderExpired(true)
+          if (pollIntervalRef.current) clearInterval(pollIntervalRef.current)
+        },
+        onNotify: (toast) => showToast(toast),
+      })
+    } finally {
+      setIsCheckingStatus(false)
+    }
+  }
 
   const items = useMemo(() => cart?.items || [], [cart])
   const selectedIdSet = useMemo(() => new Set(selectedCourseIds), [selectedCourseIds])
@@ -167,12 +198,12 @@ export default function CartScreen() {
   const isAllSelected = items.length > 0 && selectedItems.length === items.length
 
   const originalTotal = useMemo(
-    () => selectedItems.reduce((sum, item) => sum + (item.price || getItemEffectivePrice(item)), 0),
+    () => selectedItems.reduce((sum, item) => sum + (item.price || getCartItemEffectivePrice(item)), 0),
     [selectedItems],
   )
 
   const selectedSubtotal = useMemo(
-    () => selectedItems.reduce((sum, item) => sum + getItemEffectivePrice(item), 0),
+    () => selectedItems.reduce((sum, item) => sum + getCartItemEffectivePrice(item), 0),
     [selectedItems],
   )
 
@@ -195,11 +226,24 @@ export default function CartScreen() {
   const handleRemoveItem = async (courseId: string) => {
     try {
       const updated = await cartService.removeFromCart(courseId)
-      setCart(updated)
+      queryClient.setQueryData(cartKeys.mine(), updated)
       setSelectedCourseIds((prev) => prev.filter((id) => id !== courseId))
       await queryClient.invalidateQueries({ queryKey: cartKeys.all })
     } catch {
       showToast({ type: 'error', message: t('cart.removeItemError') })
+    }
+  }
+
+  const handleToggleWishlistItem = async (courseId: string) => {
+    const currentlyFavorite = isInWishlist(courseId)
+    try {
+      await toggleWishlist(courseId)
+      showToast({
+        type: 'success',
+        message: currentlyFavorite ? t('cart.wishlistRemoved') : t('cart.wishlistAdded'),
+      })
+    } catch {
+      showToast({ type: 'error', message: t('cart.wishlistError') })
     }
   }
 
@@ -213,7 +257,7 @@ export default function CartScreen() {
       onConfirm: async () => {
         try {
           const updated = await cartService.clearCart()
-          setCart(updated)
+          queryClient.setQueryData(cartKeys.mine(), updated)
           setSelectedCourseIds([])
           await queryClient.invalidateQueries({ queryKey: cartKeys.all })
         } catch {
@@ -234,7 +278,26 @@ export default function CartScreen() {
       setIsOrderExpired(false)
       const courseIds = selectedItems.map((i) => i.course_id)
       purchasedCourseIdsRef.current = courseIds
+
+      if (isFreeCourseCheckout(selectedSubtotal)) {
+        // Khóa học 0đ: ghi danh trực tiếp như Web vì Backend từ chối tạo đơn VietQR với tổng <= 0.
+        await Promise.all(courseIds.map((courseId) => courseService.enrollCourse(courseId)))
+        await Promise.all(courseIds.map((courseId) => cartService.removeFromCart(courseId).catch(() => null)))
+        await queryClient.invalidateQueries({ queryKey: cartKeys.all })
+        void queryClient.invalidateQueries({ queryKey: courseKeys.all })
+        refreshAfterActivity(queryClient)
+        await fetchCart(false)
+        showToast({
+          type: 'success',
+          title: t('cart.paymentSuccessTitle'),
+          message: t('cart.freeEnrollSuccess', { defaultValue: 'Đã ghi danh khóa học miễn phí thành công!' }),
+        })
+        router.push('/(tabs)/courses')
+        return
+      }
+
       const newOrder = await subscriptionService.createPaymentOrder({
+        plan_slug: 'course',
         order_type: 'COURSE',
         course_ids: courseIds,
         amount: selectedSubtotal,
@@ -593,27 +656,40 @@ export default function CartScreen() {
               <CartCourseCard
                 item={item}
                 isSelected={selectedIdSet.has(item.course_id)}
-                effectivePrice={getItemEffectivePrice(item)}
+                isFavorite={isInWishlist(item.course_id)}
+                effectivePrice={getCartItemEffectivePrice(item)}
                 locale={locale}
                 currencyLabel={currencyLabel}
+                lifetimeLabel={t('cart.lifetimeBadge')}
                 removeLabel={t('cart.removeItemSuccess')}
+                wishlistLabel={t('wishlist.title')}
                 onToggle={() => handleToggleSelectItem(item.course_id)}
+                onOpenCourse={() => router.push(`/course/${item.course_id}`)}
+                onToggleWishlist={() => void handleToggleWishlistItem(item.course_id)}
                 onRemove={() => void handleRemoveItem(item.course_id)}
               />
             )}
             ListFooterComponent={
-              <CartOrderSummary
-                selectedCount={selectedItems.length}
-                originalTotal={originalTotal}
-                selectedSubtotal={selectedSubtotal}
-                locale={locale}
-                labels={{
-                  orderSummary: t('cart.orderSummary'),
-                  subtotal: t('cart.subtotal'),
-                  totalPayment: t('cart.totalPayment'),
-                  currency: currencyLabel,
-                }}
-              />
+              <View style={{ gap: 14 }}>
+                <CartOrderSummary
+                  selectedCount={selectedItems.length}
+                  originalTotal={originalTotal}
+                  selectedSubtotal={selectedSubtotal}
+                  locale={locale}
+                  labels={{
+                    orderSummary: t('cart.orderSummary'),
+                    subtotal: t('cart.subtotal'),
+                    totalPayment: t('cart.totalPayment'),
+                    currency: currencyLabel,
+                    coursesCount: t('cart.coursesCount', { count: selectedItems.length }),
+                    originalPrice: t('cart.originalPrice'),
+                    totalSavings: t('cart.totalSavingsLabel'),
+                  }}
+                />
+                <CartRecommendedSection
+                  currentCartCourseIds={items.map((item) => item.course_id)}
+                />
+              </View>
             }
           />
 
@@ -659,7 +735,9 @@ export default function CartScreen() {
                       color: '#10B981',
                     }}
                   >
-                    {isVi ? 'Tiết kiệm' : 'Save'} {totalSavings.toLocaleString(locale)} {currencyLabel}
+                    {t('cart.saveAmount', {
+                      amount: `${totalSavings.toLocaleString(locale)} ${currencyLabel}`,
+                    })}
                   </Text>
                 ) : (
                   <Text
@@ -793,7 +871,9 @@ export default function CartScreen() {
               waitingText={t('cart.waitingPayment')}
               isExpiredFromServer={isOrderExpired}
               isRecreating={isProcessing}
+              isCheckingStatus={isCheckingStatus}
               onRecreateOrder={proceedToCheckout}
+              onCheckStatus={handleCheckOrderStatus}
               onExpired={() => setIsOrderExpired(true)}
             />
           )}
@@ -807,6 +887,8 @@ export default function CartScreen() {
           setShowPlacementPromptModal(false)
           void proceedToCheckout()
         }}
+        courseTitle={selectedItems[0]?.title || items[0]?.title}
+        courseCategory={selectedItems[0]?.category || items[0]?.category}
       />
     </View>
   )

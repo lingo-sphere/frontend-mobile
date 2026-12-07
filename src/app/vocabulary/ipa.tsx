@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -20,6 +22,7 @@ import {
   AlertTriangle,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useIpaSymbolsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { usePhonemeMasteryQuery } from '@/features/practice/hooks/use.pronunciation.query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -27,6 +30,7 @@ import type { BackendIpaSymbol } from '@/features/vocabulary/services/vocabulary
 import { resolveAudioUrl } from '@/lib/media.utils'
 import { PhonemeDetailModal } from '@/features/practice/components/phoneme.detail.modal'
 import { IpaPracticeModal } from '@/features/practice/components/ipa.practice.modal'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 
 interface IpaCardProps {
   item: BackendIpaSymbol
@@ -172,12 +176,14 @@ function IpaCard({
 
 export default function IpaScreen() {
   const { t, i18n } = useTranslation()
+  const { colors } = useTheme()
   
   const user = useAuthStore((s) => s.user)
   const userId = user?.user_id || (user as any)?.id || ''
 
   const [selectedAccent, setSelectedAccent] = useState<'us' | 'uk'>('us')
   const [playingKey, setPlayingKey] = useState<string | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
 
   const [detailModalVisible, setDetailModalVisible] = useState(false)
   const [selectedPhonemeItem, setSelectedPhonemeItem] = useState<BackendIpaSymbol | null>(null)
@@ -186,19 +192,36 @@ export default function IpaScreen() {
   const [practiceMode, setPracticeMode] = useState<'TARGETED' | 'FREE_PRACTICE'>('FREE_PRACTICE')
 
   const searchParams = useLocalSearchParams<{ phoneme?: string; action?: string }>()
-  const { playUrl } = useImperativeAudioPlayer()
+  const { playUrl, playPronunciation } = useImperativeAudioPlayer()
 
-  const { data: ipaSymbols = [], isLoading } = useIpaSymbolsQuery()
+  const { data: ipaSymbols = [], isLoading, refetch: refetchIpaSymbols } = useIpaSymbolsQuery()
   const { data: masteryData, refetch: refetchMastery } = usePhonemeMasteryQuery(userId)
+
+  const handleRefresh = useCallback(async () => {
+    try {
+      setRefreshing(true)
+      await Promise.all([
+        refetchIpaSymbols(),
+        userId ? refetchMastery() : Promise.resolve(),
+      ])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refetchIpaSymbols, userId, refetchMastery])
 
   useEffect(() => {
     if (searchParams.phoneme && searchParams.action === 'practice') {
+      if (!userId) {
+        showToast({ type: 'info', message: t('errors.unauthorized') })
+        router.push('/(auth)/login')
+        return
+      }
       const cleanP = searchParams.phoneme.trim().replace(/^\/+|\/+$/g, '')
       setPracticePhoneme(cleanP)
       setPracticeMode('TARGETED')
       setPracticeModalVisible(true)
     }
-  }, [searchParams])
+  }, [searchParams, t, userId])
 
   const vowels = ipaSymbols.filter((s) => s.symbol_type === 'VOWEL')
   const diphthongs = ipaSymbols.filter((s) => s.symbol_type === 'DIPHTHONG')
@@ -210,23 +233,18 @@ export default function IpaScreen() {
       const playKey = `ipa-${symbolId}`
       setPlayingKey(playKey)
 
-      const rawUrl: string | null =
+      const rawUrl: string | null | undefined =
         selectedAccent === 'us'
-          ? (typeof (symbol as any).audio_url_us === 'string' ? (symbol as any).audio_url_us : symbol.audio_url)
-          : (typeof (symbol as any).audio_url_uk === 'string' ? (symbol as any).audio_url_uk : symbol.audio_url)
+          ? (typeof symbol.audio_url_us === 'string' ? symbol.audio_url_us : symbol.audio_url)
+          : (typeof symbol.audio_url_uk === 'string' ? symbol.audio_url_uk : symbol.audio_url)
 
-      if (rawUrl) {
-        const resolved = resolveAudioUrl(rawUrl)
-        if (resolved) {
-          void playUrl(resolved)
-        }
-      }
+      void playPronunciation({ word: symbol.example_word, accent: selectedAccent, audioUrl: rawUrl })
 
       setTimeout(() => {
         setPlayingKey((curr) => (curr === playKey ? null : curr))
       }, 1000)
     },
-    [selectedAccent, playUrl]
+    [selectedAccent, playPronunciation]
   )
 
   const handlePlayExampleSound = useCallback(
@@ -235,26 +253,26 @@ export default function IpaScreen() {
       const playKey = `ex-${symbolId}`
       setPlayingKey(playKey)
 
-      const rawUrl: string | null =
+      const rawUrl: string | null | undefined =
         selectedAccent === 'us'
-          ? (typeof (symbol as any).example_audio_url_us === 'string' ? (symbol as any).example_audio_url_us : symbol.example_audio_url)
-          : (typeof (symbol as any).example_audio_url_uk === 'string' ? (symbol as any).example_audio_url_uk : symbol.example_audio_url)
+          ? (typeof symbol.example_audio_url_us === 'string' ? symbol.example_audio_url_us : symbol.example_audio_url)
+          : (typeof symbol.example_audio_url_uk === 'string' ? symbol.example_audio_url_uk : symbol.example_audio_url)
 
-      if (rawUrl) {
-        const resolved = resolveAudioUrl(rawUrl)
-        if (resolved) {
-          void playUrl(resolved)
-        }
-      }
+      void playPronunciation({ word: symbol.example_word, accent: selectedAccent, audioUrl: rawUrl })
 
       setTimeout(() => {
         setPlayingKey((curr) => (curr === playKey ? null : curr))
       }, 1000)
     },
-    [selectedAccent, playUrl]
+    [selectedAccent, playPronunciation]
   )
 
   const handleStartTargetedPractice = (phoneme: string) => {
+    if (!userId) {
+      showToast({ type: 'info', message: t('errors.unauthorized') })
+      router.push('/(auth)/login')
+      return
+    }
     const clean = phoneme.trim().replace(/^\/+|\/+$/g, '')
     setPracticePhoneme(clean)
     setPracticeMode('TARGETED')
@@ -262,6 +280,11 @@ export default function IpaScreen() {
   }
 
   const handleStartAdaptivePractice = () => {
+    if (!userId) {
+      showToast({ type: 'info', message: t('errors.unauthorized') })
+      router.push('/(auth)/login')
+      return
+    }
     setPracticePhoneme(undefined)
     setPracticeMode('FREE_PRACTICE')
     setPracticeModalVisible(true)
@@ -282,7 +305,10 @@ export default function IpaScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top']}
+    >
       
       <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
@@ -353,6 +379,7 @@ export default function IpaScreen() {
         </View>
       </View>
 
+      <View className="flex-1 bg-background">
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -364,6 +391,14 @@ export default function IpaScreen() {
         <ScrollView
           contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
         >
           
           {masteryData?.top_chronic_phonemes && masteryData.top_chronic_phonemes.length > 0 && (
@@ -400,7 +435,7 @@ export default function IpaScreen() {
                     masteryData.top_chronic_phonemes[0]?.expected_phoneme
                   )
                 }
-                className="bg-orange-600 py-2 px-3 rounded-xl flex-row items-center justify-center gap-1.5 shadow-xs"
+                className="bg-primary py-2 px-3 rounded-xl flex-row items-center justify-center gap-1.5 shadow-xs"
                 activeOpacity={0.85}
               >
                 <Target size={13} color="#ffffff" />
@@ -499,6 +534,7 @@ export default function IpaScreen() {
           </View>
         </ScrollView>
       )}
+      </View>
 
       <PhonemeDetailModal
         visible={detailModalVisible}

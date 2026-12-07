@@ -13,6 +13,9 @@ interface ExamBottomDockProps {
   optionKeys: string[]
   showQuickOptions?: boolean
   selectedOption?: string
+  prevDisabled?: boolean
+  nextLabel?: string
+  nextActionEnabled?: boolean
   onPrev: () => void
   onNext: () => void
   onOpenPalette: () => void
@@ -26,17 +29,21 @@ export function ExamBottomDock({
   optionKeys,
   showQuickOptions = true,
   selectedOption,
+  prevDisabled,
+  nextLabel,
+  nextActionEnabled,
   onPrev,
   onNext,
   onOpenPalette,
   onSelectOption,
 }: ExamBottomDockProps) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
+  const { t } = useTranslation()
   const insets = useSafeAreaInsets()
-  const canGoPrev = currentIndex > 0
-  const canGoNext = currentIndex < totalQuestions - 1
+  const canGoPrev = prevDisabled !== undefined ? !prevDisabled : currentIndex > 0
+  const canGoNext = nextActionEnabled !== undefined ? nextActionEnabled : currentIndex < totalQuestions - 1
+  const isPrimaryNextAction = Boolean(nextLabel)
+  const resolvedNextLabel = nextLabel || t('examUi.next')
   const quickKeys = optionKeys.length > 0 ? optionKeys : ['A', 'B', 'C', 'D']
 
   return (
@@ -66,7 +73,7 @@ export function ExamBottomDock({
       >
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel={isVi ? 'Câu trước' : 'Previous question'}
+          accessibilityLabel={t('examUi.prevQuestion')}
           disabled={!canGoPrev}
           onPress={onPrev}
           style={{
@@ -84,13 +91,13 @@ export function ExamBottomDock({
         >
           <ChevronLeft size={17} color={colors.textPrimary} />
           <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.textPrimary }}>
-            {isVi ? 'Trước' : 'Prev'}
+            {t('examUi.prev')}
           </Text>
         </AnimatedPressable>
 
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel={isVi ? 'Mở bảng câu hỏi' : 'Open question palette'}
+          accessibilityLabel={t('examUi.openPalette')}
           onPress={onOpenPalette}
           style={{
             flex: 1,
@@ -122,26 +129,36 @@ export function ExamBottomDock({
 
         <AnimatedPressable
           accessibilityRole="button"
-          accessibilityLabel={isVi ? 'Câu tiếp' : 'Next question'}
+          accessibilityLabel={nextLabel || t('examUi.nextQuestion')}
           disabled={!canGoNext}
           onPress={onNext}
           style={{
             minHeight: 40,
             paddingHorizontal: 12,
             borderRadius: 13,
-            backgroundColor: colors.surfaceSubtle,
+            backgroundColor: isPrimaryNextAction ? colors.primary : colors.surfaceSubtle,
             borderWidth: 1,
-            borderColor: colors.border,
+            borderColor: isPrimaryNextAction ? colors.primary : colors.border,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 3,
             opacity: canGoNext ? 1 : 0.38,
           }}
         >
-          <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.textPrimary }}>
-            {isVi ? 'Tiếp' : 'Next'}
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: 12.5,
+              fontWeight: isPrimaryNextAction ? '800' : '700',
+              color: isPrimaryNextAction ? colors.primaryForeground : colors.textPrimary,
+            }}
+          >
+            {resolvedNextLabel}
           </Text>
-          <ChevronRight size={17} color={colors.textPrimary} />
+          <ChevronRight
+            size={17}
+            color={isPrimaryNextAction ? colors.primaryForeground : colors.textPrimary}
+          />
         </AnimatedPressable>
       </View>
 
@@ -153,7 +170,7 @@ export function ExamBottomDock({
               <AnimatedPressable
                 key={key}
                 accessibilityRole="button"
-                accessibilityLabel={isVi ? `Chọn đáp án ${key}` : `Select option ${key}`}
+                accessibilityLabel={t('examUi.chooseAnswer', { key })}
                 scaleTo={0.94}
                 onPress={() => onSelectOption(key)}
                 style={{

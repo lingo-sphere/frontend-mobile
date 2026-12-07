@@ -35,3 +35,32 @@ export const LISTENING_SUBTYPES: Record<
   DICTATION: [],
   TOPIC: [],
 }
+
+// Normalize both legacy Mistake Vault links and current session links.
+export function listeningKindFromParams(params: {
+  kind?: string | string[]
+  part?: string | string[]
+  tab?: string | string[]
+  exercise_type?: string | string[]
+}): import('../types/listening.lifecycle').ListeningKind {
+  const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] || '' : value || '')
+  const explicit = (first(params.kind) || first(params.part) || first(params.tab))
+    .toUpperCase()
+    .replace(/^PART_?/, '')
+  if (/^[1-4]$/.test(explicit))
+    return `part${explicit}` as import('../types/listening.lifecycle').ListeningKind
+  if (explicit === 'DICTATION') return 'dictation'
+  const kinds: Record<string, import('../types/listening.lifecycle').ListeningKind> = {
+    PICTURE_DESCRIPTION: 'part1',
+    QUESTION_RESPONSE: 'part2',
+    CONVERSATION: 'part3',
+    SHORT_CONVERSATION: 'part3',
+    SHORT_TALK: 'part4',
+    DICTATION: 'dictation',
+    PART_1: 'part1',
+    PART_2: 'part2',
+    PART_3: 'part3',
+    PART_4: 'part4',
+  }
+  return kinds[first(params.exercise_type).toUpperCase()] || 'part1'
+}

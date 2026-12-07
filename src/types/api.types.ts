@@ -44,7 +44,13 @@ export interface User {
   current_estimated_score?: number | null
   placement_test_score?: number | null
   placement_2skills_test_score?: number | null
+  placement_2skills_listening_score?: number | null
+  placement_2skills_reading_score?: number | null
   placement_4skills_test_score?: number | null
+  placement_4skills_listening_score?: number | null
+  placement_4skills_reading_score?: number | null
+  placement_4skills_speaking_score?: number | null
+  placement_4skills_writing_score?: number | null
   placement_listening_score?: number | null
   placement_reading_score?: number | null
   placement_speaking_score?: number | null
@@ -88,6 +94,14 @@ export interface UpdateUserProfilePayload {
   target_toeic_4skills_score?: number
   current_estimated_score?: number
   placement_test_score?: number
+  placement_2skills_test_score?: number
+  placement_2skills_listening_score?: number
+  placement_2skills_reading_score?: number
+  placement_4skills_test_score?: number
+  placement_4skills_listening_score?: number
+  placement_4skills_reading_score?: number
+  placement_4skills_speaking_score?: number
+  placement_4skills_writing_score?: number
   placement_listening_score?: number
   placement_reading_score?: number
   placement_speaking_score?: number
@@ -268,6 +282,7 @@ export interface Course {
   is_published: boolean
   approval_status?: string
   final_test_exam_id?: string
+  final_test_audio_url?: string
   final_test_passing_score?: number
   final_test_duration_minutes?: number
   final_test_questions?: Array<Record<string, unknown>>

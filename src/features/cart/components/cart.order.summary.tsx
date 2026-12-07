@@ -1,6 +1,5 @@
 // Thẻ tóm tắt đơn hàng phong cách hóa đơn và tính toán tiết kiệm từ giá khóa học
 import { Text, View } from 'react-native'
-import { useTranslation } from 'react-i18next'
 import {
   Receipt,
   Sparkles,
@@ -18,18 +17,18 @@ interface CartOrderSummaryProps {
     subtotal: string
     totalPayment: string
     currency: string
+    coursesCount: string
+    originalPrice: string
+    totalSavings: string
   }
 }
 
 export function CartOrderSummary({
-  selectedCount,
   originalTotal,
   selectedSubtotal,
   locale,
   labels,
 }: CartOrderSummaryProps) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const coursePromoSavings = Math.max(0, originalTotal - selectedSubtotal)
 
@@ -91,7 +90,7 @@ export function CartOrderSummary({
           }}
         >
           <Text style={{ fontSize: 11, fontWeight: '700', color: colors.textSecondary }}>
-            {selectedCount} {isVi ? 'khóa học' : selectedCount === 1 ? 'course' : 'courses'}
+            {labels.coursesCount}
           </Text>
         </View>
       </View>
@@ -100,7 +99,7 @@ export function CartOrderSummary({
         {coursePromoSavings > 0 ? (
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text style={{ fontSize: 12.5, fontWeight: '600', color: colors.textSecondary }}>
-              {isVi ? 'Giá niêm yết' : 'List price'}
+              {labels.originalPrice}
             </Text>
             <Text
               style={{
@@ -176,7 +175,7 @@ export function CartOrderSummary({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Tag size={13} color="#059669" />
               <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#059669' }}>
-                {isVi ? 'Tổng tiết kiệm cho bạn' : 'Total savings'}
+                {labels.totalSavings}
               </Text>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

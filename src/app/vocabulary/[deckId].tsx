@@ -1,7 +1,7 @@
 // Màn hình chi tiết bộ thẻ flashcard hiển thị danh sách từ vựng, lưu từ vào sổ tay và ôn tập SRS cho người học
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, TextInput } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, TextInput, RefreshControl, Platform } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
@@ -23,17 +23,25 @@ import {
 import {
   useDeckDetailQuery,
   useMyEnrollmentsQuery,
+  useFreeDeckLimitsQuery,
 } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import { useDeckManagementActions } from '@/features/vocabulary/hooks/use.deck.management.actions'
-import { isDeckOwnedByUser } from '@/features/vocabulary/utils/deck.filter.utils'
+import {
+  extractDeckQuotaError,
+  FREE_MAX_SAVED_DECKS,
+  isDeckOwnedByUser,
+  isVocabularyVipUser,
+} from '@/features/vocabulary/utils/deck.filter.utils'
 import { getCardDisplayInfo, type LexicalItem } from '@/features/vocabulary/schemas/vocabulary.schema'
 import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { showToast } from '@/components/ui/feedback/feedback.service'
+import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 
 export default function DeckDetailScreen() {
   const { t, i18n } = useTranslation()
+  const { colors } = useTheme()
   
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -45,7 +53,10 @@ export default function DeckDetailScreen() {
 
   const { data: deck, isLoading, isError, refetch } = useDeckDetailQuery(deckId)
   const { data: myDecks = [], refetch: refetchEnrollments } = useMyEnrollmentsQuery(Boolean(userId))
+  const { data: freeDeckLimits, refetch: refetchFreeDeckLimits } = useFreeDeckLimitsQuery()
+  const savedDecksLimit = freeDeckLimits?.free_saved_decks_limit ?? FREE_MAX_SAVED_DECKS
 
+  const [refreshing, setRefreshing] = useState(false)
   const [activeWord, setActiveWord] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [savedWordIds, setSavedWordIds] = useState<Set<string>>(new Set())
@@ -55,11 +66,31 @@ export default function DeckDetailScreen() {
     onFinish: () => setActiveWord(null),
   })
 
+  const handleRefresh = useCallback(async () => {
+    try {
+      setRefreshing(true)
+      await Promise.all([
+        refetch(),
+        userId ? refetchEnrollments() : Promise.resolve(),
+        refetchFreeDeckLimits(),
+      ])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refetch, userId, refetchEnrollments, refetchFreeDeckLimits])
+
   const isEnrolled = useMemo(() => {
     return myDecks.some((d) => (d._id || d.id) === deckId)
   }, [myDecks, deckId])
 
+  const isVipUser = isVocabularyVipUser(user)
+  const savedDecksCount = useMemo(
+    () => myDecks.filter((d) => !isDeckOwnedByUser(d, userId)).length,
+    [myDecks, userId],
+  )
+
   const isOwner = Boolean(deck && deck.creator_type === 'USER' && isDeckOwnedByUser(deck, userId))
+  const isForkedDeck = Boolean(deck?.forked_from_deck_id)
   const isPrivate = (deck?.visibility || 'PUBLIC').toUpperCase() === 'PRIVATE'
   const { busyDeckId, handleToggleVisibility, handleDeleteOrUnenrollDeck } =
     useDeckManagementActions()
@@ -177,7 +208,24 @@ export default function DeckDetailScreen() {
         await vocabularyService.enrollDeck(deckId)
       }
       refetchEnrollments()
-    } catch {
+    } catch (err) {
+      const quotaErr = extractDeckQuotaError(err)
+      if (quotaErr) {
+        const isVi = i18n.language !== 'en'
+        showConfirm({
+          title: isVi ? 'Đạt giới hạn gói Miễn phí' : 'Free Plan Limit Reached',
+          message:
+            quotaErr.message ||
+            (isVi
+              ? `Gói Miễn phí chỉ lưu/học tối đa ${FREE_MAX_SAVED_DECKS} bộ thẻ có sẵn (Hệ thống & Cộng đồng). Hãy gỡ bớt bộ đã học xong hoặc nâng cấp VIP để mở khóa không giới hạn!`
+              : `Free plan allows up to ${FREE_MAX_SAVED_DECKS} saved decks (System & Community). Remove a completed deck or upgrade to VIP!`),
+          confirmText: isVi ? 'Nâng cấp VIP' : 'Upgrade VIP',
+          cancelText: isVi ? 'Để sau' : 'Later',
+          variant: 'primary',
+          onConfirm: () => router.push('/upgrade'),
+        })
+        return
+      }
       showToast({
         title: t('common.error'),
         message: t('vocabulary.updateDeckStatusError'),
@@ -318,7 +366,10 @@ export default function DeckDetailScreen() {
   )
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top', 'left', 'right']}
+    >
       
       <View className="flex-row items-center px-4 py-3 bg-surface border-b border-border/70">
         <TouchableOpacity
@@ -337,32 +388,41 @@ export default function DeckDetailScreen() {
 
         {isOwner && deck ? (
           <View className="flex-row items-center gap-1.5">
-            <TouchableOpacity
-              className={`px-2.5 py-2 rounded-2xl flex-row items-center gap-1 border shadow-2xs ${
-                isPrivate ? 'bg-surfaceSubtle border-border/80' : 'bg-primarySoft border-primary/30'
-              }`}
-              onPress={() => handleToggleVisibility(deck)}
-              disabled={isManagingDeck}
-              activeOpacity={0.75}
-            >
-              {isManagingDeck ? (
-                <ActivityIndicator size="small" color={theme.colors.primary} />
-              ) : isPrivate ? (
-                <>
-                  <Lock size={13} color={theme.colors.textPrimary} />
-                  <Text className="text-[11px] font-bold text-textPrimary">
-                    {i18n.language === 'en' ? 'Private' : 'Riêng tư'}
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Globe size={13} color={theme.colors.primary} />
-                  <Text className="text-[11px] font-bold text-primary">
-                    {i18n.language === 'en' ? 'Public' : 'Công khai'}
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
+            {isForkedDeck ? (
+              <View className="px-2.5 py-2 rounded-2xl flex-row items-center gap-1 border bg-surfaceSubtle border-border/80">
+                <Lock size={13} color={theme.colors.textSecondary} />
+                <Text className="text-[11px] font-bold text-textSecondary">
+                  {i18n.language === 'en' ? 'Private' : 'Riêng tư'}
+                </Text>
+              </View>
+            ) : (
+              <TouchableOpacity
+                className={`px-2.5 py-2 rounded-2xl flex-row items-center gap-1 border shadow-2xs ${
+                  isPrivate ? 'bg-surfaceSubtle border-border/80' : 'bg-primarySoft border-primary/30'
+                }`}
+                onPress={() => handleToggleVisibility(deck)}
+                disabled={isManagingDeck}
+                activeOpacity={0.75}
+              >
+                {isManagingDeck ? (
+                  <ActivityIndicator size="small" color={theme.colors.primary} />
+                ) : isPrivate ? (
+                  <>
+                    <Lock size={13} color={theme.colors.textPrimary} />
+                    <Text className="text-[11px] font-bold text-textPrimary">
+                      {i18n.language === 'en' ? 'Private' : 'Riêng tư'}
+                    </Text>
+                  </>
+                ) : (
+                  <>
+                    <Globe size={13} color={theme.colors.primary} />
+                    <Text className="text-[11px] font-bold text-primary">
+                      {i18n.language === 'en' ? 'Public' : 'Công khai'}
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
 
             <TouchableOpacity
               className="w-9 h-9 rounded-2xl items-center justify-center bg-rose-50 border border-rose-200"
@@ -404,6 +464,7 @@ export default function DeckDetailScreen() {
         )}
       </View>
 
+      <View className="flex-1 bg-background">
       {isLoading ? (
         <View className="flex-1 items-center justify-center p-8">
           <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -429,6 +490,14 @@ export default function DeckDetailScreen() {
             contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 110 }}
             ListHeaderComponent={renderHeader}
             showsVerticalScrollIndicator={false}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={handleRefresh}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+              />
+            }
             ListEmptyComponent={
               <View className="py-12 items-center bg-surface rounded-3xl border border-border/80 shadow-xs mt-2 p-6">
                 <Text className="text-xs text-textSecondary text-center font-medium">
@@ -447,12 +516,26 @@ export default function DeckDetailScreen() {
                 cards.length === 0 ? 'opacity-50' : ''
               }`}
               disabled={cards.length === 0}
-              onPress={() =>
+              onPress={() => {
+                if (!isVipUser && !isOwner && !isEnrolled && savedDecksCount >= savedDecksLimit) {
+                  const isVi = i18n.language !== 'en'
+                  showConfirm({
+                    title: isVi ? 'Đạt giới hạn gói Miễn phí' : 'Free Plan Limit Reached',
+                    message: isVi
+                      ? `Gói Miễn phí chỉ lưu/học song song tối đa ${savedDecksLimit} bộ thẻ có sẵn (Hệ thống & Cộng đồng). Hãy gỡ bớt bộ đã học xong hoặc nâng cấp VIP để học không giới hạn!`
+                      : `Free plan allows up to ${savedDecksLimit} saved/active decks (System & Community). Remove a completed deck or upgrade to VIP!`,
+                    confirmText: isVi ? 'Nâng cấp VIP' : 'Upgrade VIP',
+                    cancelText: isVi ? 'Để sau' : 'Later',
+                    variant: 'primary',
+                    onConfirm: () => router.push('/upgrade'),
+                  })
+                  return
+                }
                 router.push({
                   pathname: '/vocabulary/srs-review',
                   params: { deckId },
                 })
-              }
+              }}
               activeOpacity={0.85}
             >
               <Play size={16} color="#ffffff" fill="#ffffff" style={{ marginRight: 8 }} />
@@ -461,6 +544,7 @@ export default function DeckDetailScreen() {
           </View>
         </>
       )}
+      </View>
     </SafeAreaView>
   )
 }

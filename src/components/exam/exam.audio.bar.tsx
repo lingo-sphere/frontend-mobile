@@ -1,4 +1,5 @@
 // Thanh trình phát âm thanh Studio thống nhất cho các màn hình làm bài thi TOEIC và kiểm tra khóa học
+import { useTranslation } from 'react-i18next'
 import { Text, View } from 'react-native'
 import { Headphones, Pause, Play, Volume2 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
@@ -28,6 +29,7 @@ export function ExamAudioBar({
   onToggle,
 }: ExamAudioBarProps) {
   const { colors, isDark } = useTheme()
+  const { t } = useTranslation()
   const hasTimeline = duration > 0
   const percent = hasTimeline
     ? Math.min(100, Math.max(0, (currentTime / duration) * 100))
@@ -62,7 +64,7 @@ export function ExamAudioBar({
     >
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityLabel={isPlaying ? 'Tạm dừng audio' : 'Phát audio'}
+        accessibilityLabel={isPlaying ? t('examUi.pauseAudio') : t('examUi.playAudio')}
         onPress={onToggle}
         style={{
           width: 40,
@@ -129,7 +131,7 @@ export function ExamAudioBar({
                 color: isPlaying ? colors.primary : colors.textSecondary,
               }}
             >
-              {isPlaying ? 'Đang phát' : 'Sẵn sàng'}
+              {isPlaying ? t('examUi.playing') : t('examUi.ready')}
             </Text>
           )}
         </View>

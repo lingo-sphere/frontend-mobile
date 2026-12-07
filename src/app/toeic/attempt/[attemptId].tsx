@@ -1,5 +1,5 @@
 // Màn hình Xem lại chi tiết bài làm TOEIC, đáp án chọn, đáp án đúng và lời giải thích
-import { useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -23,9 +25,13 @@ import {
   BookOpen,
   MessageCircle,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useExamAttemptResultQuery } from '@/features/toeic/hooks/use.toeic.query'
-import { resolveMediaUrl } from '@/lib/media.utils'
+import { ExamSkillReview } from '@/components/exam/exam.skill.review'
+import { AttemptQuestionNavigator } from '@/components/exam/attempt.question.navigator'
+import { ExamCourseRecommendations, ExamPartBreakdown } from '@/components/exam/exam.insights'
+import { examWeakSkills, partBreakdownRows } from '@/features/toeic/lib/exam.breakdown'
+import { examScoreSummary, extractQuestionMediaUrls, isExamSkillAnswer } from '@/features/toeic/lib/exam.review'
 
 interface QuestionAnswerItem {
   question_number: number
@@ -48,9 +54,10 @@ function QuestionReviewCard({
   onPlayAudio: (url?: string) => void
 }) {
   const { t } = useTranslation()
+  const { colors } = useTheme()
 
   return (
-    <View className="bg-surface rounded-3xl p-4 border border-primary/10 shadow-sm">
+    <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm">
       <View className="flex-row justify-between items-center mb-3">
         <View className="bg-primarySoft px-2.5 py-0.5 rounded-lg border border-primary/20">
           <Text className="text-xs font-black text-primary">{t('toeicExam.question', { number: item.question_number })}</Text>
@@ -58,18 +65,18 @@ function QuestionReviewCard({
 
         <View>
           {item.is_correct ? (
-            <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-primarySoft border border-primary/30">
-              <CheckCircle2 size={13} color={theme.colors.primary} />
-              <Text className="text-[11px] font-bold text-primary">{t('toeicExam.correct')}</Text>
+            <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-successSoft border border-success/30">
+              <CheckCircle2 size={13} color={colors.success} />
+              <Text className="text-[11px] font-bold text-success">{t('toeicExam.correct')}</Text>
             </View>
           ) : item.is_skipped ? (
-            <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-surfaceSubtle border border-primary/10">
-              <HelpCircle size={13} color={theme.colors.textSecondary} />
+            <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-surfaceSubtle border border-border">
+              <HelpCircle size={13} color={colors.textSecondary} />
               <Text className="text-[11px] font-bold text-textSecondary">{t('toeicExam.skipped')}</Text>
             </View>
           ) : (
-            <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-error/10 border border-error/20">
-              <XCircle size={13} color={theme.colors.error} />
+            <View className="flex-row items-center px-2.5 py-1 rounded-full gap-1 bg-errorSoft border border-error/30">
+              <XCircle size={13} color={colors.error} />
               <Text className="text-[11px] font-bold text-error">{t('toeicExam.incorrect')}</Text>
             </View>
           )}
@@ -94,7 +101,7 @@ function QuestionReviewCard({
           onPress={() => onPlayAudio(item.audio_url)}
           activeOpacity={0.7}
         >
-          <Volume2 size={15} color={theme.colors.primary} />
+          <Volume2 size={15} color={colors.primary} />
           <Text className="text-xs font-bold text-primary">{t('toeicExam.listenQuestionAudio')}</Text>
         </TouchableOpacity>
       ) : null}
@@ -119,19 +126,19 @@ function QuestionReviewCard({
               key={opt.key}
               className={`flex-row items-center rounded-2xl p-3 border ${
                 isCorrect
-                  ? 'bg-primarySoft/60 border-primary/40'
+                  ? 'bg-successSoft border-success/40'
                   : isWrongSelection
-                    ? 'bg-error/10 border-error/30'
-                    : 'bg-surfaceSubtle border-primary/10'
+                    ? 'bg-errorSoft border-error/40'
+                    : 'bg-surfaceSubtle border-border/70'
               }`}
             >
               <Text
                 className={`w-6 h-6 rounded-full text-center leading-6 text-xs font-black mr-2.5 ${
                   isCorrect
-                    ? 'bg-primary text-white'
+                    ? 'bg-success text-white'
                     : isWrongSelection
                       ? 'bg-error text-white'
-                      : 'bg-surface border border-primary/15 text-textSecondary'
+                      : 'bg-surface border border-border text-textSecondary'
                 }`}
               >
                 {opt.key}
@@ -139,7 +146,7 @@ function QuestionReviewCard({
               <Text
                 className={`flex-1 text-xs leading-snug ${
                   isCorrect
-                    ? 'text-primary font-bold'
+                    ? 'text-textPrimary font-bold'
                     : isWrongSelection
                       ? 'text-error font-bold'
                       : 'text-textPrimary'
@@ -153,9 +160,9 @@ function QuestionReviewCard({
       </View>
 
       {item.explanation ? (
-        <View className="mt-3 bg-primarySoft/60 rounded-2xl p-3.5 border border-primary/15">
+        <View className="mt-3 bg-primarySoft/60 rounded-2xl p-3.5 border border-primary/20">
           <View className="flex-row items-center gap-1.5 mb-1">
-            <Lightbulb size={15} color={theme.colors.primary} />
+            <Lightbulb size={15} color={colors.primary} />
             <Text className="text-xs font-bold text-primary">{t('toeicExam.detailedExplanation')}</Text>
           </View>
           <Text className="text-xs text-textPrimary leading-relaxed">{item.explanation}</Text>
@@ -168,25 +175,46 @@ function QuestionReviewCard({
 export default function ExamAttemptDetailScreen() {
   const { t, i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { colors } = useTheme()
   const { attemptId } = useLocalSearchParams<{ attemptId: string }>()
-  const { data: result, isLoading } = useExamAttemptResultQuery(attemptId || '')
+  const { data: result, isLoading, refetch } = useExamAttemptResultQuery(attemptId || '')
+  const listRef = useRef<FlatList<QuestionAnswerItem> | null>(null)
   const [filter, setFilter] = useState<'ALL' | 'CORRECT' | 'INCORRECT' | 'SKIPPED'>('ALL')
+  const [refreshing, setRefreshing] = useState(false)
   const { playUrl } = useImperativeAudioPlayer()
+
+  const handleRefresh = useCallback(async () => {
+    if (!attemptId) return
+    setRefreshing(true)
+    try {
+      await refetch()
+    } finally {
+      setRefreshing(false)
+    }
+  }, [attemptId, refetch])
 
   const handlePlayAudio = (url?: string) => {
     if (!url) return
     void playUrl(url)
   }
 
-  const rawAnswers = (result as Record<string, unknown>)?.answers || []
+  const allAnswers = (result as Record<string, unknown>)?.answers || []
+  // Câu Speaking/Writing có audio, rubric và nhận xét AI nên hiển thị bằng ExamSkillReview, không phải thẻ trắc nghiệm.
+  const skillAnswers = Array.isArray(allAnswers)
+    ? allAnswers.filter((a) => isExamSkillAnswer(a as Record<string, unknown>))
+    : []
+  const rawAnswers = Array.isArray(allAnswers)
+    ? allAnswers.filter((a) => !isExamSkillAnswer(a as Record<string, unknown>))
+    : []
   const answersList: QuestionAnswerItem[] = Array.isArray(rawAnswers)
     ? rawAnswers.map((a: Record<string, unknown>, idx: number) => {
-        const qObj = (a.question_id as Record<string, unknown>) || {}
+        const qObj = (a.question_id && typeof a.question_id === 'object' ? (a.question_id as Record<string, unknown>) : {})
         const rawOpts = (qObj.options as Array<Record<string, unknown>>) || []
         const options = rawOpts.map((o) => ({
           key: String(o.key || ''),
           text: String(o.text_en || o.text || ''),
         }))
+        const media = extractQuestionMediaUrls(qObj, a)
 
         return {
           question_number: (a.question_number as number) || idx + 1,
@@ -196,13 +224,9 @@ export default function ExamAttemptDetailScreen() {
           is_skipped: !a.selected_option,
           question_text: String(qObj.question_text_en || qObj.question_text || ''),
           options: options.length > 0 ? options : undefined,
-          explanation: String(
-            isVi
-              ? qObj.explanation_vi || qObj.explanation_en || a.explanation || ''
-              : qObj.explanation_en || qObj.explanation_vi || a.explanation || '',
-          ),
-          audio_url: (qObj.audio_url || qObj.media_url || a.audio_url || a.media_url) ? resolveMediaUrl(String(qObj.audio_url || qObj.media_url || a.audio_url || a.media_url)) : undefined,
-          image_url: (qObj.image_url || qObj.media_url || a.image_url || a.media_url) ? resolveMediaUrl(String(qObj.image_url || qObj.media_url || a.image_url || a.media_url)) : undefined,
+          explanation: String(qObj.explanation_vi || qObj.explanation_en || qObj.explanation || a.explanation || ''),
+          audio_url: media.audioUrl,
+          image_url: media.imageUrl,
         }
       })
     : []
@@ -212,12 +236,29 @@ export default function ExamAttemptDetailScreen() {
   const incorrectCount = answersList.filter((a) => !a.is_correct && !a.is_skipped).length
   const skippedCount = answersList.filter((a) => a.is_skipped).length
 
-  const rawAttempt = (result as Record<string, unknown>)?.attempt as Record<string, unknown> | undefined
-  const totalScore = (rawAttempt?.total_scaled_score as number) ?? ((result as Record<string, unknown>)?.total_scaled_score as number) ?? 0
-  const listeningScore = (rawAttempt?.listening_scaled_score as number) ?? ((result as Record<string, unknown>)?.listening_scaled_score as number) ?? 0
-  const readingScore = (rawAttempt?.reading_scaled_score as number) ?? ((result as Record<string, unknown>)?.reading_scaled_score as number) ?? 0
-  const teacherFeedback = ((rawAttempt?.teacher_feedback || (result as Record<string, unknown>)?.teacher_feedback) as string) || ''
-  const isScoreManuallyEdited = Boolean(rawAttempt?.is_score_manually_edited ?? (result as Record<string, unknown>)?.is_score_manually_edited)
+  const resultRecord = (result as Record<string, unknown> | undefined) || {}
+  const rawAttempt = resultRecord.attempt as Record<string, unknown> | undefined
+  const scoreSummary = examScoreSummary({
+    ...resultRecord,
+    ...(rawAttempt || {}),
+  })
+  const lrScore = scoreSummary.lrTotal ?? 0
+  const partRows = partBreakdownRows({ ...resultRecord, ...(rawAttempt || {}) })
+  const weakSkills = examWeakSkills(partRows, scoreSummary.speaking, scoreSummary.writing)
+  const listeningScore = (rawAttempt?.listening_scaled_score as number) ?? (resultRecord.listening_scaled_score as number) ?? 0
+  const readingScore = (rawAttempt?.reading_scaled_score as number) ?? (resultRecord.reading_scaled_score as number) ?? 0
+  const teacherFeedback = ((rawAttempt?.teacher_feedback || resultRecord.teacher_feedback) as string) || ''
+  const isScoreManuallyEdited = Boolean(rawAttempt?.is_score_manually_edited ?? resultRecord.is_score_manually_edited)
+
+  const attemptType = String(rawAttempt?.attempt_type ?? resultRecord.attempt_type ?? '').toUpperCase()
+  const examType = String(rawAttempt?.exam_type ?? resultRecord.exam_type ?? '').toUpperCase()
+  const isPlacementAttempt = Boolean(
+    attemptType === 'PLACEMENT' ||
+      examType === 'PLACEMENT' ||
+      examType === 'DIAGNOSTIC_TEST' ||
+      rawAttempt?.is_system_placement ||
+      resultRecord.is_system_placement,
+  )
 
   const filteredAnswers = answersList.filter((item) => {
     if (filter === 'ALL') return true
@@ -228,61 +269,102 @@ export default function ExamAttemptDetailScreen() {
   })
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="flex-row items-center px-4 py-3.5 border-b border-primary/10 bg-surface">
+    <SafeAreaView className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'} edges={['top']}>
+      <View className="flex-row items-center px-4 py-3.5 border-b border-border/70 bg-surface">
         <TouchableOpacity
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-primary/10"
+          className="w-10 h-10 rounded-full items-center justify-center bg-surfaceSubtle border border-border/70"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={20} color={theme.colors.textPrimary} />
+          <ArrowLeft size={20} color={colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 ml-3">
           <Text className="text-lg font-bold text-textPrimary">{t('toeicExam.examDetailTitle')}</Text>
-          <Text className="text-xs text-textSecondary font-medium">
-            {t('toeicExam.examDetailSub', { total: totalQuestions, score: totalScore })}
+          <Text className="text-xs text-textSecondary font-medium" numberOfLines={1}>
+            {scoreSummary.is4Skills
+              ? `${totalQuestions} ${isVi ? 'câu' : 'Q'} • L&R ${lrScore}/990 • S&W ${scoreSummary.swTotal ?? 0}/400`
+              : t('toeicExam.examDetailSub', { total: totalQuestions, score: lrScore })}
           </Text>
         </View>
         <View className="w-10" />
       </View>
 
+      <View className="flex-1 bg-background">
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text className="mt-3 text-sm font-medium text-textSecondary">{t('toeic.loadingResults')}</Text>
         </View>
       ) : (
         <FlatList
+          ref={listRef}
           data={filteredAnswers}
           keyExtractor={(item) => String(item.question_number)}
           contentContainerClassName="p-4 gap-3 pb-16"
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
+          onScrollToIndexFailed={({ index }) => {
+            setTimeout(() => {
+              listRef.current?.scrollToIndex({ index: Math.min(index, Math.max(0, filteredAnswers.length - 1)), animated: true })
+            }, 150)
+          }}
           ListHeaderComponent={
             <>
-              <View className="bg-surface rounded-3xl p-5 border border-primary/10 mb-3 shadow-sm">
-                <View className="flex-row justify-between items-center">
-                  <View className="flex-row items-baseline">
-                    <Text className="text-4xl font-black text-primary">{totalScore}</Text>
-                    <Text className="text-base font-bold text-textSecondary ml-1">/990</Text>
+              <View className="bg-surface rounded-3xl p-5 border border-border/80 mb-3 shadow-sm">
+                <View className="flex-row justify-between items-center gap-3">
+                  <View className="gap-1.5">
+                    <View className="flex-row items-baseline">
+                      {scoreSummary.is4Skills ? (
+                        <Text className="text-xs font-extrabold text-primary mr-1.5">L&R</Text>
+                      ) : null}
+                      <Text className="text-4xl font-black text-primary">{lrScore}</Text>
+                      <Text className="text-base font-bold text-textSecondary ml-1">/990</Text>
+                    </View>
+                    {scoreSummary.is4Skills ? (
+                      <View className="flex-row items-baseline bg-aiSoft px-3 py-1 rounded-xl border border-ai/25 self-start">
+                        <Text className="text-xs font-extrabold text-ai mr-1.5">S&W</Text>
+                        <Text className="text-lg font-black text-ai">{scoreSummary.swTotal ?? 0}</Text>
+                        <Text className="text-xs font-bold text-ai ml-0.5">/400</Text>
+                      </View>
+                    ) : null}
                   </View>
                   <View className="gap-2">
-                    <View className="flex-row items-center bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-primary/10 gap-1.5">
-                      <Headphones size={14} color={theme.colors.primary} />
+                    <View className="flex-row items-center bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-border/70 gap-1.5">
+                      <Headphones size={14} color={colors.primary} />
                       <Text className="text-xs font-bold text-textSecondary">LC:</Text>
                       <Text className="text-xs font-black text-textPrimary">{listeningScore}/495</Text>
                     </View>
-                    <View className="flex-row items-center bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-primary/10 gap-1.5">
-                      <BookOpen size={14} color={theme.colors.streak} />
+                    <View className="flex-row items-center bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-border/70 gap-1.5">
+                      <BookOpen size={14} color={colors.streak} />
                       <Text className="text-xs font-bold text-textSecondary">RC:</Text>
                       <Text className="text-xs font-black text-textPrimary">{readingScore}/495</Text>
                     </View>
+                    {scoreSummary.speaking !== null ? (
+                      <View className="flex-row items-center bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-border/70 gap-1.5">
+                        <Text className="text-xs font-bold text-textSecondary">SP:</Text>
+                        <Text className="text-xs font-black text-textPrimary">{scoreSummary.speaking}/200</Text>
+                      </View>
+                    ) : null}
+                    {scoreSummary.writing !== null ? (
+                      <View className="flex-row items-center bg-surfaceSubtle px-3 py-1.5 rounded-xl border border-border/70 gap-1.5">
+                        <Text className="text-xs font-bold text-textSecondary">WR:</Text>
+                        <Text className="text-xs font-black text-textPrimary">{scoreSummary.writing}/200</Text>
+                      </View>
+                    ) : null}
                   </View>
                 </View>
 
-                <View className="h-[1px] bg-primary/10 my-3.5" />
+                <View className="h-[1px] bg-border/80 my-3.5" />
 
                 <View className="flex-row justify-around">
                   <View className="items-center">
-                    <Text className="text-lg font-black text-primary">
+                    <Text className="text-lg font-black text-success">
                       {correctCount}
                     </Text>
                     <Text className="text-xs font-medium text-textSecondary mt-0.5">{t('toeicExam.correct')}</Text>
@@ -302,16 +384,16 @@ export default function ExamAttemptDetailScreen() {
                 </View>
 
                 {teacherFeedback ? (
-                  <View className="mt-3.5 bg-primary/5 p-3.5 rounded-2xl border border-primary/20 gap-1.5">
+                  <View className="mt-3.5 bg-primarySoft/60 p-3.5 rounded-2xl border border-primary/20 gap-1.5">
                     <View className="flex-row items-center justify-between">
                       <View className="flex-row items-center gap-1.5">
-                        <MessageCircle size={15} color={theme.colors.primary} />
+                        <MessageCircle size={15} color={colors.primary} />
                         <Text className="text-xs font-bold text-primary">
                           {t('toeicExam.teacherFeedbackTitle')}
                         </Text>
                       </View>
                       {isScoreManuallyEdited && (
-                        <View className="bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
+                        <View className="bg-primary/15 px-2 py-0.5 rounded-md border border-primary/25">
                           <Text className="text-[10px] font-bold text-primary">
                             {t('toeicExam.scoreManuallyAdjusted')}
                           </Text>
@@ -325,37 +407,56 @@ export default function ExamAttemptDetailScreen() {
                 ) : null}
               </View>
 
-              {(incorrectCount > 0 || skippedCount > 0) &&
-                result?.attempt_type !== 'PLACEMENT' &&
-                result?.exam_type !== 'DIAGNOSTIC_TEST' && (
-                  <TouchableOpacity
-                    onPress={() => router.push('/practice/mistakes')}
-                    className="mb-3 bg-primary/10 border border-primary/25 rounded-2xl px-4 py-3 flex-row items-center justify-between"
-                    activeOpacity={0.8}
-                  >
-                    <View className="flex-1 mr-2">
-                      <Text className="text-xs font-black text-primary">
-                        {t('toeicExam.reviewMistakesSrsTitle', {
-                          defaultValue: isVi
-                            ? 'Ôn câu sai với Sổ tay lỗi sai (SRS)'
-                            : 'Review Mistakes with Mistake Vault (SRS)',
-                        })}
-                      </Text>
-                      <Text className="text-[11px] text-textSecondary mt-0.5">
-                        {t('toeicExam.reviewMistakesSrsDesc', {
-                          defaultValue: isVi
-                            ? 'Các câu sai từ bài thi đã được lưu tự động để ôn tập ngắt quãng.'
-                            : 'Incorrect answers from this exam were automatically saved for spaced repetition.',
-                        })}
-                      </Text>
-                    </View>
+              <View className="mb-3 gap-3">
+                <ExamPartBreakdown rows={partRows} />
+                <ExamCourseRecommendations
+                  enabled={!isLoading && lrScore > 0}
+                  scores={{ total: lrScore, listening: listeningScore, reading: readingScore, speaking: scoreSummary.speaking }}
+                  weakSkills={weakSkills}
+                />
+              </View>
+
+              {skillAnswers.length > 0 ? (
+                <View className="mb-3">
+                  <ExamSkillReview answers={skillAnswers} />
+                </View>
+              ) : null}
+
+              {(incorrectCount > 0 || skippedCount > 0) && !isPlacementAttempt && (
+                <TouchableOpacity
+                  onPress={() => router.push('/practice/mistakes')}
+                  className="mb-3 bg-primary/10 border border-primary/25 rounded-2xl px-4 py-3 flex-row items-center justify-between"
+                  activeOpacity={0.8}
+                >
+                  <View className="flex-1 mr-2">
                     <Text className="text-xs font-black text-primary">
-                      {t('common.practiceNow', {
-                        defaultValue: isVi ? 'Ôn ngay →' : 'Review now →',
-                      })}
+                      {t('toeicExam.reviewMistakesSrsTitle', { defaultValue: 'Ôn câu sai với Sổ tay lỗi sai (SRS)' })}
                     </Text>
-                  </TouchableOpacity>
-                )}
+                    <Text className="text-[11px] text-textSecondary mt-0.5">
+                      {t('toeicExam.reviewMistakesSrsDesc', { defaultValue: 'Các câu sai từ bài thi đã được lưu tự động để ôn tập ngắt quãng.' })}
+                    </Text>
+                  </View>
+                  <Text className="text-xs font-black text-primary">
+                    {t('common.practiceNow', { defaultValue: 'Ôn ngay →' })}
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              <AttemptQuestionNavigator
+                items={answersList.map((q) => ({
+                  questionNumber: q.question_number,
+                  status: q.is_skipped ? 'SKIPPED' : q.is_correct ? 'CORRECT' : 'INCORRECT',
+                }))}
+                onSelectQuestion={(qNum) => {
+                  setFilter('ALL')
+                  const idx = answersList.findIndex((q) => q.question_number === qNum)
+                  if (idx >= 0) {
+                    setTimeout(() => {
+                      listRef.current?.scrollToIndex({ index: idx, animated: true, viewPosition: 0.1 })
+                    }, 60)
+                  }
+                }}
+              />
 
               <View className="flex-row flex-wrap gap-2 mb-3">
                 {[
@@ -363,17 +464,17 @@ export default function ExamAttemptDetailScreen() {
                   { key: 'CORRECT', label: `${t('toeicExam.correct')} (${correctCount})` },
                   { key: 'INCORRECT', label: `${t('toeicExam.incorrect')} (${incorrectCount})` },
                   { key: 'SKIPPED', label: `${t('toeicExam.skipped')} (${skippedCount})` },
-                ].map((t) => {
-                  const isSelected = filter === t.key
+                ].map((tab) => {
+                  const isSelected = filter === tab.key
                   return (
                     <TouchableOpacity
-                      key={t.key}
+                      key={tab.key}
                       className={`px-3.5 py-1.5 rounded-full border transition-all ${
                         isSelected
                           ? 'bg-primary border-primary shadow-sm'
-                          : 'bg-surface border-primary/10'
+                          : 'bg-surface border-border/80'
                       }`}
-                      onPress={() => setFilter(t.key as typeof filter)}
+                      onPress={() => setFilter(tab.key as typeof filter)}
                       activeOpacity={0.7}
                     >
                       <Text
@@ -381,7 +482,7 @@ export default function ExamAttemptDetailScreen() {
                           isSelected ? 'font-bold text-white' : 'font-semibold text-textSecondary'
                         }`}
                       >
-                        {t.label}
+                        {tab.label}
                       </Text>
                     </TouchableOpacity>
                   )
@@ -394,6 +495,7 @@ export default function ExamAttemptDetailScreen() {
           )}
         />
       )}
+      </View>
     </SafeAreaView>
   )
 }

@@ -10,17 +10,29 @@ import type {
   ReadingQuestion,
   SubmitReadingAttemptPayload,
   ReadingAttemptResult,
+  ReadingAttemptHistoryPage,
+  ReadingHistoryQueryParams,
   ReadingAttemptResultEnhanced,
   AIReadingExplanation,
   ReadingSession,
   TimerPresetMode,
 } from '@/features/practice/types/reading.practice'
 
+function historyQuery(params?: ReadingHistoryQueryParams): Record<string, unknown> {
+  const query: Record<string, unknown> = {}
+  if (params?.passage_id) query.passage_id = params.passage_id
+  if (params?.reading_type && params.reading_type !== 'all') query.reading_type = params.reading_type
+  if (params?.sort) query.sort = params.sort
+  if (params?.limit !== undefined) query.limit = params.limit
+  if (params?.page !== undefined) query.page = params.page
+  return query
+}
+
 export const readingPracticeService = {
   startSession(payload: {
     passage_id: string
     session_key: string
-    time_mode: TimerPresetMode
+    time_mode: TimerPresetMode | 'UNTIMED'
   }): Promise<ReadingSession> {
     return api.post('/practice/reading/sessions', payload)
   },
@@ -31,7 +43,7 @@ export const readingPracticeService = {
     Array<{
       session_id: string
       passage_title: string
-      deadline_at: string
+      deadline_at: string | null
       reading_type: string
     }>
   > {
@@ -126,12 +138,24 @@ export const readingPracticeService = {
    */
   async getAttemptHistory(
     _userId?: string,
-    params?: { passage_id?: string; limit?: number; page?: number },
+    params?: ReadingHistoryQueryParams,
   ): Promise<ReadingAttemptResult[]> {
     return api.get<ReadingAttemptResult[]>(
       '/practice/reading/attempts',
-      params as Record<string, unknown>,
+      historyQuery(params),
     )
+  },
+
+  /**
+   * Lịch sử có phân trang, lọc dạng bài và sắp xếp từ backend
+   */
+  async getAttemptHistoryPage(
+    params?: ReadingHistoryQueryParams,
+  ): Promise<ReadingAttemptHistoryPage> {
+    return api.get<ReadingAttemptHistoryPage>('/practice/reading/attempts', {
+      ...historyQuery(params),
+      paginated: 'true',
+    })
   },
 
   /**

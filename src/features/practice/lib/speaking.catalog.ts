@@ -48,6 +48,14 @@ export const speakingTypes = [
   { id: 'ANSWER_QUESTION', vi: 'Hỏi đáp', en: 'Questions', icon: CircleHelp },
   { id: 'OPINION_RESPONSE', vi: 'Quan điểm', en: 'Opinion', icon: Lightbulb },
   { id: 'TOPIC', vi: 'Chủ đề tự do', en: 'Free topic', icon: Compass },
+  {
+    id: 'RESPOND_SITUATION',
+    vi: 'Tình huống',
+    en: 'Situation',
+    icon: MessagesSquare,
+  },
+  { id: 'PRONUNCIATION', vi: 'Phát âm', en: 'Pronunciation', icon: Mic },
+  { id: 'SHADOWING', vi: 'Nói đuổi', en: 'Shadowing', icon: AudioLines },
 ] as const
 
 export const speakingDifficulties = [
@@ -57,9 +65,20 @@ export const speakingDifficulties = [
   { id: 'HARD', vi: 'Khó', en: 'Hard', icon: Flame },
 ] as const
 
+export const speakingCefrLevels = [
+  { id: 'ALL', vi: 'Mọi CEFR', en: 'All CEFR' },
+  { id: 'A1', vi: 'A1', en: 'A1' },
+  { id: 'A2', vi: 'A2', en: 'A2' },
+  { id: 'B1', vi: 'B1', en: 'B1' },
+  { id: 'B2', vi: 'B2', en: 'B2' },
+  { id: 'C1', vi: 'C1', en: 'C1' },
+  { id: 'C2', vi: 'C2', en: 'C2' },
+] as const
+
 export type SpeakingPartFilter = (typeof speakingParts)[number]['id']
 export type SpeakingTypeFilter = (typeof speakingTypes)[number]['id']
 export type SpeakingLevelFilter = (typeof speakingDifficulties)[number]['id']
+export type SpeakingCefrFilter = (typeof speakingCefrLevels)[number]['id']
 
 interface ExerciseAppearance {
   vi: string

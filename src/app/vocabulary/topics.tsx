@@ -1,5 +1,5 @@
 // Màn hình khám phá danh mục chủ đề từ vựng phân loại theo trình độ CEFR và tìm kiếm
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -9,6 +9,8 @@ import {
   FlatList,
   ActivityIndicator,
   ScrollView,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -23,6 +25,7 @@ import {
   FolderOpen,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useTopicsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import type { BackendTopic } from '@/features/vocabulary/services/vocabulary.service'
 
@@ -30,9 +33,11 @@ const CEFR_LEVELS = ['ALL', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
 
 export default function VocabularyTopicsScreen() {
   const { t, i18n } = useTranslation()
+  const { colors } = useTheme()
   const isEn = i18n.language === 'en'
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedLevel, setSelectedLevel] = useState<string>('ALL')
+  const [refreshing, setRefreshing] = useState(false)
 
   const {
     data: topics = [],
@@ -40,6 +45,15 @@ export default function VocabularyTopicsScreen() {
     isError,
     refetch,
   } = useTopicsQuery()
+
+  const handleRefresh = useCallback(async () => {
+    try {
+      setRefreshing(true)
+      await Promise.all([refetch()])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refetch])
 
   const filteredTopics = useMemo(() => {
     return topics.filter((t) => {
@@ -174,7 +188,10 @@ export default function VocabularyTopicsScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top', 'left', 'right']}
+    >
       <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -190,11 +207,20 @@ export default function VocabularyTopicsScreen() {
         <View className="w-9" />
       </View>
 
+      <View className="flex-1 bg-background">
       <FlatList
         data={filteredTopics}
         keyExtractor={(item, index) => item._id || item.id || String(index)}
         contentContainerClassName="p-4 pb-12"
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
         ListHeaderComponent={renderHeader}
         renderItem={({ item }) => (
           <TouchableOpacity
@@ -237,6 +263,7 @@ export default function VocabularyTopicsScreen() {
         )}
         ListEmptyComponent={renderEmptyComponent}
       />
+      </View>
     </SafeAreaView>
   )
 }

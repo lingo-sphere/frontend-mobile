@@ -1,38 +1,32 @@
 // Màn hình quản lý Sổ tay câu sai Mistake Vault và ôn tập ngắt quãng SRS trên Mobile
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  FlatList,
-  ActivityIndicator,
-  ScrollView,
-} from 'react-native'
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, ScrollView, Modal, RefreshControl, Platform } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams } from 'expo-router'
-import {
-  ArrowLeft,
-  AlertCircle,
-  HelpCircle,
-  RefreshCw,
-  NotebookPen,
-} from 'lucide-react-native'
+import { ArrowLeft, AlertCircle, HelpCircle, RefreshCw, X } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import {
   useMyMistakesQuery,
+  useDueMistakesQuery,
   useReviewMistakeMutation,
   useDeleteMistakeMutation,
   useSpeakingMistakesQuery,
 } from '@/features/practice/hooks/use.mistake.query'
-import { showConfirm } from '@/components/ui/feedback/feedback.service'
-import {
-  MistakeStatus,
-  type UserMistakeItem,
-} from '@/features/practice/types/mistake'
+import { TopicDrillModal } from '@/features/practice/components/topic.drill.modal'
+import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
+import { useWritingSrsQuery } from '@/features/practice/hooks/use.writing.srs'
+import { MistakeStatus, type UserMistakeItem } from '@/features/practice/types/mistake'
 import { MobileSpeakingMistakesView } from '@/features/practice/components/mobile.speaking.mistakes.view'
 import { WritingSrsView } from '@/features/practice/components/writing.srs.view'
+import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
+import { Action } from '@/features/practice/components/practice.ui'
 import { MistakeReviewCard } from '@/features/practice/components/mistake.review.card'
+import type { MistakeReviewFeedback } from '@/features/practice/components/mistake.review.input'
+import {
+  gradeMistakeAnswer,
+  resolveMistakeQuestionType,
+} from '@/features/practice/lib/mistake.review'
 import {
   MistakeVaultOverview,
   type MistakeVaultFilter,
@@ -43,11 +37,40 @@ import {
 } from '@/features/practice/components/mistake.vault.tabs'
 
 export default function MistakesScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const vi = i18n.language.toLowerCase().startsWith('vi')
+  const params = useLocalSearchParams<{
+    section?: string | string[]
+    topic?: string | string[]
+    domain?: string | string[]
+  }>()
+  const paramTopic = typeof params.topic === 'string' ? params.topic.trim() : ''
+  const rawParamDomain =
+    typeof params.domain === 'string' ? params.domain.trim().toUpperCase() : ''
+  const validParamDomain = ['ALL', 'LISTENING', 'READING', 'GRAMMAR'].includes(rawParamDomain)
+    ? rawParamDomain
+    : ''
+  const [domain, setDomain] = useState(validParamDomain || 'ALL')
+  const [topic, setTopic] = useState(paramTopic)
+  const [drillTopic, setDrillTopic] = useState('')
+  const [drillOpen, setDrillOpen] = useState(false)
+  const [page, setPage] = useState(1)
   const { colors } = useTheme()
-  const params = useLocalSearchParams<{ section?: string | string[] }>()
-  const section =
-    typeof params.section === 'string' ? params.section : undefined
+  const section = typeof params.section === 'string' ? params.section : undefined
+
+  useEffect(() => {
+    if (validParamDomain) {
+      setDomain(validParamDomain)
+      setPage(1)
+    }
+  }, [validParamDomain])
+
+  useEffect(() => {
+    if (paramTopic) {
+      setTopic(paramTopic)
+      setPage(1)
+    }
+  }, [paramTopic])
 
   const requestedSection = section?.toUpperCase()
   const activeSection: MistakeVaultSection =
@@ -55,17 +78,60 @@ export default function MistakesScreen() {
       ? requestedSection
       : 'OBJECTIVE'
 
-  const [selectedFilter, setSelectedFilter] =
-    useState<MistakeVaultFilter>('ALL')
+  const [selectedFilter, setSelectedFilter] = useState<MistakeVaultFilter>('ALL')
+  const [dueModalOpen, setDueModalOpen] = useState(false)
+  const [dueQueue, setDueQueue] = useState<UserMistakeItem[]>([])
+  const [dueIndex, setDueIndex] = useState(0)
   const {
     data: mistakesData,
     isLoading,
     isError,
     refetch,
-  } = useMyMistakesQuery(undefined, activeSection === 'OBJECTIVE')
-  const { data: speakingData } = useSpeakingMistakesQuery()
+  } = useMyMistakesQuery(
+    {
+      domain: domain === 'ALL' ? undefined : domain,
+      topic: topic || undefined,
+      page,
+      limit: 20,
+      due_only: selectedFilter === 'DUE' || undefined,
+      status:
+        selectedFilter === 'MASTERED'
+          ? MistakeStatus.MASTERED
+          : undefined,
+    },
+    activeSection === 'OBJECTIVE',
+  )
+  const dueQuery = useDueMistakesQuery(activeSection === 'OBJECTIVE')
+  const dueItems = dueQuery.data?.items || []
+  const { refetch: refetchDue } = dueQuery
+  const { data: speakingData, refetch: refetchSpeaking } = useSpeakingMistakesQuery()
   const reviewMutation = useReviewMistakeMutation()
+  const writingSrsQuery = useWritingSrsQuery({
+    status: 'DUE',
+    kind: '',
+    context_id: '',
+    search: '',
+    page: 1,
+  })
+  const { refetch: refetchWriting } = writingSrsQuery
+  const writingDue =
+    writingSrsQuery.data?.summary?.due ?? 0
   const deleteMutation = useDeleteMistakeMutation()
+  const [refreshing, setRefreshing] = useState(false)
+
+  const handleRefresh = useCallback(async () => {
+    try {
+      setRefreshing(true)
+      await Promise.all([
+        activeSection === 'OBJECTIVE' ? refetch() : Promise.resolve(),
+        activeSection === 'OBJECTIVE' ? refetchDue() : Promise.resolve(),
+        refetchSpeaking(),
+        refetchWriting(),
+      ])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [activeSection, refetch, refetchDue, refetchSpeaking, refetchWriting])
 
   const summary = mistakesData?.summary || {
     total_all: 0,
@@ -82,7 +148,11 @@ export default function MistakesScreen() {
       return item.next_due_at ? new Date(item.next_due_at) <= now : false
     }
     if (selectedFilter === 'NEED_PRACTICE') {
-      return item.status === MistakeStatus.NEED_PRACTICE
+      // Nhóm "Cần luyện" gồm cả câu đang luyện (PRACTICING) để không ẩn trạng thái nào.
+      return (
+        item.status === MistakeStatus.NEED_PRACTICE ||
+        item.status === MistakeStatus.PRACTICING
+      )
     }
     if (selectedFilter === 'MASTERED') {
       return item.status === MistakeStatus.MASTERED
@@ -103,21 +173,38 @@ export default function MistakesScreen() {
     })
   }
 
-  const handleReviewAnswer = (item: UserMistakeItem, option: string) => {
-    const index = item.options.findIndex((value) => value === option)
-    const expected = (item.correct_answer || '').trim().toLowerCase()
-    const isCorrect =
-      option.trim().toLowerCase() === expected ||
-      (index >= 0 && expected === String.fromCharCode(65 + index).toLowerCase())
-    reviewMutation.mutate({
-      mistakeId: item._id,
-      payload: {
-        is_correct: isCorrect,
-        user_answer: option,
-      },
-    })
+  const [feedbacks, setFeedbacks] = useState<Record<string, MistakeReviewFeedback>>({})
+  const handleReviewAnswer = async (item: UserMistakeItem, answer: string) => {
+    const isCorrect = gradeMistakeAnswer(item, resolveMistakeQuestionType(item), answer)
+    try {
+      const res = await reviewMutation.mutateAsync({
+        mistakeId: item._id,
+        payload: { is_correct: isCorrect, user_answer: answer },
+      })
+      setFeedbacks((prev) => ({
+        ...prev,
+        [item._id]: {
+          isCorrect: typeof res?.is_correct === 'boolean' ? res.is_correct : isCorrect,
+          answer,
+          nextDueAt: res?.next_due_at,
+        },
+      }))
+    } catch (error) {
+      setFeedbacks((prev) => ({
+        ...prev,
+        [item._id]: {
+          isCorrect: false,
+          answer,
+          error:
+            error instanceof Error && error.message
+              ? error.message
+              : vi
+                ? 'Chưa lưu được kết quả ôn. Hãy thử lại.'
+                : 'Could not save the review result. Please retry.',
+        },
+      }))
+    }
   }
-
   const handlePractice = (item: UserMistakeItem) => {
     const snapshot = item.classification_snapshot
     if (!snapshot) return
@@ -137,18 +224,16 @@ export default function MistakesScreen() {
       WRITING: '/practice/writing',
       VOCABULARY: '/(tabs)/vocabulary',
     }
+    const topicName = item.topic_name_vi || item.topic_tags?.[0] || ''
     router.push({
-      pathname:
-        routes[(snapshot.domain || 'LISTENING').toUpperCase()] ||
-        '/practice/listening',
+      pathname: routes[(snapshot.domain || 'LISTENING').toUpperCase()] || '/practice/listening',
       params: {
         ...(snapshot.context_id ? { context_id: snapshot.context_id } : {}),
         ...(snapshot.grammar_knowledge_id
           ? { grammar_knowledge_id: snapshot.grammar_knowledge_id }
           : {}),
-        ...(snapshot.exercise_type
-          ? { exercise_type: snapshot.exercise_type }
-          : {}),
+        ...(snapshot.exercise_type ? { exercise_type: snapshot.exercise_type } : {}),
+        ...(topicName ? { topic_name: topicName } : {}),
       },
     })
   }
@@ -184,64 +269,178 @@ export default function MistakesScreen() {
           activeOpacity={0.85}
         >
           <RefreshCw size={16} color="#ffffff" />
-          <Text className="text-xs font-bold text-primaryForeground">
-            {t('common.retry')}
-          </Text>
+          <Text className="text-xs font-bold text-primaryForeground">{t('common.retry')}</Text>
         </TouchableOpacity>
       </SafeAreaView>
     )
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background">
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={Platform.OS === 'ios' ? ['top', 'left', 'right'] : undefined}
+    >
       <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityLabel={vi ? 'Quay lại' : 'Back'}
           className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
           activeOpacity={0.7}
         >
           <ArrowLeft size={18} color={colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 items-center mx-2">
-          <Text className="text-base font-black text-textPrimary">
-            {t('practice.vaultTitle')}
-          </Text>
+          <Text className="text-base font-black text-textPrimary">{t('practice.vaultTitle')}</Text>
           <Text className="text-[11px] text-textTertiary font-medium">
             {activeSection === 'OBJECTIVE'
               ? t('practice.questionsToReview', { count: summary.total_all })
               : activeSection === 'SPEAKING'
-              ? t('practice.speakingMistakesSubtitle', {
-                  count: speakingData?.summary?.total_due_today || 0,
-                })
-              : t('practice.writingNotebookSubtitle')}
+                ? t('practice.speakingMistakesSubtitle', {
+                    count: speakingData?.summary?.total_due_today || 0,
+                  })
+                : t('practice.writingNotebookSubtitle')}
           </Text>
         </View>
-        <View className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center">
-          <NotebookPen size={18} color={colors.primary} />
-        </View>
+        <View className="w-9" />
       </View>
 
       <MistakeVaultTabs
         active={activeSection}
         objectiveDue={summary.total_due_today}
         speakingDue={speakingData?.summary.total_due_today ?? 0}
+          writingDue={writingDue}
         onChange={(next) => {
           router.setParams({ section: next })
         }}
       />
 
+      <View className="flex-1 bg-background">
       {activeSection === 'OBJECTIVE' && (
         <FlatList
+          extraData={feedbacks}
           data={filteredItems}
           keyExtractor={(item) => item._id}
           contentContainerClassName="p-4 pb-12"
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={
-            <MistakeVaultOverview
-              summary={summary}
-              filter={selectedFilter}
-              onFilter={setSelectedFilter}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
             />
+          }
+          ListHeaderComponent={
+            <View style={{ gap: 12 }}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8 }}
+              >
+                {['ALL', 'LISTENING', 'READING', 'GRAMMAR'].map((value) => (
+                  <AnimatedSelectionChip
+                    key={value}
+                    label={
+                      value === 'ALL'
+                        ? vi
+                          ? 'Tất cả kỹ năng'
+                          : 'All skills'
+                        : value === 'LISTENING'
+                          ? vi
+                            ? 'Luyện nghe'
+                            : 'Listening'
+                          : value === 'READING'
+                            ? vi
+                              ? 'Luyện đọc'
+                              : 'Reading'
+                            : vi
+                              ? 'Ngữ pháp'
+                              : 'Grammar'
+                    }
+                    selected={domain === value}
+                    onPress={() => {
+                      setDomain(value)
+                      setTopic('')
+                      setPage(1)
+                    }}
+                  />
+                ))}
+              </ScrollView>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8 }}
+              >
+                <AnimatedSelectionChip
+                  label={vi ? 'Tất cả chủ điểm' : 'All topics'}
+                  selected={!topic}
+                  onPress={() => {
+                    setTopic('')
+                    setPage(1)
+                  }}
+                />
+                {(mistakesData?.topic_groups || []).map((item) => (
+                  <AnimatedSelectionChip
+                    key={item.topic}
+                    label={`${item.topic} (${item.count})`}
+                    selected={topic === item.topic}
+                    onPress={() => {
+                      setTopic(item.topic)
+                      setPage(1)
+                    }}
+                  />
+                ))}
+              </ScrollView>
+              {summary.total_due_today > 0 && dueItems.length > 0 ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setFeedbacks((prev) => {
+                      const next = { ...prev }
+                      for (const dueItem of dueItems) delete next[dueItem._id]
+                      return next
+                    })
+                    setDueQueue(dueItems)
+                    setDueIndex(0)
+                    setDueModalOpen(true)
+                  }}
+                  activeOpacity={0.85}
+                  className="bg-primary px-4 py-3 rounded-2xl flex-row items-center justify-between"
+                >
+                  <Text className="text-xs font-black text-white">
+                    {vi
+                      ? `Ôn tất cả mục đến hạn (${dueItems.length})`
+                      : `Review all due items (${dueItems.length})`}
+                  </Text>
+                  <Text className="text-xs font-extrabold text-white/90">→</Text>
+                </TouchableOpacity>
+              ) : null}
+              {topic ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setDrillTopic(topic)
+                    setDrillOpen(true)
+                  }}
+                  activeOpacity={0.85}
+                  className="self-start bg-primary/10 border border-primary/25 px-4 py-2.5 rounded-xl"
+                >
+                  <Text className="text-xs font-extrabold text-primary">
+                    {vi ? 'Luyện 10 câu theo chủ điểm này' : 'Drill 10 questions on this topic'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+              <MistakeVaultOverview
+                summary={summary}
+                filter={selectedFilter}
+                onFilter={(value) => {
+                  setSelectedFilter(value)
+                  setPage(1)
+                }}
+              />
+            </View>
           }
           renderItem={({ item }) => (
             <MistakeReviewCard
@@ -250,7 +449,12 @@ export default function MistakesScreen() {
               deleting={deleteMutation.isPending}
               onDelete={handleDeleteMistake}
               onAnswer={handleReviewAnswer}
+              feedback={feedbacks[item._id]}
               onPractice={handlePractice}
+              onDrillTopic={(tag) => {
+                setDrillTopic(tag)
+                setDrillOpen(true)
+              }}
               onReview={async (is_correct, user_answer) => {
                 await reviewMutation.mutateAsync({
                   mistakeId: item._id,
@@ -259,6 +463,36 @@ export default function MistakesScreen() {
               }}
             />
           )}
+          ListFooterComponent={
+            mistakesData && mistakesData.pagination.total_pages > 1 ? (
+              <View className="pt-4">
+                <View className="flex-row items-center justify-between gap-3">
+                  <View className="flex-1">
+                    <Action
+                      secondary
+                      label={vi ? 'Trang trước' : 'Previous'}
+                      disabled={page <= 1}
+                      onPress={() => setPage((value) => value - 1)}
+                    />
+                  </View>
+                  <Text
+                    className="text-xs font-bold text-textSecondary px-1"
+                    style={{ fontVariant: ['tabular-nums'] }}
+                  >
+                    {page} / {mistakesData.pagination.total_pages}
+                  </Text>
+                  <View className="flex-1">
+                    <Action
+                      secondary
+                      label={vi ? 'Trang tiếp' : 'Next'}
+                      disabled={page >= mistakesData.pagination.total_pages}
+                      onPress={() => setPage((value) => value + 1)}
+                    />
+                  </View>
+                </View>
+              </View>
+            ) : undefined
+          }
           ListEmptyComponent={
             <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 shadow-sm mt-4">
               <HelpCircle size={40} color={colors.textTertiary} />
@@ -278,12 +512,156 @@ export default function MistakesScreen() {
           className="flex-1 p-4"
           contentContainerStyle={{ paddingBottom: 48 }}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
         >
           <MobileSpeakingMistakesView />
         </ScrollView>
       )}
 
       {activeSection === 'WRITING' && <WritingSrsView />}
+      </View>
+
+      <TopicDrillModal
+        visible={drillOpen && Boolean(drillTopic || topic)}
+        topicTag={drillTopic || topic}
+        onClose={() => {
+          setDrillOpen(false)
+          setDrillTopic('')
+        }}
+      />
+
+      <Modal
+        visible={dueModalOpen}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => {
+          setDueModalOpen(false)
+          void refetch()
+          void dueQuery.refetch()
+        }}
+      >
+        <SafeAreaView className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}>
+          <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border/70">
+            <View>
+              <Text className="text-base font-black text-textPrimary">
+                {vi ? 'Ôn tập các mục đến hạn' : 'Review Due Items'}
+              </Text>
+              <Text className="text-xs text-textSecondary">
+                {dueQueue.length > 0
+                  ? `${Math.min(dueIndex + 1, dueQueue.length)} / ${dueQueue.length}`
+                  : '0 / 0'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => {
+                setDueModalOpen(false)
+                void refetch()
+                void dueQuery.refetch()
+              }}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={vi ? 'Đóng' : 'Close'}
+              className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-border/60"
+            >
+              <X size={18} color={colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
+          <View className="flex-1 bg-background">
+          <ScrollView className="flex-1 p-4" contentContainerStyle={{ paddingBottom: 32 }}>
+            {dueQueue[dueIndex] ? (
+              <MistakeReviewCard
+                item={dueQueue[dueIndex]}
+                busy={reviewMutation.isPending}
+                deleting={deleteMutation.isPending}
+                hideAnswerToggle
+                onDelete={handleDeleteMistake}
+                onAnswer={handleReviewAnswer}
+                feedback={feedbacks[dueQueue[dueIndex]._id]}
+                onPractice={(item) => {
+                  setDueModalOpen(false)
+                  handlePractice(item)
+                }}
+                onDrillTopic={(tag) => {
+                  setDueModalOpen(false)
+                  setDrillTopic(tag)
+                  setDrillOpen(true)
+                }}
+                onReview={async (is_correct, user_answer) => {
+                  const target = dueQueue[dueIndex]
+                  if (!target) return
+                  await reviewMutation.mutateAsync({
+                    mistakeId: target._id,
+                    payload: { is_correct, user_answer },
+                  })
+                  void refetch()
+                  void dueQuery.refetch()
+                  if (dueIndex + 1 < dueQueue.length) {
+                    setDueIndex((idx) => idx + 1)
+                  } else {
+                    setDueModalOpen(false)
+                    showToast({
+                      type: 'success',
+                      message: vi
+                        ? 'Đã hoàn thành tất cả các mục đến hạn hôm nay!'
+                        : 'Completed all due review items for today!',
+                    })
+                  }
+                }}
+              />
+            ) : (
+              <View className="p-8 items-center">
+                <Text className="text-sm font-bold text-textPrimary">
+                  {vi ? 'Không còn mục nào đến hạn.' : 'No due items left.'}
+                </Text>
+              </View>
+            )}
+          </ScrollView>
+          </View>
+          {dueQueue[dueIndex] &&
+          feedbacks[dueQueue[dueIndex]._id] &&
+          !feedbacks[dueQueue[dueIndex]._id].error ? (
+            <View className="px-4 py-3 bg-surface border-t border-border/70">
+              <TouchableOpacity
+                accessibilityRole="button"
+                activeOpacity={0.85}
+                onPress={() => {
+                  void refetch()
+                  void dueQuery.refetch()
+                  if (dueIndex + 1 < dueQueue.length) {
+                    setDueIndex((idx) => idx + 1)
+                  } else {
+                    setDueModalOpen(false)
+                    showToast({
+                      type: 'success',
+                      message: vi
+                        ? 'Đã hoàn thành tất cả các mục đến hạn hôm nay!'
+                        : 'Completed all due review items for today!',
+                    })
+                  }
+                }}
+                className="bg-primary py-3.5 rounded-2xl items-center justify-center"
+              >
+                <Text className="text-sm font-black text-primaryForeground">
+                  {dueIndex + 1 < dueQueue.length
+                    ? vi
+                      ? 'Câu tiếp theo'
+                      : 'Next question'
+                    : vi
+                      ? 'Hoàn tất'
+                      : 'Finish'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   )
 }

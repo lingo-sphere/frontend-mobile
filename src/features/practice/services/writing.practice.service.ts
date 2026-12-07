@@ -18,6 +18,14 @@ import {
   type SubmitWritingSubmissionPayload,
 } from '@/features/practice/types/writing.practice'
 
+/** Bài đã được lưu và xếp hàng chấm nhưng chưa có điểm sau thời gian chờ ở màn hình; không được nộp lại. */
+export class WritingQueuedError extends Error {
+  constructor(public requestId: string) {
+    super('WRITING_GRADING_QUEUED')
+    this.name = 'WritingQueuedError'
+  }
+}
+
 export const writingPracticeService = {
   /**
    * Lấy danh sách tất cả bài tập viết (hỗ trợ lọc theo cấp độ, dạng bài, context)
@@ -96,6 +104,8 @@ export const writingPracticeService = {
         `/practice/writing/grading/${encodeURIComponent(String(subData.request_id))}`,
       ),
     )
+    if (['PENDING', 'PROCESSING', 'FAILED'].includes(String(finalResult?.status)))
+      throw new WritingQueuedError(String(subData.request_id))
     return completedWritingSubmission(finalResult)
   },
 
@@ -106,6 +116,9 @@ export const writingPracticeService = {
     exercise_id?: string
     limit?: number
     page?: number
+    grading_standard?: 'TOEIC' | 'PRACTICAL'
+    writing_level?: string
+    sort_by?: 'recent' | 'highest_score' | 'lowest_score'
   }): Promise<{
     items: WritingSubmission[]
     total: number
@@ -117,6 +130,9 @@ export const writingPracticeService = {
     if (params?.exercise_id) queryParams.exercise_id = params.exercise_id
     if (params?.limit) queryParams.limit = params.limit
     if (params?.page) queryParams.page = params.page
+    if (params?.grading_standard) queryParams.grading_standard = params.grading_standard
+    if (params?.writing_level) queryParams.writing_level = params.writing_level
+    if (params?.sort_by) queryParams.sort_by = params.sort_by
 
     const response = await api.get<any>(
       API_CONFIG.ENDPOINTS.PRACTICE.WRITING_MY_SUBMISSIONS,

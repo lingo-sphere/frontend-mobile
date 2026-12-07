@@ -1,6 +1,14 @@
 // Màn hình danh sách bài thi đánh giá năng lực đầu vào TOEIC (2 kỹ năng và 4 kỹ năng) trên di động
-import { useMemo, useState } from 'react'
-import { View, Text, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native'
+import { useCallback, useMemo, useState } from 'react'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  FlatList,
+  ActivityIndicator,
+  RefreshControl,
+  Platform,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
@@ -15,7 +23,7 @@ import {
   CheckCircle2,
   ChevronRight,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import {
   useToeicExamsQuery,
   useActivePlacementExamsQuery,
@@ -45,6 +53,7 @@ function isExamReady(exam: BackendToeicExam): boolean {
 export default function ToeicExamListScreen() {
   const router = useRouter()
   const { t } = useTranslation()
+  const { colors } = useTheme()
   const [refreshing, setRefreshing] = useState(false)
 
   const {
@@ -59,18 +68,24 @@ export default function ToeicExamListScreen() {
     const map = new Map<string, BackendToeicExam>()
     ;(placementExams || []).forEach((exam) => map.set(exam._id, exam))
     ;(exams || []).forEach((exam) => map.set(exam._id, exam))
+    const isFour = (exam: BackendToeicExam) =>
+      exam.placement_type === '4SKILLS' ||
+      exam.skills_enabled === 'ALL' ||
+      exam.skills_enabled === '4SKILLS' ||
+      exam.skills_enabled === 'LRSW'
     return Array.from(map.values()).sort((a, b) => {
-      const aIsFour = a.placement_type === '4SKILLS' || a.skills_enabled === 'ALL' ? 1 : 0
-      const bIsFour = b.placement_type === '4SKILLS' || b.skills_enabled === 'ALL' ? 1 : 0
-      return aIsFour - bIsFour
+      return (isFour(a) ? 1 : 0) - (isFour(b) ? 1 : 0)
     })
   }, [exams, placementExams])
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true)
-    await Promise.all([refetchExams(), refetchPlacement()])
-    setRefreshing(false)
-  }
+    try {
+      await Promise.all([refetchExams(), refetchPlacement()])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refetchExams, refetchPlacement])
 
   const handleStartExam = (exam: BackendToeicExam) => {
     if (!isExamReady(exam)) {
@@ -105,7 +120,7 @@ export default function ToeicExamListScreen() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background items-center justify-center p-6">
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text className="mt-3 text-xs font-medium text-textSecondary">{t('toeic.loadingList')}</Text>
       </SafeAreaView>
     )
@@ -114,7 +129,7 @@ export default function ToeicExamListScreen() {
   if (isError) {
     return (
       <SafeAreaView className="flex-1 bg-background items-center justify-center p-6">
-        <AlertCircle size={44} color={theme.colors.error} />
+        <AlertCircle size={44} color={colors.error} />
         <Text className="text-base font-bold text-textPrimary mt-3">{t('toeic.loadError')}</Text>
         <Text className="text-xs text-textTertiary text-center mt-1 mb-4">
           {t('toeic.checkNetwork')}
@@ -132,14 +147,14 @@ export default function ToeicExamListScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'} edges={['top']}>
       <View className="flex-row items-center justify-between px-5 py-3.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
           className="w-10 h-10 rounded-full bg-surfaceSubtle items-center justify-center border border-border/80"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={20} color={theme.colors.textPrimary} />
+          <ArrowLeft size={20} color={colors.textPrimary} />
         </TouchableOpacity>
 
         <View className="flex-1 items-center mx-2">
@@ -156,17 +171,24 @@ export default function ToeicExamListScreen() {
           className="w-10 h-10 rounded-full bg-primarySoft items-center justify-center border border-primary/20"
           activeOpacity={0.7}
         >
-          <History size={18} color={theme.colors.primary} />
+          <History size={18} color={colors.primary} />
         </TouchableOpacity>
       </View>
 
+      <View className="flex-1 bg-background">
       <FlatList
         data={allExams}
         keyExtractor={(item) => item._id}
         contentContainerClassName="px-5 pt-5 pb-12"
         showsVerticalScrollIndicator={false}
-        refreshing={refreshing}
-        onRefresh={handleRefresh}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
         ListHeaderComponent={
           <View className="mb-4">
             <View
@@ -271,7 +293,7 @@ export default function ToeicExamListScreen() {
           >
             <View className="flex-row items-center gap-3 flex-1 mr-2">
               <View className="w-10 h-10 rounded-xl bg-primarySoft items-center justify-center border border-primary/20">
-                <History size={18} color={theme.colors.primary} />
+                <History size={18} color={colors.primary} />
               </View>
               <View className="flex-1">
                 <Text className="text-xs font-extrabold text-textPrimary">
@@ -282,12 +304,12 @@ export default function ToeicExamListScreen() {
                 </Text>
               </View>
             </View>
-            <ChevronRight size={18} color={theme.colors.textTertiary} />
+            <ChevronRight size={18} color={colors.textTertiary} />
           </TouchableOpacity>
         }
         ListEmptyComponent={
           <View className="p-8 items-center justify-center bg-surface rounded-3xl border border-border/80 mt-2">
-            <HelpCircle size={44} color={theme.colors.border} />
+            <HelpCircle size={44} color={colors.border} />
             <Text className="text-sm font-bold text-textPrimary mt-3">{t('toeic.emptyTitle')}</Text>
             <Text className="text-xs text-textTertiary text-center mt-1 leading-5">
               {t('toeic.emptyDesc')}
@@ -295,6 +317,7 @@ export default function ToeicExamListScreen() {
           </View>
         }
       />
+      </View>
     </SafeAreaView>
   )
 }

@@ -1,4 +1,5 @@
 // Bảng chọn nhanh danh sách câu hỏi (Answer Palette) đồng bộ cho toàn bộ các phòng thi trên di động
+import { useTranslation } from 'react-i18next'
 import { Text, View } from 'react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
@@ -40,6 +41,7 @@ export function ExamPaletteSheet({
   onClose,
 }: ExamPaletteSheetProps) {
   const { colors, isDark } = useTheme()
+  const { t } = useTranslation()
 
   return (
     <AppBottomSheet
@@ -134,7 +136,7 @@ export function ExamPaletteSheet({
               <AnimatedPressable
                 key={item.id}
                 accessibilityRole="button"
-                accessibilityLabel={`Câu ${item.questionNumber}`}
+                accessibilityLabel={t('examUi.questionN', { n: item.questionNumber })}
                 scaleTo={0.92}
                 onPress={() => onSelectIndex(idx)}
                 style={{

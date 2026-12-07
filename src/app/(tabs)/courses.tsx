@@ -1,4 +1,4 @@
-// Màn hình danh mục khóa học hỗ trợ tìm kiếm, lọc và giao diện hiện đại cho ứng dụng di động
+// Màn hình danh mục khóa học tối giản header cố định, tối đa không gian duyệt khóa học trên di động
 import { type RefObject, useState, useMemo } from 'react'
 import {
   View,
@@ -14,15 +14,7 @@ import {
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import {
-  Search,
-  X,
-  BookOpen,
-  Award,
-  AlertCircle,
-  Sparkles,
-  Headphones,
-} from 'lucide-react-native'
+import { Search, X, BookOpen, AlertCircle } from 'lucide-react-native'
 import { useAllCoursesQuery, useUserEnrollments } from '@/features/courses/hooks/use.courses.query'
 import { useQueryClient } from '@tanstack/react-query'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
@@ -30,6 +22,7 @@ import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
 import { useAddToCartWithFly } from '@/features/cart/hooks/use.add.to.cart.with.fly'
 import { cartKeys } from '@/features/cart/keys/cart.keys'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { hasCourseAccessPrivileges } from '@/features/auth/lib/premium.status'
 import { CourseCatalogCard } from '@/features/courses/components/course.catalog.card'
 import { AnimatedHeaderCartButton } from '@/components/ui/animated.header.cart.button'
 import { AnimatedHeaderWishlistButton } from '@/components/ui/animated.header.wishlist.button'
@@ -37,7 +30,6 @@ import type { Course } from '@/types/api.types'
 import { useTheme } from '@/contexts/theme.context'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 import { useFloatingActionsStore } from '@/stores/floating.actions.store'
-import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
 import { AnimatedSkeleton } from '@/components/ui/motion/animated.skeleton'
 
 export default function CoursesScreen() {
@@ -46,9 +38,13 @@ export default function CoursesScreen() {
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const user = useAuthStore((s) => s.user)
+
+  const [activeTab, setActiveTab] = useState<'all' | 'my-courses'>('all')
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchFocused, setIsSearchFocused] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+
   const queryClient = useQueryClient()
   const { totalItems: wishlistCount, isInWishlist, toggleWishlist } = useWishlist(Boolean(user))
   const { isEnrolled } = useUserEnrollments(Boolean(user))
@@ -62,22 +58,34 @@ export default function CoursesScreen() {
 
   const categories = useMemo(
     () => [
-      { id: 'all', label: t('courses.catAll'), icon: Sparkles },
-      { id: 'TOEIC_2_SKILLS', label: t('courses.cat2Skills'), icon: Headphones },
-      { id: 'TOEIC_4_SKILLS', label: t('courses.cat4Skills'), icon: Award },
+      { id: 'all', label: t('courses.catAll') },
+      { id: 'TOEIC_2_SKILLS', label: isVi ? 'TOEIC 2 kỹ năng' : '2 Skills' },
+      { id: 'TOEIC_4_SKILLS', label: isVi ? 'TOEIC 4 kỹ năng' : '4 Skills' },
     ],
-    [t],
+    [t, isVi],
   )
 
-  const queryParams = useMemo(() => {
-    return {
+  const queryParams = useMemo(
+    () => ({
       category: selectedCategory === 'all' ? undefined : selectedCategory,
       search: searchQuery.trim() || undefined,
-    }
-  }, [selectedCategory, searchQuery])
+    }),
+    [selectedCategory, searchQuery],
+  )
 
   const { data: courses = [], isLoading, isError, refetch } = useAllCoursesQuery(queryParams)
-  const [refreshing, setRefreshing] = useState(false)
+
+  const displayedCourses = useMemo(() => {
+    if (activeTab !== 'my-courses') return courses
+    if (!user) return []
+    const hasVip = hasCourseAccessPrivileges(user)
+    return courses.filter(
+      (c) =>
+        hasVip ||
+        isEnrolled(c._id) ||
+        (c.slug ? isEnrolled(c.slug) : false),
+    )
+  }, [activeTab, courses, user, isEnrolled])
 
   const onRefresh = async () => {
     setRefreshing(true)
@@ -161,31 +169,21 @@ export default function CoursesScreen() {
         style={[
           styles.header,
           {
-            backgroundColor: colors.surface,
-            borderBottomColor: isDark ? colors.border : '#EDF2F7',
+            backgroundColor: colors.background,
+            borderBottomColor: isDark ? colors.border : '#E8ECF2',
           },
         ]}
       >
         <View style={styles.headerTopRow}>
-          <View style={styles.titleBlock}>
-            <View style={styles.titleLine}>
-              <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>
-                {t('courses.screenTitle')}
-              </Text>
-              <View style={styles.proPill}>
-                <Text style={styles.proPillText}>PRO</Text>
-              </View>
-            </View>
-            <Text style={[styles.screenSubtitle, { color: colors.textTertiary }]}>
-              {t('courses.screenSubtitle')}
-            </Text>
-          </View>
+          <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>
+            {t('courses.screenTitle')}
+          </Text>
 
           <View style={styles.headerActions}>
             <AnimatedHeaderWishlistButton
               count={wishlistCount}
               onPress={() => router.push(user ? '/wishlist' : '/(auth)/login')}
-              iconSize={19}
+              iconSize={18}
               accessibilityLabel={t('wishlist.title')}
             />
 
@@ -193,7 +191,7 @@ export default function CoursesScreen() {
               count={cartData?.total_items || 0}
               onPress={() => router.push(user ? '/cart' : '/(auth)/login')}
               variant="elevated"
-              iconSize={19}
+              iconSize={18}
               iconColor={isDark ? '#A5B4FC' : colors.primary}
               badgeColor={colors.primary}
               accessibilityLabel={t('cart.title')}
@@ -205,30 +203,26 @@ export default function CoursesScreen() {
           style={[
             styles.searchBar,
             {
-              backgroundColor: isSearchFocused
-                ? colors.surface
-                : isDark
-                  ? colors.surfaceSubtle
-                  : '#F1F5F9',
+              backgroundColor: colors.surface,
               borderColor: isSearchFocused
                 ? colors.primary
                 : isDark
                   ? colors.border
                   : '#E2E8F0',
-              borderWidth: isSearchFocused ? 1.8 : 1,
+              borderWidth: isSearchFocused ? 1.5 : 1,
             },
           ]}
         >
           <Search
-            size={18}
-            color={isSearchFocused ? colors.primary : '#94A3B8'}
-            strokeWidth={isSearchFocused ? 2.4 : 2}
+            size={16}
+            color={isSearchFocused ? colors.primary : colors.textTertiary}
+            strokeWidth={2}
             style={styles.searchIcon}
           />
           <TextInput
             style={[styles.searchInput, { color: colors.textPrimary }]}
             placeholder={t('courses.searchPlaceholder')}
-            placeholderTextColor="#94A3B8"
+            placeholderTextColor={colors.textTertiary}
             value={searchQuery}
             onChangeText={setSearchQuery}
             onFocus={() => setIsSearchFocused(true)}
@@ -240,12 +234,58 @@ export default function CoursesScreen() {
           {searchQuery ? (
             <TouchableOpacity
               onPress={() => setSearchQuery('')}
-              style={styles.clearBtn}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              style={[styles.clearBtn, { backgroundColor: colors.surfaceSubtle }]}
+              hitSlop={10}
             >
-              <X size={13} color="#475569" strokeWidth={2.5} />
+              <X size={13} color={colors.textSecondary} strokeWidth={2.4} />
             </TouchableOpacity>
           ) : null}
+        </View>
+
+        <View
+          style={[
+            styles.segmentBar,
+            {
+              backgroundColor: isDark ? colors.surfaceSubtle : '#ECEFF4',
+            },
+          ]}
+        >
+          {(['all', 'my-courses'] as const).map((tabKey) => {
+            const active = activeTab === tabKey
+            return (
+              <TouchableOpacity
+                key={tabKey}
+                onPress={() => setActiveTab(tabKey)}
+                activeOpacity={0.85}
+                style={[
+                  styles.segmentItem,
+                  active && {
+                    backgroundColor: colors.surface,
+                    shadowColor: '#0F172A',
+                    shadowOffset: { width: 0, height: 1 },
+                    shadowOpacity: isDark ? 0.25 : 0.06,
+                    shadowRadius: 3,
+                    elevation: 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: active ? '800' : '600',
+                    color: active ? colors.textPrimary : colors.textSecondary,
+                  }}
+                  numberOfLines={1}
+                >
+                  {tabKey === 'all'
+                    ? isVi
+                      ? 'Khám phá'
+                      : 'Explore'
+                    : t('courses.myCoursesTab', { defaultValue: 'Khóa học của tôi' })}
+                </Text>
+              </TouchableOpacity>
+            )
+          })}
         </View>
 
         <ScrollView
@@ -253,15 +293,33 @@ export default function CoursesScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterScroll}
         >
-          {categories.map((cat) => (
-            <AnimatedSelectionChip
-              key={cat.id}
-              label={cat.label}
-              icon={cat.icon}
-              selected={selectedCategory === cat.id}
-              onPress={() => setSelectedCategory(cat.id)}
-            />
-          ))}
+          {categories.map((cat) => {
+            const selected = selectedCategory === cat.id
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                onPress={() => setSelectedCategory(cat.id)}
+                activeOpacity={0.82}
+                style={[
+                  styles.filterChip,
+                  {
+                    backgroundColor: selected ? colors.primary : colors.surface,
+                    borderColor: selected ? colors.primary : colors.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    { color: selected ? '#ffffff' : colors.textSecondary },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {cat.label}
+                </Text>
+              </TouchableOpacity>
+            )
+          })}
         </ScrollView>
       </View>
 
@@ -272,27 +330,29 @@ export default function CoursesScreen() {
               key={`course-skeleton-${skeletonIdx}`}
               style={{
                 backgroundColor: colors.surface,
-                borderRadius: 24,
+                borderRadius: 20,
+                borderCurve: 'continuous',
                 borderWidth: 1,
                 borderColor: colors.border,
                 padding: 14,
                 gap: 10,
+                marginBottom: 14,
               }}
             >
-              <AnimatedSkeleton height={156} borderRadius={18} />
-              <AnimatedSkeleton width="42%" height={14} borderRadius={8} />
-              <AnimatedSkeleton width="86%" height={18} borderRadius={8} />
+              <AnimatedSkeleton height={156} borderRadius={14} />
+              <AnimatedSkeleton width="42%" height={13} borderRadius={6} />
+              <AnimatedSkeleton width="86%" height={17} borderRadius={6} />
               <View className="flex-row items-center justify-between pt-2">
-                <AnimatedSkeleton width={96} height={22} borderRadius={10} />
-                <AnimatedSkeleton width={108} height={36} borderRadius={14} />
+                <AnimatedSkeleton width={96} height={20} borderRadius={8} />
+                <AnimatedSkeleton width={104} height={36} borderRadius={12} />
               </View>
             </View>
           ))}
         </ScrollView>
       ) : isError ? (
         <View style={styles.stateContainer}>
-          <AlertCircle size={44} color={colors.error} />
-          <Text style={[styles.errorText, { color: colors.error }]}>{t('courses.loadError')}</Text>
+          <AlertCircle size={40} color={colors.error} strokeWidth={1.8} />
+          <Text style={[styles.errorText, { color: colors.textPrimary }]}>{t('courses.loadError')}</Text>
           <TouchableOpacity
             style={[styles.retryButton, { backgroundColor: colors.primary }]}
             onPress={() => refetch()}
@@ -303,11 +363,12 @@ export default function CoursesScreen() {
         </View>
       ) : (
         <FlatList
-          data={courses}
+          data={displayedCourses}
           renderItem={renderCourseCard}
           keyExtractor={(item) => item._id}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -322,16 +383,24 @@ export default function CoursesScreen() {
                 styles.emptyCard,
                 {
                   backgroundColor: colors.surface,
-                  borderColor: isDark ? colors.border : '#EDF2F7',
+                  borderColor: colors.border,
                 },
               ]}
             >
-              <BookOpen size={46} color={colors.border} />
-              <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
-                {t('common.noResults')}
+              <BookOpen size={36} color={colors.textTertiary} strokeWidth={1.6} />
+              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+                {activeTab === 'my-courses'
+                  ? isVi
+                    ? 'Bạn chưa đăng ký khóa học nào'
+                    : 'No enrolled courses yet'
+                  : t('common.noResults')}
               </Text>
-              <Text style={[styles.emptyDesc, { color: colors.textTertiary }]}>
-                {t('common.tryAnotherSearch')}
+              <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
+                {activeTab === 'my-courses'
+                  ? isVi
+                    ? 'Chuyển sang tab Khám phá để chọn khóa học phù hợp với mục tiêu của bạn.'
+                    : 'Switch to Explore to find a course matching your goal.'
+                  : t('common.tryAnotherSearch')}
               </Text>
             </View>
           }
@@ -347,100 +416,85 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 18,
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingTop: 11,
+    paddingBottom: 10,
     borderBottomWidth: 1,
+    gap: 11,
   },
   headerTopRow: {
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-  },
-  titleBlock: {
-    flex: 1,
-  },
-  titleLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   screenTitle: {
     fontSize: 22,
     fontWeight: '900',
     letterSpacing: -0.4,
   },
-  proPill: {
-    backgroundColor: '#EEF2FF',
-    borderWidth: 1,
-    borderColor: '#C7D2FE',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 7,
-  },
-  proPillText: {
-    fontSize: 9.5,
-    fontWeight: '900',
-    color: '#2B35CE',
-    letterSpacing: 0.6,
-  },
-  screenSubtitle: {
-    fontSize: 12,
-    marginTop: 2,
-    fontWeight: '500',
-  },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    height: 46,
-    marginTop: 14,
-    marginBottom: 10,
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    paddingHorizontal: 12,
+    height: 42,
   },
   searchIcon: {
-    marginRight: 10,
+    marginRight: 8,
   },
   searchInput: {
     flex: 1,
     fontSize: 13.5,
-    fontWeight: '600',
+    fontWeight: '500',
     paddingVertical: 0,
   },
   clearBtn: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 6,
   },
+  segmentBar: {
+    flexDirection: 'row',
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    padding: 3,
+    gap: 4,
+  },
+  segmentItem: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 9,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   filterScroll: {
-    paddingVertical: 3,
     gap: 8,
+    paddingVertical: 1,
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 14,
-    borderWidth: 1.2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 6.5,
+    borderRadius: 999,
+    borderWidth: 1,
   },
   filterChipText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   listContent: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingHorizontal: 18,
+    paddingTop: 14,
     paddingBottom: 28,
   },
   stateContainer: {
@@ -449,44 +503,44 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 32,
   },
-  loadingText: {
-    fontSize: 12,
-    fontWeight: '600',
-    marginTop: 12,
-  },
   errorText: {
     fontSize: 14,
     fontWeight: '700',
     marginTop: 12,
     marginBottom: 14,
+    textAlign: 'center',
   },
   retryButton: {
     paddingHorizontal: 20,
-    paddingVertical: 11,
-    borderRadius: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderCurve: 'continuous',
   },
   retryButtonText: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontWeight: '800',
     color: '#ffffff',
   },
   emptyCard: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 56,
+    paddingVertical: 48,
     paddingHorizontal: 24,
-    borderRadius: 24,
+    borderRadius: 20,
+    borderCurve: 'continuous',
     borderWidth: 1,
-    marginTop: 12,
+    marginTop: 8,
   },
   emptyTitle: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '800',
     marginTop: 12,
+    textAlign: 'center',
   },
   emptyDesc: {
-    fontSize: 12,
+    fontSize: 12.5,
     textAlign: 'center',
-    marginTop: 4,
+    marginTop: 6,
+    lineHeight: 18,
   },
 })

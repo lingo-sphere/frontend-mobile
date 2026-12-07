@@ -1,180 +1,112 @@
-// Component các nút nổi độc lập hỗ trợ kéo thả riêng biệt hít mép màn hình và nút tắt tạm thời
-import React, { useState, useRef, useEffect } from 'react'
-import {
-  TouchableOpacity,
-  Platform,
-  StyleSheet,
-  PanResponder,
-  Animated,
-  useWindowDimensions,
-} from 'react-native'
+// Nút nổi Trợ lý AI gọn nhẹ chạy hoàn toàn trên UI thread với Reanimated + Gesture Handler, hỗ trợ kéo hít mép và ẩn tạm thời
+import { useEffect, useState } from 'react'
+import { Platform, Pressable, StyleSheet, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { router } from 'expo-router'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+import Animated, {
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated'
 import { useTranslation } from 'react-i18next'
-import { MessageCircle, Sparkles, X } from 'lucide-react-native'
+import { Sparkles, X } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { AiChatBottomSheet } from '@/features/ai-learning/components/ai.chat.bottom.sheet'
 import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 
-const BUTTON_SIZE = 48
-const EDGE_MARGIN = 16
-
-interface DraggableItemProps {
-  initialX: number
-  initialY: number
-  minY: number
-  maxY: number
-  screenWidth: number
-  onPress: () => void
-  onClose: () => void
-  backgroundColor: string
-  accessibilityLabel: string
-  children: React.ReactNode
-}
-
-function DraggableItem({
-  initialX,
-  initialY,
-  minY,
-  maxY,
-  screenWidth,
-  onPress,
-  onClose,
-  backgroundColor,
-  accessibilityLabel,
-  children,
-}: DraggableItemProps) {
-  const { t } = useTranslation()
-  const pan = useRef(new Animated.ValueXY({ x: initialX, y: initialY })).current
-  const currentPos = useRef({ x: initialX, y: initialY })
-  const isDragging = useRef(false)
-  const [isSnappedLeft, setIsSnappedLeft] = useState(false)
-
-  useEffect(() => {
-    const listenerId = pan.addListener((value) => {
-      currentPos.current = value
-    })
-    return () => {
-      pan.removeListener(listenerId)
-    }
-  }, [pan])
-
-  const panResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => false,
-      onMoveShouldSetPanResponder: (_, gestureState) => {
-        return Math.abs(gestureState.dx) > 6 || Math.abs(gestureState.dy) > 6
-      },
-      onPanResponderGrant: () => {
-        isDragging.current = true
-        pan.setOffset({
-          x: currentPos.current.x,
-          y: currentPos.current.y,
-        })
-        pan.setValue({ x: 0, y: 0 })
-      },
-      onPanResponderMove: (_, gestureState) => {
-        pan.setValue({ x: gestureState.dx, y: gestureState.dy })
-      },
-      onPanResponderRelease: () => {
-        pan.flattenOffset()
-        setTimeout(() => {
-          isDragging.current = false
-        }, 60)
-
-        const finalX = currentPos.current.x
-        const finalY = currentPos.current.y
-
-        const shouldSnapLeft = finalX + BUTTON_SIZE / 2 < screenWidth / 2
-        setIsSnappedLeft(shouldSnapLeft)
-
-        const targetX = shouldSnapLeft ? EDGE_MARGIN : screenWidth - BUTTON_SIZE - EDGE_MARGIN
-        const targetY = Math.min(Math.max(finalY, minY), maxY)
-
-        Animated.spring(pan, {
-          toValue: { x: targetX, y: targetY },
-          friction: 6,
-          tension: 90,
-          useNativeDriver: false,
-        }).start()
-      },
-      onPanResponderTerminate: () => {
-        pan.flattenOffset()
-        isDragging.current = false
-        const shouldSnapLeft = currentPos.current.x + BUTTON_SIZE / 2 < screenWidth / 2
-        setIsSnappedLeft(shouldSnapLeft)
-        const targetX = shouldSnapLeft ? EDGE_MARGIN : screenWidth - BUTTON_SIZE - EDGE_MARGIN
-        const targetY = Math.min(Math.max(currentPos.current.y, minY), maxY)
-
-        Animated.spring(pan, {
-          toValue: { x: targetX, y: targetY },
-          friction: 6,
-          tension: 90,
-          useNativeDriver: false,
-        }).start()
-      },
-    }),
-  ).current
-
-  const handlePress = () => {
-    if (!isDragging.current) {
-      onPress()
-    }
-  }
-
-  return (
-    <Animated.View
-      {...panResponder.panHandlers}
-      style={[
-        styles.buttonWrapper,
-        {
-          transform: pan.getTranslateTransform(),
-        },
-      ]}
-    >
-      <TouchableOpacity
-        onPress={handlePress}
-        style={[styles.button, { backgroundColor }]}
-        activeOpacity={0.85}
-        accessibilityLabel={accessibilityLabel}
-      >
-        {children}
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        onPress={onClose}
-        style={[
-          styles.closeBadge,
-          isSnappedLeft ? styles.closeBadgeRight : styles.closeBadgeLeft,
-        ]}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        activeOpacity={0.8}
-        accessibilityLabel={t('common.close')}
-      >
-        <X size={10} color="#ffffff" strokeWidth={2.5} />
-      </TouchableOpacity>
-    </Animated.View>
-  )
-}
+const BUTTON_SIZE = 46
+const EDGE_MARGIN = 14
 
 export function FloatingActionsCluster() {
   const { t } = useTranslation()
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const { width: screenWidth, height: screenHeight } = useWindowDimensions()
+
   const [isAiSheetVisible, setIsAiSheetVisible] = useState(false)
+  const [isSnappedLeft, setIsSnappedLeft] = useState(false)
+
   const isAiVisible = useFloatingActionsStore((state) => state.isAiVisible)
-  const isCommunityVisible = useFloatingActionsStore((state) => state.isCommunityVisible)
   const hideAi = useFloatingActionsStore((state) => state.hideAi)
-  const hideCommunity = useFloatingActionsStore((state) => state.hideCommunity)
 
-  const defaultX = screenWidth - BUTTON_SIZE - EDGE_MARGIN
-  const bottomNavHeight = Platform.OS === 'ios' ? 88 : 74
+  const bottomNavHeight = (Platform.OS === 'ios' ? 84 : 68) + 20
   const minY = insets.top + 16
-  const maxY = Math.max(minY, screenHeight - insets.bottom - bottomNavHeight - BUTTON_SIZE)
+  const maxY = Math.max(minY, screenHeight - bottomNavHeight - BUTTON_SIZE)
+  const defaultX = Math.max(EDGE_MARGIN, screenWidth - BUTTON_SIZE - EDGE_MARGIN)
+  const defaultY = maxY
 
-  const defaultAiY = Math.max(minY, maxY - BUTTON_SIZE - 12)
-  const defaultCommunityY = maxY
+  const translateX = useSharedValue(defaultX)
+  const translateY = useSharedValue(defaultY)
+  const startX = useSharedValue(defaultX)
+  const startY = useSharedValue(defaultY)
+  const pressScale = useSharedValue(1)
+
+  useEffect(() => {
+    const clampedX = translateX.value < screenWidth / 2
+      ? EDGE_MARGIN
+      : Math.max(EDGE_MARGIN, screenWidth - BUTTON_SIZE - EDGE_MARGIN)
+    const clampedY = Math.min(Math.max(translateY.value, minY), maxY)
+    translateX.value = clampedX
+    translateY.value = clampedY
+  }, [screenWidth, minY, maxY, translateX, translateY])
+
+  const openSheet = () => {
+    setIsAiSheetVisible(true)
+  }
+
+  const panGesture = Gesture.Pan()
+    .minDistance(6)
+    .onStart(() => {
+      startX.value = translateX.value
+      startY.value = translateY.value
+      pressScale.value = withTiming(1.04, { duration: 110 })
+    })
+    .onUpdate((event) => {
+      translateX.value = startX.value + event.translationX
+      translateY.value = startY.value + event.translationY
+    })
+    .onEnd((event) => {
+      pressScale.value = withTiming(1, { duration: 120 })
+      const projectedX = translateX.value + event.velocityX * 0.08
+      const snapLeft = projectedX + BUTTON_SIZE / 2 < screenWidth / 2
+      const targetX = snapLeft
+        ? EDGE_MARGIN
+        : Math.max(EDGE_MARGIN, screenWidth - BUTTON_SIZE - EDGE_MARGIN)
+      const targetY = Math.min(Math.max(translateY.value, minY), maxY)
+
+      translateX.value = withSpring(targetX, { duration: 360, dampingRatio: 0.85 })
+      translateY.value = withSpring(targetY, { duration: 360, dampingRatio: 0.85 })
+      runOnJS(setIsSnappedLeft)(snapLeft)
+    })
+    .onFinalize(() => {
+      pressScale.value = withTiming(1, { duration: 120 })
+    })
+
+  const tapGesture = Gesture.Tap()
+    .maxDuration(250)
+    .onBegin(() => {
+      pressScale.value = withTiming(0.96, { duration: 90 })
+    })
+    .onFinalize(() => {
+      pressScale.value = withTiming(1, { duration: 120 })
+    })
+    .onEnd((_e, success) => {
+      if (success) {
+        runOnJS(openSheet)()
+      }
+    })
+
+  const composedGesture = Gesture.Exclusive(panGesture, tapGesture)
+
+  const animatedWrapperStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: translateX.value },
+      { translateY: translateY.value },
+      { scale: pressScale.value },
+    ],
+  }))
 
   return (
     <>
@@ -183,37 +115,40 @@ export function FloatingActionsCluster() {
         onClose={() => setIsAiSheetVisible(false)}
       />
 
-      {isAiVisible && (
-        <DraggableItem
-          initialX={defaultX}
-          initialY={defaultAiY}
-          minY={minY}
-          maxY={maxY}
-          screenWidth={screenWidth}
-          backgroundColor={colors.primary}
-          accessibilityLabel={t('aiScreen.tutorTitle')}
-          onPress={() => setIsAiSheetVisible(true)}
-          onClose={hideAi}
-        >
-          <Sparkles size={20} color="#ffffff" strokeWidth={2.2} />
-        </DraggableItem>
-      )}
+      {isAiVisible ? (
+        <Animated.View style={[styles.buttonWrapper, animatedWrapperStyle]}>
+          <GestureDetector gesture={composedGesture}>
+            <Animated.View
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel={t('aiScreen.tutorTitle')}
+              style={[
+                styles.button,
+                {
+                  backgroundColor: colors.primary,
+                  borderColor: 'rgba(255, 255, 255, 0.35)',
+                  shadowColor: colors.primary,
+                },
+              ]}
+            >
+              <Sparkles size={19} color="#ffffff" strokeWidth={2.2} />
+            </Animated.View>
+          </GestureDetector>
 
-      {isCommunityVisible && (
-        <DraggableItem
-          initialX={defaultX}
-          initialY={defaultCommunityY}
-          minY={minY}
-          maxY={maxY}
-          screenWidth={screenWidth}
-          backgroundColor={colors.primary}
-          accessibilityLabel={t('nav.community')}
-          onPress={() => router.push('/community')}
-          onClose={hideCommunity}
-        >
-          <MessageCircle size={20} color="#ffffff" strokeWidth={2.2} />
-        </DraggableItem>
-      )}
+          <Pressable
+            onPress={hideAi}
+            style={[
+              styles.closeBadge,
+              isSnappedLeft ? styles.closeBadgeRight : styles.closeBadgeLeft,
+            ]}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+          >
+            <X size={10} color="#ffffff" strokeWidth={2.5} />
+          </Pressable>
+        </Animated.View>
+      ) : null}
     </>
   )
 }
@@ -226,7 +161,7 @@ const styles = StyleSheet.create({
     width: BUTTON_SIZE,
     height: BUTTON_SIZE,
     zIndex: 99,
-    elevation: 10,
+    elevation: 8,
   },
   button: {
     width: BUTTON_SIZE,
@@ -234,32 +169,30 @@ const styles = StyleSheet.create({
     borderRadius: BUTTON_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
-    shadowColor: '#0f172a',
+    borderWidth: 1,
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.22,
     shadowRadius: 8,
-    elevation: 8,
+    elevation: 6,
   },
   closeBadge: {
     position: 'absolute',
-    top: -3,
-    width: 17,
-    height: 17,
+    top: -4,
+    width: 18,
+    height: 18,
     borderRadius: 9,
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
-    borderWidth: 1.5,
-    borderColor: '#ffffff',
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
     zIndex: 100,
-    elevation: 12,
   },
   closeBadgeLeft: {
-    left: -3,
+    left: -4,
   },
   closeBadgeRight: {
-    right: -3,
+    right: -4,
   },
 })

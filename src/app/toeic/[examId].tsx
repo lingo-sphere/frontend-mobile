@@ -1,5 +1,13 @@
+import { ExamSkillReview } from '@/components/exam/exam.skill.review'
+import { ExamPartBreakdown, ExamCourseRecommendations } from '@/components/exam/exam.insights'
+import { partBreakdownRows, examWeakSkills } from '@/features/toeic/lib/exam.breakdown'
+import { parseToeicExamQuestions } from '@/features/toeic/lib/exam.question.parser'
+import { examScoreSummary, resolveExamResultStats } from '@/features/toeic/lib/exam.review'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { useAssessmentCountdown } from '@/features/courses/hooks/use.assessment.countdown'
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 // Màn hình phòng thi TOEIC 120 phút với bảng câu hỏi Floating Answer Palette và chấm điểm 990
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useLayoutEffect, useRef, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -8,6 +16,7 @@ import {
   ScrollView,
   Modal,
   ActivityIndicator,
+  AppState,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter, usePreventRemove } from 'expo-router'
@@ -21,7 +30,7 @@ import {
   RefreshCw,
   BookOpen,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useQueryClient } from '@tanstack/react-query'
 import { useToeicExamDetailQuery } from '@/features/toeic/hooks/use.toeic.query'
 import { toeicKeys } from '@/features/toeic/keys/toeic.keys'
@@ -32,6 +41,14 @@ import { UserScoreUpgradeModal } from '@/features/user/components/user.score.upg
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { userService } from '@/features/user/services/user.service'
 import type { UpdateUserProfilePayload } from '@/types/api.types'
+import { buildDraftPayload, withoutAudioAnswers } from '@/features/toeic/lib/exam.draft'
+import {
+  buildScoreUpgradeData,
+  currentPlacementScores,
+  isHigherPlacement,
+  placementProfilePayload,
+  type ScoreUpgrade,
+} from '@/features/toeic/lib/score.upgrade'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { ensurePlaybackAudioMode } from '@/lib/audio.playback'
 import { ExamRoomHeader } from '@/components/exam/exam.room.header'
@@ -42,6 +59,16 @@ import { ExamPaletteSheet } from '@/components/exam/exam.palette.sheet'
 import { ApiRequestError } from '@/services/api.client'
 import { getToeicQuestionId } from '@/features/toeic/lib/exam.question.id'
 import { getListeningMaskMode } from '@/lib/listening.mask'
+import {
+  buildToeicExamStages,
+  resolveInitialToeicStageIndex,
+  sortToeicQuestionsByStage,
+  type ToeicExamStageKey,
+} from '@/features/toeic/lib/toeic.exam.stages'
+import {
+  ToeicStageIntroCard,
+  ToeicStageStepper,
+} from '@/features/toeic/components/toeic.stage.stepper'
 
 interface FlatQuestion {
   id: string
@@ -52,6 +79,9 @@ interface FlatQuestion {
   skillType?: string
   imageUrl?: string
   audioUrl?: string
+  prepTimeSeconds?: number
+  responseTimeSeconds?: number
+  minWords?: number
   questionText?: string
   options: Array<{ key: string; text: string }>
   correctAnswer?: string
@@ -60,33 +90,49 @@ interface FlatQuestion {
 
 export default function ToeicExamRoomScreen() {
   const { t, i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const vi = !i18n.language?.toLowerCase().startsWith('en')
+  const { colors } = useTheme()
   const router = useRouter()
   const queryClient = useQueryClient()
   const { examId } = useLocalSearchParams<{ examId: string }>()
   const { data: exam, isLoading, isError, refetch } = useToeicExamDetailQuery(examId || '')
 
   const [currentIndex, setCurrentIndex] = useState(0)
+  const [activeStageIndex, setActiveStageIndex] = useState(0)
+  const [showStageIntro, setShowStageIntro] = useState(false)
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({})
-  const [timeLeft, setTimeLeft] = useState(120 * 60)
+  const [deadline, setDeadline] = useState<string | null>(null)
+  const [syncError, setSyncError] = useState('')
+  const [initVersion, setInitVersion] = useState(0)
+  const startedAt = useRef(0)
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null)
+  const warnedFiveMinRef = useRef(false)
+  const warnedOneMinRef = useRef(false)
+  const latestAnswers = useRef<Record<number, string>>({})
+  useLayoutEffect(() => { latestAnswers.current = answers })
+  const syncQueue = useRef<Promise<unknown>>(Promise.resolve())
   const [attemptId, setAttemptId] = useState<string | null>(null)
-  const [, setLastSyncedAt] = useState<string | null>(null)
   const [isPaletteVisible, setIsPaletteVisible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const submissionPending = useRef(false)
   const submitExamRef = useRef<(options?: { silent?: boolean }) => Promise<boolean>>(async () => false)
   const [isLeavingAfterSubmit, setIsLeavingAfterSubmit] = useState(false)
   const [examResult, setExamResult] = useState<ExamResult | null>(null)
+  const hasSpeakingWriting =
+    examResult?.speaking_scaled_score != null || examResult?.writing_scaled_score != null
+  const resultAttemptId = String(examResult?.attempt_id || examResult?.submission_id || attemptId || '')
+  const isPlacementView = Boolean(
+    exam?.is_system_placement ||
+    exam?.placement_type ||
+    exam?.exam_type === 'DIAGNOSTIC_TEST' ||
+    String(examId || '').includes('placement'),
+  )
   const user = useAuthStore((state) => state.user)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const isAuthLoading = useAuthStore((state) => state.isLoading)
   const [showUpgradeModal, setShowUpgradeModal] = useState(false)
-  const [upgradeData, setUpgradeData] = useState<{
-    newTotal: number
-    newListening: number
-    newReading: number
-  } | null>(null)
+  const [upgradeData, setUpgradeData] = useState<ScoreUpgrade | null>(null)
 
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
@@ -98,131 +144,67 @@ export default function ToeicExamRoomScreen() {
     }
   }, [isAuthLoading, isAuthenticated, router, t])
 
+  const isKickedOut = useAuthStore((state) => state.isKickedOut)
+  const wasKickedOutRef = useRef(false)
+  useEffect(() => {
+    if (isKickedOut && !wasKickedOutRef.current && !examResult && !submissionPending.current) {
+      wasKickedOutRef.current = true
+      void submitExamRef.current({ silent: true })
+    }
+  }, [isKickedOut, examResult])
+
   const flatQuestions: FlatQuestion[] = useMemo(() => {
     if (!exam) return []
-    if (exam.parts && exam.parts.length > 0) {
-      const list: FlatQuestion[] = []
-      exam.parts.forEach((part) => {
-        part.questions.forEach((q) => {
-          const rawQ = q as Record<string, unknown>
-          const rawImg = q.image_url
-          const rawAud = part.part_number <= 4 ? (q.audio_url || rawQ.media_url) : undefined
-          list.push({
-            id: getToeicQuestionId(q, q.question_number),
-            questionNumber: q.question_number,
-            partNumber: part.part_number,
-            partTitle: part.title,
-            questionType: 'MULTIPLE_CHOICE',
-            skillType: part.part_number <= 4 ? 'LISTENING' : 'READING',
-            imageUrl: rawImg ? resolveMediaUrl(String(rawImg)) : undefined,
-            audioUrl: rawAud ? resolveMediaUrl(String(rawAud)) : undefined,
-            questionText: q.question_text,
-            options: Array.isArray(q.options)
-              ? q.options.map((opt: unknown, optIdx: number) => {
-                  const fallbackKey = String.fromCharCode(65 + optIdx)
-                  if (typeof opt === 'string') return { key: fallbackKey, text: opt }
-                  if (opt && typeof opt === 'object') {
-                    const o = opt as Record<string, unknown>
-                    return {
-                      key: String(o.key || fallbackKey),
-                      text: String(o.text || o.text_en || o.text_vi || o.content || o.label || ''),
-                    }
-                  }
-                  return { key: fallbackKey, text: String(opt ?? '') }
-                })
-              : [],
-            correctAnswer: q.correct_answer,
-            explanation: q.explanation,
-          })
-        })
-      })
-      list.sort((a, b) => a.questionNumber - b.questionNumber)
-      return list
-    }
-
-    if (exam.questions && Array.isArray(exam.questions) && exam.questions.length > 0) {
-      const list: FlatQuestion[] = []
-      exam.questions.forEach((rawQ, idx) => {
-        const q = rawQ as Record<string, unknown>
-        const rawPart = q.part_number
-        const rawPartStr = String(rawPart ?? '').toLowerCase()
-        const skillType = typeof q.skill_type === 'string' ? q.skill_type.toUpperCase() : undefined
-        const qTypeRaw = typeof q.question_type === 'string' ? q.question_type.toUpperCase() : undefined
-        const isWriting = qTypeRaw === 'WRITING' || qTypeRaw === 'ESSAY' || skillType === 'WRITING' || rawPartStr.includes('writ')
-        const isSpeaking = !isWriting && (qTypeRaw === 'SPEAKING' || skillType === 'SPEAKING' || rawPartStr.includes('speak'))
-        const partNum: number | string = isWriting
-          ? 'writing'
-          : isSpeaking
-            ? 'speaking'
-            : typeof rawPart === 'number'
-              ? rawPart
-              : /^\d+$/.test(rawPartStr)
-                ? Number(rawPartStr)
-                : 1
-        const qNum = typeof q.question_number === 'number' ? q.question_number : idx + 1
-        const rawOpts = Array.isArray(q.options) ? q.options : []
-        const parsedOpts = isWriting || isSpeaking
-          ? []
-          : rawOpts.map((opt: unknown, optIdx: number) => {
-              const fallbackKey = String.fromCharCode(65 + optIdx)
-              if (typeof opt === 'string') return { key: fallbackKey, text: opt }
-              if (opt && typeof opt === 'object') {
-                const o = opt as Record<string, unknown>
-                return {
-                  key: String(o.key || fallbackKey),
-                  text: String(o.text || o.text_en || o.text_vi || o.content || o.label || ''),
-                }
-              }
-              return { key: fallbackKey, text: String(opt ?? '') }
-            })
-
-        const resolvedSkillType = isWriting
-          ? 'WRITING'
-          : isSpeaking
-            ? 'SPEAKING'
-            : skillType === 'READING'
-              ? 'READING'
-              : skillType === 'LISTENING'
-                ? 'LISTENING'
-                : typeof partNum === 'number' && partNum >= 5
-                  ? 'READING'
-                  : 'LISTENING'
-
-        const rawImg = typeof q.image_url === 'string' && q.image_url.trim() ? q.image_url.trim() : undefined
-        const rawAud =
-          resolvedSkillType === 'READING'
-            ? undefined
-            : typeof q.audio_url === 'string' && q.audio_url.trim()
-              ? q.audio_url.trim()
-              : typeof q.media_url === 'string' && q.media_url.trim()
-                ? q.media_url.trim()
-                : undefined
-
-        list.push({
-          id: getToeicQuestionId(q, qNum),
-          questionNumber: qNum,
-          partNumber: partNum,
-          partTitle: isWriting
-            ? 'Writing'
-            : isSpeaking
-              ? 'Speaking'
-              : String(q.part_title || `Part ${partNum}`),
-          questionType: isWriting ? 'WRITING' : isSpeaking ? 'SPEAKING' : 'MULTIPLE_CHOICE',
-          skillType: resolvedSkillType,
-          imageUrl: rawImg ? resolveMediaUrl(rawImg) : undefined,
-          audioUrl: rawAud ? resolveMediaUrl(rawAud) : undefined,
-          questionText: typeof q.question_text === 'string' ? q.question_text : undefined,
-          options: parsedOpts,
-          correctAnswer: typeof q.correct_answer === 'string' ? q.correct_answer : undefined,
-          explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
-        })
-      })
-      list.sort((a, b) => a.questionNumber - b.questionNumber)
-      return list
-    }
-
-    return []
+    const parsed = parseToeicExamQuestions(exam as unknown as Record<string, unknown>)
+    return sortToeicQuestionsByStage(
+      parsed.map((q) => {
+        const isWriting = q.questionType === 'WRITING'
+        const isSpeaking = q.questionType === 'SPEAKING'
+        return {
+          id: q.id,
+          questionNumber: q.questionNumber,
+          partNumber: q.partNumber,
+          partTitle: isWriting ? 'Writing' : isSpeaking ? 'Speaking' : `Part ${q.partNumber}`,
+          questionType: q.questionType,
+          skillType: q.skillType,
+          imageUrl: q.imageUrl ? resolveMediaUrl(q.imageUrl) : undefined,
+          audioUrl: q.audioUrl ? resolveMediaUrl(q.audioUrl) : undefined,
+          prepTimeSeconds: isSpeaking ? q.preparationTimeSeconds || 45 : undefined,
+          responseTimeSeconds: isSpeaking ? q.responseTimeSeconds || 60 : undefined,
+          minWords: isWriting ? q.minWords || 100 : undefined,
+          questionText: q.questionText || undefined,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+        }
+      }),
+    )
   }, [exam])
+
+  const stages = useMemo(() => buildToeicExamStages(flatQuestions), [flatQuestions])
+  const safeStageIndex = stages.length > 0 ? Math.min(activeStageIndex, stages.length - 1) : 0
+  const activeStage = stages[safeStageIndex] || null
+  const nextStage = stages[safeStageIndex + 1] || null
+  const isFinalStage = safeStageIndex >= Math.max(0, stages.length - 1)
+
+  useEffect(() => {
+    setActiveStageIndex(0)
+    setCurrentIndex(0)
+    setShowStageIntro(false)
+    warnedFiveMinRef.current = false
+    warnedOneMinRef.current = false
+  }, [examId])
+
+  useEffect(() => {
+    if (!activeStage) return
+    if (currentIndex < activeStage.firstIndex || currentIndex > activeStage.lastIndex) {
+      setCurrentIndex(activeStage.firstIndex)
+    }
+  }, [activeStage, currentIndex])
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false })
+  }, [currentIndex, showStageIntro])
 
   const currentQuestion = flatQuestions[currentIndex] || null
   const isListeningQuestion = Boolean(
@@ -246,75 +228,109 @@ export default function ToeicExamRoomScreen() {
   })
   const playerStatus = useAudioPlayerStatus(player)
 
+  const timeLeft = useAssessmentCountdown(deadline, Boolean(attemptId) && !examResult,
+    () => { void submitExamRef.current() })
+  const isTimerReady = Boolean(deadline && attemptId && Number.isFinite(Date.parse(deadline)))
+
   useEffect(() => {
-    if (exam && exam.duration_minutes) {
-      setTimeLeft(exam.duration_minutes * 60)
+    if (!deadline || !attemptId || examResult || timeLeft <= 0) return
+    if (timeLeft <= 60 && !warnedOneMinRef.current) {
+      warnedOneMinRef.current = true
+      warnedFiveMinRef.current = true
+      showToast({
+        type: 'error',
+        title: vi ? 'Chỉ còn 1 phút!' : '1 minute remaining!',
+        message: vi
+          ? 'Hết thời gian hệ thống sẽ tự động nộp bài. Hãy kiểm tra và hoàn tất ngay.'
+          : 'Your exam will be auto-submitted when time expires. Please finalize now.',
+        durationMs: 4500,
+      })
+    } else if (timeLeft <= 300 && !warnedFiveMinRef.current) {
+      warnedFiveMinRef.current = true
+      showToast({
+        type: 'warning',
+        title: vi ? 'Còn 5 phút làm bài' : '5 minutes remaining',
+        message: vi
+          ? 'Hãy phân bổ thời gian hợp lý để hoàn thành các câu còn lại.'
+          : 'Please pace yourself to complete the remaining questions.',
+        durationMs: 4000,
+      })
     }
-  }, [exam])
+  }, [deadline, attemptId, examResult, timeLeft, vi])
 
+  const initialized = useRef<string | null>(null)
   useEffect(() => {
+    if (!examId || !exam || !flatQuestions.length || initialized.current === examId) return
+    initialized.current = examId
+    let active = true
     const initSession = async () => {
-      if (!examId || !exam || flatQuestions.length === 0) return
       try {
-        const active = await examService.getActiveExamAttempt(examId)
-        if (active && !active.is_expired && active.status === 'IN_PROGRESS') {
-          setAttemptId(active.attempt_id)
-          if (active.interim_answers && active.interim_answers.length > 0) {
-            const restored: Record<number, string> = {}
-            active.interim_answers.forEach((ans) => {
-              if (ans.question_number && ans.selected_option) {
-                restored[ans.question_number] = ans.selected_option
-              }
+        const existing = await examService.getActiveExamAttempt(examId).catch(() => null)
+        const placement = Boolean(exam.is_system_placement || exam.placement_type || exam.exam_type === 'DIAGNOSTIC_TEST' || examId.includes('placement'))
+        const opened = existing && !existing.is_expired && existing.status === 'IN_PROGRESS'
+          ? existing : await examService.startExamAttempt(examId, { attempt_type: placement ? 'PLACEMENT' : 'FULL_TEST' })
+        if (!active) return
+        if (!opened.attempt_id || !opened.expires_at || !Number.isFinite(Date.parse(opened.expires_at))) {
+          throw new Error(t('toeic.noValidSession'))
+        }
+        const restored: Record<number, string> = {}
+        for (const answer of opened.interim_answers || []) {
+          const number = answer.question_number || flatQuestions.find(q => q.id === answer.question_id)?.questionNumber
+          if (number && answer.selected_option) restored[number] = answer.selected_option
+        }
+        const ownerKey = user?.user_id || user?.id
+        const [local, persistedStageRaw] = await Promise.all([
+          AsyncStorage.getItem(`exam-draft:${ownerKey}:${opened.attempt_id}`).catch(() => null),
+          AsyncStorage.getItem(`exam-stage:${ownerKey}:${opened.attempt_id}`).catch(() => null),
+        ])
+        if (!active) return
+        if (local) { try { Object.assign(restored, JSON.parse(local)) } catch { /* Use the valid server draft. */ } }
+        latestAnswers.current = restored
+        setAnswers(restored)
+        const parsedPersistedStage = persistedStageRaw !== null ? Number.parseInt(persistedStageRaw, 10) : 0
+        const persistedStageIndex =
+          Number.isFinite(parsedPersistedStage) && parsedPersistedStage > 0 ? parsedPersistedStage : 0
+        const hasRestoredAnswers = Object.values(restored).some(
+          (value) => String(value || '').trim().length > 0,
+        )
+        if (stages.length > 0) {
+          const inferredStageIndex = resolveInitialToeicStageIndex(stages, flatQuestions, restored)
+          const resumedStageIndex = Math.min(
+            stages.length - 1,
+            Math.max(persistedStageIndex, inferredStageIndex),
+          )
+          const resumedStage = stages[resumedStageIndex]
+          setActiveStageIndex(resumedStageIndex)
+          if (resumedStage) {
+            const firstUnansweredIndex =
+              resumedStage.questionIndices.find((qIdx) => {
+                const q = flatQuestions[qIdx]
+                return q ? String(restored[q.questionNumber] || '').trim().length === 0 : false
+              }) ?? resumedStage.firstIndex
+            setCurrentIndex(firstUnansweredIndex)
+            const hasUnansweredInStage = resumedStage.questionIndices.some((qIdx) => {
+              const q = flatQuestions[qIdx]
+              return q ? String(restored[q.questionNumber] || '').trim().length === 0 : false
             })
-            setAnswers(restored)
+            const isResumingDirectlyIntoSpeaking =
+              (resumedStageIndex > 0 || hasRestoredAnswers) &&
+              resumedStage.key === 'SPEAKING' &&
+              hasUnansweredInStage
+            setShowStageIntro(isResumingDirectlyIntoSpeaking)
           }
-          if (active.expires_at) {
-            const remaining = Math.max(0, Math.floor((new Date(active.expires_at).getTime() - Date.now()) / 1000))
-            if (remaining > 0) setTimeLeft(remaining)
-          }
-          return
         }
-      } catch {}
-
-      const isPlacementExam = Boolean(
-        exam.is_system_placement ||
-        exam.placement_type ||
-        exam.exam_type === 'DIAGNOSTIC_TEST' ||
-        examId.includes('placement'),
-      )
-
-      try {
-        const startRes = await examService.startExamAttempt(examId, {
-          attempt_type: isPlacementExam ? 'PLACEMENT' : 'FULL_TEST',
-        })
-        if (startRes?.attempt_id) {
-          setAttemptId(startRes.attempt_id)
-        }
-      } catch {
-        showToast({ type: 'error', message: t('toeic.cannotInitAttempt') })
-        router.back()
+        startedAt.current = opened.started_at ? Date.parse(opened.started_at) : Date.now()
+        setAttemptId(opened.attempt_id)
+        setDeadline(opened.expires_at)
+      } catch (error) {
+        if (active) { initialized.current = null; setSyncError(error instanceof Error ? error.message : t('toeic.cannotInitAttempt')) }
       }
     }
-
-    initSession()
-  }, [examId, exam, flatQuestions.length])
-
-  useEffect(() => {
-    if (flatQuestions.length === 0 || examResult) return
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer)
-          setTimeout(() => {
-            void submitExamRef.current()
-          }, 0)
-          return 0
-        }
-        return prev - 1
-      })
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [flatQuestions.length, examResult])
+    void initSession()
+    return () => { active = false }
+    // Start once per loaded exam, not on query refetches.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [examId, Boolean(exam), flatQuestions.length, initVersion])
 
   const totalQuestions = flatQuestions.length || (exam?.total_questions ?? 200)
   const answeredCount = Object.values(answers).filter((v) => String(v || '').trim().length > 0).length
@@ -324,20 +340,15 @@ export default function ToeicExamRoomScreen() {
     showConfirm({
       title: t('toeicExam.leaveExamTitle'),
       message: hasAnswered
-        ? isVi
-          ? `Bạn đã trả lời ${answeredCount}/${totalQuestions} câu. Nếu thoát ngay bây giờ, hệ thống sẽ tự động nộp bài và lưu kết quả vào Lịch sử bài kiểm tra.`
-          : `You have answered ${answeredCount}/${totalQuestions} questions. Leaving now will automatically submit and save your result to Exam History.`
+        ? t('toeicExam.leaveAnsweredMsg', { answered: answeredCount, total: totalQuestions })
         : t('toeicExam.leaveExamMsg'),
-      confirmText: hasAnswered
-        ? isVi
-          ? 'Nộp bài & Thoát'
-          : 'Submit & Exit'
-        : t('toeicExam.leaveExamConfirm'),
+      confirmText: hasAnswered ? t('toeicExam.leaveSubmitConfirm') : t('toeicExam.leaveExamConfirm'),
       cancelText: t('toeicExam.continueExam'),
       variant: hasAnswered ? 'primary' : 'destructive',
       onConfirm: async () => {
         if (hasAnswered) {
-          await submitExamRef.current({ silent: true })
+          const saved = await submitExamRef.current({ silent: true })
+          if (!saved) return
         }
         setIsLeavingAfterSubmit(true)
         repeat()
@@ -345,29 +356,32 @@ export default function ToeicExamRoomScreen() {
     })
   })
 
+  const flushDraft = () => {
+    if (!attemptId || examResult) return Promise.resolve()
+    const value = { ...latestAnswers.current }
+    const id = attemptId
+    const payload = buildDraftPayload(flatQuestions, value)
+    syncQueue.current = syncQueue.current.catch(() => {}).then(async () => {
+      await AsyncStorage.setItem(`exam-draft:${user?.user_id || user?.id}:${id}`, JSON.stringify(withoutAudioAnswers(value)))
+      const result = await examService.syncExamAnswers(id, payload, Math.max(0, Math.floor((Date.now() - startedAt.current) / 1000)))
+      if (!result.success) throw new Error(result.message || t('toeic.submitFailed'))
+      setSyncError('')
+    }).catch(error => { setSyncError(error instanceof Error ? error.message : t('toeic.submitFailed')) })
+    return syncQueue.current
+  }
+  const flushRef = useRef(flushDraft)
+  useLayoutEffect(() => { flushRef.current = flushDraft })
   useEffect(() => {
-    if (!attemptId) return
-    const syncTimer = setInterval(async () => {
-      const answeredKeys = Object.keys(answers)
-      if (answeredKeys.length === 0) return
-
-      const formattedAnswers = flatQuestions
-        .filter((q) => answers[q.questionNumber])
-        .map((q) => ({
-          question_id: q.id,
-          selected_option: answers[q.questionNumber],
-          question_number: q.questionNumber,
-        }))
-
-      const timeSpent = (exam?.duration_minutes ? exam.duration_minutes * 60 : 120 * 60) - timeLeft
-      try {
-        await examService.syncExamAnswers(attemptId, formattedAnswers, Math.max(0, timeSpent))
-        setLastSyncedAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
-      } catch {}
-    }, 30000)
-
-    return () => clearInterval(syncTimer)
-  }, [attemptId, answers, flatQuestions, timeLeft, exam?.duration_minutes])
+    if (!attemptId || examResult) return
+    // Local write happens immediately; network writes debounce only answer changes.
+    void AsyncStorage.setItem(`exam-draft:${user?.user_id || user?.id}:${attemptId}`, JSON.stringify(withoutAudioAnswers(answers))).catch(error => setSyncError(String(error)))
+    const timer = setTimeout(() => void flushRef.current(), 1500)
+    return () => clearTimeout(timer)
+  }, [answers, attemptId, examResult, user?.user_id, user?.id])
+  useEffect(() => {
+    const app = AppState.addEventListener('change', status => { if (status !== 'active') void flushRef.current() })
+    return () => { app.remove(); void flushRef.current() }
+  }, [])
 
   const toggleFlag = (qNum: number) => {
     setFlaggedQuestions((prev) => ({
@@ -388,7 +402,7 @@ export default function ToeicExamRoomScreen() {
   }
 
   const handleSelectOption = (optionKey: string) => {
-    if (!currentQuestion) return
+    if (!currentQuestion || !attemptId || isSubmitting || examResult || (isTimerReady && timeLeft <= 0)) return
     setAnswers((prev) => ({
       ...prev,
       [currentQuestion.questionNumber]: optionKey,
@@ -397,28 +411,132 @@ export default function ToeicExamRoomScreen() {
 
   const [navDirection, setNavDirection] = useState<'next' | 'prev'>('next')
 
+  const stageAnsweredCounts = useMemo(() => {
+    const counts: Record<ToeicExamStageKey, number> = {
+      LISTENING: 0,
+      READING: 0,
+      SPEAKING: 0,
+      WRITING: 0,
+    }
+    for (const stage of stages) {
+      counts[stage.key] = stage.questionIndices.reduce((acc, qIdx) => {
+        const q = flatQuestions[qIdx]
+        if (!q) return acc
+        return acc + (String(answers[q.questionNumber] || '').trim().length > 0 ? 1 : 0)
+      }, 0)
+    }
+    return counts
+  }, [stages, flatQuestions, answers])
+
+  const activeStageIndices = activeStage?.questionIndices ?? []
+  const activeStageTotal = activeStageIndices.length
+  const activeStageAnswered = activeStage ? stageAnsweredCounts[activeStage.key] : 0
+  const activeStageLocalIndex = activeStage
+    ? Math.max(0, activeStageIndices.indexOf(currentIndex))
+    : 0
+  const isAtStageFirst = activeStage ? currentIndex <= activeStage.firstIndex : currentIndex <= 0
+  const isAtStageLast = activeStage
+    ? currentIndex >= activeStage.lastIndex
+    : currentIndex >= flatQuestions.length - 1
+  const activeStageLabel = activeStage ? (vi ? activeStage.labelVi : activeStage.labelEn) : ''
+  const nextStageLabel = nextStage ? (vi ? nextStage.labelVi : nextStage.labelEn) : ''
+
+  const pauseListeningAudio = () => {
+    try {
+      if (playerStatus.playing) {
+        player.pause()
+      }
+    } catch {
+      // Bỏ qua nếu audio player đã được giải phóng
+    }
+  }
+
+  const requestAdvanceStage = () => {
+    if (!activeStage || !nextStage) return
+    const unansweredInStage = Math.max(0, activeStageTotal - activeStageAnswered)
+    const currentLabel = vi ? activeStage.labelVi : activeStage.labelEn
+    const nextLabel = vi ? nextStage.labelVi : nextStage.labelEn
+    const progressSentence =
+      unansweredInStage > 0
+        ? vi
+          ? `Bạn còn ${unansweredInStage}/${activeStageTotal} câu chưa trả lời trong phần ${currentLabel}.\n\n`
+          : `You still have ${unansweredInStage}/${activeStageTotal} unanswered questions in ${currentLabel}.\n\n`
+        : vi
+          ? `Bạn đã hoàn thành toàn bộ ${activeStageTotal} câu trong phần ${currentLabel}.\n\n`
+          : `You have completed all ${activeStageTotal} questions in ${currentLabel}.\n\n`
+    const lockSentence = vi
+      ? `Sau khi chuyển sang ${nextLabel}, bạn không thể quay lại ${currentLabel}.`
+      : `Once you move to ${nextLabel}, you cannot return to ${currentLabel}.`
+
+    showConfirm({
+      title: vi ? `Chuyển sang phần ${nextLabel}?` : `Move to ${nextLabel}?`,
+      message: `${progressSentence}${lockSentence}`,
+      confirmText: vi ? `Sang ${nextLabel}` : `Go to ${nextLabel}`,
+      cancelText: vi ? `Ở lại ${currentLabel}` : `Stay in ${currentLabel}`,
+      variant: 'primary',
+      onConfirm: () => {
+        pauseListeningAudio()
+        setIsPaletteVisible(false)
+        setNavDirection('next')
+        const nextStageIndex = Math.min(stages.length - 1, safeStageIndex + 1)
+        setActiveStageIndex(nextStageIndex)
+        if (attemptId) {
+          void AsyncStorage.setItem(
+            `exam-stage:${user?.user_id || user?.id}:${attemptId}`,
+            String(nextStageIndex),
+          ).catch(() => {})
+        }
+        setCurrentIndex(nextStage.firstIndex)
+        setShowStageIntro(true)
+      },
+    })
+  }
+
   const handleNext = () => {
-    if (currentIndex < flatQuestions.length - 1) {
+    if (!activeStage) {
+      if (currentIndex < flatQuestions.length - 1) {
+        setNavDirection('next')
+        setCurrentIndex((prev) => prev + 1)
+      }
+      return
+    }
+    if (currentIndex < activeStage.lastIndex) {
       setNavDirection('next')
       setCurrentIndex((prev) => prev + 1)
+      return
+    }
+    if (nextStage) {
+      requestAdvanceStage()
+    } else {
+      confirmSubmit()
     }
   }
 
   const handlePrev = () => {
-    if (currentIndex > 0) {
+    if (!activeStage) {
+      if (currentIndex > 0) {
+        setNavDirection('prev')
+        setCurrentIndex((prev) => prev - 1)
+      }
+      return
+    }
+    if (currentIndex > activeStage.firstIndex) {
       setNavDirection('prev')
       setCurrentIndex((prev) => prev - 1)
     }
   }
 
-  const handleJumpToQuestion = (index: number) => {
-    setNavDirection(index >= currentIndex ? 'next' : 'prev')
-    setCurrentIndex(index)
+  const handleJumpToStageLocalIndex = (localIndex: number) => {
+    if (!activeStage) return
+    const targetIndex = activeStage.questionIndices[localIndex]
+    if (targetIndex === undefined) return
+    setNavDirection(targetIndex >= currentIndex ? 'next' : 'prev')
+    setCurrentIndex(targetIndex)
     setIsPaletteVisible(false)
   }
 
   const confirmSubmit = () => {
-    const unanswered = totalQuestions - answeredCount
+    const unanswered = Math.max(0, totalQuestions - answeredCount)
     showConfirm({
       title: t('toeic.submitExamTitle'),
       message: t('toeic.submitExamMsg', { answered: answeredCount, total: totalQuestions, unanswered }),
@@ -432,65 +550,45 @@ export default function ToeicExamRoomScreen() {
   }
 
   const checkScoreUpgrade = (result: ExamResult) => {
-    const total = Number(result.total_scaled_score || result.total_score || 0)
-    const listening = Number(result.listening_scaled_score || result.listening_score || 0)
-    const reading = Number(result.reading_scaled_score || result.reading_score || 0)
-
-    const currentTotal = Number(
-      user?.placement_test_score ??
-      (Number(user?.placement_listening_score || 0) + Number(user?.placement_reading_score || 0))
+    const examRecord = exam as unknown as Record<string, unknown> | undefined
+    const skillsEnabled = String(examRecord?.skills_enabled || '').toUpperCase()
+    const is4Skills = Boolean(
+      result.speaking_scaled_score != null ||
+        result.writing_scaled_score != null ||
+        examRecord?.placement_type === '4SKILLS' ||
+        skillsEnabled === 'ALL' ||
+        skillsEnabled === '4SKILLS' ||
+        skillsEnabled === 'LRSW' ||
+        flatQuestions.some((q) => q.questionType === 'SPEAKING' || q.questionType === 'WRITING'),
     )
-    const currentListening = Number(user?.placement_listening_score || 0)
-    const currentReading = Number(user?.placement_reading_score || 0)
-
-    const isHigher =
-      total > currentTotal ||
-      listening > currentListening ||
-      reading > currentReading
-
-    if (isHigher && total > 0) {
-      setUpgradeData({
-        newTotal: total,
-        newListening: listening,
-        newReading: reading,
-      })
+    const next = buildScoreUpgradeData(result as Record<string, unknown>, is4Skills)
+    const current = currentPlacementScores(user, is4Skills ? '4SKILLS' : '2SKILLS')
+    if (isHigherPlacement(next, current)) {
+      setUpgradeData(next)
       setShowUpgradeModal(true)
     }
   }
 
   const handleConfirmUpgrade = async () => {
     if (!upgradeData) return
-    const payload: UpdateUserProfilePayload = {
-      placement_test_score: upgradeData.newTotal,
-      placement_listening_score: upgradeData.newListening,
-      placement_reading_score: upgradeData.newReading,
-      placement_skills_type: '2SKILLS',
-      target_toeic_score:
-        user?.target_toeic_score && user.target_toeic_score > upgradeData.newTotal
-          ? user.target_toeic_score
-          : Math.min(990, Math.ceil((upgradeData.newTotal + 50) / 10) * 10),
-      current_estimated_score: upgradeData.newTotal,
-      is_score_manually_edited: false,
-      placement_tested_at: new Date().toISOString(),
-    }
+    const payload: UpdateUserProfilePayload = placementProfilePayload(upgradeData, user)
     const updatedUser = await userService.updateProfile(payload)
     const currentUser = useAuthStore.getState().user
     if (currentUser) {
       useAuthStore.getState().setUser({ ...currentUser, ...payload, ...(updatedUser || {}) })
     }
   }
-
   const submitExam = async (options?: { silent?: boolean }): Promise<boolean> => {
     if (submissionPending.current || examResult) return false
     submissionPending.current = true
     setIsSubmitting(true)
     try {
-      const timeSpent = (exam?.duration_minutes ? exam.duration_minutes * 60 : 120 * 60) - timeLeft
+      const timeSpent = Math.max(0, Math.floor((Date.now() - startedAt.current) / 1000))
       const formattedAnswers = flatQuestions
-        .filter((q) => String(answers[q.questionNumber] || '').trim().length > 0)
+        .filter((q) => String(latestAnswers.current[q.questionNumber] || '').trim().length > 0)
         .map((q) => ({
           question_id: q.id,
-          selected_option: String(answers[q.questionNumber]).trim(),
+          selected_option: String(latestAnswers.current[q.questionNumber]).trim(),
         }))
 
       let resolvedAttemptId = attemptId
@@ -515,7 +613,13 @@ export default function ToeicExamRoomScreen() {
         return false
       }
 
+      await syncQueue.current.catch(() => {})
       const res = await examService.submitExamAttempt(resolvedAttemptId, formattedAnswers, Math.max(0, timeSpent))
+      await Promise.all([
+        AsyncStorage.removeItem(`exam-draft:${user?.user_id || user?.id}:${resolvedAttemptId}`).catch(() => {}),
+        AsyncStorage.removeItem(`exam-stage:${user?.user_id || user?.id}:${resolvedAttemptId}`).catch(() => {}),
+      ])
+      refreshAfterActivity(queryClient)
       void queryClient.invalidateQueries({ queryKey: ['toeic-placement-exams'] })
       void queryClient.invalidateQueries({ queryKey: toeicKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['toeic-profile'] })
@@ -524,13 +628,12 @@ export default function ToeicExamRoomScreen() {
       if (options?.silent) {
         showToast({
           type: 'success',
-          message: isVi
-            ? 'Đã tự động nộp bài và lưu vào Lịch sử bài kiểm tra.'
-            : 'Automatically submitted and saved to Exam History.',
+          message: t('toeicExam.autoSubmittedMsg'),
         })
         return true
       }
 
+      pauseListeningAudio()
       setExamResult(res)
       checkScoreUpgrade(res)
       return true
@@ -547,25 +650,25 @@ export default function ToeicExamRoomScreen() {
     }
   }
 
-  useEffect(() => {
-    submitExamRef.current = submitExam
-  })
+  useLayoutEffect(() => { submitExamRef.current = submitExam })
 
   const formatTimer = (secs: number) => {
-    const hours = Math.floor(secs / 3600)
-    const minutes = Math.floor((secs % 3600) / 60)
-    const seconds = secs % 60
+    const safe = Math.max(0, Math.floor(secs))
+    const hours = Math.floor(safe / 3600)
+    const minutes = Math.floor((safe % 3600) / 60)
+    const seconds = safe % 60
+    const pad = (value: number) => String(value).padStart(2, '0')
     if (hours > 0) {
-      return `${hours}:${minutes < 10 ? '0' : ''}${minutes}:${seconds < 10 ? '0' : ''}${seconds}`
+      return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
     }
-    return `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`
+    return `${pad(minutes)}:${pad(seconds)}`
   }
 
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
         <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
         <Text className="text-xs text-textSecondary font-semibold">{t('toeic.preparingExam')}</Text>
       </SafeAreaView>
@@ -576,7 +679,7 @@ export default function ToeicExamRoomScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
         <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
-          <AlertCircle size={30} color={theme.colors.error} />
+          <AlertCircle size={30} color={colors.error} />
         </View>
         <Text className="text-base font-bold text-textPrimary">{t('toeic.loadError')}</Text>
         <Text className="text-xs text-textSecondary text-center mt-1.5 mb-5 max-w-[280px] leading-5">
@@ -598,7 +701,7 @@ export default function ToeicExamRoomScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
         <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
-          <HelpCircle size={30} color={theme.colors.textTertiary} />
+          <HelpCircle size={30} color={colors.textTertiary} />
         </View>
         <Text className="text-base font-bold text-textPrimary mb-1">{t('toeic.emptyTitle')}</Text>
         <Text className="text-xs text-textSecondary text-center mb-5 leading-5">
@@ -619,7 +722,7 @@ export default function ToeicExamRoomScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
         <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
-          <BookOpen size={30} color={theme.colors.textTertiary} />
+          <BookOpen size={30} color={colors.textTertiary} />
         </View>
         <Text className="text-base font-extrabold text-textPrimary mb-1 text-center">
           {t('toeic.examUpdatingTitle')}
@@ -650,12 +753,16 @@ export default function ToeicExamRoomScreen() {
     return `${partPrefix} · ${title}`
   })()
 
+  const isExamLocked = Boolean(examResult) || isSubmitting || (isTimerReady && timeLeft <= 0)
+
   return (
     <View className="flex-1 bg-background">
+      {syncError ? <View className="bg-errorSoft px-4 py-2"><Text accessibilityRole="alert" className="text-error text-xs">{syncError}</Text><TouchableOpacity onPress={() => { if (attemptId) void flushRef.current(); else { initialized.current = null; setInitVersion(value => value + 1) } }}><Text className="text-primary text-xs">{t('common.retry')}</Text></TouchableOpacity></View> : null}
       <ExamRoomHeader
         title={exam.title || 'TOEIC Exam'}
-        timerText={formatTimer(timeLeft)}
-        isUrgent={timeLeft < 300}
+        timerText={isTimerReady ? formatTimer(timeLeft) : '--:--'}
+        isUrgent={isTimerReady && timeLeft <= 300}
+        isCritical={isTimerReady && timeLeft <= 60}
         answeredCount={answeredCount}
         totalQuestions={totalQuestions}
         submitLabel={t('toeic.submitExam')}
@@ -664,7 +771,18 @@ export default function ToeicExamRoomScreen() {
         onSubmit={confirmSubmit}
       />
 
-      {rawAudio ? (
+      {stages.length > 0 ? (
+        <ToeicStageStepper
+          stages={stages}
+          activeStageIndex={safeStageIndex}
+          stageAnsweredCounts={stageAnsweredCounts}
+          nextStageLabel={nextStageLabel || undefined}
+          canAdvanceStage={Boolean(nextStage) && !showStageIntro}
+          onRequestAdvanceStage={requestAdvanceStage}
+        />
+      ) : null}
+
+      {rawAudio && !showStageIntro ? (
         <ExamAudioBar
           label={`ETS Audio Listening · Part ${currentQuestion?.partNumber || 1}`}
           isPlaying={playerStatus.playing}
@@ -675,11 +793,23 @@ export default function ToeicExamRoomScreen() {
       ) : null}
 
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
       >
-        {currentQuestion ? (
+        {showStageIntro && activeStage ? (
+          <ToeicStageIntroCard
+            stage={activeStage}
+            stageNumber={safeStageIndex + 1}
+            totalStages={stages.length}
+            questionCount={activeStageTotal}
+            answeredCount={activeStageAnswered}
+            isFinalStage={isFinalStage}
+            nextStageLabel={nextStageLabel || undefined}
+            onStartStage={() => setShowStageIntro(false)}
+          />
+        ) : currentQuestion ? (
           <ExamQuestionCard
             questionKey={`toeic-q-${currentQuestion.questionNumber}`}
             badgeLabel={partBadgeLabel}
@@ -693,6 +823,9 @@ export default function ToeicExamRoomScreen() {
             selectedOption={answers[currentQuestion.questionNumber]}
             isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
             questionType={currentQuestion.questionType}
+            prepTimeSeconds={currentQuestion.prepTimeSeconds}
+            responseTimeSeconds={currentQuestion.responseTimeSeconds}
+            minWords={currentQuestion.minWords}
             listeningMaskMode={getListeningMaskMode({
               partNumber: currentQuestion.partNumber,
               skillType: currentQuestion.skillType,
@@ -705,6 +838,7 @@ export default function ToeicExamRoomScreen() {
                 ? t('toeicExam.questionFlagged')
                 : t('toeic.markQuestion')
             }
+            locked={isExamLocked}
             navDirection={navDirection}
             onSelectOption={handleSelectOption}
             onToggleFlag={() => toggleFlag(currentQuestion.questionNumber)}
@@ -718,128 +852,245 @@ export default function ToeicExamRoomScreen() {
         )}
       </ScrollView>
 
-      <ExamBottomDock
-        currentIndex={currentIndex}
-        totalQuestions={flatQuestions.length}
-        paletteLabel={`${t('toeicExam.question', { number: currentIndex + 1 })} (${answeredCount}/${totalQuestions})`}
-        optionKeys={currentQuestion?.options.map((opt) => opt.key) || ['A', 'B', 'C', 'D']}
-        showQuickOptions={currentQuestion?.questionType === 'MULTIPLE_CHOICE'}
-        selectedOption={currentQuestion ? answers[currentQuestion.questionNumber] : undefined}
-        onPrev={handlePrev}
-        onNext={handleNext}
-        onOpenPalette={() => setIsPaletteVisible(true)}
-        onSelectOption={handleSelectOption}
-      />
+      {!showStageIntro ? (
+        <ExamBottomDock
+          currentIndex={activeStageLocalIndex}
+          totalQuestions={activeStageTotal || flatQuestions.length}
+          prevDisabled={isAtStageFirst}
+          nextLabel={
+            isAtStageLast
+              ? nextStage
+                ? vi
+                  ? `Sang ${nextStageLabel}`
+                  : `Next: ${nextStageLabel}`
+                : vi
+                  ? 'Nộp bài'
+                  : 'Submit'
+              : undefined
+          }
+          nextActionEnabled={isAtStageLast ? !isSubmitting : true}
+          paletteLabel={
+            vi
+              ? `Câu ${activeStageLocalIndex + 1}/${activeStageTotal}`
+              : `Q${activeStageLocalIndex + 1}/${activeStageTotal}`
+          }
+          optionKeys={currentQuestion?.options.map((opt) => opt.key) || ['A', 'B', 'C', 'D']}
+          showQuickOptions={currentQuestion?.questionType === 'MULTIPLE_CHOICE'}
+          selectedOption={currentQuestion ? answers[currentQuestion.questionNumber] : undefined}
+          onPrev={handlePrev}
+          onNext={handleNext}
+          onOpenPalette={() => setIsPaletteVisible(true)}
+          onSelectOption={handleSelectOption}
+        />
+      ) : null}
 
       <ExamPaletteSheet
         visible={isPaletteVisible}
         onClose={() => setIsPaletteVisible(false)}
-        title={t('toeicExam.answerPalette')}
-        subtitle={t('toeicExam.answeredCountProgress', {
-          answered: answeredCount,
-          total: totalQuestions,
+        title={
+          activeStage
+            ? `${t('toeicExam.answerPalette')} · ${activeStageLabel}`
+            : t('toeicExam.answerPalette')
+        }
+        subtitle={
+          activeStage
+            ? vi
+              ? `Phần ${activeStageLabel}: ${activeStageAnswered}/${activeStageTotal} câu · Tổng ${answeredCount}/${totalQuestions}`
+              : `${activeStageLabel}: ${activeStageAnswered}/${activeStageTotal} answered · Total ${answeredCount}/${totalQuestions}`
+            : t('toeicExam.answeredCountProgress', {
+                answered: answeredCount,
+                total: totalQuestions,
+              })
+        }
+        items={activeStageIndices.map((qIdx) => {
+          const q = flatQuestions[qIdx]
+          return {
+            id: q.id,
+            questionNumber: q.questionNumber,
+            isAnswered: String(answers[q.questionNumber] || '').trim().length > 0,
+            isFlagged: Boolean(flaggedQuestions[q.questionNumber]),
+          }
         })}
-        items={flatQuestions.map((q) => ({
-          id: q.id,
-          questionNumber: q.questionNumber,
-          isAnswered: Boolean(answers[q.questionNumber]),
-          isFlagged: Boolean(flaggedQuestions[q.questionNumber]),
-        }))}
-        currentIndex={currentIndex}
+        currentIndex={activeStageLocalIndex}
         showFlagLegend
         labels={{
           answered: t('toeicExam.answered'),
           notAnswered: t('toeicExam.notAnswered'),
           currentViewing: t('toeicExam.currentViewing'),
           flagged: t('toeicExam.flagged', {
-            count: Object.values(flaggedQuestions).filter(Boolean).length,
+            count: activeStageIndices.filter((qIdx) => {
+              const q = flatQuestions[qIdx]
+              return q ? Boolean(flaggedQuestions[q.questionNumber]) : false
+            }).length,
           }),
         }}
-        onSelectIndex={handleJumpToQuestion}
+        onSelectIndex={handleJumpToStageLocalIndex}
       />
 
-      {examResult && (
-        <Modal visible={Boolean(examResult)} animationType="fade">
-          <SafeAreaView className="flex-1 bg-background p-5 justify-center">
-            <View className="items-center mb-5">
-              <View className="w-20 h-20 rounded-full bg-streakSoft items-center justify-center mb-2 border border-streak/20">
-                <Award size={44} color={theme.colors.streak} />
-              </View>
-              <Text className="text-xl font-black text-textPrimary mt-1">{t('toeicExam.resultTitle')}</Text>
-              <Text className="text-xs text-textSecondary mt-0.5 text-center">{exam.title}</Text>
-            </View>
+      {examResult && (() => {
+        const resultRecord = examResult as unknown as Record<string, unknown>
+        const scoreSummary = examScoreSummary(resultRecord)
+        const resultStats = resolveExamResultStats(resultRecord)
+        const partRows = partBreakdownRows(resultRecord)
+        const is4SkillsResult = scoreSummary.is4Skills || hasSpeakingWriting
 
-            <View className="items-center mb-4">
-              <View className="bg-surface py-4 px-8 rounded-3xl items-center border-2 border-primary shadow-sm">
-                <Text className="text-5xl font-black text-primary">{examResult.total_scaled_score ?? 785}</Text>
-                <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">{t('toeicExam.totalScoreOver990')}</Text>
+        return (
+          <Modal visible={Boolean(examResult)} animationType="fade">
+            <SafeAreaView className="flex-1 bg-background"><ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 36 }} showsVerticalScrollIndicator={false}>
+              <View className="items-center mb-5">
+                <View className="w-20 h-20 rounded-full bg-streakSoft items-center justify-center mb-2 border border-streak/20">
+                  <Award size={44} color={colors.streak} />
+                </View>
+                <Text className="text-xl font-black text-textPrimary mt-1">{t('toeicExam.resultTitle')}</Text>
+                <Text className="text-xs text-textSecondary mt-0.5 text-center">{exam.title}</Text>
               </View>
-            </View>
 
-            <View className="flex-row gap-3 mb-4">
-              <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
-                <Text className="text-2xl font-black text-textPrimary">{examResult.listening_scaled_score ?? 400}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Listening / 495</Text>
-              </View>
-              <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
-                <Text className="text-2xl font-black text-textPrimary">{examResult.reading_scaled_score ?? 385}</Text>
-                <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Reading / 495</Text>
-              </View>
-            </View>
+              {is4SkillsResult ? (
+                <View className="flex-row gap-3 mb-4">
+                  <View className="flex-1 bg-surface py-4 px-4 rounded-3xl items-center border-2 border-primary shadow-sm">
+                    <Text className="text-4xl font-black text-primary">{scoreSummary.lrTotal ?? '—'}</Text>
+                    <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">
+                      L&R / 990
+                    </Text>
+                  </View>
+                  <View className="flex-1 bg-surface py-4 px-4 rounded-3xl items-center border-2 border-ai shadow-sm">
+                    <Text className="text-4xl font-black text-ai">{scoreSummary.swTotal ?? '—'}</Text>
+                    <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">
+                      S&W / 400
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <View className="items-center mb-4">
+                  <View className="bg-surface py-4 px-8 rounded-3xl items-center border-2 border-primary shadow-sm">
+                    <Text className="text-5xl font-black text-primary">{scoreSummary.lrTotal ?? '—'}</Text>
+                    <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">
+                      {t('toeicExam.totalScoreOver990')}
+                    </Text>
+                  </View>
+                </View>
+              )}
 
-            <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm gap-2.5 mb-5">
-              <View className="flex-row items-center gap-2.5">
-                <CheckCircle2 size={16} color={theme.colors.success} />
-                <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.correctCount')}</Text>
-                <Text className="text-xs font-black text-textPrimary">{examResult.total_correct} {t('toeicExam.correctCount')}</Text>
+              <View className="flex-row gap-3 mb-4">
+                <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
+                  <Text className="text-2xl font-black text-textPrimary">{examResult.listening_scaled_score ?? '—'}</Text>
+                  <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Listening / 495</Text>
+                </View>
+                <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
+                  <Text className="text-2xl font-black text-textPrimary">{examResult.reading_scaled_score ?? '—'}</Text>
+                  <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Reading / 495</Text>
+                </View>
               </View>
-              <View className="flex-row items-center gap-2.5">
-                <XCircle size={16} color={theme.colors.error} />
-                <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.incorrectCount')}</Text>
-                <Text className="text-xs font-black text-textPrimary">{examResult.total_incorrect} {t('toeicExam.incorrectCount')}</Text>
-              </View>
-              <View className="flex-row items-center gap-2.5">
-                <Award size={16} color={theme.colors.primary} />
-                <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.accuracy')}</Text>
-                <Text className="text-xs font-black text-primary">{examResult.accuracy_percent}%</Text>
-              </View>
-            </View>
+              {is4SkillsResult ? (
+                <View className="flex-row gap-3 mb-4">
+                  <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
+                    <Text className="text-2xl font-black text-textPrimary">{examResult.speaking_scaled_score ?? '—'}</Text>
+                    <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Speaking / 200</Text>
+                  </View>
+                  <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
+                    <Text className="text-2xl font-black text-textPrimary">{examResult.writing_scaled_score ?? '—'}</Text>
+                    <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Writing / 200</Text>
+                  </View>
+                </View>
+              ) : null}
 
-            <TouchableOpacity
-              className="bg-primary py-3.5 rounded-2xl items-center shadow-sm"
-              onPress={() => {
-                setExamResult(null)
-                router.back()
-              }}
-              activeOpacity={0.85}
-            >
-              <Text className="text-xs font-extrabold text-primaryForeground">{t('toeicExam.finishExam')}</Text>
-            </TouchableOpacity>
-          </SafeAreaView>
-        </Modal>
-      )}
+              <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm gap-2.5 mb-5">
+                <View className="flex-row items-center gap-2.5">
+                  <CheckCircle2 size={16} color={colors.success} />
+                  <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.correctCount')}</Text>
+                  <Text className="text-xs font-black text-textPrimary">{resultStats.correct} {t('toeicExam.correctCount')}</Text>
+                </View>
+                <View className="flex-row items-center gap-2.5">
+                  <XCircle size={16} color={colors.error} />
+                  <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.incorrectCount')}</Text>
+                  <Text className="text-xs font-black text-textPrimary">{resultStats.incorrect} {t('toeicExam.incorrectCount')}</Text>
+                </View>
+                <View className="flex-row items-center gap-2.5">
+                  <Award size={16} color={colors.primary} />
+                  <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.accuracy')}</Text>
+                  <Text className="text-xs font-black text-primary">{resultStats.accuracyPercent}%</Text>
+                </View>
+              </View>
+
+              {Array.isArray(examResult.answers) ? (
+                <View className="mb-4 gap-3">
+                  <ExamPartBreakdown rows={partRows} />
+                  <ExamCourseRecommendations
+                    enabled={Boolean(scoreSummary.lrTotal)}
+                    scores={{
+                      total: scoreSummary.lrTotal || 0,
+                      listening: examResult.listening_scaled_score ?? 0,
+                      reading: examResult.reading_scaled_score ?? 0,
+                      speaking: examResult.speaking_scaled_score ?? null,
+                    }}
+                    weakSkills={examWeakSkills(
+                      partRows,
+                      examResult.speaking_scaled_score ?? null,
+                      examResult.writing_scaled_score ?? null,
+                    )}
+                  />
+                  <ExamSkillReview answers={examResult.answers} />
+                </View>
+              ) : null}
+              <View className="flex-row gap-2 mb-3">
+                {!isPlacementView && resultStats.incorrect > 0 ? (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={t('toeicExam.mistakesToReview', { count: resultStats.incorrect })}
+                    className="flex-1 bg-primary/10 border border-primary/25 py-3 px-2 rounded-2xl items-center"
+                    onPress={() => {
+                      setIsLeavingAfterSubmit(true)
+                      router.replace('/practice/mistakes')
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <Text className="text-[11px] font-extrabold text-primary text-center">{t('toeicExam.reviewMistakesSrs')} ({resultStats.incorrect})</Text>
+                  </TouchableOpacity>
+                ) : null}
+                {resultAttemptId ? (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    className="flex-1 bg-surface border border-border py-3 px-2 rounded-2xl items-center"
+                    onPress={() => {
+                      setIsLeavingAfterSubmit(true)
+                      router.replace(`/toeic/attempt/${resultAttemptId}` as never)
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <Text className="text-[11px] font-extrabold text-textPrimary text-center">{t('toeicExam.viewResultDetails')}</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+              <TouchableOpacity
+                className="bg-primary py-3.5 rounded-2xl items-center shadow-sm"
+                onPress={() => {
+                  setIsLeavingAfterSubmit(true)
+                  router.back()
+                }}
+                activeOpacity={0.85}
+              >
+                <Text className="text-xs font-extrabold text-primaryForeground">{t('toeicExam.finishExam')}</Text>
+              </TouchableOpacity>
+            </ScrollView></SafeAreaView>
+          </Modal>
+        )
+      })()}
 
       {showUpgradeModal && upgradeData && (
         <UserScoreUpgradeModal
           visible={showUpgradeModal}
           onClose={() => setShowUpgradeModal(false)}
           examTitle={exam?.title || t('toeic.toeicTestTitle')}
-          currentScores={{
-            total: Number(
-              user?.placement_test_score ??
-              (Number(user?.placement_listening_score || 0) + Number(user?.placement_reading_score || 0))
-            ),
-            listening: Number(user?.placement_listening_score || 0),
-            reading: Number(user?.placement_reading_score || 0),
-            skillsType: '2SKILLS',
-          }}
+          currentScores={currentPlacementScores(user, upgradeData.is4Skills ? '4SKILLS' : '2SKILLS')}
           newScores={{
-            total: upgradeData.newTotal,
+            total: upgradeData.newLrTotal,
             listening: upgradeData.newListening,
             reading: upgradeData.newReading,
-            skillsType: '2SKILLS',
+            speaking: upgradeData.is4Skills ? upgradeData.newSpeaking : undefined,
+            writing: upgradeData.is4Skills ? upgradeData.newWriting : undefined,
+            skillsType: upgradeData.is4Skills ? '4SKILLS' : '2SKILLS',
           }}
-          currentTargetScore={Number(user?.target_toeic_score) || undefined}
+          currentTargetScore={Math.min(990, Number(user?.target_toeic_score) || 0) || undefined}
           onConfirm={handleConfirmUpgrade}
         />
       )}

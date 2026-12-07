@@ -7,7 +7,7 @@ export interface PracticeReviewResult {
   id: string;
   skill: ReviewSkill;
   overall_score: number;
-  ai_score: number;
+  ai_score: number | null;
   raw_score: number | null;
   original_ai_raw_score: number | null;
   max_score: number;
@@ -15,13 +15,18 @@ export interface PracticeReviewResult {
   can_request: boolean;
   revision: number;
   review: {
-    status: "REQUESTED" | "RESOLVED";
+    status: "REQUESTED" | "CLAIMED" | "RESOLVED";
     reason?: string;
     feedback?: string;
     reviewer_name?: string;
     requested_at?: string;
     reviewed_at?: string;
-    teacher_grading?: Pick<AIEvaluation, 'task_assessment' | 'score_policy'> | null;
+    teacher_grading?: (Pick<AIEvaluation, 'task_assessment' | 'score_policy'> & {
+      raw_score?: number | null;
+      max_score?: number | null;
+      criteria_scores?: Record<string, number | null>;
+      rubric_snapshot?: Record<string, unknown> | null;
+    }) | null;
   } | null;
 }
 export function usePracticeReview(
@@ -39,7 +44,9 @@ export function usePracticeReview(
       api.get<PracticeReviewResult>(`/practice/review-results/${skill}/${id}`),
     refetchOnWindowFocus: true,
     refetchInterval: (query) =>
-      query.state.data?.review?.status === "REQUESTED" ? 30000 : false,
+      ["REQUESTED", "CLAIMED"].includes(query.state.data?.review?.status || "")
+        ? 15000
+        : false,
     retry: 1,
   });
   const request = useMutation({

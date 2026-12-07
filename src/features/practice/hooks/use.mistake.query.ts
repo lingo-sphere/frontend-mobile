@@ -1,6 +1,7 @@
 // Custom hook quản lý truy vấn và cập nhật Sổ tay câu sai bằng TanStack Query
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { mistakeService } from '@/features/practice/services/mistake.service'
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 import { practiceKeys } from '@/features/practice/keys/practice.keys'
 import type {
   BatchRecordMistakesPayload,
@@ -46,7 +47,8 @@ export function useReviewMistakeMutation() {
   return useMutation<ReviewMistakeResponse, Error, { mistakeId: string; payload: ReviewMistakePayload }>({
     mutationFn: ({ mistakeId, payload }) => mistakeService.reviewMistake(mistakeId, payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: practiceKeys.mistakes() })
+      refreshAfterActivity(queryClient)
+      queryClient.invalidateQueries({ queryKey: [...practiceKeys.all, 'mistakes'] })
       queryClient.invalidateQueries({ queryKey: practiceKeys.mistakesDue() })
     },
   })
@@ -58,7 +60,7 @@ export function useRecordBatchMistakesMutation() {
   return useMutation<{ recorded_count: number }, Error, BatchRecordMistakesPayload>({
     mutationFn: (payload) => mistakeService.recordBatchMistakes(payload),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: practiceKeys.mistakes() })
+      queryClient.invalidateQueries({ queryKey: [...practiceKeys.all, 'mistakes'] })
       queryClient.invalidateQueries({ queryKey: practiceKeys.mistakesDue() })
     },
   })
@@ -70,7 +72,7 @@ export function useDeleteMistakeMutation() {
   return useMutation<{ success: boolean; message?: string }, Error, string>({
     mutationFn: (mistakeId) => mistakeService.deleteMistake(mistakeId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: practiceKeys.mistakes() })
+      queryClient.invalidateQueries({ queryKey: [...practiceKeys.all, 'mistakes'] })
       queryClient.invalidateQueries({ queryKey: practiceKeys.mistakesDue() })
     },
   })

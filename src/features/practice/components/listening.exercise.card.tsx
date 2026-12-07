@@ -1,6 +1,7 @@
+import { listeningText as lt } from '@/features/practice/lib/listening.text'
+import { useTranslation } from 'react-i18next'
 // Các thẻ giao diện bài nghe, phiên đang làm dở, lịch sử làm bài và khung tải Skeleton cho màn hình Luyện nghe trên di động
 import { View, Text } from 'react-native'
-import { useTranslation } from 'react-i18next'
 import { Image as ExpoImage } from 'expo-image'
 import {
   ArrowRight,
@@ -12,7 +13,6 @@ import {
   Mic,
   PenLine,
   Play,
-  RotateCcw,
   Volume2,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
@@ -21,13 +21,14 @@ import type { ListeningKind } from '@/features/practice/types/listening.lifecycl
 import type { PracticeDifficulty } from '@/features/practice/lib/practice.difficulty'
 import { practiceDifficultyLabel } from '@/features/practice/lib/practice.difficulty'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
-import { AnimatedProgressBar, AnimatedSkeleton } from '@/components/ui/motion/animated.skeleton'
+import { AnimatedSkeleton } from '@/components/ui/motion/animated.skeleton'
 import { MOTION_SCALE } from '@/components/ui/motion/motion.tokens'
 
 const KIND_VISUALS: Record<
   ListeningKind,
   {
     accent: string
+    darkAccent: string
     lightBg: string
     lightBorder: string
     darkBg: string
@@ -37,6 +38,7 @@ const KIND_VISUALS: Record<
 > = {
   part1: {
     accent: '#2B35CE',
+    darkAccent: '#818CF8',
     lightBg: '#EEF2FF',
     lightBorder: '#C7D2FE',
     darkBg: 'rgba(79, 70, 229, 0.22)',
@@ -44,35 +46,39 @@ const KIND_VISUALS: Record<
     icon: ImageIcon,
   },
   part2: {
-    accent: '#7C3AED',
+    accent: '#6D28D9',
+    darkAccent: '#C4B5FD',
     lightBg: '#F5F3FF',
     lightBorder: '#DDD6FE',
-    darkBg: 'rgba(139, 92, 246, 0.22)',
-    darkBorder: 'rgba(167, 139, 250, 0.35)',
+    darkBg: 'rgba(139, 92, 246, 0.2)',
+    darkBorder: 'rgba(167, 139, 250, 0.32)',
     icon: MessageCircleQuestion,
   },
   part3: {
-    accent: '#0D9488',
+    accent: '#0F766E',
+    darkAccent: '#5EEAD4',
     lightBg: '#F0FDFA',
     lightBorder: '#99F6E4',
-    darkBg: 'rgba(20, 184, 166, 0.2)',
-    darkBorder: 'rgba(45, 212, 191, 0.35)',
+    darkBg: 'rgba(20, 184, 166, 0.18)',
+    darkBorder: 'rgba(45, 212, 191, 0.32)',
     icon: MessagesSquare,
   },
   part4: {
-    accent: '#EA580C',
-    lightBg: '#FFF7ED',
-    lightBorder: '#FED7AA',
-    darkBg: 'rgba(234, 88, 12, 0.2)',
-    darkBorder: 'rgba(251, 146, 60, 0.35)',
+    accent: '#4338CA',
+    darkAccent: '#A5B4FC',
+    lightBg: '#EEF2FF',
+    lightBorder: '#C7D2FE',
+    darkBg: 'rgba(99, 102, 241, 0.18)',
+    darkBorder: 'rgba(129, 140, 248, 0.32)',
     icon: Mic,
   },
   dictation: {
-    accent: '#059669',
-    lightBg: '#ECFDF5',
-    lightBorder: '#A7F3D0',
-    darkBg: 'rgba(16, 185, 129, 0.2)',
-    darkBorder: 'rgba(52, 211, 153, 0.35)',
+    accent: '#475569',
+    darkAccent: '#CBD5E1',
+    lightBg: '#F1F5F9',
+    lightBorder: '#CBD5E1',
+    darkBg: 'rgba(148, 163, 184, 0.18)',
+    darkBorder: 'rgba(148, 163, 184, 0.32)',
     icon: PenLine,
   },
 }
@@ -132,8 +138,9 @@ export function ListeningExerciseCard({
   disabled,
   onPress,
 }: ListeningExerciseCardProps) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { i18n } = useTranslation('listening')
+  const vi = i18n.language.toLowerCase().startsWith('vi')
+
   const { colors, isDark } = useTheme()
   const visual = KIND_VISUALS[kind]
   const KindIcon = visual.icon
@@ -209,7 +216,11 @@ export function ListeningExerciseCard({
               justifyContent: 'center',
             }}
           >
-            <KindIcon size={23} color={visual.accent} strokeWidth={2.1} />
+            <KindIcon
+              size={23}
+              color={isDark ? visual.darkAccent : visual.accent}
+              strokeWidth={2.1}
+            />
           </View>
         )}
 
@@ -226,7 +237,7 @@ export function ListeningExerciseCard({
               }}
             >
               <Text style={{ fontSize: 10, fontWeight: '800', color: diffTone.text }}>
-                {practiceDifficultyLabel(difficulty, isVi)}
+                {practiceDifficultyLabel(difficulty, vi)}
               </Text>
             </View>
 
@@ -266,7 +277,7 @@ export function ListeningExerciseCard({
                 <View className="flex-row items-center gap-1">
                   <Headphones size={11} color={colors.textTertiary} />
                   <Text className="text-[10.5px] font-semibold text-textTertiary">
-                    {isVi ? `${questionCount} câu hỏi` : `${questionCount} questions`}
+                    {questionCount} {lt('câu hỏi')}{' '}
                   </Text>
                 </View>
               ) : null}
@@ -296,91 +307,6 @@ export function ListeningExerciseCard({
   )
 }
 
-export interface ListeningPendingCardProps {
-  title: string
-  answered: number
-  total: number
-  updatedAt: string
-  onResume: () => void
-}
-
-export function ListeningPendingCard({
-  title,
-  answered,
-  total,
-  updatedAt,
-  onResume,
-}: ListeningPendingCardProps) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
-  const { colors, isDark } = useTheme()
-  const percent = total > 0 ? Math.round((answered / total) * 100) : 0
-
-  return (
-    <AnimatedPressable
-      scaleTo={MOTION_SCALE.pressCard}
-      onPress={onResume}
-      style={{
-        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.14)' : '#FFFBEB',
-        borderRadius: 20,
-        padding: 13,
-        borderWidth: 1,
-        borderColor: isDark ? 'rgba(251, 191, 36, 0.32)' : '#FDE68A',
-      }}
-    >
-      <View className="flex-row items-center justify-between gap-2 mb-2">
-        <View className="flex-row items-center gap-2 flex-1">
-          <View
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 10,
-              backgroundColor: isDark ? 'rgba(245, 158, 11, 0.25)' : '#FEF3C7',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <RotateCcw size={14} color="#D97706" />
-          </View>
-          <View className="flex-1">
-            <Text className="text-xs font-extrabold text-textPrimary" numberOfLines={1}>
-              {title}
-            </Text>
-            <Text className="text-[10.5px] font-semibold text-textTertiary mt-0.5">
-              {answered}/{total} {isVi ? 'câu' : 'questions'} ·{' '}
-              {new Date(updatedAt).toLocaleString(isVi ? 'vi-VN' : 'en-US')}
-            </Text>
-          </View>
-        </View>
-
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 4,
-            backgroundColor: '#D97706',
-            paddingHorizontal: 10,
-            paddingVertical: 6,
-            borderRadius: 10,
-          }}
-        >
-          <Text className="text-[11px] font-black text-white">
-            {isVi ? 'Tiếp tục' : 'Resume'}
-          </Text>
-          <ArrowRight size={12} color="#FFFFFF" strokeWidth={2.6} />
-        </View>
-      </View>
-
-      <AnimatedProgressBar
-        percent={percent}
-        height={6}
-        fillColor="#D97706"
-        trackColor={isDark ? 'rgba(255,255,255,0.1)' : colors.surface}
-      />
-    </AnimatedPressable>
-  )
-}
-
 export interface ListeningHistoryCardProps {
   title: string
   scorePercent: number
@@ -402,8 +328,9 @@ export function ListeningHistoryCard({
   resultAvailable,
   onViewResult,
 }: ListeningHistoryCardProps) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { i18n } = useTranslation('listening')
+  const vi = i18n.language.toLowerCase().startsWith('vi')
+
   const { colors, isDark } = useTheme()
   const isHigh = scorePercent >= 80
   const isMid = scorePercent >= 50 && scorePercent < 80
@@ -462,35 +389,32 @@ export function ListeningHistoryCard({
         </View>
 
         <View className="flex-1 mr-1">
-          <Text className="text-[13.5px] font-extrabold text-textPrimary leading-5" numberOfLines={2}>
+          <Text
+            className="text-[13.5px] font-extrabold text-textPrimary leading-5"
+            numberOfLines={2}
+          >
             {title}
           </Text>
           <View className="flex-row items-center flex-wrap gap-2 mt-1">
             <Text className="text-[11px] font-bold text-primary">
-              {isVi ? `Đúng ${correctCount}/${total}` : `${correctCount}/${total} correct`}
+              {lt('Đúng')} {correctCount}/{total}
             </Text>
             <Text className="text-[11px] text-textTertiary">•</Text>
-            <Text className="text-[11px] font-medium text-textTertiary">
-              {totalTimeSeconds}s
-            </Text>
+            <Text className="text-[11px] font-medium text-textTertiary">{totalTimeSeconds}s</Text>
           </View>
           <Text className="text-[10.5px] text-textTertiary mt-0.5">
-            {new Date(completedAt).toLocaleString(isVi ? 'vi-VN' : 'en-US')}
+            {new Date(completedAt).toLocaleString(vi ? 'vi-VN' : 'en-US')}
           </Text>
         </View>
 
         {resultAvailable ? (
           <View className="px-3 py-2 rounded-xl bg-primarySoft border border-primary/25 flex-row items-center gap-1">
-            <Text className="text-[11px] font-extrabold text-primary">
-              {isVi ? 'Chi tiết' : 'Details'}
-            </Text>
+            <Text className="text-[11px] font-extrabold text-primary">{lt('Chi tiết')}</Text>
             <ArrowRight size={12} color={colors.primary} strokeWidth={2.5} />
           </View>
         ) : (
           <View className="px-2.5 py-1.5 rounded-xl bg-surfaceSubtle border border-border">
-            <Text className="text-[10px] font-bold text-textTertiary">
-              {isVi ? 'Bài cũ' : 'Archived'}
-            </Text>
+            <Text className="text-[10px] font-bold text-textTertiary">{lt('Bài cũ')}</Text>
           </View>
         )}
       </View>
@@ -499,6 +423,8 @@ export function ListeningHistoryCard({
 }
 
 export function ListeningListSkeleton() {
+  useTranslation('listening')
+
   const { colors } = useTheme()
   return (
     <View className="gap-3">

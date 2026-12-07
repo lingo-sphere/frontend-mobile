@@ -1,14 +1,16 @@
-// Giao diện thẻ học Flashcard 3D toàn khung với hiệu ứng lật mượt 60fps, xếp chồng thẻ và thanh thao tác cố định phía dưới
-import { useEffect } from 'react'
+// Giao diện thẻ học Flashcard 3D toàn khung với hiệu ứng lật mượt 60fps, vuốt trái/phải chọn nhanh và thanh thao tác cố định phía dưới
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View, Text, TouchableOpacity, Pressable, ActivityIndicator } from 'react-native'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
+  cancelAnimation,
   Easing,
   FadeIn,
   FadeInUp,
   interpolate,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
-  withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated'
@@ -19,9 +21,12 @@ import {
   RotateCw,
   Check,
   ArrowRight,
-  Sparkles,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
+import {
+  FLASHCARD_RATING_OPTIONS,
+  type FlashcardRating,
+} from '@/features/vocabulary/lib/vocabulary.parity'
 import type { FeedbackState, QuestionPrompt } from '@/features/vocabulary/types/vocabulary.session'
 
 export interface FlashcardStageViewProps {
@@ -38,14 +43,13 @@ export interface FlashcardStageViewProps {
   onFlip: () => void
   onPlayAudio: (accent: 'us' | 'uk') => void
   onToggleSave: () => void
-  onSubmitRating: (rating: 'NO' | 'YES') => void
+  onSubmitRating: (rating: FlashcardRating) => void
   onContinue: () => void
 }
 
 interface SpringActionButtonProps {
   label: string
   subLabel: string
-  icon: React.ReactNode
   backgroundColor: string
   borderColor: string
   textColor: string
@@ -57,7 +61,6 @@ interface SpringActionButtonProps {
 function SpringActionButton({
   label,
   subLabel,
-  icon,
   backgroundColor,
   borderColor,
   textColor,
@@ -99,10 +102,7 @@ function SpringActionButton({
           elevation: 2,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          {icon}
-          <Text style={{ fontSize: 14, fontWeight: '900', color: textColor }}>{label}</Text>
-        </View>
+        <Text style={{ fontSize: 14, fontWeight: '900', color: textColor }}>{label}</Text>
         <Text style={{ fontSize: 10.5, fontWeight: '600', color: subTextColor, marginTop: 2 }}>
           {subLabel}
         </Text>
@@ -111,7 +111,7 @@ function SpringActionButton({
   )
 }
 
-export function FlashcardStageView({
+export const FlashcardStageView = memo(function FlashcardStageView({
   cardKey,
   prompt,
   isEn,
@@ -131,48 +131,147 @@ export function FlashcardStageView({
   const { colors, isDark } = useTheme()
 
   const flipProgress = useSharedValue(0)
-  const cardEnterX = useSharedValue(0)
   const cardEnterScale = useSharedValue(1)
   const cardEnterOpacity = useSharedValue(1)
+  const swipeX = useSharedValue(0)
+  const isSwipeLocked = useSharedValue(false)
+  const [showSlowSpinner, setShowSlowSpinner] = useState(false)
+
+  const onSubmitRatingRef = useRef(onSubmitRating)
+  onSubmitRatingRef.current = onSubmitRating
+  const prevCardKeyRef = useRef(cardKey)
+
+  const isBusy = isSubmitting || isLoadingNext || Boolean(feedback)
 
   useEffect(() => {
-    flipProgress.set(
-      withSpring(isFlipped ? 180 : 0, {
-        damping: 18,
-        stiffness: 155,
-        mass: 0.9,
-      }),
-    )
-  }, [isFlipped, flipProgress])
+    isSwipeLocked.value = isBusy
+    if (!isBusy && Math.abs(swipeX.value) > 10) {
+      swipeX.value = withSpring(0, { damping: 20, stiffness: 300, mass: 0.7 })
+    }
+  }, [isBusy, isSwipeLocked, swipeX])
 
   useEffect(() => {
-    flipProgress.set(0)
-    cardEnterX.set(
-      withSequence(
-        withTiming(34, { duration: 1 }),
-        withSpring(0, { damping: 18, stiffness: 180, mass: 0.85 }),
-      ),
-    )
-    cardEnterScale.set(
-      withSequence(
-        withTiming(0.94, { duration: 1 }),
-        withSpring(1, { damping: 17, stiffness: 180 }),
-      ),
-    )
-    cardEnterOpacity.set(
-      withSequence(
-        withTiming(0.2, { duration: 1 }),
-        withTiming(1, { duration: 240, easing: Easing.out(Easing.cubic) }),
-      ),
-    )
-  }, [cardKey, flipProgress, cardEnterX, cardEnterScale, cardEnterOpacity])
+    if (!isLoadingNext && !isSubmitting) {
+      setShowSlowSpinner(false)
+      return
+    }
+    const timer = setTimeout(() => {
+      setShowSlowSpinner(true)
+    }, 220)
+    return () => clearTimeout(timer)
+  }, [isLoadingNext, isSubmitting])
 
-  const cardContainerStyle = useAnimatedStyle(() => ({
-    opacity: cardEnterOpacity.value,
-    transform: [
-      { translateX: cardEnterX.value },
-      { scale: cardEnterScale.value },
-    ],
+  const triggerSwipeRating = useCallback((rating: FlashcardRating) => {
+    onSubmitRatingRef.current(rating)
+  }, [])
+
+  const handleButtonRating = useCallback(
+    (rating: FlashcardRating) => {
+      if (isBusy) return
+      isSwipeLocked.value = true
+      const targetX = rating === 'again' ? -420 : 420
+      swipeX.value = withTiming(targetX, {
+        duration: 155,
+        easing: Easing.out(Easing.cubic),
+      })
+      onSubmitRatingRef.current(rating)
+    },
+    [isBusy, isSwipeLocked, swipeX],
+  )
+
+  const swipeGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-16, 16])
+        .failOffsetY([-22, 22])
+        .onUpdate((e) => {
+          if (isSwipeLocked.value) return
+          swipeX.value = e.translationX
+        })
+        .onEnd((e) => {
+          if (isSwipeLocked.value) return
+          if (e.translationX > 88 || e.velocityX > 650) {
+            isSwipeLocked.value = true
+            runOnJS(triggerSwipeRating)('good')
+            swipeX.value = withTiming(440, {
+              duration: 155,
+              easing: Easing.out(Easing.cubic),
+            })
+          } else if (e.translationX < -88 || e.velocityX < -650) {
+            isSwipeLocked.value = true
+            runOnJS(triggerSwipeRating)('again')
+            swipeX.value = withTiming(-440, {
+              duration: 155,
+              easing: Easing.out(Easing.cubic),
+            })
+          } else {
+            swipeX.value = withSpring(0, { damping: 20, stiffness: 300, mass: 0.7 })
+          }
+        }),
+    [isSwipeLocked, swipeX, triggerSwipeRating],
+  )
+
+  useEffect(() => {
+    // Không kích hoạt hiệu ứng lật 3D khi cardKey vừa đổi (tránh lật giữa không trung)
+    if (prevCardKeyRef.current !== cardKey) return
+    flipProgress.value = withSpring(isFlipped ? 180 : 0, {
+      damping: 20,
+      stiffness: 185,
+      mass: 0.8,
+    })
+  }, [isFlipped, cardKey, flipProgress])
+
+  useEffect(() => {
+    if (prevCardKeyRef.current === cardKey) return
+    prevCardKeyRef.current = cardKey
+
+    cancelAnimation(flipProgress)
+    cancelAnimation(swipeX)
+    cancelAnimation(cardEnterScale)
+    cancelAnimation(cardEnterOpacity)
+
+    flipProgress.value = 0
+    swipeX.value = 0
+    isSwipeLocked.value = false
+    cardEnterScale.value = 0.94
+    cardEnterOpacity.value = 0.78
+
+    cardEnterScale.value = withTiming(1, {
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+    })
+    cardEnterOpacity.value = withTiming(1, {
+      duration: 165,
+      easing: Easing.out(Easing.cubic),
+    })
+  }, [cardKey, flipProgress, swipeX, isSwipeLocked, cardEnterScale, cardEnterOpacity])
+
+  const cardContainerStyle = useAnimatedStyle(() => {
+    const rotateDeg = interpolate(swipeX.value, [-260, 0, 260], [-10, 0, 10])
+    return {
+      opacity: cardEnterOpacity.value,
+      transform: [
+        { translateX: swipeX.value },
+        { rotateZ: `${rotateDeg}deg` },
+        { scale: cardEnterScale.value },
+      ],
+    }
+  })
+
+  const nextCardPeekStyle = useAnimatedStyle(() => {
+    const progress = Math.min(1, Math.abs(swipeX.value) / 140)
+    return {
+      transform: [{ scale: interpolate(progress, [0, 1], [0.96, 1]) }],
+      opacity: interpolate(progress, [0, 1], [0.85, 1]),
+    }
+  })
+
+  const swipeRightHintStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(swipeX.value, [18, 88], [0, 1], 'clamp'),
+  }))
+
+  const swipeLeftHintStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(swipeX.value, [-88, -18], [1, 0], 'clamp'),
   }))
 
   const frontAnimatedStyle = useAnimatedStyle(() => {
@@ -197,6 +296,19 @@ export function FlashcardStageView({
 
   const firstExample = prompt.examples && prompt.examples.length > 0 ? prompt.examples[0] : null
   const posLabel = prompt.part_of_speech || (isEn ? 'Vocabulary' : 'Từ vựng')
+  const cleanIpa = useMemo(() => {
+    const raw = (prompt.ipa || '').trim().replace(/^\/+|\/+$/g, '').trim()
+    if (!raw || !/\/\s*\([^)]+\)\s*\//.test(raw)) return raw
+    const wl = String(prompt.word || '').trim().toLowerCase()
+    const variantRegex = /\(([^)]+)\)\s*\/([^/]+?)(?=\/|\s*\(|$)/g
+    let m: RegExpExecArray | null
+    while ((m = variantRegex.exec(raw)) !== null) {
+      const variants = m[1].split(/[,;]/).map((v) => v.trim().toLowerCase())
+      const ipa = m[2].trim().replace(/^\/+|\/+$/g, '').trim()
+      if (ipa && variants.includes(wl)) return ipa
+    }
+    return raw.split(/\s*\/\s*\(/)[0].trim().replace(/^\/+|\/+$/g, '').trim() || raw
+  }, [prompt.ipa, prompt.word])
 
   return (
     <View style={{ flex: 1 }}>
@@ -216,23 +328,76 @@ export function FlashcardStageView({
               borderColor: isDark ? 'rgba(51, 65, 85, 0.4)' : 'rgba(43, 53, 206, 0.08)',
             }}
           />
-          <View
+          <Animated.View
             pointerEvents="none"
-            style={{
-              position: 'absolute',
-              top: 10,
-              left: 11,
-              right: 11,
-              bottom: -7,
-              borderRadius: 30,
-              backgroundColor: isDark ? 'rgba(19, 31, 55, 0.85)' : 'rgba(238, 242, 255, 0.85)',
-              borderWidth: 1,
-              borderColor: isDark ? 'rgba(99, 102, 241, 0.2)' : 'rgba(43, 53, 206, 0.14)',
-            }}
-          />
+            style={[
+              {
+                position: 'absolute',
+                top: 10,
+                left: 11,
+                right: 11,
+                bottom: -7,
+                borderRadius: 30,
+                backgroundColor: isDark ? 'rgba(19, 31, 55, 0.92)' : 'rgba(238, 242, 255, 0.92)',
+                borderWidth: 1,
+                borderColor: isDark ? 'rgba(99, 102, 241, 0.24)' : 'rgba(43, 53, 206, 0.16)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              },
+              nextCardPeekStyle,
+            ]}
+          >
+            {showSlowSpinner ? (
+              <Animated.View entering={FadeIn.duration(120)}>
+                <ActivityIndicator size="small" color={colors.primary} />
+              </Animated.View>
+            ) : null}
+          </Animated.View>
 
+          <GestureDetector gesture={swipeGesture}>
           <Animated.View style={[{ flex: 1 }, cardContainerStyle]}>
             <View style={{ flex: 1, position: 'relative' }}>
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  {
+                    position: 'absolute',
+                    top: 18,
+                    left: 18,
+                    zIndex: 30,
+                    paddingHorizontal: 14,
+                    paddingVertical: 6,
+                    borderRadius: 14,
+                    backgroundColor: '#10B981',
+                  },
+                  swipeRightHintStyle,
+                ]}
+              >
+                <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '900' }}>
+                  {isEn ? 'Good →' : 'Tốt →'}
+                </Text>
+              </Animated.View>
+
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  {
+                    position: 'absolute',
+                    top: 18,
+                    right: 18,
+                    zIndex: 30,
+                    paddingHorizontal: 14,
+                    paddingVertical: 6,
+                    borderRadius: 14,
+                    backgroundColor: '#E11D48',
+                  },
+                  swipeLeftHintStyle,
+                ]}
+              >
+                <Text style={{ color: '#ffffff', fontSize: 12, fontWeight: '900' }}>
+                  {isEn ? '← Again' : '← Học lại'}
+                </Text>
+              </Animated.View>
               <Animated.View
                 pointerEvents={isFlipped ? 'none' : 'auto'}
                 style={[
@@ -259,17 +424,10 @@ export function FlashcardStageView({
                 ]}
               >
                 <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-2">
-                    <View className="px-3 py-1 rounded-xl bg-primarySoft border border-primary/20">
-                      <Text className="text-[11px] font-black text-primary uppercase tracking-wider">
-                        {posLabel}
-                      </Text>
-                    </View>
-                    <View className="px-2.5 py-1 rounded-xl bg-surfaceSubtle border border-border/70">
-                      <Text className="text-[10.5px] font-bold text-textTertiary">
-                        {isEn ? 'Front' : 'Mặt trước'}
-                      </Text>
-                    </View>
+                  <View className="px-3 py-1 rounded-xl bg-primarySoft border border-primary/20">
+                    <Text className="text-[11px] font-black text-primary uppercase tracking-wider">
+                      {posLabel}
+                    </Text>
                   </View>
 
                   <TouchableOpacity
@@ -313,10 +471,10 @@ export function FlashcardStageView({
                     {prompt.word}
                   </Text>
 
-                  {prompt.ipa ? (
+                  {cleanIpa ? (
                     <View className="mt-2.5 px-3.5 py-1 rounded-full bg-surfaceSubtle border border-border/70">
                       <Text className="text-sm font-mono font-semibold text-textSecondary">
-                        /{prompt.ipa}/
+                        /{cleanIpa}/
                       </Text>
                     </View>
                   ) : null}
@@ -401,17 +559,10 @@ export function FlashcardStageView({
                 ]}
               >
                 <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-2">
-                    <View className="px-3 py-1 rounded-xl bg-primary items-center justify-center">
-                      <Text className="text-[10.5px] font-black text-white uppercase tracking-wider">
-                        {isEn ? 'Meaning' : 'Giải nghĩa'}
-                      </Text>
-                    </View>
-                    <View className="px-2.5 py-1 rounded-xl bg-surface border border-border/70">
-                      <Text className="text-[10.5px] font-extrabold text-textSecondary uppercase">
-                        {posLabel}
-                      </Text>
-                    </View>
+                  <View className="px-3 py-1 rounded-xl bg-primarySoft border border-primary/20">
+                    <Text className="text-[11px] font-black text-primary uppercase tracking-wider">
+                      {posLabel}
+                    </Text>
                   </View>
 
                   <TouchableOpacity
@@ -443,10 +594,6 @@ export function FlashcardStageView({
                     paddingVertical: 14,
                   }}
                 >
-                  <View className="w-11 h-11 rounded-2xl bg-primarySoft border border-primary/20 items-center justify-center mb-3">
-                    <Sparkles size={20} color={colors.primary} />
-                  </View>
-
                   <Text
                     style={{
                       fontSize: 26,
@@ -461,8 +608,8 @@ export function FlashcardStageView({
 
                   <View className="flex-row items-center gap-2 mt-3">
                     <Text className="text-base font-extrabold text-textPrimary">{prompt.word}</Text>
-                    {prompt.ipa ? (
-                      <Text className="text-xs font-mono text-textTertiary">/{prompt.ipa}/</Text>
+                    {cleanIpa ? (
+                      <Text className="text-xs font-mono text-textTertiary">/{cleanIpa}/</Text>
                     ) : null}
                     <TouchableOpacity
                       onPress={() => onPlayAudio('us')}
@@ -498,27 +645,9 @@ export function FlashcardStageView({
                   </Text>
                 </TouchableOpacity>
               </Animated.View>
-
-              {isLoadingNext ? (
-                <Animated.View
-                  entering={FadeIn.duration(150)}
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    borderRadius: 30,
-                    backgroundColor: isDark ? 'rgba(2, 6, 23, 0.55)' : 'rgba(255, 255, 255, 0.65)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <ActivityIndicator size="large" color={colors.primary} />
-                </Animated.View>
-              ) : null}
             </View>
           </Animated.View>
+          </GestureDetector>
         </View>
       </View>
 
@@ -538,32 +667,86 @@ export function FlashcardStageView({
         }}
       >
         {!feedback ? (
-          <Animated.View entering={FadeInUp.duration(200)} className="gap-2.5">
-            <View className="flex-row gap-3">
-              <SpringActionButton
-                label={isEn ? 'Review Later' : 'Chưa thuộc'}
-                subLabel={isEn ? 'Show again soon' : 'Ôn lại cuối phiên'}
-                icon={<RotateCcw size={15} color={colors.error} strokeWidth={2.4} />}
-                backgroundColor={isDark ? 'rgba(244, 63, 94, 0.14)' : '#FFF1F2'}
-                borderColor={isDark ? 'rgba(244, 63, 94, 0.42)' : '#FECDD3'}
-                textColor={isDark ? '#FDA4AF' : '#BE123C'}
-                subTextColor={isDark ? '#FB7185' : '#E11D48'}
-                disabled={isSubmitting || isLoadingNext}
-                onPress={() => onSubmitRating('NO')}
-              />
+          <Animated.View entering={FadeInUp.duration(200)} className="gap-2">
+            {[FLASHCARD_RATING_OPTIONS.slice(0, 2), FLASHCARD_RATING_OPTIONS.slice(2, 4)].map(
+              (row, rowIdx) => (
+                <View key={rowIdx} className="flex-row gap-2.5">
+                  {row.map((opt) => {
+                    const palette =
+                      opt.key === 'again'
+                        ? {
+                            bg: isDark ? 'rgba(244, 63, 94, 0.14)' : '#FFF1F2',
+                            border: isDark ? 'rgba(244, 63, 94, 0.42)' : '#FECDD3',
+                            text: isDark ? '#FDA4AF' : '#BE123C',
+                            sub: isDark ? '#FB7185' : '#E11D48',
+                          }
+                        : opt.key === 'hard'
+                          ? {
+                              bg: isDark ? 'rgba(245, 158, 11, 0.14)' : '#FFFBEB',
+                              border: isDark ? 'rgba(245, 158, 11, 0.4)' : '#FDE68A',
+                              text: isDark ? '#FCD34D' : '#B45309',
+                              sub: isDark ? '#FBBF24' : '#D97706',
+                            }
+                          : opt.key === 'good'
+                            ? {
+                                bg: isDark ? 'rgba(59, 130, 246, 0.14)' : '#EFF6FF',
+                                border: isDark ? 'rgba(59, 130, 246, 0.42)' : '#BFDBFE',
+                                text: isDark ? '#93C5FD' : '#1D4ED8',
+                                sub: isDark ? '#60A5FA' : '#2563EB',
+                              }
+                            : {
+                                bg: isDark ? 'rgba(16, 185, 129, 0.16)' : '#ECFDF5',
+                                border: isDark ? 'rgba(16, 185, 129, 0.45)' : '#A7F3D0',
+                                text: isDark ? '#6EE7B7' : '#047857',
+                                sub: isDark ? '#34D399' : '#059669',
+                              }
+                    return (
+                      <SpringActionButton
+                        key={opt.key}
+                        label={isEn ? opt.labelEn : opt.labelVi}
+                        subLabel={isEn ? opt.hintEn : opt.hintVi}
+                        backgroundColor={palette.bg}
+                        borderColor={palette.border}
+                        textColor={palette.text}
+                        subTextColor={palette.sub}
+                        disabled={isSubmitting || isLoadingNext}
+                        onPress={() => handleButtonRating(opt.key)}
+                      />
+                    )
+                  })}
+                </View>
+              ),
+            )}
 
-              <SpringActionButton
-                label={isEn ? 'Mastered' : 'Đã thuộc'}
-                subLabel={isEn ? 'Got it right' : 'Đã ghi nhớ tốt'}
-                icon={<Check size={16} color={colors.success} strokeWidth={2.6} />}
-                backgroundColor={isDark ? 'rgba(16, 185, 129, 0.16)' : '#ECFDF5'}
-                borderColor={isDark ? 'rgba(16, 185, 129, 0.45)' : '#A7F3D0'}
-                textColor={isDark ? '#6EE7B7' : '#047857'}
-                subTextColor={isDark ? '#34D399' : '#059669'}
-                disabled={isSubmitting || isLoadingNext}
-                onPress={() => onSubmitRating('YES')}
-              />
-            </View>
+            <TouchableOpacity
+              onPress={() => handleButtonRating('master')}
+              disabled={isSubmitting || isLoadingNext}
+              activeOpacity={0.82}
+              style={{
+                backgroundColor: isDark ? 'rgba(16, 185, 129, 0.12)' : '#F0FDF4',
+                borderColor: isDark ? 'rgba(16, 185, 129, 0.35)' : '#BBF7D0',
+                borderWidth: 1,
+                borderRadius: 14,
+                paddingVertical: 10,
+                paddingHorizontal: 14,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: isSubmitting || isLoadingNext ? 0.55 : 1,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '800',
+                  color: isDark ? '#6EE7B7' : '#15803D',
+                }}
+              >
+                {isEn
+                  ? 'Mastered (Exclude from future review)'
+                  : 'Thành thạo (Đánh dấu đã thuộc hẳn)'}
+              </Text>
+            </TouchableOpacity>
           </Animated.View>
         ) : (
           <Animated.View entering={FadeInUp.duration(220)} className="gap-3">
@@ -632,4 +815,4 @@ export function FlashcardStageView({
       </View>
     </View>
   )
-}
+})

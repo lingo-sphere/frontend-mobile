@@ -8,6 +8,8 @@ import {
   FlatList,
   ActivityIndicator,
   ScrollView,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -19,48 +21,49 @@ import {
   X,
   ArrowRight,
   FilterX,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
-import { courseService, type UserCourseNoteItem } from '@/features/courses/services/course.service'
+import { useTheme } from '@/contexts/theme.context'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { type UserCourseNoteItem } from '@/features/courses/services/course.service'
+import {
+  useMyNotesQuery,
+  useDeleteCourseNoteMutation,
+} from '@/features/courses/hooks/use.courses.query'
 import { CourseNoteCard } from '@/features/notes/components/course.note.card'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 
+const ITEMS_PER_PAGE = 9
+
 export default function NotesScreen() {
   const { t } = useTranslation()
-  const [notes, setNotes] = useState<UserCourseNoteItem[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [isRefreshing, setIsRefreshing] = useState(false)
+  const { colors } = useTheme()
+  const user = useAuthStore((s) => s.user)
+  const {
+    data: notes = [],
+    isLoading,
+    refetch,
+  } = useMyNotesQuery(Boolean(user))
+  const deleteNoteMutation = useDeleteCourseNoteMutation()
+
+  const [refreshing, setRefreshing] = useState(false)
   const [isDeletingId, setIsDeletingId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCourseId, setSelectedCourseId] = useState<string>('ALL')
+  const [currentPage, setCurrentPage] = useState(1)
 
-  const fetchNotes = useCallback(async () => {
+  const handleRefresh = useCallback(async () => {
     try {
-      setIsLoading(true)
-      const data = await courseService.getMyNotes()
-      setNotes(data || [])
-    } catch {
-      showToast({ type: 'error', message: t('notes.loadError') })
-    } finally {
-      setIsLoading(false)
-    }
-  }, [t])
-
-  useEffect(() => {
-    fetchNotes()
-  }, [fetchNotes])
-
-  const handleRefresh = async () => {
-    try {
-      setIsRefreshing(true)
-      const data = await courseService.getMyNotes()
-      setNotes(data || [])
+      setRefreshing(true)
+      await Promise.all([refetch()])
     } catch {
       showToast({ type: 'error', message: t('notes.refreshError') })
     } finally {
-      setIsRefreshing(false)
+      setRefreshing(false)
     }
-  }
+  }, [refetch, t])
 
   const courseFilters = useMemo(() => {
     const map = new Map<string, { id: string; title: string; count: number }>()
@@ -94,6 +97,23 @@ export default function NotesScreen() {
     })
   }, [notes, selectedCourseId, searchQuery])
 
+  const totalPages = Math.max(1, Math.ceil(filteredNotes.length / ITEMS_PER_PAGE))
+
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchQuery, selectedCourseId])
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages)
+    }
+  }, [currentPage, totalPages])
+
+  const paginatedNotes = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE
+    return filteredNotes.slice(start, start + ITEMS_PER_PAGE)
+  }, [filteredNotes, currentPage])
+
   const handleOpenLesson = (note: UserCourseNoteItem) => {
     router.push({
       pathname: '/course/[courseId]/learn',
@@ -118,8 +138,7 @@ export default function NotesScreen() {
       onConfirm: async () => {
         try {
           setIsDeletingId(note._id)
-          await courseService.deleteCourseNote(note._id)
-          setNotes((prev) => prev.filter((item) => item._id !== note._id))
+          await deleteNoteMutation.mutateAsync(note._id)
         } catch {
           showToast({ type: 'error', message: t('notes.deleteError') })
         } finally {
@@ -132,10 +151,14 @@ export default function NotesScreen() {
   const handleClearFilters = () => {
     setSearchQuery('')
     setSelectedCourseId('ALL')
+    setCurrentPage(1)
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top']}
+    >
       <View className="flex-row items-center px-4 py-3.5 border-b border-primary/10 bg-surface">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -152,7 +175,8 @@ export default function NotesScreen() {
         </View>
       </View>
 
-      <View className="flex-row items-center bg-surface border border-primary/15 rounded-2xl mx-4 mt-3.5 px-3.5 h-12 shadow-xs">
+      <View className="flex-1 bg-background">
+        <View className="flex-row items-center bg-surface border border-primary/15 rounded-2xl mx-4 mt-3.5 px-3.5 h-12 shadow-xs">
         <Search size={18} color={theme.colors.textSecondary} />
         <TextInput
           className="flex-1 text-xs sm:text-sm text-textPrimary ml-2"
@@ -272,7 +296,7 @@ export default function NotesScreen() {
         </View>
       ) : (
         <FlatList
-          data={filteredNotes}
+          data={paginatedNotes}
           keyExtractor={(item) => item._id}
           renderItem={({ item }) => (
             <CourseNoteCard
@@ -283,11 +307,51 @@ export default function NotesScreen() {
             />
           )}
           contentContainerClassName="p-4 pb-20"
-          onRefresh={handleRefresh}
-          refreshing={isRefreshing}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
           showsVerticalScrollIndicator={false}
+          ListFooterComponent={
+            totalPages > 1 ? (
+              <View className="flex-row items-center justify-center gap-3 pt-4">
+                <TouchableOpacity
+                  onPress={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage <= 1}
+                  className={`flex-row items-center gap-1 px-3.5 py-2 rounded-xl border border-border bg-surface ${
+                    currentPage <= 1 ? 'opacity-40' : ''
+                  }`}
+                >
+                  <ChevronLeft size={16} color={theme.colors.textPrimary} />
+                  <Text className="text-xs font-bold text-textPrimary">
+                    {t('common.previous', { defaultValue: 'Trước' })}
+                  </Text>
+                </TouchableOpacity>
+                <Text className="text-xs font-bold text-textSecondary">
+                  {currentPage} / {totalPages}
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage >= totalPages}
+                  className={`flex-row items-center gap-1 px-3.5 py-2 rounded-xl border border-border bg-surface ${
+                    currentPage >= totalPages ? 'opacity-40' : ''
+                  }`}
+                >
+                  <Text className="text-xs font-bold text-textPrimary">
+                    {t('common.next', { defaultValue: 'Sau' })}
+                  </Text>
+                  <ChevronRight size={16} color={theme.colors.textPrimary} />
+                </TouchableOpacity>
+              </View>
+            ) : undefined
+          }
         />
       )}
+      </View>
     </SafeAreaView>
   )
 }

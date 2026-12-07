@@ -11,7 +11,7 @@ import {
   Mic,
   MessageSquare,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import type { PhonemeSkillItem } from '@/features/practice/services/pronunciation.service'
 import type { BackendIpaSymbol } from '@/features/vocabulary/services/vocabulary.service'
 
@@ -34,6 +34,7 @@ export function PhonemeDetailModal({
 }: PhonemeDetailModalProps) {
   const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
+  const { colors } = useTheme()
 
   if (!symbolItem) return null
 
@@ -51,40 +52,40 @@ export function PhonemeDetailModal({
     switch (status) {
       case 'MASTERED':
         return (
-          <View className="rounded-lg bg-emerald-500/15 px-2.5 py-1 border border-emerald-500/30">
-            <Text className="text-xs font-bold text-emerald-600">
+          <View className="rounded-lg bg-successSoft px-2.5 py-1 border border-success/30">
+            <Text className="text-xs font-bold text-success">
               {isVietnamese ? 'Mastered (Thành thạo)' : 'Mastered'}
             </Text>
           </View>
         )
       case 'STRONG':
         return (
-          <View className="rounded-lg bg-blue-500/15 px-2.5 py-1 border border-blue-500/30">
-            <Text className="text-xs font-bold text-blue-600">
+          <View className="rounded-lg bg-infoSoft px-2.5 py-1 border border-info/30">
+            <Text className="text-xs font-bold text-info">
               {isVietnamese ? 'Strong (Vững vàng)' : 'Strong'}
             </Text>
           </View>
         )
       case 'DEVELOPING':
         return (
-          <View className="rounded-lg bg-amber-500/15 px-2.5 py-1 border border-amber-500/30">
-            <Text className="text-xs font-bold text-amber-600">
+          <View className="rounded-lg bg-warningSoft px-2.5 py-1 border border-warning/30">
+            <Text className="text-xs font-bold text-warning">
               {isVietnamese ? 'Developing (Đang luyện)' : 'Developing'}
             </Text>
           </View>
         )
       case 'WEAK':
         return (
-          <View className="rounded-lg bg-orange-500/15 px-2.5 py-1 border border-orange-500/30">
-            <Text className="text-xs font-bold text-orange-600">
+          <View className="rounded-lg bg-streakSoft px-2.5 py-1 border border-streak/30">
+            <Text className="text-xs font-bold text-streak">
               {isVietnamese ? 'Weak (Cần củng cố)' : 'Weak'}
             </Text>
           </View>
         )
       case 'CRITICAL':
         return (
-          <View className="rounded-lg bg-rose-500/15 px-2.5 py-1 border border-rose-500/30">
-            <Text className="text-xs font-bold text-rose-600">
+          <View className="rounded-lg bg-errorSoft px-2.5 py-1 border border-error/30">
+            <Text className="text-xs font-bold text-error">
               {isVietnamese ? 'Critical (Dễ nhầm lẫn)' : 'Critical'}
             </Text>
           </View>
@@ -102,10 +103,10 @@ export function PhonemeDetailModal({
   }
 
   const getAccuracyColor = (score: number) => {
-    if (score >= 80) return theme.colors.success
-    if (score >= 60) return theme.colors.primary
-    if (score >= 40) return theme.colors.warning
-    return theme.colors.error
+    if (score >= 80) return colors.success
+    if (score >= 60) return colors.primary
+    if (score >= 40) return colors.warning
+    return colors.error
   }
 
   return (
@@ -135,14 +136,14 @@ export function PhonemeDetailModal({
               className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border/60"
               activeOpacity={0.7}
             >
-              <X size={16} color={theme.colors.textSecondary} />
+              <X size={16} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false} className="mt-3">
             {/* Box tổng quan Mastery */}
             <View className="bg-surfaceSubtle rounded-2xl p-4 border border-border/70 mb-4 flex-row items-center justify-between">
-              <View>
+              <View className="flex-1 pr-3">
                 <Text className="text-xs font-medium text-textTertiary">
                   {isVietnamese ? 'Mức độ làm chủ (Mastery)' : 'Phoneme Mastery'}
                 </Text>
@@ -153,25 +154,58 @@ export function PhonemeDetailModal({
                   {masteryScore}%
                 </Text>
                 <Text className="text-[11px] text-textSecondary mt-0.5">
-                  {isVietnamese ? 'Từ ví dụ:' : 'Example:'} <Text className="font-bold text-textPrimary">{symbolItem.example_word}</Text> <Text className="font-mono text-textTertiary">{symbolItem.example_word_ipa}</Text>
+                  {isVietnamese ? 'Từ ví dụ:' : 'Example:'}{' '}
+                  <Text className="font-bold text-textPrimary">{symbolItem.example_word}</Text>{' '}
+                  <Text className="font-mono text-textTertiary">{symbolItem.example_word_ipa}</Text>
                 </Text>
               </View>
 
-              {onPlaySound && (
+              {onPlaySound ? (
                 <TouchableOpacity
                   onPress={onPlaySound}
                   className="w-12 h-12 rounded-2xl bg-primary items-center justify-center shadow-sm"
                   activeOpacity={0.8}
                 >
-                  <Volume2 size={22} color="#ffffff" />
+                  <Volume2 size={22} color={colors.primaryForeground} />
                 </TouchableOpacity>
-              )}
+              ) : null}
+            </View>
+
+            <View className="flex-row gap-2 mb-4">
+              {(['INITIAL', 'MEDIAL', 'FINAL'] as const).map((position) => {
+                const practiced = Boolean(
+                  skillData?.evidence_stats?.practiced_positions?.includes(position),
+                )
+                const label = {
+                  INITIAL: isVietnamese ? 'Đầu từ' : 'Initial',
+                  MEDIAL: isVietnamese ? 'Giữa từ' : 'Medial',
+                  FINAL: isVietnamese ? 'Cuối từ' : 'Final',
+                }[position]
+                return (
+                  <View
+                    key={position}
+                    className={`rounded-lg px-2.5 py-2 border ${
+                      practiced
+                        ? 'bg-successSoft border-success/40'
+                        : 'bg-surfaceSubtle border-border'
+                    }`}
+                  >
+                    <Text
+                      className={`text-xs font-semibold ${
+                        practiced ? 'text-success' : 'text-textPrimary'
+                      }`}
+                    >
+                      {label}
+                    </Text>
+                  </View>
+                )
+              })}
             </View>
 
             {/* Cảnh báo lỗi nhầm lẫn */}
-            {topSub && (
-              <View className="bg-errorSoft/70 border border-error/30 rounded-2xl p-3 mb-4 flex-row items-center gap-2">
-                <AlertTriangle size={16} color={theme.colors.error} />
+            {Boolean(topSub) ? (
+              <View className="bg-errorSoft border border-error/30 rounded-2xl p-3 mb-4 flex-row items-center gap-2">
+                <AlertTriangle size={16} color={colors.error} />
                 <View className="flex-1">
                   <Text className="text-xs font-bold text-error">
                     {isVietnamese ? 'Lỗi thay thế âm thường gặp' : 'Top Substitution Error'}
@@ -183,12 +217,12 @@ export function PhonemeDetailModal({
                   </Text>
                 </View>
               </View>
-            )}
+            ) : null}
 
             {/* Phân tích 4 kỹ năng thành phần */}
             <View className="bg-surfaceSubtle rounded-2xl p-4 border border-border/70 mb-4">
               <View className="flex-row items-center gap-2 mb-3">
-                <Target size={15} color={theme.colors.primary} />
+                <Target size={15} color={colors.primary} />
                 <Text className="text-xs font-black text-textPrimary uppercase tracking-wide">
                   {isVietnamese ? 'Đánh giá 4 kỹ năng ngữ âm' : '4-Dimension Phoneme Skills'}
                 </Text>
@@ -199,7 +233,7 @@ export function PhonemeDetailModal({
                 <View>
                   <View className="flex-row items-center justify-between mb-1">
                     <View className="flex-row items-center gap-1.5">
-                      <Ear size={13} color="#059669" />
+                      <Ear size={13} color={colors.success} />
                       <Text className="text-xs font-bold text-textPrimary">
                         {isVietnamese ? 'Nhận biết thính giác (Perception)' : 'Auditory Perception'}
                       </Text>
@@ -208,7 +242,7 @@ export function PhonemeDetailModal({
                   </View>
                   <View className="h-1.5 bg-background rounded-full overflow-hidden">
                     <View
-                      className="h-full rounded-full bg-emerald-500"
+                      className="h-full rounded-full bg-success"
                       style={{ width: `${perception}%` }}
                     />
                   </View>
@@ -218,7 +252,7 @@ export function PhonemeDetailModal({
                 <View>
                   <View className="flex-row items-center justify-between mb-1">
                     <View className="flex-row items-center gap-1.5">
-                      <Eye size={13} color="#0284c7" />
+                      <Eye size={13} color={colors.info} />
                       <Text className="text-xs font-bold text-textPrimary">
                         {isVietnamese ? 'Nhận diện ký hiệu (Recognition)' : 'Symbol Recognition'}
                       </Text>
@@ -227,7 +261,7 @@ export function PhonemeDetailModal({
                   </View>
                   <View className="h-1.5 bg-background rounded-full overflow-hidden">
                     <View
-                      className="h-full rounded-full bg-sky-500"
+                      className="h-full rounded-full bg-info"
                       style={{ width: `${recognition}%` }}
                     />
                   </View>
@@ -237,7 +271,7 @@ export function PhonemeDetailModal({
                 <View>
                   <View className="flex-row items-center justify-between mb-1">
                     <View className="flex-row items-center gap-1.5">
-                      <Mic size={13} color="#ea580c" />
+                      <Mic size={13} color={colors.streak} />
                       <Text className="text-xs font-bold text-textPrimary">
                         {isVietnamese ? 'Phát âm đơn từ (Production)' : 'Single Word Production'}
                       </Text>
@@ -246,7 +280,7 @@ export function PhonemeDetailModal({
                   </View>
                   <View className="h-1.5 bg-background rounded-full overflow-hidden">
                     <View
-                      className="h-full rounded-full bg-orange-500"
+                      className="h-full rounded-full bg-streak"
                       style={{ width: `${production}%` }}
                     />
                   </View>
@@ -256,7 +290,7 @@ export function PhonemeDetailModal({
                 <View>
                   <View className="flex-row items-center justify-between mb-1">
                     <View className="flex-row items-center gap-1.5">
-                      <MessageSquare size={13} color="#9333ea" />
+                      <MessageSquare size={13} color={colors.ai} />
                       <Text className="text-xs font-bold text-textPrimary">
                         {isVietnamese ? 'Phát âm trong câu (Speaking)' : 'Connected Speaking'}
                       </Text>
@@ -265,7 +299,7 @@ export function PhonemeDetailModal({
                   </View>
                   <View className="h-1.5 bg-background rounded-full overflow-hidden">
                     <View
-                      className="h-full rounded-full bg-purple-500"
+                      className="h-full rounded-full bg-ai"
                       style={{ width: `${speaking}%` }}
                     />
                   </View>
@@ -274,7 +308,7 @@ export function PhonemeDetailModal({
             </View>
 
             {/* Lịch sử hoạt động gần đây */}
-            {recentEvents.length > 0 && (
+            {recentEvents.length > 0 ? (
               <View className="bg-surfaceSubtle rounded-2xl p-4 border border-border/70 mb-4">
                 <Text className="text-xs font-black text-textPrimary uppercase tracking-wide mb-2.5">
                   {isVietnamese ? 'Lịch sử tương tác gần nhất' : 'Recent Interactions'}
@@ -307,7 +341,7 @@ export function PhonemeDetailModal({
                   ))}
                 </View>
               </View>
-            )}
+            ) : null}
 
             {/* Action Button */}
             <TouchableOpacity
@@ -318,8 +352,8 @@ export function PhonemeDetailModal({
               className="w-full bg-primary py-3.5 rounded-2xl flex-row items-center justify-center gap-2 shadow-sm mb-2"
               activeOpacity={0.85}
             >
-              <Target size={16} color="#ffffff" />
-              <Text className="text-white text-sm font-black">
+              <Target size={16} color={colors.primaryForeground} />
+              <Text className="text-primaryForeground text-sm font-black">
                 {isVietnamese ? `Luyện tập chuyên sâu âm /${symbol}/` : `Practice /${symbol}/ Sound`}
               </Text>
             </TouchableOpacity>

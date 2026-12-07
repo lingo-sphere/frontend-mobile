@@ -1,7 +1,8 @@
 // Service xử lý API các bài tập luyện nghe nói viết và nhật ký tiếng Anh
 import { api } from '@/services/api.client'
+import type { PracticeGradingJob } from '@/features/practice/lib/grading.jobs'
 import { API_CONFIG } from '@/config/api.config'
-import { waitForPracticeGrade } from '@/features/practice/lib/wait.for.practice.grade'
+import { waitForPracticeGrade, SPEAKING_FOREGROUND_GRADING_MS } from '@/features/practice/lib/wait.for.practice.grade'
 import {
   BackendListeningExerciseSchema,
   BackendListeningExerciseListSchema,
@@ -26,13 +27,28 @@ export type {
   WritingEvaluationResponse,
 }
 
+export type SpeakingPolicy = {
+  preparation_time_seconds: number
+  response_time_seconds: number
+  show_hints: boolean
+  max_record_attempts: number
+}
+
 export const practiceService = {
+  async getGradingJobs(skill: 'SPEAKING' | 'WRITING'): Promise<PracticeGradingJob[]> {
+    const rows = await api.get<PracticeGradingJob[]>(`/practice/grading-jobs/${skill}`)
+    return Array.isArray(rows) ? rows : []
+  },
+  async gradingJobAction(skill: 'SPEAKING' | 'WRITING', id: string, action: 'retry' | 'support') {
+    return api.post(`/practice/grading-jobs/${skill}/${encodeURIComponent(id)}/${action}`, {})
+  },
   async getListeningExercises(params?: { part?: number; level?: string }): Promise<BackendListeningExercise[]> {
-    return api.get<BackendListeningExercise[]>(
+    const res = await api.get<BackendListeningExercise[] | { items: BackendListeningExercise[] }>(
       API_CONFIG.ENDPOINTS.PRACTICE.LISTENING,
       params as Record<string, unknown>,
       BackendListeningExerciseListSchema
     )
+    return Array.isArray(res) ? res : res?.items || []
   },
 
   async getListeningExerciseById(id: string): Promise<BackendListeningExercise> {
@@ -47,7 +63,12 @@ export const practiceService = {
     return api.post(API_CONFIG.ENDPOINTS.PRACTICE.LISTENING_DICTATION_SUBMIT, payload)
   },
 
-  async getSpeakingExercises(params?: { part?: number; type?: string; level?: string }): Promise<BackendSpeakingExercise[]> {
+  async getSpeakingExercises(params?: {
+    part?: number
+    type?: string
+    level?: string
+    context_id?: string
+  }): Promise<BackendSpeakingExercise[]> {
     return api.get<BackendSpeakingExercise[]>(
       API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING,
       params as Record<string, unknown>,
@@ -67,6 +88,34 @@ export const practiceService = {
     return api.get<any[]>(`${API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING_MY_ATTEMPTS}?limit=${limit}`)
   },
 
+  /** Lịch sử Speaking có phân trang và sắp xếp từ server (giống Web). */
+  async getMySpeakingAttemptsPaginated(params?: {
+    page?: number
+    limit?: number
+    sort_by?: 'recent' | 'highest' | 'lowest'
+  }): Promise<{ items: any[]; total: number; page: number; limit: number; total_pages: number }> {
+    const page = params?.page ?? 1
+    const limit = params?.limit ?? 10
+    const res = await api.get<
+      | any[]
+      | { items?: any[]; total?: number; page?: number; limit?: number; total_pages?: number }
+    >(API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING_MY_ATTEMPTS, {
+      page,
+      limit,
+      sort_by: params?.sort_by ?? 'recent',
+    })
+    if (Array.isArray(res)) {
+      return { items: res, total: res.length, page: 1, limit: res.length || limit, total_pages: 1 }
+    }
+    return {
+      items: res?.items || [],
+      total: Number(res?.total || 0),
+      page: Number(res?.page || page),
+      limit: Number(res?.limit || limit),
+      total_pages: Math.max(1, Number(res?.total_pages || 1)),
+    }
+  },
+
   async getMySpeakingProfile(): Promise<any> {
     return api.get(API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING_PROFILE_MY)
   },
@@ -79,16 +128,44 @@ export const practiceService = {
     )
   },
 
-  async submitSpeakingAttempt(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+  /** Mở phiên thu âm: server cấp chính sách thời gian và số lượt thu cho độ khó đã chọn. */
+  async startSpeakingSession(payload: {
+    exercise_id: string
+    difficulty_chosen: string
+    recording_session_id: string
+  }): Promise<{
+    recording_session_id: string
+    counts: Record<string, number>
+    policy: SpeakingPolicy
+  }> {
+    return api.post('/practice/speaking/sessions', payload)
+  },
+
+  /** Xin cấp phép một lượt thu âm; server từ chối khi đã hết số lượt. */
+  async reserveSpeakingTake(
+    sessionId: string,
+    payload: { recording_take_id: string; turn_number: number },
+  ): Promise<{ count: number }> {
+    return api.post(`/practice/speaking/sessions/${encodeURIComponent(sessionId)}/takes`, payload)
+  },
+
+  async submitSpeakingAttempt(
+    payload: Record<string, unknown>,
+    onProgress?: (value: Record<string, unknown>) => void,
+  ): Promise<Record<string, unknown>> {
     const saved = await api.post<Record<string, unknown>>(API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING_SUBMIT, {
       ...payload,
       async_grading: true,
     })
     if (!saved.request_id) return saved
-    return waitForPracticeGrade(saved, () =>
-      api.get<Record<string, unknown>>(
-        `/practice/speaking/grading/${encodeURIComponent(String(saved.request_id))}`
-      )
+    return waitForPracticeGrade(
+      saved,
+      () =>
+        api.get<Record<string, unknown>>(
+          `/practice/speaking/grading/${encodeURIComponent(String(saved.request_id))}`
+        ),
+      SPEAKING_FOREGROUND_GRADING_MS,
+      { intervalMs: 3000, onProgress },
     )
   },
 

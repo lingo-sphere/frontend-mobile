@@ -1,5 +1,12 @@
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
+import { listeningTimeState } from '@/features/practice/lib/listening.policy'
+import { listeningText as lt } from '@/features/practice/lib/listening.text'
+import { useTranslation } from 'react-i18next'
 import { AppState } from 'react-native'
+import { useQueryClient } from '@tanstack/react-query'
 import { readSkillDraft, writeSkillDraft } from '@/features/practice/lib/skill.draft'
+import { progressKeys } from '@/features/progress/keys/progress.keys'
+import { practiceKeys } from '@/features/practice/keys/practice.keys'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '@/features/auth/store/auth.store'
@@ -25,6 +32,9 @@ export function useListeningLifecycle(
   resumeId?: string,
   onStarted?: (id: string) => void,
 ) {
+  useTranslation('listening')
+
+  const queryClient = useQueryClient()
   const user = useAuthStore((state) => state.user)
   const owner = user?.user_id || user?.id
   const [retry, setRetry] = useState(0)
@@ -35,9 +45,7 @@ export function useListeningLifecycle(
   const [error, setError] = useState('')
   const [pendingSubmit, setPendingSubmit] = useState(false)
   const pendingSubmitRef = useRef(false)
-  const [saveStatus, setSaveStatus] = useState<
-    'idle' | 'saving' | 'saved' | 'error'
-  >('idle')
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [remaining, setRemaining] = useState(0)
   const sessionRef = useRef<ListeningPracticeSession | null>(null)
   const draftRef = useRef<ListeningDraft>(emptyDraft())
@@ -56,9 +64,7 @@ export function useListeningLifecycle(
   const backup = useCallback(() => {
     const target = sessionRef.current
     if (!target || finished.current) return
-    void writeSkillDraft(backupKey(target.id), draftRef.current).catch(
-      () => undefined,
-    )
+    void writeSkillDraft(backupKey(target.id), draftRef.current).catch(() => undefined)
   }, [backupKey])
   const elapsed = useCallback(() => {
     const target = sessionRef.current
@@ -76,18 +82,10 @@ export function useListeningLifecycle(
     const answering =
       group?.hasListened ||
       (times[index] || 0) > 0 ||
-      keys.some((key) =>
-        Object.prototype.hasOwnProperty.call(draftRef.current.answers, key),
-      )
+      keys.some((key) => Object.prototype.hasOwnProperty.call(draftRef.current.answers, key))
     // Do not consume the response budget while the first audio is loading/playing.
-    if (!group?.completed && answering)
-      times[index] = group?.untimed ? (times[index] || 0) + delta : Math.min(
-        group?.timeSeconds || target.totalSeconds,
-        (times[index] || 0) + delta,
-      )
-    const total = Math.floor(
-      Object.values(times).reduce((sum, value) => sum + value, 0),
-    )
+    if (!group?.completed && answering) times[index] = (times[index] || 0) + delta
+    const total = Math.floor(Object.values(times).reduce((sum, value) => sum + value, 0))
     draftRef.current = {
       ...draftRef.current,
       group_elapsed: times,
@@ -98,15 +96,11 @@ export function useListeningLifecycle(
   const groupRemaining = useCallback(() => {
     const current = draftRef.current,
       target = sessionRef.current
-    if (target?.groups[current.current_index]?.untimed) return 0
-    return Math.max(
-      0,
-      Math.ceil(
-        (target?.groups[current.current_index]?.timeSeconds ||
-          target?.totalSeconds ||
-          0) - (current.group_elapsed?.[current.current_index] || 0),
-      ),
-    )
+    return listeningTimeState(
+      target?.groups[current.current_index],
+      current.group_elapsed?.[current.current_index] || 0,
+      target?.totalSeconds || 0,
+    ).remaining
   }, [])
 
   const save = useCallback(
@@ -115,8 +109,7 @@ export function useListeningLifecycle(
         .catch(() => undefined)
         .then(async () => {
           const target = sessionRef.current
-          if (!target || finished.current || (finalizing.current && !force))
-            return
+          if (!target || finished.current || (finalizing.current && !force)) return
           const version = generation.current
           const seconds = elapsed()
           const payload = { ...draftRef.current, elapsed_seconds: seconds }
@@ -138,11 +131,7 @@ export function useListeningLifecycle(
           } catch (failure) {
             if (mounted.current) {
               setSaveStatus('error')
-              setError(
-                failure instanceof Error
-                  ? failure.message
-                  : 'Không lưu được tiến độ',
-              )
+              setError(failure instanceof Error ? failure.message : lt('Không lưu được tiến độ'))
             }
             backup()
             throw failure
@@ -173,7 +162,7 @@ export function useListeningLifecycle(
           local.current_index >= 0 &&
           Number.isFinite(local.elapsed_seconds) &&
           local.elapsed_seconds >= 0 &&
-          local.elapsed_seconds <= next.totalSeconds &&
+          local.elapsed_seconds <= 86400 * Math.max(1, next.groups.length) &&
           Number.isFinite(local.audio_position) &&
           local.audio_position >= 0 &&
           [0.5, 0.75, 1, 1.25, 1.5].includes(local.playback_speed)
@@ -181,20 +170,14 @@ export function useListeningLifecycle(
           restored = {
             ...progress,
             ...local,
-            elapsed_seconds: Math.max(
-              local.elapsed_seconds,
-              progress.elapsed_seconds,
-            ),
+            elapsed_seconds: Math.max(local.elapsed_seconds, progress.elapsed_seconds),
           }
       } catch {
         /* Ignore malformed local backups. */
       }
       if (!mounted.current) return
-      if (!next.groups.length) throw new Error('Phiên nghe chưa có câu hỏi')
-      const index = Math.min(
-        Math.max(0, restored.current_index),
-        next.groups.length - 1,
-      )
+      if (!next.groups.length) throw new Error(lt('Phiên nghe chưa có câu hỏi'))
+      const index = Math.min(Math.max(0, restored.current_index), next.groups.length - 1)
       const groupTimes = { ...(progress.group_elapsed || {}) }
       for (const [key, value] of Object.entries(restored.group_elapsed || {})) {
         if (
@@ -217,18 +200,18 @@ export function useListeningLifecycle(
       draftRef.current = restored
       started.current = Date.now()
       finished.current = progress.status === 'COMPLETED'
+      pendingSubmitRef.current = false
+      setPendingSubmit(false)
       savedGeneration.current = -1
       setSession(next)
       setDraft(restored)
       setResult(progress.result || null)
       setRemaining(
-        Math.max(
-          0,
-          Math.ceil(
-            (next.groups[index].timeSeconds || next.totalSeconds) -
-              (restored.group_elapsed?.[index] || 0),
-          ),
-        ),
+        listeningTimeState(
+          next.groups[index],
+          restored.group_elapsed?.[index] || 0,
+          next.totalSeconds,
+        ).remaining,
       )
       setSaveStatus('idle')
     },
@@ -251,18 +234,13 @@ export function useListeningLifecycle(
   useEffect(() => {
     if (!resumeId || sessionRef.current?.id === resumeId) return
     let cancelled = false
-    void Promise.all([
-      service.get(kind, resumeId),
-      service.progress(kind, resumeId),
-    ])
+    void Promise.all([service.get(kind, resumeId), service.progress(kind, resumeId)])
       .then(async ([next, progress]) => {
         if (!cancelled) await install(next, progress)
       })
       .catch((failure) => {
         if (!cancelled)
-          setError(
-            failure instanceof Error ? failure.message : 'Không tải được phiên',
-          )
+          setError(failure instanceof Error ? failure.message : lt('Không tải được phiên'))
       })
       .finally(() => {
         if (!cancelled) setBusy(false)
@@ -303,24 +281,14 @@ export function useListeningLifecycle(
       void save().catch(() => undefined)
     }, 650)
     return () => clearTimeout(timer)
-  }, [
-    session,
-    result,
-    draft.answers,
-    draft.current_index,
-    draft.playback_speed,
-    save,
-  ])
+  }, [session, result, draft.answers, draft.current_index, draft.playback_speed, save])
 
   const update = (patch: Partial<ListeningDraft>) => {
-    if (
-      finished.current ||
-      finalizing.current ||
-      mutationLock.current ||
-      pendingSubmitRef.current
-    )
+    if (finished.current || finalizing.current || mutationLock.current || pendingSubmitRef.current)
       return
     elapsed()
+    const group = sessionRef.current?.groups[draftRef.current.current_index]
+    if (patch.answers && group?.completed) return
     const next = { ...draftRef.current, ...patch }
     generation.current++
     draftRef.current = next
@@ -337,32 +305,36 @@ export function useListeningLifecycle(
   ) => {
     if (mutationLock.current) return
     if (!owner) {
-      setError('Hãy đăng nhập để lưu và chấm bài luyện nghe')
+      setError(lt('Hãy đăng nhập để lưu và chấm bài luyện nghe'))
       return
     }
     mutationLock.current = true
     setBusy(true)
     setError('')
     try {
-      const next = await service.create(
-        kind,
-        exerciseId,
-        filters,
-        preset,
-        difficulty,
-      )
+      const next = await service.create(kind, exerciseId, filters, preset, difficulty)
       if (!mounted.current) return
       await install(next, emptyDraft())
       backup()
       onStarted?.(next.id)
     } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : 'Không tạo được phiên',
-      )
+      setError(failure instanceof Error ? failure.message : lt('Không tạo được phiên'))
     } finally {
       mutationLock.current = false
       setBusy(false)
     }
+  }
+  const refreshActivity = () => {
+    void queryClient.invalidateQueries({ queryKey: ['listening-pending', owner] })
+    void queryClient.invalidateQueries({ queryKey: ['listening-history', owner] })
+    void queryClient.invalidateQueries({ queryKey: progressKeys.all })
+    void queryClient.invalidateQueries({ queryKey: ['user', 'gamification'] })
+    void queryClient.invalidateQueries({ queryKey: ['user', 'daily-activities'] })
+    void queryClient.invalidateQueries({ queryKey: ['user', 'daily-goals'] })
+    void queryClient.invalidateQueries({ queryKey: ['user', 'achievements'] })
+    void queryClient.invalidateQueries({ queryKey: practiceKeys.mistakes() })
+    void queryClient.invalidateQueries({ queryKey: practiceKeys.mistakesDue() })
+    refreshAfterActivity(queryClient)
   }
   const submit = async () => {
     if (mutationLock.current || !sessionRef.current) return
@@ -380,10 +352,9 @@ export function useListeningLifecycle(
         pendingSubmitRef.current = false
         setPendingSubmit(false)
         setResult(current.result)
+        refreshActivity()
         setSaveStatus('saved')
-        await writeSkillDraft(backupKey(target.id), undefined).catch(
-          () => undefined,
-        )
+        await writeSkillDraft(backupKey(target.id), undefined).catch(() => undefined)
         return
       }
       await save(true)
@@ -399,17 +370,14 @@ export function useListeningLifecycle(
       setPendingSubmit(false)
       setResult(answer)
       setSaveStatus('saved')
+      refreshActivity()
       try {
-        await writeSkillDraft(backupKey(target.id), undefined).catch(
-          () => undefined,
-        )
+        await writeSkillDraft(backupKey(target.id), undefined).catch(() => undefined)
       } catch {
         /* No backup remains necessary. */
       }
     } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : 'Không nộp được bài',
-      )
+      setError(failure instanceof Error ? failure.message : lt('Không nộp được bài'))
     } finally {
       finalizing.current = false
       mutationLock.current = false
@@ -440,9 +408,7 @@ export function useListeningLifecycle(
       await install(next, progress)
       setError('')
     } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : 'Không tải lại được phiên',
-      )
+      setError(failure instanceof Error ? failure.message : lt('Không tải lại được phiên'))
     } finally {
       finalizing.current = false
       mutationLock.current = false
@@ -471,9 +437,7 @@ export function useListeningLifecycle(
       )
       await refreshSession()
     } catch (failure) {
-      setError(
-        failure instanceof Error ? failure.message : 'Không kiểm tra được đoạn',
-      )
+      setError(failure instanceof Error ? failure.message : lt('Không kiểm tra được đoạn'))
     } finally {
       mutationLock.current = false
       setBusy(false)
@@ -491,6 +455,7 @@ export function useListeningLifecycle(
     saveStatus,
     pendingSubmit,
     remaining,
+    elapsedSeconds: Math.max(0, Math.floor(draft.elapsed_seconds || 0)),
     start,
     submit,
     save,

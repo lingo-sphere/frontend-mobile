@@ -224,6 +224,8 @@ export function useCommunityChat() {
             }
             return [...prev, data.message!]
           })
+        } else {
+          communityService.getPinnedMessages().then(setPinnedMessages).catch(() => null)
         }
       })
 
@@ -271,6 +273,49 @@ export function useCommunityChat() {
         const myId = user?.user_id
         if (myId === data.target_user_id) {
           setErrorBanner(null)
+          communityService.getEligibility().then(setEligibility).catch(() => null)
+        }
+      })
+
+      socket.on('member:kicked', (data: { target_user_id: string; kicked_cooldown_until?: string }) => {
+        const myId = user?.user_id
+        if (myId === data.target_user_id) {
+          setErrorBanner(t('communityExtra.kickedCooldown'))
+          setEligibility((prev) => ({
+            ...(prev || { is_eligible: false }),
+            is_eligible: false,
+            status: 'KICKED',
+            kicked_cooldown_until: data.kicked_cooldown_until,
+          }))
+          communityService.getEligibility().then(setEligibility).catch(() => null)
+        }
+      })
+
+      socket.on('member:banned', (data: { target_user_id: string; reason?: string; banned_reason?: string }) => {
+        const myId = user?.user_id
+        if (myId === data.target_user_id) {
+          const reason = data.banned_reason || data.reason || t('communityExtra.communityViolation')
+          setErrorBanner(t('communityExtra.bannedNotice', { reason }))
+          setEligibility((prev) => ({
+            ...(prev || { is_eligible: false }),
+            is_eligible: false,
+            status: 'BANNED',
+            banned_reason: reason,
+          }))
+        }
+      })
+
+      socket.on('member:unbanned', (data: { target_user_id: string }) => {
+        const myId = user?.user_id
+        if (myId === data.target_user_id) {
+          setErrorBanner(null)
+          communityService.getEligibility().then(setEligibility).catch(() => null)
+        }
+      })
+
+      socket.on('member:moderator_updated', (data: { target_user_id: string }) => {
+        const myId = user?.user_id
+        if (myId === data.target_user_id) {
           communityService.getEligibility().then(setEligibility).catch(() => null)
         }
       })

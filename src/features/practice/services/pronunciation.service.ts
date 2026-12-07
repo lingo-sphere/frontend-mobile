@@ -72,6 +72,8 @@ export interface PronunciationExerciseItem {
   minimal_pair?: MinimalPairData
   options?: string[]
   correct_answer?: string
+  prompt_audio_url?: string
+  prompt_tts_word?: string
   audio_id?: string
   difficulty_level: string
   cefr_level: string
@@ -169,8 +171,8 @@ export const pronunciationService = {
     )
   },
 
-  async submitAttempt(userId: string, dto: SubmitPronunciationDto): Promise<any> {
-    return api.post<any>(
+  async submitAttempt(userId: string, dto: SubmitPronunciationDto): Promise<{ is_correct: boolean; correct_answer: string }> {
+    return api.post<{ is_correct: boolean; correct_answer: string }>(
       API_CONFIG.ENDPOINTS.PRACTICE.PRONUNCIATION_SUBMIT(userId),
       dto
     )

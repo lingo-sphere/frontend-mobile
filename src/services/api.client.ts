@@ -8,11 +8,13 @@ import type { ZodType } from 'zod'
 
 export class ApiRequestError extends Error {
   public readonly status?: number
+  public readonly code?: string
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, code?: string) {
     super(message)
     this.name = 'ApiRequestError'
     this.status = status
+    this.code = code
   }
 }
 
@@ -174,7 +176,7 @@ apiClient.interceptors.response.use(
   (response) => {
     return response
   },
-  async (error: AxiosError<{ message?: string | string[]; error?: string; statusCode?: number }>) => {
+  async (error: AxiosError<{ message?: string | string[]; error?: string; statusCode?: number; code?: string }>) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean }
 
     if (error.response?.status === 401 && originalRequest) {
@@ -311,7 +313,11 @@ apiClient.interceptors.response.use(
       cleanMessage = i18n.t('errors.notFoundDesc')
     }
 
-    return Promise.reject(new ApiRequestError(cleanMessage, error.response?.status))
+    const rawCode =
+      typeof error.response?.data?.code === 'string'
+        ? error.response.data.code
+        : undefined
+    return Promise.reject(new ApiRequestError(cleanMessage, error.response?.status, rawCode))
   },
 )
 

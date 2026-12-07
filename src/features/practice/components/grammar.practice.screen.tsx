@@ -1,12 +1,14 @@
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useRef, useState } from 'react'
-import { Text } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { Lock, Search, X } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { router, useLocalSearchParams } from 'expo-router'
 import { randomUUID } from 'expo-crypto'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { grammarPracticeService as service } from '@/features/practice/services/grammar.practice.service'
+import { speakingGrammarService } from '@/features/practice/services/speaking.grammar.service'
 import type {
   CEFRLevel,
   GrammarSessionResult,
@@ -26,18 +28,40 @@ import { GrammarWorkspace } from '@/features/practice/components/grammar.workspa
 import { GrammarResultModal } from '@/features/practice/components/grammar.result.modal'
 import { GrammarTopicCard } from '@/features/practice/components/grammar.topic.card'
 import { GrammarLevelSelector } from '@/features/practice/components/grammar.level.selector'
+import { SpeakingGrammarSourceBanner, speakingResultHref } from '@/features/practice/components/speaking.grammar.source'
 import { GrammarLibrary } from '@/features/practice/components/grammar.library'
+import { normalizePracticeText } from '@/features/practice/components/context.filter'
+import { useTheme } from '@/contexts/theme.context'
 
 export default function GrammarPracticeScreen() {
   const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { colors } = useTheme()
+  const isVi = i18n.language.toLowerCase().startsWith('vi')
   const owner = useAuthStore((s) => s.user?.user_id || s.user?.id),
     client = useQueryClient(),
-    params = useLocalSearchParams<{ session?: string; theory?: string; grammar_knowledge_id?: string; context_id?: string }>()
+    params = useLocalSearchParams<{
+      session?: string
+      theory?: string
+      grammar_knowledge_id?: string
+      context_id?: string
+      topic?: string
+      topic_code?: string
+      topic_name?: string
+      level?: string
+    }>()
   const targetGrammarId = typeof params.grammar_knowledge_id === 'string' ? params.grammar_knowledge_id : ''
   const targetContextId = typeof params.context_id === 'string' ? params.context_id : ''
+  const targetTopic = typeof params.topic === 'string' ? params.topic : (typeof params.topic_code === 'string' ? params.topic_code : '')
+  const targetTopicName = typeof params.topic_name === 'string' ? params.topic_name : ''
+  const paramLevel = typeof params.level === 'string' ? (params.level.toUpperCase() as CEFRLevel) : undefined
+  const [dismissedFilter, setDismissedFilter] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
   const [tab, setTab] = useState('practice'),
-    [level, setLevel] = useState<CEFRLevel>('A1'),
+    [level, setLevel] = useState<CEFRLevel>(() =>
+      paramLevel && ['A1', 'A2', 'B1', 'B2', 'C1'].includes(paramLevel) ? paramLevel : 'A1',
+    ),
+    [historyStatus, setHistoryStatus] = useState<'ALL' | 'COMPLETED' | 'IN_PROGRESS' | 'ABANDONED'>('ALL'),
+    [historyLevel, setHistoryLevel] = useState<'ALL' | CEFRLevel>('ALL'),
     [page, setPage] = useState(1),
     [starting, setStarting] = useState(''),
     [error, setError] = useState(''),
@@ -53,26 +77,51 @@ export default function GrammarPracticeScreen() {
     enabled: tab === 'practice' && !params.session,
     queryFn: () => service.getTopics(level, owner),
   })
+  const hasDeepLinkTarget = !dismissedFilter && Boolean(targetGrammarId || targetContextId || targetTopic || targetTopicName)
   const targetedTopics = useQuery({
-    queryKey: ['grammar-topics-all', owner, targetGrammarId],
-    enabled: tab === 'practice' && !params.session && !!targetGrammarId,
+    queryKey: ['grammar-topics-all', owner],
+    enabled: tab === 'practice' && !params.session && (hasDeepLinkTarget || Boolean(searchQuery.trim())),
     queryFn: () => service.getTopics(undefined, owner),
   })
-  const recommendedTopic =
-    (targetGrammarId
-      ? topics.data?.find((t) => t._id === targetGrammarId) || targetedTopics.data?.find((t) => t._id === targetGrammarId)
-      : undefined) ||
-    (targetContextId ? topics.data?.find((t) => (t as { context_id?: string }).context_id === targetContextId) : undefined)
-  const pending = useQuery({
-    queryKey: ['grammar-sessions', owner, 'pending'],
-    enabled: !!owner && tab === 'practice' && !params.session,
-    queryFn: () => service.getSessions(1, { status: 'IN_PROGRESS', limit: 50 }),
-  })
+  const allSearchTopics = targetedTopics.data || topics.data || []
+  const recommendedTopic = !dismissedFilter
+    ? (targetGrammarId ? allSearchTopics.find((t) => t._id === targetGrammarId) : undefined) ||
+      (targetTopic
+        ? allSearchTopics.find(
+            (t) =>
+              t._id === targetTopic ||
+              t.code?.toLowerCase() === targetTopic.toLowerCase() ||
+              t.name_en?.toLowerCase() === targetTopic.toLowerCase() ||
+              t.name_vi?.toLowerCase() === targetTopic.toLowerCase(),
+          )
+        : undefined) ||
+      (targetTopicName
+        ? allSearchTopics.find(
+            (t) =>
+              t.name_en?.toLowerCase().includes(targetTopicName.toLowerCase()) ||
+              t.name_vi?.toLowerCase().includes(targetTopicName.toLowerCase()),
+          )
+        : undefined) ||
+      (targetContextId
+        ? allSearchTopics.find((t) => (t as { context_id?: string }).context_id === targetContextId)
+        : undefined)
+    : undefined
+
+  useEffect(() => {
+    if (recommendedTopic?.cefr_level && recommendedTopic.cefr_level !== level) {
+      setLevel(recommendedTopic.cefr_level as CEFRLevel)
+    }
+  }, [recommendedTopic?.cefr_level])
+
   const history = useQuery({
-    queryKey: ['grammar-sessions', owner, 'history', page],
+    queryKey: ['grammar-sessions', owner, 'history', page, historyStatus, historyLevel],
     enabled: !!owner && tab === 'history' && !params.session,
     queryFn: () =>
-      service.getSessions(page, { status: 'COMPLETED', limit: 20 }),
+      service.getSessions(page, {
+        ...(historyStatus !== 'ALL' ? { status: historyStatus } : {}),
+        ...(historyLevel !== 'ALL' ? { level: historyLevel } : {}),
+        limit: 20,
+      }),
   })
   const session = useQuery({
     queryKey: ['grammar-session', owner, params.session],
@@ -88,10 +137,13 @@ export default function GrammarPracticeScreen() {
     for (const key of ['grammar-levels', 'grammar-topics', 'grammar-sessions'])
       void client.invalidateQueries({ queryKey: [key, owner] })
   }
+  const sessionSource = session.data?.speaking_grammar_source
   const back = () => {
     setResult(null)
     router.setParams({ session: undefined, theory: undefined })
     refresh()
+    // Phiên tạo từ lỗi Speaking/Writing: đóng phiên thì quay về kết quả của bài đó (giống Web)
+    if (sessionSource) router.push(speakingResultHref(sessionSource))
   }
   async function start(topic: GrammarTopicItem) {
     if (lock.current || !topic.is_unlocked || topic.total_questions < 6) return
@@ -120,12 +172,12 @@ export default function GrammarPracticeScreen() {
     if (session.isPending) return <Loading />
     if (session.error || !session.data)
       return (
-        <PracticeScreen title={isVi ? 'Phiên Ngữ pháp' : 'Grammar Session'}>
+        <PracticeScreen title="Phiên Ngữ pháp">
           <Notice
             error={failureText(session.error)}
             onRetry={() => void session.refetch()}
           />
-          <Action label={isVi ? 'Về danh sách' : 'Back to list'} onPress={back} />
+          <Action label="Về danh sách" onPress={back} />
         </PracticeScreen>
       )
     const row = session.data,
@@ -134,13 +186,23 @@ export default function GrammarPracticeScreen() {
       )
     return (
       <SafeAreaView className="flex-1 bg-background">
+        {row.speaking_grammar_source ? (
+          <SpeakingGrammarSourceBanner source={row.speaking_grammar_source} />
+        ) : null}
         <GrammarWorkspace
           key={row.session_id}
           session={row}
           userId={owner}
+          exitLabel={
+            row.speaking_grammar_source
+              ? row.speaking_grammar_source.source_kind === 'WRITING'
+                ? 'Về kết quả Writing'
+                : 'Về kết quả Speaking'
+              : undefined
+          }
           onClose={() => {
             back()
-            if (canReturn) router.back()
+            if (canReturn && !sessionSource) router.back()
           }}
           onFinish={(value) => {
             setResult(value)
@@ -150,11 +212,42 @@ export default function GrammarPracticeScreen() {
         <GrammarResultModal
           visible={!!result}
           result={result}
-          topicTitle={isVi ? row.topic_name_vi || row.topic_name_en : row.topic_name_en || row.topic_name_vi}
+          questions={row.questions}
+          topicTitle={row.topic_name_vi || row.topic_name_en}
           topicTitleEn={row.topic_name_en}
           cefrLevel={row.cefr_level}
           onClose={back}
-          onRetry={back}
+          onRetry={() => {
+            void (async () => {
+              const src = row.speaking_grammar_source
+              const targetId = row.grammar_knowledge_id
+              setResult(null)
+              if (!src && !targetId) {
+                back()
+                return
+              }
+              try {
+                const next = src
+                  ? await speakingGrammarService.start(
+                      src.attempt_id,
+                      src.issue_id,
+                      randomUUID(),
+                      src.source_kind || 'SPEAKING',
+                    )
+                  : await service.createSession({
+                      grammar_knowledge_id: targetId,
+                      cefr_level: row.cefr_level,
+                      question_count: 10,
+                      session_key: randomUUID(),
+                    })
+                client.setQueryData(['grammar-session', owner, next.session_id], next)
+                refresh()
+                router.setParams({ session: next.session_id })
+              } catch {
+                back()
+              }
+            })()
+          }}
         />
       </SafeAreaView>
     )
@@ -162,12 +255,8 @@ export default function GrammarPracticeScreen() {
   const summary = levels.data?.find((row) => row.level === level)
   return (
     <PracticeScreen
-      title={isVi ? 'Ngữ pháp tiếng Anh' : 'English Grammar'}
-      description={
-        isVi
-          ? 'Luyện theo cấp độ CEFR, xem lịch sử và tra cứu lý thuyết.'
-          : 'Practice by CEFR level, review history, and look up grammar theory.'
-      }
+      title="Ngữ pháp tiếng Anh"
+      description="Luyện theo cấp độ CEFR, xem lịch sử và tra cứu lý thuyết."
     >
       <Tabs
         value={tab}
@@ -176,53 +265,115 @@ export default function GrammarPracticeScreen() {
           setPage(1)
         }}
         items={[
-          { key: 'practice', label: isVi ? 'Danh sách bài ngữ pháp' : 'Grammar Lessons' },
-          { key: 'history', label: isVi ? 'Lịch sử làm bài' : 'Practice History' },
-          { key: 'handbook', label: isVi ? 'Tra cứu lý thuyết' : 'Theory Handbook' },
+          { key: 'practice', label: 'Danh sách bài ngữ pháp' },
+          { key: 'history', label: 'Lịch sử làm bài' },
+          { key: 'handbook', label: 'Tra cứu lý thuyết' },
         ]}
       />
       {error ? <Notice error={error} /> : null}
-      {tab === 'practice' && recommendedTopic ? (
+      {tab === 'practice' && (recommendedTopic || hasDeepLinkTarget) ? (
         <Panel>
-          <Text className="text-xs font-extrabold uppercase text-primary">
-            {isVi ? 'Gợi ý luyện tập từ câu sai' : 'Recommended from your mistakes'}
-          </Text>
-          <Text className="text-sm font-bold text-textPrimary mt-1">
-            {isVi
-              ? recommendedTopic.name_vi || recommendedTopic.name_en
-              : recommendedTopic.name_en || recommendedTopic.name_vi}{' '}
-            ({recommendedTopic.cefr_level})
-          </Text>
-          <Action
-            label={
-              !recommendedTopic.is_unlocked
-                ? isVi
-                  ? `Cấp độ ${recommendedTopic.cefr_level} chưa mở khóa`
-                  : `Level ${recommendedTopic.cefr_level} locked`
-                : recommendedTopic.total_questions < 6
-                  ? isVi
-                    ? 'Chủ điểm chưa đủ câu hỏi'
-                    : 'Not enough questions yet'
-                  : starting === recommendedTopic._id
-                    ? isVi
-                      ? 'Đang mở...'
-                      : 'Opening...'
-                    : isVi
-                      ? 'Luyện chủ điểm này ngay'
-                      : 'Practice this topic now'
-            }
-            busy={starting === recommendedTopic._id}
-            disabled={!recommendedTopic.is_unlocked || recommendedTopic.total_questions < 6}
-            onPress={() => void start(recommendedTopic)}
-          />
+          <View className="flex-row items-center justify-between gap-2">
+            <Text className="text-xs font-extrabold uppercase text-primary">Gợi ý luyện tập từ câu sai</Text>
+            <TouchableOpacity
+              onPress={() => setDismissedFilter(true)}
+              className="px-2.5 py-1 rounded-full bg-surfaceSubtle border border-border"
+            >
+              <Text className="text-[11px] font-bold text-textPrimary">Bỏ lọc</Text>
+            </TouchableOpacity>
+          </View>
+          {recommendedTopic ? (
+            <>
+              <Text className="text-sm font-bold text-textPrimary mt-1">
+                {recommendedTopic.name_vi || recommendedTopic.name_en} ({recommendedTopic.cefr_level})
+              </Text>
+              <Action
+                label={
+                  !recommendedTopic.is_unlocked
+                    ? `Cấp độ ${recommendedTopic.cefr_level} chưa mở khóa`
+                    : recommendedTopic.total_questions < 6
+                      ? 'Chủ điểm chưa đủ câu hỏi'
+                      : starting === recommendedTopic._id
+                        ? 'Đang mở...'
+                        : 'Luyện chủ điểm này ngay'
+                }
+                busy={starting === recommendedTopic._id}
+                disabled={!recommendedTopic.is_unlocked || recommendedTopic.total_questions < 6}
+                onPress={() => void start(recommendedTopic)}
+              />
+            </>
+          ) : (
+            <Text className="text-xs text-textSecondary mt-1">
+              {targetTopicName || targetTopic || 'Đang lọc theo ngữ cảnh từ câu sai.'}
+            </Text>
+          )}
         </Panel>
       ) : null}
       {tab === 'handbook' ? (
         <GrammarLibrary />
       ) : tab === 'history' ? (
         <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2">
+            <View className="flex-row gap-2">
+              {(
+                [
+                  { id: 'ALL', label: 'Tất cả' },
+                  { id: 'COMPLETED', label: 'Hoàn thành' },
+                  { id: 'IN_PROGRESS', label: 'Đang làm' },
+                  { id: 'ABANDONED', label: 'Đã bỏ' },
+                ] as const
+              ).map((opt) => (
+                <TouchableOpacity
+                  key={opt.id}
+                  onPress={() => {
+                    setHistoryStatus(opt.id)
+                    setPage(1)
+                  }}
+                  className={`px-3 py-1.5 rounded-full border ${
+                    historyStatus === opt.id
+                      ? 'bg-primary border-primary'
+                      : 'bg-surface border-border'
+                  }`}
+                >
+                  <Text
+                    className={`text-xs font-bold ${
+                      historyStatus === opt.id ? 'text-white' : 'text-textSecondary'
+                    }`}
+                  >
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </ScrollView>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-2">
+            <View className="flex-row gap-2">
+              {(['ALL', 'A1', 'A2', 'B1', 'B2', 'C1'] as const).map((lvl) => (
+                <TouchableOpacity
+                  key={lvl}
+                  onPress={() => {
+                    setHistoryLevel(lvl)
+                    setPage(1)
+                  }}
+                  className={`px-3 py-1 rounded-full border ${
+                    historyLevel === lvl
+                      ? 'bg-primarySoft border-primary'
+                      : 'bg-surface border-border'
+                  }`}
+                >
+                  <Text
+                    className={`text-xs font-bold ${
+                      historyLevel === lvl ? 'text-primary' : 'text-textSecondary'
+                    }`}
+                  >
+                    {lvl === 'ALL' ? 'Mọi cấp' : lvl}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </ScrollView>
           {!owner ? (
-            <Notice error={isVi ? 'Hãy đăng nhập để xem lịch sử.' : 'Please sign in to view your history.'} />
+            <Notice error="Hãy đăng nhập để xem lịch sử." />
           ) : history.isPending ? (
             <Loading />
           ) : history.error ? (
@@ -231,31 +382,44 @@ export default function GrammarPracticeScreen() {
               onRetry={() => void history.refetch()}
             />
           ) : history.data?.items.length ? (
-            history.data.items.map((row) => (
-              <Panel key={row.session_id}>
-                <Text className="font-bold text-textPrimary">
-                  {isVi ? row.topic_name_vi || row.topic_name_en : row.topic_name_en || row.topic_name_vi}
-                </Text>
-                <Text className="text-textSecondary">
-                  {row.cefr_level} · {row.correct_count ?? 0}/
-                  {row.total_questions} {isVi ? 'câu đúng' : 'correct'} · {row.score_percent}%
-                </Text>
-                <Text className="text-xs text-textSecondary">
-                  {row.completed_at
-                    ? new Date(row.completed_at).toLocaleString(isVi ? 'vi-VN' : 'en-US')
-                    : ''}
-                </Text>
-                <Action
-                  label={isVi ? 'Xem kết quả' : 'View Result'}
-                  secondary
-                  onPress={() => router.setParams({ session: row.session_id })}
-                />
-              </Panel>
-            ))
+            history.data.items.map((row) => {
+              const isAbandoned = row.status === 'ABANDONED'
+              const isInProgress = row.status === 'IN_PROGRESS'
+              return (
+                <Panel key={row.session_id}>
+                  <Text className="font-bold text-textPrimary">
+                    {row.topic_name_vi || row.topic_name_en}
+                  </Text>
+                  <Text className="text-textSecondary">
+                    {row.cefr_level} · {row.correct_count ?? 0}/
+                    {row.total_questions} câu đúng · {row.score_percent}%
+                  </Text>
+                  <Text className="text-xs text-textSecondary">
+                    {row.completed_at
+                      ? new Date(row.completed_at).toLocaleString('vi-VN')
+                      : isInProgress
+                        ? 'Đang làm dở'
+                        : isAbandoned
+                          ? 'Đã hủy phiên'
+                          : ''}
+                  </Text>
+                  <Action
+                    label={
+                      isAbandoned
+                        ? 'Phiên đã hủy'
+                        : isInProgress
+                          ? 'Tiếp tục làm'
+                          : 'Xem kết quả'
+                    }
+                    secondary={!isInProgress}
+                    disabled={isAbandoned}
+                    onPress={() => router.setParams({ session: row.session_id })}
+                  />
+                </Panel>
+              )
+            })
           ) : (
-            <Text className="text-textSecondary">
-              {isVi ? 'Chưa có lịch sử làm bài.' : 'No practice history yet.'}
-            </Text>
+            <Text className="text-textSecondary">Chưa có lịch sử làm bài.</Text>
           )}
           {!!history.data && (
             <Pages
@@ -269,26 +433,6 @@ export default function GrammarPracticeScreen() {
         </>
       ) : (
         <>
-          {pending.error ? (
-            <Notice
-              error={isVi ? 'Chưa tải được phiên đang làm.' : 'Could not load in-progress sessions.'}
-              onRetry={() => void pending.refetch()}
-            />
-          ) : pending.data?.items.length ? (
-            <Panel>
-              <Text className="font-bold text-textPrimary">
-                {isVi ? 'Tiếp tục phiên đang làm' : 'Resume in-progress session'}
-              </Text>
-              {pending.data.items.map((row) => (
-                <Action
-                  key={row.session_id}
-                  label={`${isVi ? row.topic_name_vi || row.topic_name_en : row.topic_name_en || row.topic_name_vi} · ${row.answered_questions}/${row.total_questions} ${isVi ? 'câu' : 'questions'}`}
-                  secondary
-                  onPress={() => router.setParams({ session: row.session_id })}
-                />
-              ))}
-            </Panel>
-          ) : null}
           {levels.error ? (
             <Notice
               error={failureText(levels.error)}
@@ -304,7 +448,8 @@ export default function GrammarPracticeScreen() {
           {!!summary && (
             <Panel>
               <Text className="font-bold text-textPrimary">
-                {summary.display_name} · {summary.total_topics} {isVi ? 'chủ điểm' : 'topics'}
+                {summary.display_name} · {summary.completed_topics}/{summary.total_topics}{' '}
+                {isVi ? 'chủ điểm' : 'topics'} ({Math.round(summary.completion_rate)}%)
               </Text>
               <Text className="text-textSecondary">
                 {summary.total_attempts
@@ -315,29 +460,125 @@ export default function GrammarPracticeScreen() {
                     ? 'Chưa có dữ liệu độ chính xác'
                     : 'No accuracy data yet'}
               </Text>
+              <Text className="text-[11px] leading-4 text-textTertiary">
+                {isVi
+                  ? 'Quy tắc mở cấp tiếp theo: Hoàn thành ≥ 80% chủ điểm và đạt ≥ 80% độ chính xác.'
+                  : 'Unlock next level: Complete ≥ 80% of topics and reach ≥ 80% overall accuracy.'}
+              </Text>
             </Panel>
           )}
-          {topics.isPending ? (
-            <Loading />
-          ) : topics.error ? (
-            <Notice
-              error={failureText(topics.error)}
-              onRetry={() => void topics.refetch()}
+
+          {/* Thanh tìm kiếm chủ điểm ngữ pháp đồng bộ với Web */}
+          <View className="flex-row items-center bg-surface border border-border rounded-2xl px-3.5 h-11">
+            <Search size={16} color={colors.textTertiary} />
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder={
+                isVi ? 'Tìm kiếm chủ điểm ngữ pháp...' : 'Search grammar topics...'
+              }
+              placeholderTextColor={colors.textTertiary}
+              className="flex-1 ml-2 text-xs font-medium text-textPrimary"
             />
-          ) : topics.data?.length ? (
-            topics.data.map((topic) => (
-              <GrammarTopicCard
-                key={topic._id}
-                topic={topic}
-                isStarting={starting === topic._id}
-                onStartPractice={(topic) => void start(topic)}
-              />
-            ))
-          ) : (
-            <Text className="text-textSecondary">
-              {isVi ? 'Chưa có chủ điểm ở cấp độ này.' : 'No topics available at this level yet.'}
-            </Text>
-          )}
+            {searchQuery ? (
+              <TouchableOpacity onPress={() => setSearchQuery('')}>
+                <X size={15} color={colors.textTertiary} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+
+          {(() => {
+            const q = normalizePracticeText(searchQuery.trim())
+            const isSearching = Boolean(q)
+            const sourceTopics =
+              isSearching && targetedTopics.data?.length
+                ? targetedTopics.data
+                : topics.data || []
+
+            const matchedTopics = sourceTopics.filter((topic) => {
+              if (q) {
+                const hay = normalizePracticeText(
+                  `${topic.name_vi || ''} ${topic.name_en || ''} ${topic.code || ''} ${topic.description_vi || ''}`,
+                )
+                if (!hay.includes(q)) return false
+              }
+              return true
+            })
+
+            const unlockedTopics = isSearching
+              ? matchedTopics.filter((topic) => topic.is_unlocked !== false)
+              : matchedTopics
+            const lockedMatches = isSearching
+              ? matchedTopics.filter((topic) => topic.is_unlocked === false)
+              : []
+
+            if (topics.isPending || (isSearching && targetedTopics.isPending)) {
+              return <Loading />
+            }
+            if (topics.error) {
+              return (
+                <Notice
+                  error={failureText(topics.error)}
+                  onRetry={() => void topics.refetch()}
+                />
+              )
+            }
+
+            return (
+              <>
+                {lockedMatches.length > 0 ? (
+                  <View className="rounded-2xl border border-warning/30 bg-warningSoft p-3.5 gap-1.5">
+                    <View className="flex-row items-start gap-2">
+                      <Lock size={16} color={colors.warning} style={{ marginTop: 2 }} />
+                      <View className="flex-1 gap-1">
+                        <Text className="text-xs font-bold text-textPrimary">
+                          {isVi
+                            ? lockedMatches.length === 1
+                              ? `Chủ điểm "${lockedMatches[0].name_vi || lockedMatches[0].name_en}" (${lockedMatches[0].cefr_level}) chưa được mở khóa.`
+                              : `Có ${lockedMatches.length} chủ điểm khớp tìm kiếm nhưng chưa được mở khóa: ${lockedMatches
+                                  .slice(0, 3)
+                                  .map((t) => `"${t.name_vi || t.name_en}" (${t.cefr_level})`)
+                                  .join(', ')}${lockedMatches.length > 3 ? '…' : ''}.`
+                            : lockedMatches.length === 1
+                              ? `Topic "${lockedMatches[0].name_en || lockedMatches[0].name_vi}" (${lockedMatches[0].cefr_level}) is currently locked.`
+                              : `${lockedMatches.length} matching topics are locked.`}
+                        </Text>
+                        <Text className="text-[11px] leading-4 text-textSecondary">
+                          {isVi
+                            ? 'Cách mở khóa: Hoàn thành ít nhất 80% bài tập và đạt tối thiểu 80% độ chính xác tổng ở cấp độ trước đó để tự động mở khóa.'
+                            : 'How to unlock: Complete at least 80% of exercises and achieve at least 80% overall accuracy in the previous level.'}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                ) : null}
+
+                {unlockedTopics.length > 0 ? (
+                  <>
+                    <Text className="text-xs font-semibold text-textSecondary">
+                      {isVi
+                        ? `Tổng cộng: ${unlockedTopics.length} bài tập`
+                        : `Total: ${unlockedTopics.length} exercises`}
+                    </Text>
+                    {unlockedTopics.map((topic) => (
+                      <GrammarTopicCard
+                        key={topic._id}
+                        topic={topic}
+                        isStarting={starting === topic._id}
+                        onStartPractice={(t) => void start(t)}
+                      />
+                    ))}
+                  </>
+                ) : lockedMatches.length === 0 ? (
+                  <Text className="text-textSecondary">
+                    {isVi
+                      ? 'Không tìm thấy chủ điểm ngữ pháp phù hợp.'
+                      : 'No matching grammar topics found.'}
+                  </Text>
+                ) : null}
+              </>
+            )
+          })()}
         </>
       )}
     </PracticeScreen>

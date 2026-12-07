@@ -60,6 +60,9 @@ interface RawGroup {
 interface RawSession {
   settings?: ListeningPracticeSession['settings']
   session_id: string
+  dictation_id?: string
+  difficulty?: string
+  time_preset?: string
   title?: string
   status: string
   total_time_seconds: number
@@ -157,12 +160,21 @@ export function listeningSessionView(
     (raw.total_time_seconds === 0 && !(kind === 'dictation' && raw.settings?.untimed))
   )
     throw new Error('Phiên luyện thiếu nội dung hoặc thời gian hợp lệ')
+  const exerciseId =
+    kind === 'dictation'
+      ? raw.dictation_id
+      : groups.length === 1
+        ? groups[0].id
+        : undefined
   return {
     id: raw.session_id,
     kind,
     title: raw.title || kind.replace('part', 'Part '),
     totalSeconds: raw.total_time_seconds,
     status: raw.status,
+    exerciseId,
+    difficulty: raw.difficulty,
+    preset: raw.time_preset,
     settings: raw.settings,
     groups,
   }

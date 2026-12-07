@@ -1,23 +1,13 @@
-// Thẻ hiển thị bộ flashcard cá nhân và cộng đồng cho phép bấm trực tiếp vào icon Khóa/Địa cầu để đổi Riêng tư/Công khai trên di động
+// Thẻ hiển thị bộ flashcard cá nhân & cộng đồng tinh gọn: bỏ lặp icon/pill trạng thái và gộp metadata một dòng sạch
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import {
-  Globe,
-  Lock,
-  Users,
-  Layers,
-  Bookmark,
-  Check,
-  ChevronRight,
-  User as UserIcon,
-  Calendar,
-  Trash2,
-} from 'lucide-react-native'
+import { Globe, Lock, Bookmark, ChevronRight, Trash2 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
-import { formatDeckCreatedDate } from '@/features/vocabulary/utils/deck.filter.utils'
-import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
-import { MOTION_SCALE } from '@/components/ui/motion/motion.tokens'
+import {
+  formatDeckCreatedDate,
+  formatDeckTitleNoOrphan,
+} from '@/features/vocabulary/utils/deck.filter.utils'
 
 export interface CommunityDeckCardProps {
   deck: Deck
@@ -58,111 +48,156 @@ export function CommunityDeckCard({
   const targetBand =
     typeof deck.settings?.target_band === 'string' ? deck.settings.target_band : undefined
   const isPrivate = (deck.visibility || 'PUBLIC').toUpperCase() === 'PRIVATE'
+  const isForkedDeck = Boolean(deck.forked_from_deck_id)
   const createdDateLabel = formatDeckCreatedDate(deck, isVi)
-  const canToggleVisibility = isOwner && Boolean(onToggleVisibility)
-  const showBottomBar = !isOwner && (Boolean(onSave) || isEnrolled || Boolean(onDelete))
+  const canToggleVisibility = isOwner && !isForkedDeck && Boolean(onToggleVisibility)
+  const showSaveAction = !isOwner && Boolean(onSave) && !isEnrolled
 
-  const visibilityIconBoxStyle = {
-    backgroundColor: isPrivate ? colors.surfaceSubtle : colors.primarySoft,
-    borderColor: isPrivate
-      ? colors.border
-      : isDark
-        ? 'rgba(99, 102, 241, 0.45)'
-        : '#C7D2FE',
+  const metaItems: string[] = [
+    isOwner ? (isVi ? 'Tôi tạo' : 'Mine') : authorName,
+    `${cardCount} ${isVi ? 'thẻ' : 'cards'}`,
+  ]
+  if (learnersCount > 0) {
+    metaItems.push(`${learnersCount} ${isVi ? 'người học' : 'learners'}`)
+  }
+  if (createdDateLabel) {
+    metaItems.push(createdDateLabel)
   }
 
-  const visibilityIconContent = isBusy ? (
-    <ActivityIndicator size="small" color={colors.primary} />
-  ) : isPrivate ? (
-    <Lock size={19} color={colors.textSecondary} strokeWidth={2.1} />
-  ) : (
-    <Globe size={19} color={colors.primary} strokeWidth={2.1} />
+  const visibilityPillContent = (
+    <>
+      {isBusy ? (
+        <ActivityIndicator size="small" color={colors.primary} style={{ transform: [{ scale: 0.68 }] }} />
+      ) : isPrivate ? (
+        <Lock size={11} color={colors.textSecondary} strokeWidth={2.2} />
+      ) : (
+        <Globe size={11} color={colors.primary} strokeWidth={2.2} />
+      )}
+      <Text
+        style={{
+          fontSize: 10.5,
+          fontWeight: '700',
+          color: isPrivate ? colors.textSecondary : colors.primary,
+        }}
+        numberOfLines={1}
+      >
+        {isPrivate ? (isVi ? 'Riêng tư' : 'Private') : isVi ? 'Công khai' : 'Public'}
+      </Text>
+    </>
   )
 
   return (
-    <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-xs">
-      <View className="flex-row items-start justify-between gap-2.5 mb-2.5">
-        {canToggleVisibility ? (
-          <AnimatedPressable
-            scaleTo={MOTION_SCALE.pressIcon}
-            onPress={() => onToggleVisibility?.(deck)}
-            disabled={isBusy}
-            hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            accessibilityLabel={
-              isPrivate
-                ? isVi
-                  ? 'Chuyển sang Công khai'
-                  : 'Switch to Public'
-                : isVi
-                  ? 'Chuyển sang Riêng tư'
-                  : 'Switch to Private'
-            }
-            className="w-11 h-11 rounded-2xl items-center justify-center border"
-            style={visibilityIconBoxStyle}
-          >
-            {visibilityIconContent}
-          </AnimatedPressable>
-        ) : (
-          <View
-            className="w-11 h-11 rounded-2xl items-center justify-center border"
-            style={visibilityIconBoxStyle}
-          >
-            {visibilityIconContent}
-          </View>
-        )}
-
-        <TouchableOpacity
-          onPress={() => onPress(deckId)}
-          activeOpacity={0.85}
-          className="flex-1"
-        >
-          <View className="flex-row items-center flex-wrap gap-1.5 mb-1">
-            <View className="px-2 py-0.5 rounded-md bg-primarySoft border border-primary/20">
-              <Text className="text-[10px] font-black text-primary">
-                {deck.cefr_level || 'TOEIC'}
-              </Text>
-            </View>
-            {targetBand ? (
-              <View className="px-2 py-0.5 rounded-md bg-warningSoft border border-warning/25">
-                <Text className="text-[10px] font-extrabold text-warning">{targetBand}</Text>
-              </View>
-            ) : null}
-            <View
-              className={`px-2 py-0.5 rounded-md border ${
+    <View
+      style={{
+        backgroundColor: colors.surface,
+        borderRadius: 18,
+        borderCurve: 'continuous',
+        padding: 14,
+        borderWidth: 1,
+        borderColor: isDark ? colors.border : '#E6EAF2',
+      }}
+    >
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          marginBottom: 8,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, flex: 1, minWidth: 0 }}>
+          {canToggleVisibility ? (
+            <TouchableOpacity
+              onPress={() => onToggleVisibility?.(deck)}
+              disabled={isBusy}
+              activeOpacity={0.75}
+              hitSlop={6}
+              accessibilityLabel={
                 isPrivate
-                  ? 'bg-surfaceSubtle border-border'
-                  : 'bg-primarySoft border-primary/25'
-              }`}
-            >
-              <Text
-                className={`text-[10px] font-bold ${
-                  isPrivate ? 'text-textSecondary' : 'text-primary'
-                }`}
-              >
-                {isPrivate
                   ? isVi
-                    ? 'Riêng tư'
-                    : 'Private'
+                    ? 'Chuyển sang Công khai'
+                    : 'Switch to Public'
                   : isVi
-                    ? 'Công khai'
-                    : 'Public'}
-              </Text>
+                    ? 'Chuyển sang Riêng tư'
+                    : 'Switch to Private'
+              }
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingHorizontal: 8,
+                paddingVertical: 3.5,
+                borderRadius: 8,
+                backgroundColor: isPrivate ? colors.surfaceSubtle : colors.primarySoft,
+              }}
+            >
+              {visibilityPillContent}
+            </TouchableOpacity>
+          ) : (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingHorizontal: 8,
+                paddingVertical: 3.5,
+                borderRadius: 8,
+                backgroundColor: isPrivate ? colors.surfaceSubtle : colors.primarySoft,
+              }}
+            >
+              {visibilityPillContent}
             </View>
-          </View>
+          )}
 
-          <Text className="text-sm font-black text-textPrimary leading-5" numberOfLines={2}>
-            {title}
-          </Text>
-        </TouchableOpacity>
+          {targetBand || deck.cefr_level ? (
+            <Text
+              style={{
+                fontSize: 11,
+                fontWeight: '700',
+                color: colors.textTertiary,
+                fontVariant: ['tabular-nums'],
+              }}
+              numberOfLines={1}
+            >
+              {targetBand ? `Band ${targetBand}` : deck.cefr_level}
+            </Text>
+          ) : null}
 
-        <View className="flex-row items-center gap-1.5 mt-0.5">
-          {isOwner && onDelete ? (
+          {isEnrolled && typeof deck.progress_percent === 'number' ? (
+            <Text
+              style={{
+                fontSize: 11,
+                fontWeight: '800',
+                color: '#059669',
+                fontVariant: ['tabular-nums'],
+              }}
+              numberOfLines={1}
+            >
+              · {Math.round(deck.progress_percent)}%
+            </Text>
+          ) : !isOwner && isEnrolled ? (
+            <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }} numberOfLines={1}>
+              · {isVi ? 'Đã lưu' : 'Saved'}
+            </Text>
+          ) : null}
+        </View>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+          {onDelete ? (
             <TouchableOpacity
               onPress={() => onDelete(deck)}
               disabled={isBusy}
               activeOpacity={0.75}
-              hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-              className="w-8 h-8 rounded-xl bg-errorSoft border border-error/25 items-center justify-center"
+              hitSlop={8}
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 10,
+                backgroundColor: colors.errorSoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
             >
               <Trash2 size={14} color={colors.error} strokeWidth={2} />
             </TouchableOpacity>
@@ -170,103 +205,92 @@ export function CommunityDeckCard({
           <TouchableOpacity
             onPress={() => onPress(deckId)}
             activeOpacity={0.75}
-            className="w-8 h-8 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/70"
+            hitSlop={6}
+            style={{ padding: 2 }}
           >
-            <ChevronRight size={15} color={colors.textTertiary} />
+            <ChevronRight size={17} color={colors.textTertiary} strokeWidth={2} />
           </TouchableOpacity>
         </View>
       </View>
 
-      <TouchableOpacity onPress={() => onPress(deckId)} activeOpacity={0.85}>
+      <TouchableOpacity onPress={() => onPress(deckId)} activeOpacity={0.82}>
+        <Text
+          style={{
+            fontSize: 15,
+            fontWeight: '800',
+            color: colors.textPrimary,
+            lineHeight: 20,
+            letterSpacing: -0.2,
+          }}
+          numberOfLines={2}
+          textBreakStrategy="balanced"
+        >
+          {formatDeckTitleNoOrphan(title)}
+        </Text>
+
         {description ? (
-          <Text className="text-xs text-textSecondary leading-5 mb-2.5" numberOfLines={2}>
+          <Text
+            style={{
+              fontSize: 12.5,
+              color: colors.textSecondary,
+              lineHeight: 18,
+              marginTop: 3,
+            }}
+            numberOfLines={2}
+          >
             {description}
           </Text>
         ) : null}
 
-        <View
-          className={`flex-row items-center flex-wrap gap-x-3 gap-y-1.5 ${
-            showBottomBar ? 'mb-3' : ''
-          }`}
+        <Text
+          style={{
+            fontSize: 11.5,
+            fontWeight: '500',
+            color: colors.textTertiary,
+            marginTop: 8,
+            fontVariant: ['tabular-nums'],
+          }}
+          numberOfLines={1}
         >
-          <View className="flex-row items-center gap-1">
-            <UserIcon size={12} color={colors.textTertiary} />
-            <Text className="text-[11px] font-semibold text-textSecondary" numberOfLines={1}>
-              {isOwner ? (isVi ? 'Tôi tạo' : 'Created by me') : authorName}
-            </Text>
-          </View>
-
-          <View className="flex-row items-center gap-1">
-            <Layers size={12} color={colors.primary} />
-            <Text className="text-[11px] font-bold text-textPrimary">
-              {cardCount} {isVi ? 'thẻ' : 'cards'}
-            </Text>
-          </View>
-
-          <View className="flex-row items-center gap-1">
-            <Users size={12} color={colors.textTertiary} />
-            <Text className="text-[11px] font-semibold text-textSecondary">{learnersCount}</Text>
-          </View>
-
-          {createdDateLabel ? (
-            <View className="flex-row items-center gap-1">
-              <Calendar size={11} color={colors.textTertiary} />
-              <Text className="text-[11px] font-medium text-textTertiary">{createdDateLabel}</Text>
-            </View>
-          ) : null}
-        </View>
+          {metaItems.join(' · ')}
+        </Text>
       </TouchableOpacity>
 
-      {showBottomBar ? (
-        <View className="flex-row items-center justify-between gap-2 pt-3 border-t border-border/60">
-          <View className="flex-row items-center gap-2 flex-1">
-            {onSave ? (
-              <TouchableOpacity
-                onPress={() => onSave(deck)}
-                disabled={isBusy || isEnrolled}
-                activeOpacity={0.78}
-                className={`flex-row items-center gap-1 px-3 py-1.5 rounded-xl border ${
-                  isEnrolled ? 'bg-primarySoft border-primary/25' : 'bg-primary border-primary'
-                }`}
-              >
-                {isBusy ? (
-                  <ActivityIndicator size="small" color={isEnrolled ? colors.primary : '#ffffff'} />
-                ) : isEnrolled ? (
-                  <>
-                    <Check size={12} color={colors.primary} strokeWidth={2.5} />
-                    <Text className="text-[11px] font-extrabold text-primary">
-                      {isVi ? 'Đã lưu' : 'Saved'}
-                    </Text>
-                  </>
-                ) : (
-                  <>
-                    <Bookmark size={12} color="#ffffff" strokeWidth={2.2} />
-                    <Text className="text-[11px] font-extrabold text-white">
-                      {isVi ? 'Lưu bộ thẻ' : 'Save'}
-                    </Text>
-                  </>
-                )}
-              </TouchableOpacity>
+      {showSaveAction && onSave ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'flex-end',
+            marginTop: 10,
+            paddingTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: colors.borderLight,
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => onSave(deck)}
+            disabled={isBusy}
+            activeOpacity={0.78}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              paddingHorizontal: 12,
+              paddingVertical: 6.5,
+              borderRadius: 10,
+              borderCurve: 'continuous',
+              backgroundColor: colors.primarySoft,
+            }}
+          >
+            {isBusy ? (
+              <ActivityIndicator size="small" color={colors.primary} />
             ) : (
-              <View className="flex-row items-center gap-1 px-2.5 py-1 rounded-xl bg-primarySoft border border-primary/20">
-                <Check size={11} color={colors.primary} strokeWidth={2.5} />
-                <Text className="text-[10px] font-extrabold text-primary">
-                  {isVi ? 'Đã lưu' : 'Saved'}
-                </Text>
-              </View>
+              <Bookmark size={13} color={colors.primary} strokeWidth={2.2} />
             )}
-          </View>
-
-          {onDelete ? (
-            <TouchableOpacity
-              onPress={() => onDelete(deck)}
-              disabled={isBusy}
-              activeOpacity={0.75}
-              className="w-8 h-8 rounded-xl bg-errorSoft border border-error/25 items-center justify-center"
-            >
-              <Trash2 size={14} color={colors.error} strokeWidth={2} />
-            </TouchableOpacity>
-          ) : null}
+            <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+              {isVi ? 'Lưu bộ thẻ' : 'Save deck'}
+            </Text>
+          </TouchableOpacity>
         </View>
       ) : null}
     </View>

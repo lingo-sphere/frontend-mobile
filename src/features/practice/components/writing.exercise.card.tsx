@@ -14,6 +14,7 @@ import {
   Play,
   Sparkles,
   Target,
+  Trash2,
 } from 'lucide-react-native'
 import type { LucideIcon } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
@@ -33,13 +34,14 @@ export interface WritingFormatMeta {
   key: string
   label: string
   shortLabel: string
+  toeicPart?: string
   accent: string
   softLight: string
   softDark: string
   icon: LucideIcon
 }
 
-const FORMAT_LABELS: Record<string, string> = {
+const FORMAT_LABELS_VI: Record<string, string> = {
   DESCRIBE_PICTURE: 'Mô tả tranh',
   WRITE_EMAIL: 'Phản hồi email',
   EXPRESS_OPINION: 'Viết bài luận',
@@ -52,24 +54,28 @@ const FORMAT_LABELS: Record<string, string> = {
 }
 
 const FORMAT_LABELS_EN: Record<string, string> = {
-  DESCRIBE_PICTURE: 'Describe a Picture',
-  WRITE_EMAIL: 'Email Response',
-  EXPRESS_OPINION: 'Opinion Essay',
-  SENTENCE_COMPLETION: 'Sentence Completion',
-  SENTENCE_ARRANGEMENT: 'Sentence Arrangement',
+  DESCRIBE_PICTURE: 'Picture description',
+  WRITE_EMAIL: 'Email reply',
+  EXPRESS_OPINION: 'Opinion essay',
+  SENTENCE_COMPLETION: 'Sentence completion',
+  SENTENCE_ARRANGEMENT: 'Sentence arrangement',
   PARAPHRASING: 'Paraphrasing',
-  KEYWORD_WRITING: 'Keyword Writing',
-  TOPIC_WRITING: 'Topic Writing',
-  DIARY: 'Journal',
+  KEYWORD_WRITING: 'Keyword writing',
+  TOPIC_WRITING: 'Topic writing',
+  DIARY: 'Diary',
 }
 
-export function getWritingFormatMeta(type: string, isVi = true): WritingFormatMeta {
+export function getWritingFormatMeta(
+  type: string,
+  isVi = true,
+): WritingFormatMeta {
   switch (type) {
     case 'DESCRIBE_PICTURE':
       return {
         key: type,
-        label: isVi ? 'Mô tả tranh' : 'Describe a Picture',
+        label: isVi ? 'Mô tả tranh' : 'Picture description',
         shortLabel: isVi ? 'Mô tả tranh' : 'Picture',
+        toeicPart: 'Part 1',
         accent: '#059669',
         softLight: '#ECFDF5',
         softDark: 'rgba(16, 185, 129, 0.18)',
@@ -78,8 +84,9 @@ export function getWritingFormatMeta(type: string, isVi = true): WritingFormatMe
     case 'WRITE_EMAIL':
       return {
         key: type,
-        label: isVi ? 'Phản hồi email' : 'Email Response',
+        label: isVi ? 'Phản hồi email' : 'Email reply',
         shortLabel: 'Email',
+        toeicPart: 'Part 2',
         accent: '#2563EB',
         softLight: '#EFF6FF',
         softDark: 'rgba(59, 130, 246, 0.18)',
@@ -88,8 +95,9 @@ export function getWritingFormatMeta(type: string, isVi = true): WritingFormatMe
     case 'EXPRESS_OPINION':
       return {
         key: type,
-        label: isVi ? 'Viết bài luận' : 'Opinion Essay',
+        label: isVi ? 'Viết bài luận' : 'Opinion essay',
         shortLabel: isVi ? 'Bài luận' : 'Essay',
+        toeicPart: 'Part 3',
         accent: '#EA580C',
         softLight: '#FFF7ED',
         softDark: 'rgba(249, 115, 22, 0.18)',
@@ -98,28 +106,46 @@ export function getWritingFormatMeta(type: string, isVi = true): WritingFormatMe
     case '':
       return {
         key: '',
-        label: isVi ? 'Tất cả dạng bài' : 'All task types',
+        label: isVi ? 'Tất cả dạng bài' : 'All formats',
         shortLabel: isVi ? 'Tất cả' : 'All',
         accent: '#2B35CE',
         softLight: '#EEF2FF',
         softDark: 'rgba(99, 102, 241, 0.2)',
         icon: Layers,
       }
-    default:
+    default: {
+      const fallback = isVi
+        ? FORMAT_LABELS_VI[type] || 'Bài viết'
+        : FORMAT_LABELS_EN[type] || 'Writing'
       return {
         key: type,
-        label: isVi
-          ? FORMAT_LABELS[type] || 'Bài viết'
-          : FORMAT_LABELS_EN[type] || 'Writing',
-        shortLabel: isVi
-          ? FORMAT_LABELS[type] || 'Bài viết'
-          : FORMAT_LABELS_EN[type] || 'Writing',
+        label: fallback,
+        shortLabel: fallback,
         accent: '#7C3AED',
         softLight: '#F5F3FF',
         softDark: 'rgba(139, 92, 246, 0.18)',
         icon: FileText,
       }
+    }
   }
+}
+
+function formatDraftTimestamp(updatedAt?: string, isVi = true): string {
+  if (!updatedAt) return ''
+  const parsed = Date.parse(updatedAt)
+  if (!Number.isFinite(parsed)) return ''
+  const diffMs = Date.now() - parsed
+  const diffMin = Math.floor(diffMs / 60000)
+  if (diffMin < 1) return isVi ? 'Vừa lưu' : 'Just saved'
+  if (diffMin < 60) return isVi ? `${diffMin} phút trước` : `${diffMin}m ago`
+  const diffHours = Math.floor(diffMin / 60)
+  if (diffHours < 24) return isVi ? `${diffHours} giờ trước` : `${diffHours}h ago`
+  const date = new Date(parsed)
+  const day = String(date.getDate()).padStart(2, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const hours = String(date.getHours()).padStart(2, '0')
+  const minutes = String(date.getMinutes()).padStart(2, '0')
+  return `${day}/${month} ${hours}:${minutes}`
 }
 
 function getCefrPalette(level: string, isDark: boolean) {
@@ -163,7 +189,7 @@ export function WritingExerciseCard({
   onSelect,
 }: WritingExerciseCardProps) {
   const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const isVi = i18n.language !== 'en'
   const { colors, isDark } = useTheme()
   const meta = getWritingFormatMeta(exercise.exercise_type, isVi)
   const TypeIcon = meta.icon
@@ -179,7 +205,7 @@ export function WritingExerciseCard({
   )
   const title = isVi
     ? exercise.title_vi || exercise.title
-    : exercise.title || exercise.title_vi
+    : exercise.title || exercise.title_vi || ''
   const snippet = isVi
     ? exercise.prompt_vi ||
       exercise.prompt_en ||
@@ -189,15 +215,17 @@ export function WritingExerciseCard({
       ''
     : exercise.prompt_en ||
       exercise.prompt ||
-      exercise.description ||
       exercise.prompt_vi ||
+      exercise.description ||
       exercise.description_vi ||
       ''
 
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={isVi ? `Mở bài viết ${title}` : `Open writing task ${title}`}
+      accessibilityLabel={
+        isVi ? `Mở bài viết ${title}` : `Open writing task ${title}`
+      }
       onPress={() => onSelect(exercise)}
       style={{
         backgroundColor: colors.surface,
@@ -274,10 +302,12 @@ export function WritingExerciseCard({
                 }}
               >
                 {exercise.grading_standard === 'TOEIC'
-                  ? 'TOEIC Writing'
+                  ? exercise.toeic_part
+                    ? `TOEIC Part ${exercise.toeic_part}`
+                    : 'TOEIC Writing'
                   : isVi
                     ? 'Giao tiếp thực tế'
-                    : 'Everyday Writing'}
+                    : 'Practical'}
               </Text>
             </View>
           </View>
@@ -370,18 +400,29 @@ export function WritingExerciseCard({
                   color: colors.textSecondary,
                 }}
               >
-                {exercise.min_words ?? 0}–{exercise.max_words || '∞'} {isVi ? 'từ' : 'words'}
+                {exercise.min_words ?? 0}–{exercise.max_words || '∞'}{' '}
+                {isVi ? 'từ' : 'words'}
               </Text>
             </View>
 
             {!!exercise.keywords && exercise.keywords.length > 0 ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Sparkles size={12} color="#EA580C" />
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  paddingHorizontal: 7,
+                  paddingVertical: 2.5,
+                  borderRadius: 999,
+                  backgroundColor: colors.primarySoft,
+                }}
+              >
+                <Sparkles size={11} color={isDark ? '#A5B4FC' : colors.primary} />
                 <Text
                   style={{
-                    fontSize: 12,
+                    fontSize: 11.5,
                     fontWeight: '700',
-                    color: isDark ? '#FB923C' : '#C2410C',
+                    color: isDark ? '#A5B4FC' : colors.primary,
                   }}
                 >
                   {exercise.keywords.length} {isVi ? 'từ khóa' : 'keywords'}
@@ -391,12 +432,12 @@ export function WritingExerciseCard({
 
             {typeof exercise.avg_score === 'number' && exercise.avg_score > 0 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                <Award size={12} color="#10B981" />
+                <Award size={12} color={colors.success} />
                 <Text
                   style={{
                     fontSize: 12,
                     fontWeight: '800',
-                    color: '#10B981',
+                    color: colors.success,
                   }}
                 >
                   {Math.round(exercise.avg_score)}%
@@ -413,8 +454,8 @@ export function WritingExerciseCard({
               paddingHorizontal: 13,
               paddingVertical: 8,
               borderRadius: 999,
-              backgroundColor: meta.accent,
-              shadowColor: meta.accent,
+              backgroundColor: colors.primary,
+              shadowColor: colors.primary,
               shadowOffset: { width: 0, height: 3 },
               shadowOpacity: 0.25,
               shadowRadius: 6,
@@ -435,83 +476,384 @@ export function WritingExerciseCard({
 export function WritingDraftCard({
   title,
   wordCount,
+  updatedAt,
+  cefrLevel,
+  scopeLabel,
+  compactHorizontal = false,
   onResume,
+  onDelete,
 }: {
   title: string
   wordCount: number
+  updatedAt?: string
+  cefrLevel?: string
+  scopeLabel?: string
+  compactHorizontal?: boolean
   onResume: () => void
+  onDelete?: () => void
 }) {
   const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const isVi = i18n.language !== 'en'
   const { colors, isDark } = useTheme()
+  const timestamp = formatDraftTimestamp(updatedAt, isVi)
+  const cefrTone = cefrLevel ? getCefrPalette(cefrLevel, isDark) : null
+  const wordUnit = isVi ? 'từ' : 'words'
+  const resumeLabel = isVi ? 'Viết tiếp' : 'Resume'
+
+  if (compactHorizontal) {
+    return (
+      <View
+        style={{
+          width: 272,
+          padding: 12,
+          borderRadius: 18,
+          backgroundColor: colors.surface,
+          borderWidth: 1,
+          borderColor: isDark ? colors.border : 'rgba(43, 53, 206, 0.22)',
+          gap: 10,
+          shadowColor: '#0F172A',
+          shadowOffset: { width: 0, height: 3 },
+          shadowOpacity: isDark ? 0.2 : 0.05,
+          shadowRadius: 8,
+          elevation: 2,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+          <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              isVi ? `Tiếp tục bản nháp ${title}` : `Resume draft ${title}`
+            }
+            onPress={onResume}
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 9,
+            }}
+          >
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: 11,
+                backgroundColor: colors.primarySoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <FileEdit
+                size={16}
+                color={isDark ? '#A5B4FC' : colors.primary}
+              />
+            </View>
+
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: 13.5,
+                  fontWeight: '700',
+                  color: colors.textPrimary,
+                }}
+              >
+                {title}
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '700',
+                    color: isDark ? '#A5B4FC' : colors.primary,
+                  }}
+                >
+                  {wordCount} {wordUnit}
+                </Text>
+                {timestamp ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <Clock size={10} color={colors.textTertiary} />
+                    <Text
+                      numberOfLines={1}
+                      style={{ fontSize: 10.5, color: colors.textTertiary }}
+                    >
+                      {timestamp}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+          </AnimatedPressable>
+
+          {onDelete ? (
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                isVi ? `Xóa bản nháp ${title}` : `Delete draft ${title}`
+              }
+              hitSlop={6}
+              onPress={onDelete}
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 10,
+                backgroundColor: colors.errorSoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Trash2 size={14} color={colors.error} />
+            </AnimatedPressable>
+          ) : null}
+        </View>
+
+        <AnimatedPressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            isVi ? `Tiếp tục bản nháp ${title}` : `Resume draft ${title}`
+          }
+          onPress={onResume}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 5,
+              flex: 1,
+            }}
+          >
+            {cefrLevel && cefrTone ? (
+              <View
+                style={{
+                  paddingHorizontal: 6,
+                  paddingVertical: 2,
+                  borderRadius: 6,
+                  backgroundColor: cefrTone.bg,
+                  borderWidth: 1,
+                  borderColor: cefrTone.border,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 10,
+                    fontWeight: '800',
+                    color: cefrTone.text,
+                  }}
+                >
+                  {cefrLevel}
+                </Text>
+              </View>
+            ) : null}
+            {scopeLabel ? (
+              <View
+                style={{
+                  paddingHorizontal: 6,
+                  paddingVertical: 2,
+                  borderRadius: 6,
+                  backgroundColor: colors.surfaceSubtle,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 10,
+                    fontWeight: '700',
+                    color: colors.textSecondary,
+                  }}
+                >
+                  {scopeLabel}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+              paddingHorizontal: 10,
+              paddingVertical: 5.5,
+              borderRadius: 999,
+              backgroundColor: colors.primary,
+            }}
+          >
+            <Play size={10} color="#FFFFFF" fill="#FFFFFF" />
+            <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' }}>
+              {resumeLabel}
+            </Text>
+          </View>
+        </AnimatedPressable>
+      </View>
+    )
+  }
+
   return (
-    <AnimatedPressable
-      accessibilityRole="button"
-      accessibilityLabel={isVi ? `Tiếp tục bản nháp ${title}` : `Resume draft ${title}`}
-      onPress={onResume}
+    <View
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
+        gap: 8,
         padding: 13,
         borderRadius: 18,
-        backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
+        backgroundColor: colors.surface,
         borderWidth: 1,
-        borderColor: isDark ? 'rgba(245, 158, 11, 0.32)' : '#FDE68A',
+        borderColor: isDark ? colors.border : 'rgba(43, 53, 206, 0.22)',
       }}
     >
-      <View
+      <AnimatedPressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          isVi ? `Tiếp tục bản nháp ${title}` : `Resume draft ${title}`
+        }
+        onPress={onResume}
         style={{
-          width: 40,
-          height: 40,
-          borderRadius: 13,
-          backgroundColor: isDark ? 'rgba(245, 158, 11, 0.22)' : '#FEF3C7',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <FileEdit size={18} color="#D97706" />
-      </View>
-
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text
-          style={{
-            fontSize: 11,
-            fontWeight: '700',
-            color: isDark ? '#FBBF24' : '#B45309',
-          }}
-        >
-          {isVi ? `Bản nháp trên máy · ${wordCount} từ` : `Device draft · ${wordCount} words`}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{
-            fontSize: 14,
-            fontWeight: '700',
-            color: colors.textPrimary,
-          }}
-        >
-          {title}
-        </Text>
-      </View>
-
-      <View
-        style={{
+          flex: 1,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 4,
-          paddingHorizontal: 11,
-          paddingVertical: 7,
-          borderRadius: 999,
-          backgroundColor: '#D97706',
+          gap: 11,
         }}
       >
-        <Play size={11} color="#FFFFFF" fill="#FFFFFF" />
-        <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
-          {isVi ? 'Viết tiếp' : 'Resume'}
-        </Text>
-      </View>
-    </AnimatedPressable>
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 13,
+            backgroundColor: colors.primarySoft,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <FileEdit size={18} color={isDark ? '#A5B4FC' : colors.primary} />
+        </View>
+
+        <View style={{ flex: 1, gap: 3 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 5,
+            }}
+          >
+            {cefrLevel && cefrTone ? (
+              <View
+                style={{
+                  paddingHorizontal: 6,
+                  paddingVertical: 1.5,
+                  borderRadius: 6,
+                  backgroundColor: cefrTone.bg,
+                  borderWidth: 1,
+                  borderColor: cefrTone.border,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 10,
+                    fontWeight: '800',
+                    color: cefrTone.text,
+                  }}
+                >
+                  {cefrLevel}
+                </Text>
+              </View>
+            ) : null}
+            {scopeLabel ? (
+              <View
+                style={{
+                  paddingHorizontal: 6,
+                  paddingVertical: 1.5,
+                  borderRadius: 6,
+                  backgroundColor: colors.surfaceSubtle,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 10,
+                    fontWeight: '700',
+                    color: colors.textSecondary,
+                  }}
+                >
+                  {scopeLabel}
+                </Text>
+              </View>
+            ) : null}
+            <Text
+              style={{
+                fontSize: 11,
+                fontWeight: '700',
+                color: isDark ? '#A5B4FC' : colors.primary,
+              }}
+            >
+              {wordCount} {wordUnit}
+            </Text>
+            {timestamp ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                <Clock size={10} color={colors.textTertiary} />
+                <Text style={{ fontSize: 10.5, color: colors.textTertiary }}>
+                  {timestamp}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: 14,
+              fontWeight: '700',
+              color: colors.textPrimary,
+            }}
+          >
+            {title}
+          </Text>
+        </View>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            paddingHorizontal: 11,
+            paddingVertical: 8,
+            borderRadius: 999,
+            backgroundColor: colors.primary,
+          }}
+        >
+          <Play size={11} color="#FFFFFF" fill="#FFFFFF" />
+          <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF' }}>
+            {resumeLabel}
+          </Text>
+        </View>
+      </AnimatedPressable>
+
+      {onDelete ? (
+        <AnimatedPressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            isVi ? `Xóa bản nháp ${title}` : `Delete draft ${title}`
+          }
+          onPress={onDelete}
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 12,
+            backgroundColor: colors.errorSoft,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Trash2 size={16} color={colors.error} />
+        </AnimatedPressable>
+      ) : null}
+    </View>
   )
 }
 
@@ -523,7 +865,7 @@ export function WritingHistoryCard({
   onOpen: () => void
 }) {
   const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const isVi = i18n.language !== 'en'
   const { colors, isDark } = useTheme()
   const scoreText = writingScoreLabel(row)
   const numericScore =
@@ -557,7 +899,9 @@ export function WritingHistoryCard({
   return (
     <AnimatedPressable
       accessibilityRole="button"
-      accessibilityLabel={isVi ? `Xem chi tiết ${title}` : `View details for ${title}`}
+      accessibilityLabel={
+        isVi ? `Xem chi tiết ${title}` : `View details for ${title}`
+      }
       onPress={onOpen}
       style={{
         backgroundColor: colors.surface,

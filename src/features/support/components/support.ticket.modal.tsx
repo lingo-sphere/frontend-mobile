@@ -10,6 +10,7 @@ import {
   Platform,
   ScrollView,
   ActivityIndicator,
+  Linking,
 } from 'react-native'
 import { X, Send, CheckCircle2, MessageSquare } from 'lucide-react-native'
 import { showToast } from '@/components/ui/feedback/feedback.service'
@@ -46,17 +47,49 @@ export function SupportTicketModal({ visible, onClose, isEnglish }: SupportTicke
     }
 
     setSubmitting(true)
-    setTimeout(() => {
-      setSubmitting(false)
+    try {
+      const topicObj = TOPICS.find((item) => item.id === selectedTopic)
+      const topicLabel = isEnglish
+        ? topicObj?.labelEn || selectedTopic
+        : topicObj?.labelVi || selectedTopic
+      const subject = encodeURIComponent(`[LingoSphere Support] ${topicLabel}`)
+      const bodyLines = [
+        `${isEnglish ? 'Topic' : 'Chủ đề'}: ${topicLabel}`,
+        `${isEnglish ? 'Reply email' : 'Email liên hệ'}: ${email.trim() || user?.email || 'N/A'}`,
+        `${isEnglish ? 'User ID' : 'Mã tài khoản'}: ${user?.user_id || 'Guest'}`,
+        '',
+        message.trim(),
+      ]
+      const mailtoUrl = `mailto:support@lingosphere.edu.vn?subject=${subject}&body=${encodeURIComponent(bodyLines.join('\n'))}`
+      const canOpen = await Linking.canOpenURL(mailtoUrl)
+      if (!canOpen) {
+        showToast({
+          type: 'warning',
+          message: isEnglish
+            ? 'No email app found. Please contact support@lingosphere.edu.vn directly.'
+            : 'Thiết bị chưa cài ứng dụng email. Vui lòng gửi trực tiếp đến support@lingosphere.edu.vn.',
+        })
+        return
+      }
+      await Linking.openURL(mailtoUrl)
       setMessage('')
       onClose()
       showToast({
-        type: 'success',
+        type: 'info',
         message: isEnglish
-          ? 'Ticket submitted successfully! We will email you back shortly.'
-          : 'Yêu cầu của bạn đã được gửi thành công! Đội ngũ hỗ trợ sẽ phản hồi sớm qua email.',
+          ? 'Opened your email app to send the support request.'
+          : 'Đã mở ứng dụng email để bạn gửi yêu cầu hỗ trợ.',
       })
-    }, 1000)
+    } catch {
+      showToast({
+        type: 'error',
+        message: isEnglish
+          ? 'Could not open email app. Please email support@lingosphere.edu.vn.'
+          : 'Không thể mở ứng dụng email. Vui lòng liên hệ support@lingosphere.edu.vn.',
+      })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (

@@ -32,6 +32,18 @@ export interface TranslationResponse {
   quota?: AiQuotaInfo
 }
 
+export interface AiTranslationHistoryItem {
+  _id: string
+  source_text: string
+  translated_text: string
+  source_language?: string
+  target_language?: string
+  context_explanation?: string
+  requested_tone?: string
+  created_at?: string
+  status?: string
+}
+
 export const aiService = {
   async chatWithAiTutor(
     message: string,
@@ -52,8 +64,16 @@ export const aiService = {
     source_lang?: string
     target_lang?: string
     requested_tone?: string
+    explain_context?: boolean
   }): Promise<TranslationResponse> {
     return api.post(API_CONFIG.ENDPOINTS.AI.TRANSLATE, payload)
+  },
+
+  async getMyTranslations(): Promise<AiTranslationHistoryItem[]> {
+    const res = await api.get<AiTranslationHistoryItem[] | { items?: AiTranslationHistoryItem[] }>(
+      '/ai/translations/my',
+    )
+    return Array.isArray(res) ? res : Array.isArray(res?.items) ? res.items : []
   },
 
   async explainToeicQuestion(payload: {

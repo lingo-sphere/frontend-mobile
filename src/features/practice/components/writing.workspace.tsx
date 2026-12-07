@@ -21,7 +21,6 @@ import { router, type Href } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
-  AlertCircle,
   BookOpen,
   Check,
   ChevronDown,
@@ -30,7 +29,12 @@ import {
   Clock,
   CloudCheck,
   FileText,
+  HelpCircle,
+  Info,
   Keyboard as KeyboardIcon,
+  Lightbulb,
+  ListChecks,
+  Mail,
   Maximize2,
   PenLine,
   Save,
@@ -40,7 +44,11 @@ import {
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
-import { writingPracticeService } from '@/features/practice/services/writing.practice.service'
+import {
+  WritingQueuedError,
+  writingPracticeService,
+} from '@/features/practice/services/writing.practice.service'
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 import { writingSrsService } from '@/features/practice/services/writing.srs.service'
 import { useWritingImage } from '@/features/practice/hooks/use.writing.image'
 import { useWritingReviewSession } from '@/features/practice/hooks/use.writing.srs'
@@ -65,6 +73,157 @@ import {
   AnimatedSkeleton,
 } from '@/components/ui/motion/animated.skeleton'
 
+function normalizePromptBlock(text?: string | null): string {
+  return (text || '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+function stripVietnameseEmailBlock(text: string): string {
+  return text
+    .replace(/\n*-{2,}\s*\n*---\s*EMAIL ĐẾN\s*---[\s\S]*$/i, '')
+    .replace(/\n*---\s*EMAIL ĐẾN\s*---[\s\S]*$/i, '')
+    .trim()
+}
+
+function resolveWritingPromptBlocks(
+  exercise: WritingExercise & { source_text_vi?: string },
+) {
+  const isEmail = exercise.exercise_type === 'WRITE_EMAIL'
+  const rawSourceText = (
+    exercise.source_text ||
+    exercise.incoming_email?.body ||
+    ''
+  ).trim()
+  const sourceText = isEmail
+    ? stripVietnameseEmailBlock(rawSourceText)
+    : rawSourceText
+  const rawPromptEn = (exercise.prompt_en || exercise.prompt || '').trim()
+
+  const normSource = normalizePromptBlock(sourceText)
+  const normPrompt = normalizePromptBlock(rawPromptEn)
+
+  let promptEn = rawPromptEn
+  if (normSource && normPrompt) {
+    if (normPrompt === normSource || normSource.includes(normPrompt)) {
+      promptEn = ''
+    } else if (normPrompt.startsWith(normSource)) {
+      promptEn = rawPromptEn
+        .slice(sourceText.length)
+        .replace(/^\s*-{3,}\s*/g, '')
+        .trim()
+    }
+  }
+
+  const rawSourceTextVi = (exercise.source_text_vi || '').trim()
+  const sourceTextVi = isEmail ? '' : rawSourceTextVi
+
+  let promptVi = (exercise.prompt_vi || '').trim()
+  if (isEmail && promptVi) {
+    const normPromptVi = normalizePromptBlock(promptVi)
+    const normSourceVi = normalizePromptBlock(rawSourceTextVi)
+    if (normSourceVi && normPromptVi === normSourceVi) {
+      promptVi = ''
+    } else if (normSourceVi && normPromptVi.startsWith(normSourceVi)) {
+      promptVi = promptVi
+        .slice(rawSourceTextVi.length)
+        .replace(/^\s*-{3,}\s*/g, '')
+        .trim()
+    } else if (/---\s*EMAIL ĐẾN\s*---/i.test(promptVi)) {
+      const match = promptVi.match(
+        /\[(?:DIRECTIONS|HƯỚNG DẪN|YÊU CẦU)[^\]]*\][\s\S]*$/i,
+      )
+      promptVi = match ? match[0].trim() : ''
+    }
+  }
+  if (
+    !promptVi ||
+    (promptEn && normalizePromptBlock(promptVi) === normalizePromptBlock(promptEn))
+  ) {
+    promptVi = ''
+  }
+
+  const rawInstructions = (exercise.instructions || '').trim()
+  const normInst = normalizePromptBlock(rawInstructions)
+  const instructions =
+    normInst &&
+    normInst !== normalizePromptBlock(promptEn) &&
+    normInst !== normalizePromptBlock(promptVi) &&
+    normInst !== normSource &&
+    !normalizePromptBlock(promptEn).includes(normInst) &&
+    !normalizePromptBlock(promptVi).includes(normInst)
+      ? rawInstructions
+      : ''
+
+  return {
+    isEmail,
+    sourceText,
+    sourceTextVi,
+    promptEn,
+    promptVi,
+    instructions,
+  }
+}
+
+function getStructureHints(exerciseType: string, vi: boolean): string[] {
+  switch (exerciseType) {
+    case 'WRITE_EMAIL':
+      return vi
+        ? [
+            'Mở đầu: Chào người nhận phù hợp (VD: Dear Marcus,) và xác nhận đã nắm thông tin từ email nguồn.',
+            'Thân bài: Trả lời trực tiếp, đầy đủ từng yêu cầu trong đề theo từng đoạn ngắn rõ ý.',
+            'Kết thư: Đề nghị hỗ trợ/trao đổi thêm nếu cần và ký tên chuyên nghiệp (VD: Best regards,).',
+          ]
+        : [
+            'Opening: Greet the recipient appropriately (e.g., Dear Marcus,) and acknowledge the incoming email.',
+            'Body: Address every required task clearly in short, focused paragraphs.',
+            'Closing: Offer follow-up support if needed and end with a professional sign-off (e.g., Best regards,).',
+          ]
+    case 'DESCRIBE_PICTURE':
+      return vi
+        ? [
+            'Câu 1: Giới thiệu chủ thể chính và hành động nổi bật nhất trong bức ảnh.',
+            'Câu 2: Mô tả bối cảnh, ánh sáng hoặc vị trí xung quanh để làm rõ khung cảnh.',
+            'Sử dụng đúng thì (hiện tại đơn hoặc hiện tại tiếp diễn) và lồng ghép đủ từ khóa đề bài.',
+          ]
+        : [
+            'Sentence 1: Identify the main subject and primary action in the picture.',
+            'Sentence 2: Describe the setting, lighting, or surrounding details.',
+            'Use consistent tenses (present simple or continuous) and include all required keywords.',
+          ]
+    case 'EXPRESS_OPINION':
+      return vi
+        ? [
+            'Mở bài: Nêu bối cảnh ngắn gọn và khẳng định rõ quan điểm của bạn.',
+            'Thân bài: Trình bày 2 luận điểm chính, mỗi luận điểm kèm giải thích hoặc ví dụ cụ thể.',
+            'Kết bài: Tóm tắt lại quan điểm bằng cách diễn đạt mới, tránh lặp nguyên văn mở bài.',
+          ]
+        : [
+            'Introduction: Briefly introduce the topic and state your position clearly.',
+            'Body: Present 2 main reasons, each supported by an explanation or concrete example.',
+            'Conclusion: Restate your thesis in fresh words without adding brand-new arguments.',
+          ]
+    case 'PARAPHRASING':
+      return vi
+        ? [
+            'Đọc kỹ câu gốc để giữ nguyên ý nghĩa, thì và sắc thái câu.',
+            'Thay đổi cấu trúc ngữ pháp hoặc dùng từ đồng nghĩa phù hợp ngữ cảnh.',
+          ]
+        : [
+            'Preserve the original meaning, tense, and tone.',
+            'Vary sentence structure or use context-appropriate synonyms.',
+          ]
+    default:
+      return vi
+        ? [
+            'Đọc kỹ yêu cầu đề bài và đảm bảo trả lời đủ các ý chính.',
+            'Kiểm tra lại chia động từ, mạo từ (a/an/the) và chính tả trước khi nộp.',
+          ]
+        : [
+            'Read the prompt carefully and address all key requirements.',
+            'Check subject-verb agreement, articles, and spelling before submitting.',
+          ]
+  }
+}
+
 interface WritingWorkspaceProps {
   exercise: WritingExercise
   timeLimitSeconds: number
@@ -74,6 +233,8 @@ interface WritingWorkspaceProps {
   reviewSessionId?: string
   onBack: () => void
   onFinish: (submission: WritingSubmission) => void
+  /** Gọi khi bài đã lưu nhưng còn đang chấm nền (không phải lỗi). */
+  onQueued?: () => void
 }
 
 export function WritingWorkspace({
@@ -85,6 +246,7 @@ export function WritingWorkspace({
   reviewSessionId,
   onBack,
   onFinish,
+  onQueued,
 }: WritingWorkspaceProps) {
   const { i18n } = useTranslation()
   const { colors, isDark } = useTheme()
@@ -117,12 +279,15 @@ export function WritingWorkspace({
   const [imageAttempt, setImageAttempt] = useState(0)
   const [imageRatio, setImageRatio] = useState<number | null>(null)
   const [promptCollapsed, setPromptCollapsed] = useState(false)
+  const [hintsOpen, setHintsOpen] = useState(false)
+  const [gradingElapsed, setGradingElapsed] = useState(0)
   const [isEditorFocused, setIsEditorFocused] = useState(false)
   const [keyboardVisible, setKeyboardVisible] = useState(false)
   const [zoomVisible, setZoomVisible] = useState(false)
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null)
   const editorYRef = useRef(0)
+  const backgroundedRef = useRef(false)
 
   const hydrated = useRef(false)
   const loadedOk = useRef(false)
@@ -134,7 +299,6 @@ export function WritingWorkspace({
 
   const lock = useRef(false)
   const alive = useRef(true)
-  const autoSent = useRef(false)
   const snapshot = useRef<MobileWritingDraft>({
     content: initialContent,
     elapsed_seconds: 0,
@@ -154,6 +318,22 @@ export function WritingWorkspace({
   const imageId = exercise.prompt_image_id || exercise.media_id
   const image = useWritingImage(imageId)
   const imageRequired = exercise.exercise_type === 'DESCRIBE_PICTURE'
+
+  useEffect(() => {
+    if (!imageRequired || !image.data || imageLoaded) return
+    let active = true
+    void ExpoImage.prefetch(image.data)
+      .then((ok) => {
+        if (active && ok) {
+          setImageLoaded(true)
+          setImageError(false)
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [imageRequired, image.data, imageLoaded, imageAttempt])
 
   const scrollToEditor = useCallback(() => {
     const targetY = Math.max(0, editorYRef.current - 12)
@@ -246,7 +426,6 @@ export function WritingWorkspace({
         loadedOk.current = true
         if (draft) {
           snapshot.current = draft
-          autoSent.current = !!draft.auto_attempted
           setContent(draft.content)
           setElapsed(draft.elapsed_seconds)
           clock.current = { base: draft.elapsed_seconds, anchor: Date.now() }
@@ -319,19 +498,54 @@ export function WritingWorkspace({
     return () => back.remove()
   }, [])
 
+  useEffect(() => {
+    if (!submitting) {
+      setGradingElapsed(0)
+      return
+    }
+    setGradingElapsed(0)
+    const timer = setInterval(() => {
+      setGradingElapsed((prev) => prev + 1)
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [submitting])
+
+  const handleContinueInBackground = useCallback(() => {
+    backgroundedRef.current = true
+    lock.current = false
+    setSubmitting(false)
+    void qc.invalidateQueries({ queryKey: ['practice'] })
+    if (onQueued) {
+      onQueued()
+    } else {
+      onBack()
+    }
+  }, [qc, onQueued, onBack])
+
   const submit = useCallback(async () => {
     const finalContent = snapshot.current.content.trim()
+    const finalWords = finalContent ? finalContent.split(/\s+/).length : 0
+    const maxLimit = exercise.max_words ?? 0
     if (
       lock.current ||
       !ready ||
       !reviewReady ||
       !owner ||
       !finalContent ||
+      (maxLimit > 0 && finalWords > maxLimit) ||
       (imageRequired && !imageLoaded)
     ) {
+      if (maxLimit > 0 && finalWords > maxLimit) {
+        setSubmitError(
+          vi
+            ? `Bài viết đang vượt giới hạn tối đa ${maxLimit} từ (${finalWords} từ). Vui lòng rút gọn trước khi nộp.`
+            : `Your response exceeds the maximum limit of ${maxLimit} words (${finalWords} words). Please shorten it before submitting.`,
+        )
+      }
       return
     }
     Keyboard.dismiss()
+    backgroundedRef.current = false
     lock.current = true
     setSubmitting(true)
     setSubmitError('')
@@ -367,11 +581,29 @@ export function WritingWorkspace({
       await store.clear().catch(() => undefined)
       void qc.invalidateQueries({ queryKey: ['practice'] })
       void qc.invalidateQueries({ queryKey: writingSrsKey })
-      if (alive.current && useAuthStore.getState().user?.user_id === owner) {
+      refreshAfterActivity(qc)
+      if (
+        !backgroundedRef.current &&
+        alive.current &&
+        useAuthStore.getState().user?.user_id === owner
+      ) {
         onFinish(result)
       }
     } catch (error) {
-      if (alive.current) {
+      if (error instanceof WritingQueuedError) {
+        await store.clear().catch(() => undefined)
+        refreshAfterActivity(qc)
+        void qc.invalidateQueries({ queryKey: ['practice'] })
+        if (
+          !backgroundedRef.current &&
+          alive.current &&
+          useAuthStore.getState().user?.user_id === owner
+        ) {
+          onQueued?.()
+        }
+        return
+      }
+      if (!backgroundedRef.current && alive.current) {
         setSubmitError(
           error instanceof Error
             ? error.message
@@ -382,7 +614,7 @@ export function WritingWorkspace({
       }
     } finally {
       lock.current = false
-      if (alive.current) setSubmitting(false)
+      if (!backgroundedRef.current && alive.current) setSubmitting(false)
     }
   }, [
     ready,
@@ -393,31 +625,17 @@ export function WritingWorkspace({
     persist,
     reviewSessionId,
     exercise.id,
+    exercise.max_words,
     parentSubmissionId,
     versionNumber,
     store,
     qc,
     onFinish,
+    onQueued,
     vi,
   ])
 
-  useEffect(() => {
-    if (
-      ready &&
-      !paused &&
-      reviewReady &&
-      timeLimitSeconds > 0 &&
-      elapsed >= timeLimitSeconds &&
-      !autoSent.current
-    ) {
-      autoSent.current = true
-      snapshot.current.auto_attempted = true
-      void submit()
-    }
-  }, [ready, paused, reviewReady, timeLimitSeconds, elapsed, submit])
-
   const words = content.trim() ? content.trim().split(/\s+/).length : 0
-  const remaining = Math.max(0, timeLimitSeconds - elapsed)
   const minWords = exercise.min_words ?? 0
   const maxWords = exercise.max_words ?? 0
   const wordGoalPercent =
@@ -429,11 +647,11 @@ export function WritingWorkspace({
 
   const wordStatusColor =
     maxWords > 0 && words > maxWords
-      ? '#F43F5E'
+      ? colors.error
       : minWords > 0 && words >= minWords
-        ? '#10B981'
+        ? colors.success
         : words > 0
-          ? '#F59E0B'
+          ? colors.warning
           : colors.textSecondary
 
   const lowerContent = content.toLowerCase()
@@ -460,35 +678,111 @@ export function WritingWorkspace({
     !reviewReady ||
     submitting ||
     !content.trim() ||
+    (maxWords > 0 && words > maxWords) ||
     (imageRequired && !imageLoaded)
 
-  const isTimeUrgent = timeLimitSeconds > 0 && remaining <= 60
+  const isTimeUrgent = false
   const isPortraitImage = imageRatio !== null && imageRatio < 0.95
   const imageFrameHeight = isPortraitImage ? 240 : 196
   const headerTopInset = Math.max(insets.top + 8, Platform.OS === 'ios' ? 54 : 18)
+
+  const promptBlocks = useMemo(
+    () => resolveWritingPromptBlocks(exercise),
+    [exercise],
+  )
+  const structureHints = useMemo(
+    () => getStructureHints(exercise.exercise_type, vi),
+    [exercise.exercise_type, vi],
+  )
+  const aiHints = useMemo(
+    () => (exercise.ai_hints || []).filter((item) => Boolean(item && item.trim())),
+    [exercise.ai_hints],
+  )
+  const backgroundContext = useMemo(() => {
+    const text = vi
+      ? exercise.background_context_vi || exercise.background_context
+      : exercise.background_context || exercise.background_context_vi
+    return (text || '').trim()
+  }, [exercise.background_context, exercise.background_context_vi, vi])
+  const directionsList = useMemo(() => {
+    const primary = vi
+      ? exercise.directions_vi?.length
+        ? exercise.directions_vi
+        : exercise.directions
+      : exercise.directions?.length
+        ? exercise.directions
+        : exercise.directions_vi
+    return (primary || []).filter((item) => Boolean(item && item.trim()))
+  }, [exercise.directions, exercise.directions_vi, vi])
+  const guidingQuestions = useMemo(
+    () =>
+      (exercise.guiding_questions || []).filter((item) =>
+        Boolean(item && item.trim()),
+      ),
+    [exercise.guiding_questions],
+  )
+  const incomingEmail = exercise.incoming_email
+  const hasStructuredEmailMeta = Boolean(
+    incomingEmail &&
+      (incomingEmail.from ||
+        incomingEmail.to ||
+        incomingEmail.subject ||
+        incomingEmail.date),
+  )
+
+  const gradingSteps = useMemo(
+    () =>
+      vi
+        ? [
+            'Đang kiểm tra mức độ đáp ứng yêu cầu đề bài…',
+            'Đang phân tích ngữ pháp, chính tả và cấu trúc câu…',
+            'Đang đánh giá vốn từ vựng, văn phong và sự mạch lạc…',
+            'Đang tổng hợp điểm 6 tiêu chí và bản nâng cấp gợi ý…',
+          ]
+        : [
+            'Checking task fulfillment and requirements…',
+            'Analyzing grammar, spelling, and sentence structure…',
+            'Evaluating vocabulary, register, and coherence…',
+            'Compiling 6 criteria scores and suggested revision…',
+          ],
+    [vi],
+  )
+  const activeGradingStep =
+    gradingSteps[Math.min(gradingSteps.length - 1, Math.floor(gradingElapsed / 3))]
+
+  const handleTogglePromptFromHeader = () => {
+    if (promptCollapsed) {
+      setPromptCollapsed(false)
+      setTimeout(() => {
+        scrollRef.current?.scrollTo({ y: 0, animated: true })
+      }, 60)
+    } else {
+      setPromptCollapsed(true)
+    }
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaView
         edges={['top']}
         style={{
-          backgroundColor: '#2B35CE',
+          backgroundColor: colors.primary,
           borderBottomLeftRadius: 24,
           borderBottomRightRadius: 24,
-          shadowColor: '#1E2594',
+          shadowColor: colors.primaryActive,
           shadowOffset: { width: 0, height: 6 },
           shadowOpacity: 0.2,
           shadowRadius: 14,
           elevation: 5,
         }}
       >
-        <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12, gap: 10 }}>
+        <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 }}>
           <View
             style={{
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: 10,
+              gap: 8,
             }}
           >
             <AnimatedPressable
@@ -497,9 +791,9 @@ export function WritingWorkspace({
               disabled={submitting}
               onPress={() => setShowExit(true)}
               style={{
-                width: 38,
-                height: 38,
-                borderRadius: 13,
+                width: 36,
+                height: 36,
+                borderRadius: 12,
                 backgroundColor: 'rgba(255, 255, 255, 0.16)',
                 borderWidth: 1,
                 borderColor: 'rgba(255, 255, 255, 0.22)',
@@ -508,10 +802,10 @@ export function WritingWorkspace({
                 opacity: submitting ? 0.5 : 1,
               }}
             >
-              <ChevronLeft size={21} color="#FFFFFF" />
+              <ChevronLeft size={20} color="#FFFFFF" />
             </AnimatedPressable>
 
-            <View style={{ flex: 1, alignItems: 'center', gap: 1 }}>
+            <View style={{ flex: 1, gap: 1 }}>
               <Text
                 numberOfLines={1}
                 accessibilityRole="header"
@@ -526,7 +820,7 @@ export function WritingWorkspace({
               <Text
                 numberOfLines={1}
                 style={{
-                  fontSize: 11.5,
+                  fontSize: 11,
                   fontWeight: '600',
                   color: 'rgba(255, 255, 255, 0.82)',
                 }}
@@ -538,14 +832,48 @@ export function WritingWorkspace({
               </Text>
             </View>
 
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                promptCollapsed
+                  ? tr('Xem đề bài', 'Show prompt')
+                  : tr('Ẩn đề bài', 'Hide prompt')
+              }
+              onPress={handleTogglePromptFromHeader}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                paddingHorizontal: 9,
+                paddingVertical: 7,
+                borderRadius: 11,
+                backgroundColor: promptCollapsed
+                  ? 'rgba(255, 255, 255, 0.24)'
+                  : 'rgba(255, 255, 255, 0.14)',
+                borderWidth: 1,
+                borderColor: 'rgba(255, 255, 255, 0.26)',
+              }}
+            >
+              <BookOpen size={12} color="#FFFFFF" />
+              <Text
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: '800',
+                  color: '#FFFFFF',
+                }}
+              >
+                {promptCollapsed ? tr('Xem đề', 'Prompt') : tr('Ẩn đề', 'Hide')}
+              </Text>
+            </AnimatedPressable>
+
             <View
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                gap: 5,
-                paddingHorizontal: 10,
+                gap: 4,
+                paddingHorizontal: 9,
                 paddingVertical: 7,
-                borderRadius: 12,
+                borderRadius: 11,
                 backgroundColor: isTimeUrgent
                   ? 'rgba(244, 63, 94, 0.28)'
                   : 'rgba(255, 255, 255, 0.16)',
@@ -555,62 +883,18 @@ export function WritingWorkspace({
                   : 'rgba(255, 255, 255, 0.22)',
               }}
             >
-              <Clock size={13} color="#FFFFFF" />
+              <Clock size={12.5} color="#FFFFFF" />
               <Text
                 style={{
-                  fontSize: 12.5,
+                  fontSize: 12,
                   fontWeight: '800',
                   color: '#FFFFFF',
                   fontVariant: ['tabular-nums'],
                 }}
               >
-                {timeLimitSeconds > 0
-                  ? formatWritingTime(remaining)
-                  : formatWritingTime(elapsed)}
+                {formatWritingTime(elapsed)}
               </Text>
             </View>
-          </View>
-
-          <View style={{ gap: 5 }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 11.5,
-                  fontWeight: '700',
-                  color: 'rgba(255, 255, 255, 0.92)',
-                }}
-              >
-                {words} / {minWords > 0 ? `${minWords}${maxWords > 0 ? `–${maxWords}` : '+'}` : '∞'}{' '}
-                {tr('từ', 'words')}
-              </Text>
-
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <CloudCheck size={13} color="rgba(255, 255, 255, 0.85)" />
-                <Text
-                  style={{
-                    fontSize: 11,
-                    fontWeight: '600',
-                    color: 'rgba(255, 255, 255, 0.85)',
-                  }}
-                >
-                  {saved
-                    ? tr('Đã lưu bản nháp', 'Draft saved')
-                    : tr('Tự động lưu nháp', 'Auto-saving draft')}
-                </Text>
-              </View>
-            </View>
-            <AnimatedProgressBar
-              percent={wordGoalPercent}
-              height={4.5}
-              fillColor={minWords > 0 && words >= minWords ? '#6EE7B7' : '#A5B4FC'}
-              trackColor="rgba(255, 255, 255, 0.2)"
-            />
           </View>
         </View>
       </SafeAreaView>
@@ -830,42 +1114,92 @@ export function WritingWorkspace({
               </View>
             </AnimatedPressable>
 
-            {!promptCollapsed ? (
-              <View
-                style={{
-                  paddingHorizontal: 14,
-                  paddingBottom: 14,
-                  paddingTop: 10,
-                  borderTopWidth: 1,
-                  borderTopColor: colors.border,
-                  gap: 10,
-                }}
-              >
-                <Text
-                  selectable
-                  style={{
-                    fontSize: 14,
-                    fontWeight: '700',
-                    lineHeight: 20,
-                    color: colors.textPrimary,
-                  }}
-                >
-                  {exercise.prompt_en || exercise.prompt}
-                </Text>
+            <View
+              pointerEvents={promptCollapsed ? 'none' : 'auto'}
+              accessibilityElementsHidden={promptCollapsed}
+              importantForAccessibility={
+                promptCollapsed ? 'no-hide-descendants' : 'auto'
+              }
+              style={
+                promptCollapsed
+                  ? { height: 0, opacity: 0, overflow: 'hidden' }
+                  : {
+                      paddingHorizontal: 14,
+                      paddingBottom: 14,
+                      paddingTop: 10,
+                      borderTopWidth: 1,
+                      borderTopColor: colors.border,
+                      gap: 10,
+                    }
+              }
+            >
+                {backgroundContext ? (
+                  <View
+                    style={{
+                      paddingHorizontal: 11,
+                      paddingVertical: 9,
+                      borderRadius: 12,
+                      backgroundColor: colors.surfaceSubtle,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      gap: 4,
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                      <Info size={12.5} color={colors.primary} />
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: '800',
+                          textTransform: 'uppercase',
+                          letterSpacing: 0.4,
+                          color: colors.textTertiary,
+                        }}
+                      >
+                        {tr('Bối cảnh', 'Background context')}
+                      </Text>
+                    </View>
+                    <Text
+                      selectable
+                      style={{
+                        fontSize: 13,
+                        lineHeight: 19,
+                        color: colors.textSecondary,
+                      }}
+                    >
+                      {backgroundContext}
+                    </Text>
+                  </View>
+                ) : null}
 
-                {!!vi && exercise.prompt_vi ? (
+                {promptBlocks.promptEn ? (
                   <Text
+                    selectable
+                    style={{
+                      fontSize: 14,
+                      fontWeight: '700',
+                      lineHeight: 20,
+                      color: colors.textPrimary,
+                    }}
+                  >
+                    {promptBlocks.promptEn}
+                  </Text>
+                ) : null}
+
+                {vi && promptBlocks.promptVi ? (
+                  <Text
+                    selectable
                     style={{
                       fontSize: 13,
                       lineHeight: 19,
                       color: colors.textSecondary,
                     }}
                   >
-                    {exercise.prompt_vi}
+                    {promptBlocks.promptVi}
                   </Text>
                 ) : null}
 
-                {!!exercise.instructions ? (
+                {promptBlocks.instructions ? (
                   <View
                     style={{
                       paddingHorizontal: 11,
@@ -877,27 +1211,72 @@ export function WritingWorkspace({
                     }}
                   >
                     <Text
+                      selectable
                       style={{
                         fontSize: 12.5,
                         lineHeight: 19,
                         color: colors.textSecondary,
                       }}
                     >
-                      {exercise.instructions}
+                      {promptBlocks.instructions}
                     </Text>
                   </View>
                 ) : null}
 
-                {exercise.task_requirements?.map((text, index) => (
-                  <Text
-                    key={index}
-                    style={{ fontSize: 13, lineHeight: 19, color: colors.textPrimary }}
+                {directionsList.length > 0 ? (
+                  <View
+                    style={{
+                      padding: 11,
+                      borderRadius: 12,
+                      backgroundColor: colors.surfaceSubtle,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      gap: 5,
+                    }}
                   >
-                    • {text}
-                  </Text>
-                ))}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                      <ListChecks size={13} color={colors.primary} />
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: '800',
+                          textTransform: 'uppercase',
+                          letterSpacing: 0.4,
+                          color: colors.textTertiary,
+                        }}
+                      >
+                        {tr('Hướng dẫn thực hiện', 'Directions')}
+                      </Text>
+                    </View>
+                    {directionsList.map((dir, idx) => (
+                      <Text
+                        key={idx}
+                        style={{
+                          fontSize: 12.5,
+                          lineHeight: 19,
+                          color: colors.textPrimary,
+                        }}
+                      >
+                        {idx + 1}. {dir}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
 
-                {!!exercise.source_text ? (
+                {exercise.task_requirements && exercise.task_requirements.length > 0 ? (
+                  <View style={{ gap: 4 }}>
+                    {exercise.task_requirements.map((text, index) => (
+                      <Text
+                        key={index}
+                        style={{ fontSize: 13, lineHeight: 19, color: colors.textPrimary }}
+                      >
+                        • {text}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
+
+                {hasStructuredEmailMeta || promptBlocks.sourceText ? (
                   <View
                     style={{
                       padding: 12,
@@ -909,11 +1288,15 @@ export function WritingWorkspace({
                       borderColor: isDark
                         ? 'rgba(59, 130, 246, 0.25)'
                         : '#BFDBFE',
-                      gap: 5,
+                      gap: 6,
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                      <FileText size={13} color="#2563EB" />
+                      {promptBlocks.isEmail || hasStructuredEmailMeta ? (
+                        <Mail size={13} color="#2563EB" />
+                      ) : (
+                        <FileText size={13} color="#2563EB" />
+                      )}
                       <Text
                         style={{
                           fontSize: 11.5,
@@ -921,19 +1304,174 @@ export function WritingWorkspace({
                           color: isDark ? '#93C5FD' : '#1D4ED8',
                         }}
                       >
-                        {tr('Văn bản / email nguồn', 'Source text / email')}
+                        {promptBlocks.isEmail || hasStructuredEmailMeta
+                          ? tr('Email nguồn', 'Incoming email')
+                          : tr('Văn bản nguồn', 'Source text')}
                       </Text>
                     </View>
-                    <Text
-                      selectable
-                      style={{
-                        fontSize: 13,
-                        lineHeight: 20,
-                        color: colors.textPrimary,
-                      }}
-                    >
-                      {exercise.source_text}
-                    </Text>
+
+                    {hasStructuredEmailMeta ? (
+                      <View
+                        style={{
+                          paddingBottom: promptBlocks.sourceText ? 8 : 0,
+                          borderBottomWidth: promptBlocks.sourceText ? 1 : 0,
+                          borderBottomColor: isDark
+                            ? 'rgba(59, 130, 246, 0.22)'
+                            : '#BFDBFE',
+                          gap: 3,
+                        }}
+                      >
+                        {incomingEmail?.from ? (
+                          <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                            <Text style={{ fontWeight: '800', color: colors.textPrimary }}>
+                              From:{' '}
+                            </Text>
+                            {incomingEmail.from}
+                          </Text>
+                        ) : null}
+                        {incomingEmail?.to ? (
+                          <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                            <Text style={{ fontWeight: '800', color: colors.textPrimary }}>
+                              To:{' '}
+                            </Text>
+                            {incomingEmail.to}
+                          </Text>
+                        ) : null}
+                        {incomingEmail?.subject ? (
+                          <Text style={{ fontSize: 12, color: colors.textSecondary }}>
+                            <Text style={{ fontWeight: '800', color: colors.textPrimary }}>
+                              Subject:{' '}
+                            </Text>
+                            {incomingEmail.subject}
+                          </Text>
+                        ) : null}
+                        {incomingEmail?.date ? (
+                          <Text style={{ fontSize: 11.5, color: colors.textTertiary }}>
+                            {incomingEmail.date}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null}
+
+                    {promptBlocks.sourceText ? (
+                      <Text
+                        selectable
+                        style={{
+                          fontSize: 13,
+                          lineHeight: 20,
+                          color: colors.textPrimary,
+                        }}
+                      >
+                        {promptBlocks.sourceText}
+                      </Text>
+                    ) : null}
+
+                    {vi && promptBlocks.sourceTextVi ? (
+                      <Text
+                        selectable
+                        style={{
+                          fontSize: 12,
+                          lineHeight: 18,
+                          fontStyle: 'italic',
+                          color: colors.textSecondary,
+                          paddingTop: 6,
+                          borderTopWidth: 1,
+                          borderTopColor: isDark
+                            ? 'rgba(59, 130, 246, 0.2)'
+                            : '#BFDBFE',
+                        }}
+                      >
+                        {promptBlocks.sourceTextVi}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {guidingQuestions.length > 0 ? (
+                  <View
+                    style={{
+                      padding: 12,
+                      borderRadius: 14,
+                      backgroundColor: isDark
+                        ? 'rgba(99, 102, 241, 0.12)'
+                        : '#EEF2FF',
+                      borderWidth: 1,
+                      borderColor: isDark
+                        ? 'rgba(129, 140, 248, 0.26)'
+                        : '#C7D2FE',
+                      gap: 7,
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                      <HelpCircle size={13} color={colors.primary} />
+                      <Text
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: '800',
+                          color: isDark ? '#A5B4FC' : colors.primary,
+                        }}
+                      >
+                        {tr('Câu hỏi gợi ý', 'Guiding questions')}
+                      </Text>
+                    </View>
+                    {guidingQuestions.map((question, idx) => (
+                      <View
+                        key={idx}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'flex-start',
+                          gap: 8,
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 20,
+                            height: 20,
+                            borderRadius: 6,
+                            backgroundColor: isDark
+                              ? 'rgba(99, 102, 241, 0.28)'
+                              : 'rgba(43, 53, 206, 0.12)',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            marginTop: 1,
+                          }}
+                        >
+                          <Text
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: '800',
+                              color: isDark ? '#C7D2FE' : colors.primary,
+                            }}
+                          >
+                            {idx + 1}
+                          </Text>
+                        </View>
+                        <View style={{ flex: 1, gap: 2 }}>
+                          <Text
+                            style={{
+                              fontSize: 12.5,
+                              fontWeight: '600',
+                              lineHeight: 18,
+                              color: colors.textPrimary,
+                            }}
+                          >
+                            {question}
+                          </Text>
+                          {vi && exercise.guiding_questions_vi?.[idx] ? (
+                            <Text
+                              style={{
+                                fontSize: 11.5,
+                                fontStyle: 'italic',
+                                lineHeight: 17,
+                                color: colors.textSecondary,
+                              }}
+                            >
+                              {exercise.guiding_questions_vi[idx]}
+                            </Text>
+                          ) : null}
+                        </View>
+                      </View>
+                    ))}
                   </View>
                 ) : null}
 
@@ -1046,6 +1584,127 @@ export function WritingWorkspace({
                     }}
                   />
                 ) : null}
+            </View>
+          </View>
+
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderRadius: 20,
+              borderWidth: 1,
+              borderColor: colors.border,
+              overflow: 'hidden',
+            }}
+          >
+            <AnimatedPressable
+              accessibilityRole="button"
+              accessibilityLabel={tr('Gợi ý & Cấu trúc', 'Hints & Structure')}
+              accessibilityState={{ expanded: hintsOpen }}
+              onPress={() => setHintsOpen((prev) => !prev)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: 14,
+                paddingVertical: 12,
+                gap: 8,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                <View
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 9,
+                    backgroundColor: colors.warningSoft,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Lightbulb size={14} color={colors.warning} />
+                </View>
+                <Text
+                  style={{
+                    flex: 1,
+                    fontSize: 13,
+                    fontWeight: '800',
+                    color: colors.textPrimary,
+                  }}
+                >
+                  {tr('Gợi ý & Cấu trúc', 'Hints & Structure')}
+                </Text>
+              </View>
+              {hintsOpen ? (
+                <ChevronUp size={16} color={colors.textSecondary} />
+              ) : (
+                <ChevronDown size={16} color={colors.textSecondary} />
+              )}
+            </AnimatedPressable>
+
+            {hintsOpen ? (
+              <View
+                style={{
+                  paddingHorizontal: 14,
+                  paddingBottom: 14,
+                  paddingTop: 10,
+                  borderTopWidth: 1,
+                  borderTopColor: colors.border,
+                  gap: 12,
+                }}
+              >
+                <View style={{ gap: 5 }}>
+                  <Text
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '800',
+                      textTransform: 'uppercase',
+                      letterSpacing: 0.4,
+                      color: colors.textTertiary,
+                    }}
+                  >
+                    {tr('Bố cục gợi ý', 'Suggested structure')}
+                  </Text>
+                  {structureHints.map((item, idx) => (
+                    <Text
+                      key={idx}
+                      style={{
+                        fontSize: 13,
+                        lineHeight: 19,
+                        color: colors.textSecondary,
+                      }}
+                    >
+                      • {item}
+                    </Text>
+                  ))}
+                </View>
+
+                {aiHints.length > 0 ? (
+                  <View style={{ gap: 5 }}>
+                    <Text
+                      style={{
+                        fontSize: 11,
+                        fontWeight: '800',
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.4,
+                        color: colors.textTertiary,
+                      }}
+                    >
+                      {tr('Lưu ý thêm từ AI', 'Additional AI hints')}
+                    </Text>
+                    {aiHints.map((hintItem, idx) => (
+                      <Text
+                        key={idx}
+                        style={{
+                          fontSize: 13,
+                          lineHeight: 19,
+                          color: colors.textSecondary,
+                        }}
+                      >
+                        • {hintItem}
+                      </Text>
+                    ))}
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -1068,42 +1727,11 @@ export function WritingWorkspace({
               elevation: 2,
             }}
           >
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-              }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-                <PenLine size={16} color={colors.primary} />
-                <Text style={{ fontSize: 14, fontWeight: '800', color: colors.textPrimary }}>
-                  {tr('Bài viết của bạn', 'Your writing')}
-                </Text>
-              </View>
-
-              <View
-                style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                  borderRadius: 999,
-                  backgroundColor: colors.surfaceSubtle,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 11.5,
-                    fontWeight: '800',
-                    color: wordStatusColor,
-                    fontVariant: ['tabular-nums'],
-                  }}
-                >
-                  {words} {tr('từ', 'words')}
-                </Text>
-              </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <PenLine size={16} color={colors.primary} />
+              <Text style={{ fontSize: 14, fontWeight: '800', color: colors.textPrimary }}>
+                {tr('Bài viết của bạn', 'Your writing')}
+              </Text>
             </View>
 
             {keywordStatuses.length > 0 ? (
@@ -1116,7 +1744,7 @@ export function WritingWorkspace({
                   }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-                    <Sparkles size={12} color="#EA580C" />
+                    <Sparkles size={12} color={colors.primary} />
                     <Text
                       style={{
                         fontSize: 11,
@@ -1133,8 +1761,8 @@ export function WritingWorkspace({
                       fontWeight: '800',
                       color:
                         matchedKeywordsCount === keywordStatuses.length
-                          ? '#10B981'
-                          : '#EA580C',
+                          ? colors.success
+                          : colors.textSecondary,
                     }}
                   >
                     {matchedKeywordsCount}/{keywordStatuses.length}
@@ -1153,34 +1781,24 @@ export function WritingWorkspace({
                         paddingVertical: 5,
                         borderRadius: 10,
                         backgroundColor: matched
-                          ? isDark
-                            ? 'rgba(16, 185, 129, 0.18)'
-                            : '#ECFDF5'
-                          : isDark
-                            ? 'rgba(249, 115, 22, 0.14)'
-                            : '#FFF7ED',
+                          ? colors.successSoft
+                          : colors.surfaceSubtle,
                         borderWidth: 1,
                         borderColor: matched
                           ? isDark
                             ? 'rgba(16, 185, 129, 0.36)'
                             : '#A7F3D0'
-                          : isDark
-                            ? 'rgba(249, 115, 22, 0.3)'
-                            : '#FED7AA',
+                          : colors.border,
                       }}
                     >
                       {matched ? (
-                        <Check size={11} color="#10B981" strokeWidth={3} />
+                        <Check size={11} color={colors.success} strokeWidth={3} />
                       ) : null}
                       <Text
                         style={{
                           fontSize: 11.5,
                           fontWeight: '700',
-                          color: matched
-                            ? '#059669'
-                            : isDark
-                              ? '#FDBA74'
-                              : '#9A3412',
+                          color: matched ? colors.success : colors.textSecondary,
                         }}
                       >
                         {keyword}
@@ -1221,57 +1839,62 @@ export function WritingWorkspace({
               }}
             />
 
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-              }}
-            >
-              <Text style={{ fontSize: 11.5, color: colors.textSecondary }}>
-                {tr('Yêu cầu', 'Target')}: {minWords}–{maxWords || '∞'} {tr('từ', 'words')}
-              </Text>
-              <Text style={{ fontSize: 11.5, color: colors.textTertiary }}>
-                {saved
-                  ? tr('Đã lưu trên máy', 'Saved on device')
-                  : tr('Tự lưu sau 0.5s', 'Auto-saves')}
-              </Text>
+            <View style={{ gap: 7 }}>
+              <AnimatedProgressBar
+                percent={wordGoalPercent}
+                height={4}
+                fillColor={wordStatusColor}
+                trackColor={colors.surfaceSubtle}
+              />
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 12,
+                    color: colors.textSecondary,
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  <Text style={{ fontWeight: '800', color: wordStatusColor }}>
+                    {words}
+                  </Text>{' '}
+                  /{' '}
+                  {minWords > 0
+                    ? `${minWords}${maxWords > 0 ? `–${maxWords}` : '+'}`
+                    : maxWords > 0
+                      ? `0–${maxWords}`
+                      : '∞'}{' '}
+                  {tr('từ', 'words')}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <CloudCheck
+                    size={13}
+                    color={saved ? colors.success : colors.textTertiary}
+                  />
+                  <Text
+                    style={{
+                      fontSize: 11.5,
+                      fontWeight: '600',
+                      color: saved ? colors.success : colors.textTertiary,
+                    }}
+                  >
+                    {saved
+                      ? tr('Đã lưu trên máy', 'Saved on device')
+                      : tr('Tự lưu', 'Auto-save')}
+                  </Text>
+                </View>
+              </View>
             </View>
           </View>
 
           {!!storageError && <WritingError message={storageError} />}
           {!!submitError && <WritingError message={submitError} />}
-
-          {remaining === 0 && timeLimitSeconds > 0 ? (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                padding: 12,
-                borderRadius: 14,
-                backgroundColor: isDark ? 'rgba(245, 158, 11, 0.14)' : '#FFFBEB',
-                borderWidth: 1,
-                borderColor: isDark ? 'rgba(245, 158, 11, 0.3)' : '#FDE68A',
-              }}
-            >
-              <AlertCircle size={16} color="#D97706" />
-              <Text
-                style={{
-                  flex: 1,
-                  fontSize: 12.5,
-                  fontWeight: '600',
-                  color: isDark ? '#FBBF24' : '#B45309',
-                }}
-              >
-                {tr(
-                  'Đã hết giờ. Nếu gửi chấm thất bại, nội dung vẫn được giữ để thử lại.',
-                  'Time is up. If grading fails, your response is preserved for retry.',
-                )}
-              </Text>
-            </View>
-          ) : null}
         </ScrollView>
 
         <View
@@ -1387,6 +2010,154 @@ export function WritingWorkspace({
           })
         }}
       />
+
+      <Modal
+        visible={submitting}
+        animationType="fade"
+        transparent
+        statusBarTranslucent
+        onRequestClose={() => {
+          if (gradingElapsed >= 12) handleContinueInBackground()
+        }}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(15, 23, 42, 0.72)',
+            justifyContent: 'center',
+            alignItems: 'center',
+            paddingHorizontal: 22,
+          }}
+        >
+          <View
+            style={{
+              width: '100%',
+              maxWidth: 380,
+              backgroundColor: colors.surface,
+              borderRadius: 26,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: 24,
+              alignItems: 'center',
+              gap: 14,
+              shadowColor: '#000000',
+              shadowOffset: { width: 0, height: 14 },
+              shadowOpacity: 0.25,
+              shadowRadius: 24,
+              elevation: 10,
+            }}
+          >
+            <View
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 20,
+                backgroundColor: colors.primarySoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ActivityIndicator size="small" color={colors.primary} />
+            </View>
+
+            <View style={{ alignItems: 'center', gap: 6 }}>
+              <Text
+                style={{
+                  fontSize: 17,
+                  fontWeight: '800',
+                  color: colors.textPrimary,
+                  textAlign: 'center',
+                }}
+              >
+                {tr('AI đang chấm bài viết của bạn', 'AI is grading your writing')}
+              </Text>
+              <Text
+                style={{
+                  fontSize: 13.5,
+                  lineHeight: 20,
+                  color: colors.textSecondary,
+                  textAlign: 'center',
+                }}
+              >
+                {activeGradingStep}
+              </Text>
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: colors.surfaceSubtle,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <Sparkles size={13} color={colors.primary} />
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '700',
+                  color: colors.textSecondary,
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                {tr(`Đang phân tích · ${gradingElapsed}s`, `Analyzing · ${gradingElapsed}s`)}
+              </Text>
+            </View>
+
+            {gradingElapsed >= 12 ? (
+              <View style={{ width: '100%', gap: 8, paddingTop: 4 }}>
+                <Text
+                  style={{
+                    fontSize: 12,
+                    lineHeight: 18,
+                    color: colors.textTertiary,
+                    textAlign: 'center',
+                  }}
+                >
+                  {tr(
+                    'Hệ thống đang chấm chi tiết. Bạn có thể chuyển sang học phần khác — kết quả sẽ tự lưu trong Lịch sử.',
+                    'Detailed grading is in progress. You can continue learning — the result will appear in History.',
+                  )}
+                </Text>
+                <AnimatedPressable
+                  accessibilityRole="button"
+                  accessibilityLabel={tr(
+                    'Tiếp tục học khi chấm nền',
+                    'Continue learning in background',
+                  )}
+                  onPress={handleContinueInBackground}
+                  style={{
+                    minHeight: 46,
+                    paddingHorizontal: 16,
+                    paddingVertical: 11,
+                    borderRadius: 14,
+                    backgroundColor: colors.primarySoft,
+                    borderWidth: 1,
+                    borderColor: colors.primary,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13.5,
+                      fontWeight: '800',
+                      color: colors.primary,
+                    }}
+                  >
+                    {tr('Tiếp tục học khi chấm nền', 'Continue learning in background')}
+                  </Text>
+                </AnimatedPressable>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
 
       {image.data ? (
         <Modal

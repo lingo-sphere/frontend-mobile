@@ -1,4 +1,4 @@
-// Màn hình Sổ tay từ vựng cá nhân: quản lý từ đã lưu, phát âm và đóng gói vào Bộ thẻ Flashcard (Min 5, Max 30)
+// Màn hình Sổ tay từ vựng cá nhân: quản lý từ đã lưu, phát âm và đóng gói vào Bộ thẻ Flashcard (Min 5, Max 100)
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -8,6 +8,8 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -25,6 +27,7 @@ import {
   AlertTriangle,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import {
   vocabularyService,
@@ -103,7 +106,7 @@ function SavedItemCard({
             <Text className="text-base font-black text-primary tracking-tight">{item.word}</Text>
             {item.ipa ? <Text className="text-xs text-textTertiary font-mono">/{item.ipa}/</Text> : null}
           </View>
-          <View className="flex-row gap-1.5 mt-1.5">
+          <View className="flex-row flex-wrap gap-1.5 mt-1.5">
             {item.part_of_speech ? (
               <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
                 <Text className="text-[10px] font-extrabold text-primary">{item.part_of_speech}</Text>
@@ -114,6 +117,17 @@ function SavedItemCard({
                 <Text className="text-[10px] font-extrabold text-success">{item.cefr}</Text>
               </View>
             ) : null}
+            {Array.isArray(item.speaking_sources) &&
+              item.speaking_sources.slice(0, 2).map((src, idx) => (
+                <View
+                  key={`spk-${idx}`}
+                  className="bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/25"
+                >
+                  <Text className="text-[10px] font-extrabold text-amber-700 dark:text-amber-400">
+                    Speaking {src.part ? `Part ${src.part}` : 'AI'}
+                  </Text>
+                </View>
+              ))}
           </View>
         </TouchableOpacity>
 
@@ -178,6 +192,7 @@ function SavedItemCard({
 export default function VocabularyNotebookScreen() {
   const { t, i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { colors } = useTheme()
   
   const insets = useSafeAreaInsets()
   const user = useAuthStore((state) => state.user)
@@ -185,8 +200,11 @@ export default function VocabularyNotebookScreen() {
 
   const [savedItems, setSavedItems] = useState<SavedMeaningItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [page] = useState(1)
+  const [page, setPage] = useState(1)
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [loadError, setLoadError] = useState(false)
   const [totalItems, setTotalItems] = useState(0)
   const [unsavingId, setUnsavingId] = useState<string | null>(null)
 
@@ -195,16 +213,25 @@ export default function VocabularyNotebookScreen() {
 
   const { data: myDecks = [], refetch: refetchDecks } = useMyEnrollmentsQuery(Boolean(userId))
 
-  const fetchSavedWords = useCallback(async (pageNum: number) => {
+  const fetchSavedWords = useCallback(async (pageNum: number, search: string) => {
     try {
       setIsLoading(true)
+      setLoadError(false)
       const res = await vocabularyService.getSavedVocabulary({
         page: pageNum,
         limit: ITEMS_PER_PAGE,
+        search: search || undefined,
       })
-      setSavedItems(res.items || [])
+      const incoming = res.items || []
+      // Trang 1 thay danh sách, các trang sau nối tiếp (không còn giới hạn 50 từ đầu tiên).
+      setSavedItems((prev) => {
+        if (pageNum === 1) return incoming
+        const seen = new Set(prev.map((item) => item.saved_id))
+        return [...prev, ...incoming.filter((item) => !seen.has(item.saved_id))]
+      })
       setTotalItems(res.pagination?.total || 0)
     } catch {
+      setLoadError(true)
       showToast({
         title: t('common.error'),
         message: t('vocabExtra.cannotLoadSavedWords'),
@@ -215,21 +242,34 @@ export default function VocabularyNotebookScreen() {
     }
   }, [t])
 
+  // Tìm kiếm chạy ở server (trễ 350 ms) và đưa danh sách về trang 1.
   useEffect(() => {
-    fetchSavedWords(page)
-  }, [fetchSavedWords, page])
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim())
+      setPage(1)
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [searchQuery])
 
-  const filteredItems = useMemo(() => {
-    if (!searchQuery.trim()) return savedItems
-    const q = searchQuery.toLowerCase().trim()
-    return savedItems.filter(
-      (it) =>
-        it.word.toLowerCase().includes(q) ||
-        it.meaning.toLowerCase().includes(q) ||
-        it.part_of_speech.toLowerCase().includes(q),
-    )
-  }, [savedItems, searchQuery])
+  useEffect(() => {
+    void fetchSavedWords(page, debouncedSearch)
+  }, [fetchSavedWords, page, debouncedSearch])
 
+  const handleRefresh = useCallback(async () => {
+    try {
+      setRefreshing(true)
+      setPage(1)
+      await Promise.all([
+        fetchSavedWords(1, debouncedSearch),
+        userId ? refetchDecks() : Promise.resolve(),
+      ])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [fetchSavedWords, debouncedSearch, userId, refetchDecks])
+
+  const filteredItems = savedItems
+  const hasMore = savedItems.length < totalItems
   const selectedWords = useMemo(() => {
     return savedItems.filter((item) => selectedWordIds.has(item.saved_id))
   }, [savedItems, selectedWordIds])
@@ -325,7 +365,10 @@ export default function VocabularyNotebookScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top']}
+    >
       
       <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
@@ -406,10 +449,23 @@ export default function VocabularyNotebookScreen() {
         )}
       </View>
 
-      {isLoading ? (
+      <View className="flex-1 bg-background">
+      {isLoading && savedItems.length === 0 ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text className="mt-2 text-xs text-textSecondary font-medium">{t('vocabExtra.loadingNotebook')}</Text>
+        </View>
+      ) : loadError && savedItems.length === 0 ? (
+        <View className="flex-1 items-center justify-center px-8">
+          <Text accessibilityRole="alert" className="text-sm font-bold text-textPrimary text-center">{t('vocabExtra.cannotLoadSavedWords')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            className="mt-4 bg-primary px-6 py-3 rounded-2xl"
+            onPress={() => void fetchSavedWords(1, debouncedSearch)}
+            activeOpacity={0.85}
+          >
+            <Text className="text-white text-xs font-bold">{t('common.retry', { defaultValue: 'Thử lại' })}</Text>
+          </TouchableOpacity>
         </View>
       ) : filteredItems.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
@@ -433,12 +489,35 @@ export default function VocabularyNotebookScreen() {
         <FlatList
           data={filteredItems}
           keyExtractor={(item) => item.saved_id}
+          onEndReachedThreshold={0.4}
+          onEndReached={() => {
+            if (hasMore && !isLoading) setPage((current) => current + 1)
+          }}
+          ListHeaderComponent={
+            totalItems > 0 && totalItems < MIN_DECK_WORDS ? (
+              <View className="bg-amber-500/10 border border-amber-500/25 rounded-2xl px-3.5 py-2.5 flex-row items-center gap-2">
+                <Sparkles size={15} color="#d97706" />
+                <Text className="flex-1 text-xs font-semibold text-amber-800 dark:text-amber-300 leading-4">
+                  {t('vocabExtra.notebookMinPackageHint', { min: MIN_DECK_WORDS, current: totalItems })}
+                </Text>
+              </View>
+            ) : undefined
+          }
+          ListFooterComponent={isLoading && !refreshing && savedItems.length > 0 ? <ActivityIndicator color={colors.primary} /> : undefined}
           contentContainerStyle={{
             padding: 16,
             gap: 12,
             paddingBottom: selectedCount > 0 ? 110 : 32,
           }}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
           renderItem={({ item }) => {
             const isSelected = selectedWordIds.has(item.saved_id)
             const isMaxReached = selectedCount >= MAX_DECK_WORDS && !isSelected
@@ -503,12 +582,13 @@ export default function VocabularyNotebookScreen() {
           </View>
         </View>
       )}
+      </View>
 
       <AddSavedWordsToDeckModal
         visible={isAddToDeckModalOpen}
         onClose={() => setIsAddToDeckModalOpen(false)}
         selectedWords={selectedWords}
-        existingDecks={myDecks}
+        existingDecks={myDecks.filter((d) => (d.creator_type || 'USER').toUpperCase() !== 'SYSTEM')}
         userId={userId}
         onSuccess={handleAddToDeckSuccess}
       />

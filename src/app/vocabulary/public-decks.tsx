@@ -1,5 +1,5 @@
 // Màn hình Bộ thẻ cộng đồng & Bộ thẻ đã lưu hỗ trợ đổi Công khai/Riêng tư, xóa/hủy lưu, lọc người tạo và sắp xếp ngày tạo trên di động
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   View,
   Text,
@@ -7,12 +7,15 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter, useLocalSearchParams } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { ChevronLeft, Globe, Search, X, Bookmark, Sparkles } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import {
   usePublicDecksQuery,
@@ -36,6 +39,7 @@ export default function PublicDecksScreen() {
   const router = useRouter()
   const params = useLocalSearchParams<{ tab?: string }>()
   const { i18n } = useTranslation()
+  const { colors } = useTheme()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
 
   const user = useAuthStore((state) => state.user)
@@ -152,11 +156,17 @@ export default function PublicDecksScreen() {
     userId,
   ])
 
-  const handleRefresh = async () => {
-    setRefreshing(true)
-    await Promise.all([refetchPublic(), userId ? refetchEnrolled() : Promise.resolve()])
-    setRefreshing(false)
-  }
+  const handleRefresh = useCallback(async () => {
+    try {
+      setRefreshing(true)
+      await Promise.all([
+        refetchPublic(),
+        userId ? refetchEnrolled() : Promise.resolve(),
+      ])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refetchPublic, userId, refetchEnrolled])
 
   const handleOpenDeck = (deckId: string) => {
     if (!deckId) return
@@ -169,7 +179,10 @@ export default function PublicDecksScreen() {
   const isLoading = activeTab === 'COMMUNITY' ? loadingPublic : loadingEnrolled
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top']}
+    >
       <View className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -209,6 +222,7 @@ export default function PublicDecksScreen() {
         </View>
       </View>
 
+      <View className="flex-1 bg-background">
       <View className="px-4 pt-4 pb-1">
         <View className="flex-row bg-surface p-1 rounded-2xl border border-border/80 mb-3">
           <TouchableOpacity
@@ -298,8 +312,14 @@ export default function PublicDecksScreen() {
           keyExtractor={(item, idx) => String(item._id || item.id || idx)}
           contentContainerClassName="px-4 pt-1 pb-12 gap-3"
           showsVerticalScrollIndicator={false}
-          refreshing={refreshing}
-          onRefresh={handleRefresh}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
           renderItem={({ item }) => {
             const deckId = String(item._id || item.id || '')
             const isOwner = Boolean(userId && item.creator_id && String(item.creator_id) === userId)
@@ -315,7 +335,7 @@ export default function PublicDecksScreen() {
                 onSave={activeTab === 'COMMUNITY' ? handleEnrollDeck : undefined}
                 onToggleVisibility={isOwner ? handleToggleVisibility : undefined}
                 onDelete={
-                  activeTab === 'SAVED' || isOwner
+                  activeTab === 'SAVED' || isOwner || isEnrolled
                     ? (deck) => handleDeleteOrUnenrollDeck(deck)
                     : undefined
                 }
@@ -349,6 +369,7 @@ export default function PublicDecksScreen() {
           }
         />
       )}
+      </View>
     </SafeAreaView>
   )
 }

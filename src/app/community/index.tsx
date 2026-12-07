@@ -11,7 +11,9 @@ import {
   Keyboard,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
+  TouchableOpacity,
   type GestureResponderEvent,
   type KeyboardEvent,
 } from 'react-native'
@@ -88,10 +90,13 @@ export default function CommunityScreen() {
   const locale = i18n.language === 'en' ? 'en-US' : 'vi-VN'
   const insets = useSafeAreaInsets()
   const currentUser = useAuthStore((s) => s.user)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
 
   const [inputText, setInputText] = useState('')
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false)
   const [activeReaction, setActiveReaction] = useState<ActiveReactionState | null>(null)
+  const [reactionDetailMessage, setReactionDetailMessage] = useState<ChatMessage | null>(null)
+  const [isRoomInfoVisible, setIsRoomInfoVisible] = useState(false)
   const [isPickerVisible, setIsPickerVisible] = useState(false)
   const [isUploadingImages, setIsUploadingImages] = useState(false)
   const [viewerImages, setViewerImages] = useState<string[]>([])
@@ -110,6 +115,7 @@ export default function CommunityScreen() {
     messages,
     pinnedMessages,
     room,
+    eligibility,
     isLoading,
     isConnected,
     onlineCount,
@@ -122,12 +128,20 @@ export default function CommunityScreen() {
     refreshData,
     sendMessage,
     deleteMessage,
+    pinMessage,
+    unpinMessage,
     reactToMessage,
     sendTyping,
   } = useCommunityChat()
 
   const myUserId = currentUser?.user_id
-  const canDeleteOthers = currentUser?.role === 'ADMIN'
+  const isAdmin = currentUser?.role === 'ADMIN' || eligibility?.role === 'ADMIN'
+  const isMod = eligibility?.role === 'MODERATOR' || eligibility?.member?.role === 'MODERATOR'
+  const modPerms = eligibility?.member?.moderator_permissions
+  const canDeleteOthers = isAdmin || Boolean(isMod && modPerms?.can_delete_messages)
+  const canPin = isAdmin || Boolean(isMod && modPerms?.can_pin_messages)
+  const isPrivileged = isAdmin || isMod
+  const isRoomLocked = Boolean(room && room.is_chat_enabled === false)
   const invertedMessages = useMemo(() => [...messages].reverse(), [messages])
 
   const scrollToLatest = (animated = true) => {
@@ -307,14 +321,18 @@ export default function CommunityScreen() {
         isMe={item.sender_id === myUserId}
         myUserId={myUserId}
         canDeleteOthers={canDeleteOthers}
+        canPin={canPin}
         dateLabel={dateLabel}
         showSenderHeader={showSenderHeader}
         showAvatar={!isGroupedBelow}
         isGroupedBelow={isGroupedBelow}
         onReply={setReplyTo}
         onDelete={handleDeleteMessage}
+        onPin={pinMessage}
+        onUnpin={unpinMessage}
         onQuickLike={handleQuickLike}
         onOpenReactionPicker={handleOpenReactionPicker}
+        onOpenReactionDetails={setReactionDetailMessage}
         onOpenImageViewer={handleOpenImageViewer}
         onPressBubble={() => {
           if (activeReaction) setActiveReaction(null)
@@ -331,6 +349,9 @@ export default function CommunityScreen() {
         onlineCount={onlineCount}
         pinnedMessages={pinnedMessages}
         errorBanner={errorBanner}
+        canPin={canPin}
+        onUnpin={unpinMessage}
+        onOpenRoomInfo={() => setIsRoomInfoVisible(true)}
         onBack={() => router.back()}
         onRefresh={refreshData}
       />
@@ -396,6 +417,10 @@ export default function CommunityScreen() {
               isUploadingImages={isUploadingImages}
               isKeyboardVisible={isKeyboardVisible}
               bottomInset={insets.bottom}
+              isAuthenticated={isAuthenticated}
+              eligibility={eligibility}
+              isRoomLocked={isRoomLocked}
+              isPrivileged={isPrivileged}
               onChangeText={handleTextChange}
               onFocus={() => {
                 setTimeout(() => {
@@ -464,6 +489,103 @@ export default function CommunityScreen() {
               />
             </View>
           )}
+        </Pressable>
+      </Modal>
+
+      {/* Reaction Details Modal */}
+      <Modal
+        visible={Boolean(reactionDetailMessage)}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setReactionDetailMessage(null)}
+      >
+        <Pressable
+          className="flex-1 bg-black/45 justify-end"
+          onPress={() => setReactionDetailMessage(null)}
+        >
+          <Pressable
+            className="bg-surface rounded-t-3xl p-5 border-t border-border max-h-[60%]"
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View className="flex-row items-center justify-between mb-3">
+              <Text className="text-base font-bold text-textPrimary">
+                {t('communityExtra.reactionsTitle', { defaultValue: 'Cảm xúc tin nhắn' })}
+              </Text>
+              <TouchableOpacity onPress={() => setReactionDetailMessage(null)}>
+                <Text className="text-primary font-semibold">{t('common.close', { defaultValue: 'Đóng' })}</Text>
+              </TouchableOpacity>
+            </View>
+            <ScrollView className="max-h-72">
+              {(reactionDetailMessage?.reactions || [])
+                .filter((r) => r.count > 0)
+                .map((reaction) => (
+                  <View key={reaction.emoji} className="mb-3 pb-2 border-b border-border/60">
+                    <Text className="text-sm font-bold text-textPrimary mb-1">
+                      {reaction.emoji} · {reaction.count}
+                    </Text>
+                    {reaction.users && reaction.users.length > 0 ? (
+                      reaction.users.map((u) => (
+                        <Text key={u.user_id} className="text-xs text-textSecondary py-0.5">
+                          • {u.user_name}
+                        </Text>
+                      ))
+                    ) : (
+                      <Text className="text-xs text-textSecondary">
+                        {reaction.user_ids.length} {t('communityExtra.membersLabel', { defaultValue: 'thành viên' })}
+                      </Text>
+                    )}
+                  </View>
+                ))}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Room Info Modal */}
+      <Modal
+        visible={isRoomInfoVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsRoomInfoVisible(false)}
+      >
+        <Pressable
+          className="flex-1 bg-black/45 justify-center px-6"
+          onPress={() => setIsRoomInfoVisible(false)}
+        >
+          <Pressable
+            className="bg-surface rounded-3xl p-5 border border-border gap-2.5"
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Text className="text-base font-bold text-textPrimary">
+              {room?.title || t('communityExtra.defaultCommunityRoom')}
+            </Text>
+            <Text className="text-xs text-textSecondary">
+              {t('communityExtra.onlineStudents', { count: onlineCount })}
+            </Text>
+            <Text className="text-xs text-textSecondary">
+              {t('communityExtra.chatStatusLabel', { defaultValue: 'Trạng thái phòng' })}:{' '}
+              {isRoomLocked
+                ? t('communityExtra.roomLockedShort', { defaultValue: 'Đang tạm khóa' })
+                : t('communityExtra.roomOpenShort', { defaultValue: 'Đang mở' })}
+            </Text>
+            {room?.slow_mode_seconds ? (
+              <Text className="text-xs text-textSecondary">
+                Slow mode: {room.slow_mode_seconds}s
+              </Text>
+            ) : null}
+            <Text className="text-xs text-textSecondary">
+              {t('communityExtra.pinnedCountLabel', { defaultValue: 'Tin nhắn đã ghim' })}:{' '}
+              {pinnedMessages.length}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setIsRoomInfoVisible(false)}
+              className="mt-2 bg-primary py-2.5 rounded-xl items-center"
+            >
+              <Text className="text-white font-bold text-xs">
+                {t('common.close', { defaultValue: 'Đóng' })}
+              </Text>
+            </TouchableOpacity>
+          </Pressable>
         </Pressable>
       </Modal>
     </SafeAreaView>

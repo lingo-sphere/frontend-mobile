@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 export function WritingAction({
   label,
   onPress,
@@ -14,6 +14,7 @@ export function WritingAction({
   busy?: boolean
   secondary?: boolean
 }) {
+  const { colors } = useTheme()
   return (
     <TouchableOpacity
       accessibilityRole="button"
@@ -27,7 +28,8 @@ export function WritingAction({
     >
       {busy ? (
         <ActivityIndicator
-          color={secondary ? theme.colors.textPrimary : '#fff'}
+          size="small"
+          color={secondary ? colors.textPrimary : '#fff'}
         />
       ) : (
         <Text
@@ -58,8 +60,8 @@ export function WritingError({
   retryLabel?: string
 }) {
   return (
-    <View className="rounded-xl border border-rose-300 bg-surface p-3 gap-2">
-      <Text accessibilityRole="alert" className="text-sm text-rose-700">
+    <View className="rounded-xl border border-error/30 bg-surface p-3 gap-2">
+      <Text accessibilityRole="alert" className="text-sm text-error">
         {message}
       </Text>
       {!!onRetry && (

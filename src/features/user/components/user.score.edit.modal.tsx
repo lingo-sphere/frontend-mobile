@@ -1,13 +1,15 @@
-// Modal chọn mục tiêu điểm TOEIC cho cả 2 kỹ năng (LR) và 4 kỹ năng (LR + SW) đồng bộ với Backend trên di động
+// Modal chọn mục tiêu điểm TOEIC và nhập điểm hiện tại (2 kỹ năng LR / 4 kỹ năng LR + SW) đồng bộ với Web trên di động
 import { useMemo, useState } from 'react'
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Check, Headphones, Sparkles } from 'lucide-react-native'
+import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { userService } from '@/features/user/services/user.service'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
@@ -22,8 +24,15 @@ interface UserScoreEditModalProps {
   onClose: () => void
 }
 
+function clampScore(raw: string, max: number): number {
+  const parsed = Number.parseInt(raw.replace(/[^\d]/g, ''), 10)
+  if (!Number.isFinite(parsed) || parsed < 0) return 0
+  return Math.min(max, parsed)
+}
+
 export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps) {
   const { t, i18n } = useTranslation()
+  const { colors } = useTheme()
   const isVi = i18n.language !== 'en'
   const user = useAuthStore((state) => state.user)
   const setUser = useAuthStore((state) => state.setUser)
@@ -33,7 +42,7 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
 
   const remote2SkillsScore =
     typeof user?.target_toeic_2skills_score === 'number' && user.target_toeic_2skills_score > 0
-      ? user.target_toeic_2skills_score
+      ? Math.min(990, user.target_toeic_2skills_score)
       : user?.placement_skills_type !== '4SKILLS' &&
           typeof user?.target_toeic_score === 'number' &&
           user.target_toeic_score > 0 &&
@@ -43,16 +52,29 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
 
   const remote4SkillsScore =
     typeof user?.target_toeic_4skills_score === 'number' && user.target_toeic_4skills_score > 0
-      ? user.target_toeic_4skills_score
+      ? Math.min(990, user.target_toeic_4skills_score)
       : user?.placement_skills_type === '4SKILLS' &&
           typeof user?.target_toeic_score === 'number' &&
           user.target_toeic_score > 0
-        ? user.target_toeic_score
-        : 1000
+        ? Math.min(990, user.target_toeic_score)
+        : 700
 
   const [draftSkillsType, setDraftSkillsType] = useState<TargetSkillsType | null>(null)
   const [draft2SkillsScore, setDraft2SkillsScore] = useState<number | null>(null)
   const [draft4SkillsScore, setDraft4SkillsScore] = useState<number | null>(null)
+  const [customTargetInput, setCustomTargetInput] = useState<string>('')
+  const [listeningInput, setListeningInput] = useState<string>(
+    user?.placement_listening_score != null ? String(user.placement_listening_score) : '',
+  )
+  const [readingInput, setReadingInput] = useState<string>(
+    user?.placement_reading_score != null ? String(user.placement_reading_score) : '',
+  )
+  const [speakingInput, setSpeakingInput] = useState<string>(
+    user?.placement_speaking_score != null ? String(user.placement_speaking_score) : '',
+  )
+  const [writingInput, setWritingInput] = useState<string>(
+    user?.placement_writing_score != null ? String(user.placement_writing_score) : '',
+  )
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const skillsType = draftSkillsType ?? remoteSkillsType
@@ -63,6 +85,7 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
     setDraftSkillsType(null)
     setDraft2SkillsScore(null)
     setDraft4SkillsScore(null)
+    setCustomTargetInput('')
   }
 
   const handleClose = () => {
@@ -85,38 +108,57 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
   const milestones4Skills = useMemo(
     () => [
       {
+        score: 500,
+        desc: isVi ? 'Nền tảng 4 kỹ năng (L&R 500/990 + S&W ~180/400)' : 'Foundation 4 Skills (L&R 500/990 + S&W ~180/400)',
+      },
+      {
+        score: 600,
+        desc: isVi ? 'Trung cấp toàn diện (L&R 600/990 + S&W ~220/400)' : 'Intermediate 4 Skills (L&R 600/990 + S&W ~220/400)',
+      },
+      {
         score: 700,
-        desc: isVi ? 'Nền tảng 4 kỹ năng (LR ~500 + SW ~200)' : 'Foundation 4 Skills (LR ~500 + SW ~200)',
+        desc: isVi ? 'Khá giỏi 4 kỹ năng (L&R 700/990 + S&W ~260/400)' : 'Upper-Intermediate (L&R 700/990 + S&W ~260/400)',
       },
       {
-        score: 850,
-        desc: isVi ? 'Trung cấp toàn diện (LR ~600 + SW ~250)' : 'Intermediate 4 Skills (LR ~600 + SW ~250)',
+        score: 800,
+        desc: isVi ? 'Chuyên nghiệp đa quốc gia (L&R 800/990 + S&W ~310/400)' : 'Professional (L&R 800/990 + S&W ~310/400)',
       },
       {
-        score: 1000,
-        desc: isVi ? 'Khá giỏi 4 kỹ năng (LR ~700 + SW ~300)' : 'Upper-Intermediate (LR ~700 + SW ~300)',
+        score: 880,
+        desc: isVi ? 'Thành thạo cao cấp (L&R 880/990 + S&W ~350/400)' : 'Advanced Mastery (L&R 880/990 + S&W ~350/400)',
       },
       {
-        score: 1150,
-        desc: isVi ? 'Chuyên nghiệp đa quốc gia (LR ~800 + SW ~350)' : 'Professional (LR ~800 + SW ~350)',
-      },
-      {
-        score: 1250,
-        desc: isVi ? 'Thành thạo cao cấp (LR ~880 + SW ~370)' : 'Advanced Mastery (LR ~880 + SW ~370)',
-      },
-      {
-        score: 1350,
-        desc: isVi ? 'Xuất sắc chuẩn bản ngữ (LR ~960 + SW ~390)' : 'Near-Native Excellence (LR ~960 + SW ~390)',
+        score: 950,
+        desc: isVi ? 'Xuất sắc chuẩn bản ngữ (L&R 950/990 + S&W ~380/400)' : 'Near-Native Excellence (L&R 950/990 + S&W ~380/400)',
       },
     ],
     [isVi],
   )
 
   const is4Skills = skillsType === '4SKILLS'
+  const maxTargetScore = 990
   const activeMilestones = is4Skills ? milestones4Skills : milestones2Skills
-  const activeSelectedScore = is4Skills ? selected4SkillsScore : selected2SkillsScore
+  const activeSelectedScore = customTargetInput.trim()
+    ? clampScore(customTargetInput, maxTargetScore)
+    : is4Skills
+      ? selected4SkillsScore
+      : selected2SkillsScore
+
+  const hasManualCurrentScores = Boolean(
+    listeningInput.trim() ||
+      readingInput.trim() ||
+      (is4Skills && (speakingInput.trim() || writingInput.trim())),
+  )
+
+  const manualListening = clampScore(listeningInput, 495)
+  const manualReading = clampScore(readingInput, 495)
+  const manualSpeaking = is4Skills ? clampScore(speakingInput, 200) : 0
+  const manualWriting = is4Skills ? clampScore(writingInput, 200) : 0
+  const manualLrTotal = Math.min(990, manualListening + manualReading)
+  const manualSwTotal = is4Skills ? Math.min(400, manualSpeaking + manualWriting) : 0
 
   const handleSelectScore = (score: number) => {
+    setCustomTargetInput('')
     if (is4Skills) {
       setDraft4SkillsScore(score)
     } else {
@@ -125,14 +167,58 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
   }
 
   const handleSave = async () => {
+    if (activeSelectedScore <= 0 || activeSelectedScore > maxTargetScore) {
+      showToast({
+        type: 'warning',
+        message: isVi
+          ? `Điểm mục tiêu L&R phải nằm trong khoảng 1 - ${maxTargetScore}.`
+          : `L&R target score must be between 1 and ${maxTargetScore}.`,
+      })
+      return
+    }
+    if (hasManualCurrentScores && manualLrTotal > 0 && activeSelectedScore <= manualLrTotal) {
+      showToast({
+        type: 'warning',
+        message: isVi
+          ? `Điểm mục tiêu L&R (${activeSelectedScore}) cần cao hơn điểm L&R hiện tại (${manualLrTotal}).`
+          : `L&R target score (${activeSelectedScore}) must exceed your current L&R score (${manualLrTotal}).`,
+      })
+      return
+    }
+
     try {
       setIsSubmitting(true)
-      const payload = {
+      const next2SkillsTarget = Math.min(990, is4Skills ? selected2SkillsScore : activeSelectedScore)
+      const next4SkillsTarget = Math.min(990, is4Skills ? activeSelectedScore : selected4SkillsScore)
+
+      const payload: Record<string, unknown> = {
         placement_skills_type: skillsType,
         target_toeic_score: activeSelectedScore,
-        target_toeic_2skills_score: selected2SkillsScore,
-        target_toeic_4skills_score: selected4SkillsScore,
+        target_toeic_2skills_score: next2SkillsTarget,
+        target_toeic_4skills_score: next4SkillsTarget,
       }
+
+      if (hasManualCurrentScores) {
+        payload.is_score_manually_edited = true
+        payload.placement_test_score = manualLrTotal
+        payload.current_estimated_score = manualLrTotal
+        payload.placement_listening_score = manualListening
+        payload.placement_reading_score = manualReading
+        if (is4Skills) {
+          payload.placement_speaking_score = manualSpeaking
+          payload.placement_writing_score = manualWriting
+          payload.placement_4skills_test_score = manualLrTotal
+          payload.placement_4skills_listening_score = manualListening
+          payload.placement_4skills_reading_score = manualReading
+          payload.placement_4skills_speaking_score = manualSpeaking
+          payload.placement_4skills_writing_score = manualWriting
+        } else {
+          payload.placement_2skills_test_score = manualLrTotal
+          payload.placement_2skills_listening_score = manualListening
+          payload.placement_2skills_reading_score = manualReading
+        }
+      }
+
       await userService.updateProfile(payload)
 
       if (user) {
@@ -141,8 +227,32 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
           placement_skills_type: skillsType,
           target_score: activeSelectedScore,
           target_toeic_score: activeSelectedScore,
-          target_toeic_2skills_score: selected2SkillsScore,
-          target_toeic_4skills_score: selected4SkillsScore,
+          target_toeic_2skills_score: next2SkillsTarget,
+          target_toeic_4skills_score: next4SkillsTarget,
+          ...(hasManualCurrentScores
+            ? {
+                is_score_manually_edited: true,
+                placement_test_score: manualLrTotal,
+                current_estimated_score: manualLrTotal,
+                placement_listening_score: manualListening,
+                placement_reading_score: manualReading,
+                ...(is4Skills
+                  ? {
+                      placement_speaking_score: manualSpeaking,
+                      placement_writing_score: manualWriting,
+                      placement_4skills_test_score: manualLrTotal,
+                      placement_4skills_listening_score: manualListening,
+                      placement_4skills_reading_score: manualReading,
+                      placement_4skills_speaking_score: manualSpeaking,
+                      placement_4skills_writing_score: manualWriting,
+                    }
+                  : {
+                      placement_2skills_test_score: manualLrTotal,
+                      placement_2skills_listening_score: manualListening,
+                      placement_2skills_reading_score: manualReading,
+                    }),
+              }
+            : {}),
         })
       }
 
@@ -164,8 +274,8 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
       title={t('modals.editScoreTitle')}
       subtitle={
         isVi
-          ? 'Chọn hệ 2 kỹ năng (LR) hoặc 4 kỹ năng (LR + SW) và mức điểm mục tiêu'
-          : 'Choose 2-Skills (LR) or 4-Skills (LR + SW) and your target score'
+          ? 'Chọn hệ 2 kỹ năng (LR) hoặc 4 kỹ năng (LR + SW), nhập điểm hiện tại & mục tiêu'
+          : 'Choose 2-Skills (LR) or 4-Skills (LR + SW), current scores & target score'
       }
       footer={
         <View className="flex-row gap-2.5">
@@ -204,22 +314,109 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
             {
               value: '2SKILLS' as const,
               label: isVi ? 'TOEIC 2 Kỹ năng' : 'TOEIC 2 Skills',
-              subtitle: isVi ? 'Nghe & Đọc • Tối đa 990' : 'L&R • Max 990',
+              subtitle: isVi ? 'Nghe & Đọc • L&R /990' : 'L&R • Max 990',
               icon: Headphones,
             },
             {
               value: '4SKILLS' as const,
               label: isVi ? 'TOEIC 4 Kỹ năng' : 'TOEIC 4 Skills',
-              subtitle: isVi ? 'LR + Nói & Viết • Tối đa 1390' : 'LR + SW • Max 1390',
+              subtitle: 'L&R /990 + S&W /400',
               icon: Sparkles,
             },
           ]}
         />
       </View>
 
+      {/* Nhập điểm hiện tại thủ công chuẩn ETS tách L&R (/990) và S&W (/400) */}
+      <View className="mb-3.5 p-3.5 rounded-2xl bg-surfaceSubtle border border-border gap-2.5">
+        <View className="flex-row items-center justify-between gap-2">
+          <Text className="text-xs font-extrabold text-textPrimary">
+            {isVi ? 'Điểm hiện tại (tùy chọn)' : 'Current scores (optional)'}
+          </Text>
+          {hasManualCurrentScores ? (
+            <Text className="text-[11px] font-black text-primary">
+              {is4Skills
+                ? `L&R ${manualLrTotal}/990 • S&W ${manualSwTotal}/400`
+                : `${manualLrTotal}/990`}
+            </Text>
+          ) : null}
+        </View>
+        <View className="flex-row gap-2">
+          <View className="flex-1 gap-1">
+            <Text className="text-[10px] font-bold text-textSecondary">Listening (0-495)</Text>
+            <TextInput
+              value={listeningInput}
+              onChangeText={setListeningInput}
+              keyboardType="number-pad"
+              maxLength={3}
+              placeholder="0"
+              placeholderTextColor={colors.textTertiary}
+              className="bg-background border border-border rounded-xl px-3 py-2 text-xs font-bold text-textPrimary"
+            />
+          </View>
+          <View className="flex-1 gap-1">
+            <Text className="text-[10px] font-bold text-textSecondary">Reading (0-495)</Text>
+            <TextInput
+              value={readingInput}
+              onChangeText={setReadingInput}
+              keyboardType="number-pad"
+              maxLength={3}
+              placeholder="0"
+              placeholderTextColor={colors.textTertiary}
+              className="bg-background border border-border rounded-xl px-3 py-2 text-xs font-bold text-textPrimary"
+            />
+          </View>
+        </View>
+        {is4Skills ? (
+          <View className="flex-row gap-2">
+            <View className="flex-1 gap-1">
+              <Text className="text-[10px] font-bold text-textSecondary">Speaking (0-200)</Text>
+              <TextInput
+                value={speakingInput}
+                onChangeText={setSpeakingInput}
+                keyboardType="number-pad"
+                maxLength={3}
+                placeholder="0"
+                placeholderTextColor={colors.textTertiary}
+                className="bg-background border border-border rounded-xl px-3 py-2 text-xs font-bold text-textPrimary"
+              />
+            </View>
+            <View className="flex-1 gap-1">
+              <Text className="text-[10px] font-bold text-textSecondary">Writing (0-200)</Text>
+              <TextInput
+                value={writingInput}
+                onChangeText={setWritingInput}
+                keyboardType="number-pad"
+                maxLength={3}
+                placeholder="0"
+                placeholderTextColor={colors.textTertiary}
+                className="bg-background border border-border rounded-xl px-3 py-2 text-xs font-bold text-textPrimary"
+              />
+            </View>
+          </View>
+        ) : null}
+
+        <View className="gap-1 pt-1">
+          <Text className="text-[10px] font-bold text-textSecondary">
+            {isVi
+              ? `Hoặc nhập điểm mục tiêu L&R tùy chỉnh (tối đa ${maxTargetScore})`
+              : `Or enter custom L&R target score (max ${maxTargetScore})`}
+          </Text>
+          <TextInput
+            value={customTargetInput}
+            onChangeText={setCustomTargetInput}
+            keyboardType="number-pad"
+            maxLength={3}
+            placeholder={String(activeSelectedScore)}
+            placeholderTextColor={colors.textTertiary}
+            className="bg-background border border-border rounded-xl px-3 py-2 text-xs font-bold text-textPrimary"
+          />
+        </View>
+      </View>
+
       <View className="gap-2 pb-2">
         {activeMilestones.map((item) => {
-          const isSelected = activeSelectedScore === item.score
+          const isSelected = !customTargetInput.trim() && activeSelectedScore === item.score
 
           return (
             <AnimatedPressable

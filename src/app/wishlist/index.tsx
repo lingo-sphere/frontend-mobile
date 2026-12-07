@@ -9,6 +9,7 @@ import {
   Image,
   ActivityIndicator,
   RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
@@ -197,7 +198,10 @@ export default function WishlistScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top']}
+    >
       <View className="flex-row items-center px-4 py-3.5 border-b border-slate-100 bg-surface shadow-xs">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -234,7 +238,8 @@ export default function WishlistScreen() {
         />
       </View>
 
-      {isLoading ? (
+      <View className="flex-1 bg-background">
+        {isLoading ? (
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text className="mt-3 text-sm font-bold text-slate-500">{t('wishlist.loading')}</Text>
@@ -479,7 +484,8 @@ export default function WishlistScreen() {
             )}
           </View>
         </View>
-      )}
+        )}
+      </View>
     </SafeAreaView>
   )
 }

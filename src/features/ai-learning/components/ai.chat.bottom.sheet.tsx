@@ -36,7 +36,9 @@ import {
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { MarkdownText } from '@/components/ui/markdown/markdown.text'
+import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAiQuotaQuery, useAiChatMutation } from '@/features/ai-learning/hooks/use.ai.query'
+import { isAiQuotaExhausted, prepareAiChatSubmission } from '@/features/ai-learning/lib/ai.chat.utils'
 import type { AiChatMessage } from '@/features/ai-learning/services/ai.service'
 
 interface AiChatBottomSheetProps {
@@ -209,20 +211,27 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
     setErrorMessage(null)
   }
 
-  const handleSendMessage = (textToSend?: string) => {
-    const text = (textToSend || inputText).trim()
-    if (!text || chatMutation.isPending) return
+  const currentUser = useAuthStore((st) => st.user)
+  const isPremiumUser = Boolean(currentUser?.is_premium || quotaData?.is_premium)
+  const isUnlimitedUser = Boolean(isPremiumUser || quotaData?.chat?.is_unlimited)
+  const isOutOfQuota = isAiQuotaExhausted(isPremiumUser, isUnlimitedUser, quotaData?.chat?.remaining ?? 5)
+
+  const handleSendMessage = (textToSend?: string, isRetry = false) => {
+    const raw = (textToSend ?? inputText).trim()
+    if ((!raw && !isRetry) || chatMutation.isPending) return
+    if (isOutOfQuota) {
+      setErrorMessage(t('aiScreen.outOfQuotaMsg', { defaultValue: 'Bạn đã dùng hết lượt hỏi AI hôm nay.' }))
+      return
+    }
 
     setErrorMessage(null)
-    const userMsg: AiChatMessage = { role: 'user', content: text }
-    const updatedMessages = [...messages, userMsg]
-    setMessages(updatedMessages)
-    setInputText('')
-
-    const historyForApi = updatedMessages.slice(1, -1)
+    const { nextMessages, messageToSend, historyForApi } = prepareAiChatSubmission(messages, raw, isRetry)
+    if (!messageToSend) return
+    setMessages(nextMessages)
+    if (!isRetry) setInputText('')
 
     chatMutation.mutate(
-      { message: text, history: historyForApi },
+      { message: messageToSend, history: historyForApi },
       {
         onSuccess: (data) => {
           setMessages((prev) => [
@@ -241,7 +250,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
   }
 
   const remainingQuota = quotaData?.chat.remaining ?? 5
-  const isUnlimited = quotaData?.chat.is_unlimited || quotaData?.is_premium
+  const isUnlimited = isUnlimitedUser
 
   const suggestedPrompts = [
     { icon: '🎯', text: t('aiScreen.suggestedPrompt1') },
@@ -452,7 +461,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
                   <AlertCircle size={15} color="#e11d48" />
                   <Text className="flex-1 text-xs text-rose-800 font-semibold">{errorMessage}</Text>
                   <TouchableOpacity
-                    onPress={() => handleSendMessage(messages[messages.length - 1]?.content)}
+                    onPress={() => handleSendMessage(undefined, true)}
                     className="flex-row items-center gap-1 px-2.5 py-1 rounded-xl bg-rose-100 border border-rose-300"
                     activeOpacity={0.7}
                   >
@@ -530,7 +539,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
                       : null,
                   ]}
                   onPress={() => handleSendMessage()}
-                  disabled={!inputText.trim() || chatMutation.isPending}
+                  disabled={!inputText.trim() || chatMutation.isPending || isOutOfQuota}
                   activeOpacity={0.85}
                   accessibilityLabel={t('aiScreen.send')}
                 >

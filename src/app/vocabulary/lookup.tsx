@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   FlatList,
   ActivityIndicator,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
@@ -18,13 +19,16 @@ import {
   Clock,
   Trash2,
   BookOpen,
+  Volume2,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { useAuthStore } from '@/features/auth/store/auth.store'
+import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   vocabularyService,
   type LookupResultItem,
 } from '@/features/vocabulary/services/vocabulary.service'
+import { VocabularyDetailModal } from '@/features/vocabulary/components/vocabulary.detail.modal'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 
 export default function DictionaryLookupScreen() {
@@ -32,12 +36,15 @@ export default function DictionaryLookupScreen() {
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id
 
+  const { playPronunciation } = useImperativeAudioPlayer()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<LookupResultItem[]>([])
   const [isLoading, setIsLoading] = useState(false)
+  const [lookupError, setLookupError] = useState(false)
   const [history, setHistory] = useState<string[]>([])
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [savingId, setSavingId] = useState<string | null>(null)
+  const [selectedWordId, setSelectedWordId] = useState<string | null>(null)
 
   useEffect(() => {
     if (userId) {
@@ -54,8 +61,10 @@ export default function DictionaryLookupScreen() {
   }, [userId])
 
   useEffect(() => {
-    if (!query.trim()) {
+    // Web chỉ tra khi có ít nhất 2 ký tự, tránh gọi API cho từng chữ cái.
+    if (query.trim().length < 2) {
       setResults([])
+      setLookupError(false)
       setIsLoading(false)
       return
     }
@@ -63,13 +72,10 @@ export default function DictionaryLookupScreen() {
     const timer = setTimeout(async () => {
       try {
         setIsLoading(true)
+        setLookupError(false)
         const res = await vocabularyService.lookup(query.trim(), 10)
         setResults(res.results || [])
         if (userId && res.results && res.results.length > 0) {
-          vocabularyService
-            .saveSearchHistory(userId, { searchQuery: query.trim() })
-            .catch(() => {})
-
           // Kiểm tra xem các từ tìm được đã được lưu trong sổ tay từ trước hay chưa
           Promise.all(
             res.results.map((item) =>
@@ -90,7 +96,9 @@ export default function DictionaryLookupScreen() {
             .catch(() => {})
         }
       } catch {
+        // Lỗi mạng/dịch vụ khác với \"không có kết quả\": báo riêng để người học thử lại.
         setResults([])
+        setLookupError(true)
       } finally {
         setIsLoading(false)
       }
@@ -98,6 +106,19 @@ export default function DictionaryLookupScreen() {
 
     return () => clearTimeout(timer)
   }, [query, userId])
+
+  const handleOpenWordDetail = (item: LookupResultItem) => {
+    setSelectedWordId(item.id)
+    if (userId) {
+      vocabularyService
+        .saveSearchHistory(userId, { vocabularyId: item.id, searchQuery: item.word })
+        .catch(() => {})
+      setHistory((prev) => {
+        const filtered = prev.filter((w) => w.toLowerCase() !== item.word.toLowerCase())
+        return [item.word, ...filtered].slice(0, 6)
+      })
+    }
+  }
 
   const handleToggleSave = async (item: LookupResultItem) => {
     if (!userId) {
@@ -144,7 +165,10 @@ export default function DictionaryLookupScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top']}
+    >
       <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70 gap-2.5">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -174,7 +198,8 @@ export default function DictionaryLookupScreen() {
         </TouchableOpacity>
       </View>
 
-      {!query.trim() ? (
+      <View className="flex-1 bg-background">
+      {query.trim().length < 2 ? (
         <View className="p-4 flex-1">
           {history.length > 0 ? (
             <View className="flex-row justify-between items-center mb-3">
@@ -216,6 +241,10 @@ export default function DictionaryLookupScreen() {
           <ActivityIndicator size="large" color={theme.colors.primary} />
           <Text className="mt-2 text-xs text-textSecondary font-medium">{t('vocabExtra.lookingUpDict')}</Text>
         </View>
+      ) : lookupError ? (
+        <View className="flex-1 items-center justify-center px-8">
+          <Text accessibilityRole="alert" className="text-base font-bold text-textPrimary text-center">{t('vocabExtra.lookupFailed')}</Text>
+        </View>
       ) : results.length === 0 ? (
         <View className="flex-1 items-center justify-center px-8">
           <Text className="text-base font-bold text-textPrimary">{t('vocabExtra.noResultFound')}</Text>
@@ -234,7 +263,11 @@ export default function DictionaryLookupScreen() {
             const isItemSaving = savingId === item.id
 
             return (
-              <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
+              <TouchableOpacity
+                activeOpacity={0.82}
+                onPress={() => handleOpenWordDetail(item)}
+                className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm"
+              >
                 <View className="flex-row justify-between items-start">
                   <View className="flex-1 mr-2">
                     <Text className="text-lg font-black text-primary tracking-tight">{item.word}</Text>
@@ -255,39 +288,65 @@ export default function DictionaryLookupScreen() {
                     </View>
                   </View>
 
-                  <TouchableOpacity
-                    className={`w-9 h-9 rounded-xl items-center justify-center border shadow-sm ${
-                      isSaved
-                        ? 'bg-primary border-primary'
-                        : 'bg-primarySoft border-primary/20'
-                    }`}
-                    onPress={() => handleToggleSave(item)}
-                    disabled={isItemSaving}
-                    activeOpacity={0.7}
-                  >
-                    {isItemSaving ? (
-                      <ActivityIndicator
-                        size="small"
-                        color={isSaved ? theme.colors.white : theme.colors.primary}
-                      />
-                    ) : (
-                      <Bookmark
-                        size={16}
-                        color={isSaved ? theme.colors.white : theme.colors.primary}
-                        fill={isSaved ? theme.colors.white : 'transparent'}
-                      />
-                    )}
-                  </TouchableOpacity>
+                  <View className="flex-row items-center gap-2">
+                    <TouchableOpacity
+                      className="w-9 h-9 rounded-xl items-center justify-center border border-primary/20 bg-primarySoft"
+                      onPress={() => void playPronunciation({ word: item.word, accent: 'us' })}
+                      activeOpacity={0.7}
+                    >
+                      <Volume2 size={16} color={theme.colors.primary} />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      className={`w-9 h-9 rounded-xl items-center justify-center border shadow-sm ${
+                        isSaved
+                          ? 'bg-primary border-primary'
+                          : 'bg-primarySoft border-primary/20'
+                      }`}
+                      onPress={() => handleToggleSave(item)}
+                      disabled={isItemSaving}
+                      activeOpacity={0.7}
+                    >
+                      {isItemSaving ? (
+                        <ActivityIndicator
+                          size="small"
+                          color={isSaved ? theme.colors.white : theme.colors.primary}
+                        />
+                      ) : (
+                        <Bookmark
+                          size={16}
+                          color={isSaved ? theme.colors.white : theme.colors.primary}
+                          fill={isSaved ? theme.colors.white : 'transparent'}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  </View>
                 </View>
 
                 {item.meaning ? (
                   <Text className="text-xs font-medium text-textPrimary mt-2.5 leading-5">{item.meaning}</Text>
                 ) : null}
-              </View>
+              </TouchableOpacity>
             )
           }}
         />
       )}
+      </View>
+
+      <VocabularyDetailModal
+        visible={Boolean(selectedWordId)}
+        wordId={selectedWordId}
+        userId={userId}
+        onClose={() => setSelectedWordId(null)}
+        onSavedChange={(wordId, hasAnySaved) => {
+          setSavedIds((prev) => {
+            const next = new Set(prev)
+            if (hasAnySaved) next.add(wordId)
+            else next.delete(wordId)
+            return next
+          })
+        }}
+      />
     </SafeAreaView>
   )
 }

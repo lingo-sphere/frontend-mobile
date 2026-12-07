@@ -1,3 +1,9 @@
+import { LessonPracticeQuiz } from '@/features/courses/components/lesson.practice.quiz'
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { progressKeys } from '@/features/progress/keys/progress.keys'
+import { courseKeys } from '@/features/courses/keys/course.keys'
+import { isChapterLocked, type CourseChapterLockState, type ModuleProgressLike } from '@/features/courses/lib/course.test.lock'
 // Màn hình học bài giảng chuyên biệt với trình phát video tùy biến hiện đại, giáo trình bài học, ghi chú và thảo luận cho ứng dụng di động
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -9,6 +15,7 @@ import {
   ActivityIndicator,
   TextInput,
   Linking,
+  Platform,
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -55,6 +62,7 @@ import { showToast, showConfirm } from '@/components/ui/feedback/feedback.servic
 export default function CourseLearnScreen() {
   const { t } = useTranslation()
   const router = useRouter()
+  const queryClient = useQueryClient()
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ courseId: string; lessonId?: string; moduleId?: string; t?: string }>()
   const courseId = params.courseId || ''
@@ -89,6 +97,20 @@ export default function CourseLearnScreen() {
   const [activeModuleId, setActiveModuleId] = useState<string>(params.moduleId || '')
   const [completedLessons, setCompletedLessons] = useState<Set<string>>(new Set())
   const [isCompleting, setIsCompleting] = useState(false)
+  const lessonOpenedAtRef = useRef<number>(Date.now())
+  const initialLessonResolvedRef = useRef(false)
+
+  const progressDetailQuery = useQuery({
+    queryKey: progressKeys.courseDetail(courseId),
+    queryFn: () => courseService.getCourseProgressDetail(courseId),
+    enabled: Boolean(courseId),
+    staleTime: 15 * 1000,
+  })
+  const modulesProgress: ModuleProgressLike[] | null = Array.isArray(progressDetailQuery.data?.modules_progress)
+    ? progressDetailQuery.data.modules_progress
+    : null
+  const lockState: CourseChapterLockState | null =
+    progressDetailQuery.data?.lock_state || progressDetailQuery.data?.course_progress?.lock_state || null
 
   const activeLessonId = selectedLessonId || (allLessons[0]?.lesson._id || '')
 
@@ -105,21 +127,24 @@ export default function CourseLearnScreen() {
   const [replyText, setReplyText] = useState('')
   const [isSubmittingReply, setIsSubmittingReply] = useState(false)
 
-  const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({})
-  const [quizSubmitted, setQuizSubmitted] = useState(false)
 
   useEffect(() => {
-    if (courseId) {
-      courseService
-        .getCourseProgressDetail(courseId)
-        .then((res) => {
-          if (res?.completed_lesson_ids) {
-            setCompletedLessons(new Set(res.completed_lesson_ids))
-          }
-        })
-        .catch(() => {})
+    const ids = progressDetailQuery.data?.completed_lesson_ids
+    if (Array.isArray(ids)) {
+      const doneSet = new Set(ids)
+      setCompletedLessons(doneSet)
+      if (!params.lessonId && !initialLessonResolvedRef.current && allLessons.length > 0) {
+        initialLessonResolvedRef.current = true
+        const firstIncomplete = allLessons.find((entry) => !doneSet.has(entry.lesson._id)) || allLessons[0]
+        if (firstIncomplete) {
+          setSelectedLessonId(firstIncomplete.lesson._id)
+          setActiveModuleId(firstIncomplete.moduleId)
+        }
+      }
+    } else if (!params.lessonId && !initialLessonResolvedRef.current && allLessons.length > 0) {
+      setActiveModuleId((cur) => cur || allLessons[0].moduleId)
     }
-  }, [courseId])
+  }, [progressDetailQuery.data, params.lessonId, allLessons])
 
   const currentLessonIndex = useMemo(() => {
     return allLessons.findIndex(
@@ -201,12 +226,24 @@ export default function CourseLearnScreen() {
     }
   }, [courseId, currentLesson])
 
+  const isModuleLockedById = (modId: string) => {
+    const idx = modules.findIndex((m, i) => String(m._id || `mod-${i}`) === modId)
+    if (idx < 0) return false
+    return isChapterLocked(modules, idx, modulesProgress, isEnrolled, completedLessons, lockState)
+  }
+
   const handleSelectLesson = (lesson: Lesson, moduleId: string) => {
+    if (isModuleLockedById(moduleId) && !lesson.is_free_preview) {
+      showToast({
+        type: 'info',
+        message: 'Chương này đang bị khóa. Hãy hoàn thành bài kiểm tra chương trước để mở khóa.',
+      })
+      return
+    }
     const lesId = lesson._id
+    lessonOpenedAtRef.current = Date.now()
     setSelectedLessonId(lesId)
     setActiveModuleId(moduleId)
-    setQuizAnswers({})
-    setQuizSubmitted(false)
   }
 
   const handlePrevLesson = () => {
@@ -223,25 +260,55 @@ export default function CourseLearnScreen() {
     }
   }
 
-  const handleCompleteLesson = async () => {
-    if (!currentLesson) return
+  const completionInFlightRef = useRef<Set<string>>(new Set())
+  const lastHeartbeatRef = useRef(0)
+
+  const handleCompleteLesson = async (allowToggle = false) => {
+    if (!currentLesson || !isEnrolled) return
     const lesId = currentLesson._id
+    const resolvedModId = activeModuleId || allLessons[currentLessonIndex]?.moduleId || ''
+    if (!lesId || isModuleLockedById(resolvedModId)) return
+    const currentlyDone = completedLessons.has(lesId)
+    if (currentlyDone && !allowToggle) return
+    if (completionInFlightRef.current.has(lesId)) return
+    const nextCompleted = !currentlyDone
+    const spentSeconds = Math.max(
+      1,
+      Math.round(player?.currentTime || (Date.now() - lessonOpenedAtRef.current) / 1000),
+    )
+    completionInFlightRef.current.add(lesId)
     setIsCompleting(true)
     try {
       await courseService.completeLesson({
         course_id: courseId,
-        module_id: activeModuleId,
+        module_id: resolvedModId,
         lesson_id: lesId,
-        is_completed: true,
+        is_completed: nextCompleted,
+        score: nextCompleted ? 100 : 0,
+        time_spent_seconds: spentSeconds,
       })
-      setCompletedLessons((prev) => new Set(prev).add(lesId))
-    } catch {
+      void queryClient.invalidateQueries({ queryKey: progressKeys.courseDetail(courseId) })
+      refreshAfterActivity(queryClient)
+      setCompletedLessons((prev) => {
+        const next = new Set(prev)
+        if (nextCompleted) next.add(lesId)
+        else next.delete(lesId)
+        return next
+      })
+      if (nextCompleted && hasNextLesson) {
+        const nextItem = allLessons[currentLessonIndex + 1]
+        if (nextItem && !isModuleLockedById(nextItem.moduleId)) {
+          handleSelectLesson(nextItem.lesson, nextItem.moduleId)
+        }
+      }
+    } catch (error) {
       showToast({
         title: t('common.notice', { defaultValue: 'Notice' }),
-        message: t('courses.progressUpdateError'),
+        message: error instanceof Error && error.message ? error.message : t('courses.progressUpdateError'),
         type: 'error',
       })
     } finally {
+      completionInFlightRef.current.delete(lesId)
       setIsCompleting(false)
     }
   }
@@ -251,13 +318,19 @@ export default function CourseLearnScreen() {
     const lesId = currentLesson._id
     setIsAddingNote(true)
     try {
+      const ts = Math.floor(player?.currentTime || 0)
+      const formattedTime = `${Math.floor(ts / 60)}:${String(ts % 60).padStart(2, '0')}`
       const created = await courseService.createCourseNote(courseId, {
         lesson_id: lesId,
+        lesson_title: currentLesson.title,
         content: newNoteContent.trim(),
-        timestamp: Math.floor(player?.currentTime || 0),
+        timestamp: ts,
+        formatted_time: formattedTime,
       })
       setLessonNotes((prev) => [created, ...prev])
       setNewNoteContent('')
+      void queryClient.invalidateQueries({ queryKey: courseKeys.notes(courseId) })
+      void queryClient.invalidateQueries({ queryKey: courseKeys.myNotes() })
     } catch {
       showToast({
         title: t('common.error'),
@@ -269,17 +342,31 @@ export default function CourseLearnScreen() {
     }
   }
 
-  const handleDeleteNote = async (noteId: string) => {
-    try {
-      await courseService.deleteCourseNote(noteId)
-      setLessonNotes((prev) => prev.filter((n) => n._id !== noteId))
-    } catch {
-      showToast({
-        title: t('common.error'),
-        message: t('notes.deleteError'),
-        type: 'error',
-      })
-    }
+  const handleDeleteNote = (noteId: string) => {
+    showConfirm({
+      title: t('notes.deleteConfirmTitle', { defaultValue: 'Xóa ghi chú?' }),
+      message: t('notes.deleteConfirmMsg', { defaultValue: 'Bạn có chắc muốn xóa ghi chú này không?' }),
+      confirmText: t('common.delete'),
+      cancelText: t('common.cancel'),
+      variant: 'destructive',
+      onConfirm: () => {
+        void (async () => {
+          try {
+            await courseService.deleteCourseNote(noteId)
+            setLessonNotes((prev) => prev.filter((n) => n._id !== noteId))
+            void queryClient.invalidateQueries({ queryKey: courseKeys.notes(courseId) })
+            void queryClient.invalidateQueries({ queryKey: courseKeys.myNotes() })
+            showToast({ type: 'success', message: t('notes.deleteSuccess', { defaultValue: 'Đã xóa ghi chú' }) })
+          } catch {
+            showToast({
+              title: t('common.error'),
+              message: t('notes.deleteError'),
+              type: 'error',
+            })
+          }
+        })()
+      },
+    })
   }
 
   const handleCreateQnA = async () => {
@@ -389,7 +476,7 @@ export default function CourseLearnScreen() {
   const progressRatio = Math.min(100, Math.round((completedCount / totalLessonCount) * 100))
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
+    <SafeAreaView className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'} edges={['top', 'left', 'right']}>
       <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 shrink-0"
@@ -435,6 +522,7 @@ export default function CourseLearnScreen() {
         </TouchableOpacity>
       </View>
 
+      <View className="flex-1 bg-background">
       {!isEnrolled && currentLesson?.is_free_preview && (
         <View className="bg-primarySoft/80 px-4 py-2 flex-row items-center justify-between border-b border-primary/20">
           <View className="flex-row items-center gap-1.5">
@@ -461,6 +549,13 @@ export default function CourseLearnScreen() {
         isFreePreview={Boolean(!isEnrolled && currentLesson?.is_free_preview)}
         hasNextLesson={hasNextLesson}
         onNextLesson={handleNextLesson}
+        onProgress={() => {
+          if (!isEnrolled || !courseId) return
+          const now = Date.now()
+          if (now - lastHeartbeatRef.current < 60000) return
+          lastHeartbeatRef.current = now
+          void courseService.recordVideoWatchHeartbeat(courseId).catch(() => undefined)
+        }}
         onComplete={() => {
           if (currentLesson) {
             const lesId = currentLesson._id
@@ -490,7 +585,7 @@ export default function CourseLearnScreen() {
               ? 'bg-successSoft border border-success/30'
               : 'bg-primary'
           }`}
-          onPress={handleCompleteLesson}
+          onPress={() => void handleCompleteLesson(true)}
           disabled={isCompleting}
           activeOpacity={0.85}
         >
@@ -676,8 +771,8 @@ export default function CourseLearnScreen() {
                     <Zap size={16} color={theme.colors.warning} />
                   </View>
                   <View className="flex-1">
-                    <Text className="text-xs font-extrabold text-amber-900">{t('courseLearn.chapterChallenge')}</Text>
-                    <Text className="text-[10px] font-semibold text-amber-700">{t('courseLearn.testAbility')}</Text>
+                    <Text className="text-xs font-extrabold text-amber-700 dark:text-amber-300">{t('courseLearn.chapterChallenge')}</Text>
+                    <Text className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">{t('courseLearn.testAbility')}</Text>
                   </View>
                 </TouchableOpacity>
 
@@ -729,110 +824,7 @@ export default function CourseLearnScreen() {
               </View>
             )}
 
-            {currentLesson?.questions && currentLesson.questions.length > 0 && (
-              <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
-                <View className="flex-row items-center justify-between mb-3 pb-2 border-b border-border/60">
-                  <Text className="text-xs font-extrabold text-textPrimary">
-                    {t('courseLearn.reinforceQuestions', { count: currentLesson.questions.length })}
-                  </Text>
-                  <Text className="text-[10px] font-semibold text-textTertiary">
-                    {quizSubmitted ? t('courseLearn.hasResult') : t('courseLearn.notSubmitted')}
-                  </Text>
-                </View>
-
-                {currentLesson.questions.map((q: LessonQuestion, qIdx: number) => {
-                  const qKey = q._id || `q-${qIdx}`
-                  const selectedOpt = quizAnswers[qKey]
-                  const qTitle = q.prompt || q.question_text || t('courseLearn.questionNumber', { number: qIdx + 1 })
-                  const correctTarget = (q.correct_option || q.correct_answer || '').trim()
-
-                  return (
-                    <View key={qKey} className="mb-4 pb-3.5 border-b border-border/60 last:border-b-0 last:mb-1">
-                      <Text className="text-xs font-bold text-textPrimary mb-2 leading-5">
-                        {t('courseLearn.questionHeader', { number: qIdx + 1, title: qTitle })}
-                      </Text>
-                      <View className="gap-1.5">
-                        {q.options?.map((opt, optIdx: number) => {
-                          const optLetter = String.fromCharCode(65 + optIdx)
-                          const isObj = typeof opt === 'object' && opt !== null
-                          const optText = isObj ? (opt as { text?: string }).text || '' : String(opt)
-                          const optKey = isObj ? (opt as { key?: string }).key || optLetter : optLetter
-
-                          const isPicked = selectedOpt === optKey || selectedOpt === optText
-                          const isCorrect =
-                            correctTarget === optKey ||
-                            correctTarget.toUpperCase() === optKey.toUpperCase() ||
-                            correctTarget === optText
-
-                          let optStyle = 'bg-surfaceSubtle border-border/70'
-                          let textStyle = 'text-textPrimary font-medium'
-                          let badgeBg = 'bg-surface border-border/70 text-textSecondary'
-
-                          if (quizSubmitted) {
-                            if (isCorrect) {
-                              optStyle = 'bg-emerald-50 border-emerald-400'
-                              textStyle = 'text-emerald-900 font-bold'
-                              badgeBg = 'bg-emerald-500 border-emerald-500 text-white'
-                            } else if (isPicked && !isCorrect) {
-                              optStyle = 'bg-rose-50 border-rose-300'
-                              textStyle = 'text-rose-900 font-medium'
-                              badgeBg = 'bg-rose-500 border-rose-500 text-white'
-                            }
-                          } else if (isPicked) {
-                            optStyle = 'bg-primarySoft/80 border-primary'
-                            textStyle = 'text-primary font-bold'
-                            badgeBg = 'bg-primary border-primary text-white'
-                          }
-
-                          return (
-                            <TouchableOpacity
-                              key={optIdx}
-                              className={`flex-row items-center p-2.5 rounded-xl border ${optStyle}`}
-                              onPress={() => {
-                                if (!quizSubmitted) {
-                                  setQuizAnswers((prev) => ({ ...prev, [qKey]: optKey }))
-                                }
-                              }}
-                              activeOpacity={0.8}
-                            >
-                              <View className={`w-5 h-5 rounded-md items-center justify-center mr-2 border ${badgeBg}`}>
-                                <Text className="text-[10px] font-extrabold">{optKey}</Text>
-                              </View>
-                              <Text className={`text-xs flex-1 ${textStyle}`}>{optText}</Text>
-                            </TouchableOpacity>
-                          )
-                        })}
-                      </View>
-                    </View>
-                  )
-                })}
-
-                <TouchableOpacity
-                  className="bg-primary py-2.5 rounded-xl items-center mt-2 shadow-sm"
-                  onPress={() => {
-                    const totalCount = currentLesson.questions?.length ?? 0
-                    const answeredCount = Object.keys(quizAnswers).length
-                    showConfirm({
-                      title: t('courseExam.submitQuizTitle'),
-                      message: t('courseExam.submitQuizMsg', {
-                        answered: answeredCount,
-                        total: totalCount,
-                      }),
-                      confirmText: t('toeicExam.submitExamConfirm'),
-                      cancelText: t('toeicExam.continueExam'),
-                      variant: 'primary',
-                      onConfirm: () => setQuizSubmitted(true),
-                    })
-                  }}
-                  disabled={quizSubmitted}
-                  activeOpacity={0.85}
-                >
-                  <Text className="text-xs font-extrabold text-primaryForeground">
-                    {quizSubmitted ? t('courseLearn.checkedAnswers') : t('courseLearn.submitQuiz')}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            )}
+            {currentLesson?.questions?.length ? <LessonPracticeQuiz key={currentLesson._id} questions={currentLesson.questions} /> : null}
           </View>
         )}
 
@@ -1109,6 +1101,7 @@ export default function CourseLearnScreen() {
           </View>
         )}
       </ScrollView>
+      </View>
     </SafeAreaView>
   )
 }

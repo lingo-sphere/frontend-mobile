@@ -7,7 +7,6 @@ import {
   Clock3,
   Layers3,
   RotateCcw,
-  Sparkles,
 } from 'lucide-react-native'
 import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
 import { useTheme } from '@/contexts/theme.context'
@@ -22,26 +21,39 @@ interface Props {
 }
 
 export function MistakeVaultOverview({ summary, filter, onFilter }: Props) {
-  const { t } = useTranslation()
-  const { colors } = useTheme()
+  const { t, i18n } = useTranslation()
+  const isVi = i18n.language.toLowerCase().startsWith('vi')
+  const { colors, isDark } = useTheme()
+  const practicingCount =
+    (summary.total_need_practice || 0) + (summary.total_practicing || 0)
   const stats = [
     {
-      label: 'practice.totalVault',
+      key: 'all',
+      label: isVi ? 'Tất cả' : 'All',
       value: summary.total_all,
       icon: BookOpen,
-      color: '#c7d2fe',
+      color: 'rgba(255,255,255,0.9)',
     },
     {
-      label: 'practice.dueToday',
+      key: 'due',
+      label: isVi ? 'Đến hạn' : 'Due',
       value: summary.total_due_today,
       icon: Clock3,
-      color: '#fcd34d',
+      color: colors.warning,
     },
     {
-      label: 'practice.mastered',
+      key: 'practicing',
+      label: isVi ? 'Đang luyện' : 'Practicing',
+      value: practicingCount,
+      icon: RotateCcw,
+      color: '#818CF8',
+    },
+    {
+      key: 'mastered',
+      label: isVi ? 'Đã thuộc' : 'Mastered',
       value: summary.total_mastered,
       icon: CheckCircle2,
-      color: '#6ee7b7',
+      color: colors.success,
     },
   ]
   const filters: {
@@ -66,138 +78,74 @@ export function MistakeVaultOverview({ summary, filter, onFilter }: Props) {
   ]
 
   return (
-    <View className="mb-4 gap-5">
+    <View className="mb-2 gap-3">
       <View
         style={{
-          backgroundColor: '#20265e',
-          borderRadius: 24,
-          padding: 20,
-          overflow: 'hidden',
+          backgroundColor: isDark ? '#171C36' : '#14192E',
+          borderWidth: 1,
+          borderColor: 'rgba(255,255,255,0.08)',
+          borderRadius: 18,
+          paddingVertical: 12,
+          paddingHorizontal: 10,
         }}
       >
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            right: -45,
-            top: -65,
-            width: 180,
-            height: 180,
-            borderRadius: 90,
-            backgroundColor: '#343b82',
-          }}
-        />
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            right: -20,
-            top: -40,
-            width: 130,
-            height: 130,
-            borderRadius: 65,
-            borderWidth: 1,
-            borderColor: '#555da0',
-          }}
-        />
-        <View className="flex-row items-center gap-2 mb-3">
-          <Sparkles size={15} color="#c7d2fe" />
-          <Text
-            style={{
-              color: '#c7d2fe',
-              fontSize: 10,
-              fontWeight: '800',
-              letterSpacing: 1.5,
-            }}
-          >
-            {t('mistakeVaultUI.eyebrow')}
-          </Text>
-        </View>
-        <Text className="text-white text-xl font-extrabold leading-7 max-w-[260px]">
-          {t('mistakeVaultUI.headline')}
-        </Text>
-        <Text
-          style={{
-            color: '#d5d9f4',
-            fontSize: 12,
-            lineHeight: 19,
-            marginTop: 6,
-            maxWidth: 280,
-          }}
-        >
-          {t('mistakeVaultUI.description')}
-        </Text>
-        <View
-          className="flex-row mt-5 pt-4"
-          style={{ borderTopWidth: 1, borderTopColor: '#4a5081' }}
-        >
-          {stats.map(({ label, value, icon: Icon, color }, index) => (
+        <View className="flex-row items-center">
+          {stats.map(({ key, label, value, icon: Icon, color }, index) => (
             <View
-              key={label}
+              key={key}
               style={{
                 flex: 1,
-                paddingLeft: index ? 12 : 0,
-                paddingRight: 4,
+                alignItems: 'center',
+                paddingHorizontal: 4,
                 borderLeftWidth: index ? 1 : 0,
-                borderLeftColor: '#4a5081',
+                borderLeftColor: 'rgba(255,255,255,0.10)',
               }}
             >
-              <Icon size={16} color={color} />
+              <View className="flex-row items-center gap-1">
+                <Icon size={13} color={color} />
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: '#ffffff',
+                    fontSize: 18,
+                    fontWeight: '900',
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  {value}
+                </Text>
+              </View>
               <Text
+                numberOfLines={1}
                 style={{
-                  color: '#ffffff',
-                  fontSize: 25,
-                  fontWeight: '900',
-                  marginTop: 7,
-                }}
-              >
-                {value}
-              </Text>
-              <Text
-                style={{
-                  color: '#d5d9f4',
+                  color: 'rgba(255,255,255,0.72)',
                   fontSize: 10,
-                  lineHeight: 15,
-                  marginTop: 2,
+                  fontWeight: '600',
+                  marginTop: 3,
                 }}
               >
-                {t(label)}
+                {label}
               </Text>
             </View>
           ))}
         </View>
       </View>
-      <View>
-        <View className="flex-row items-center gap-2 mb-3">
-          <View
-            style={{
-              width: 4,
-              height: 16,
-              borderRadius: 2,
-              backgroundColor: colors.primary,
-            }}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+      >
+        {filters.map(({ key, label, icon, count }) => (
+          <AnimatedSelectionChip
+            key={key}
+            label={t(label)}
+            icon={icon}
+            count={count}
+            selected={filter === key}
+            onPress={() => onFilter(key)}
           />
-          <Text className="text-sm font-extrabold text-textPrimary">
-            {t('mistakeVaultUI.reviewList')}
-          </Text>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
-        >
-          {filters.map(({ key, label, icon, count }) => (
-            <AnimatedSelectionChip
-              key={key}
-              label={t(label)}
-              icon={icon}
-              count={count}
-              selected={filter === key}
-              onPress={() => onFilter(key)}
-            />
-          ))}
-        </ScrollView>
-      </View>
+        ))}
+      </ScrollView>
     </View>
   )
 }

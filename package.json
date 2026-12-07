@@ -22,6 +22,7 @@
     "expo-notifications": "58.1.6",
     "expo-router": "58.0.26",
     "expo-secure-store": "58.0.2",
+    "expo-speech": "58.0.4",
     "expo-splash-screen": "58.0.11",
     "expo-status-bar": "58.0.4",
     "expo-symbols": "58.0.4",
@@ -60,13 +61,10 @@
     "dev:lan": "expo start",
     "dev:clean": "expo start --tunnel -c",
     "dev:tunnel": "expo start --tunnel",
-    "reset-project": "node ./scripts/reset-project.js",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test:writing-srs": "node --test tests/writing-srs.test.cjs",
-    "test:writing-srs:browser": "node --test tests/writing-srs.browser.test.cjs",
     "postinstall": "node -e \"if (require('fs').existsSync('scripts/fix-ws.js')) require('./scripts/fix-ws.js')\""
   },
   "private": true

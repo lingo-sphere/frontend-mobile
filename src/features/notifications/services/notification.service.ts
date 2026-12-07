@@ -3,6 +3,15 @@ import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
 import type { Notification, RegisterDevicePayload } from '@/features/notifications/types/notification.types'
 
+export interface NotificationPreferences {
+  push_enabled?: boolean
+  email_enabled?: boolean
+  in_app_enabled?: boolean
+  quiet_hours_enabled?: boolean
+  quiet_hours_start?: string
+  quiet_hours_end?: string
+}
+
 export const notificationService = {
   async getMyNotifications(params?: { is_read?: boolean; category?: string }): Promise<Notification[]> {
     try {
@@ -51,6 +60,20 @@ export const notificationService = {
     } catch {
       return false
     }
+  },
+
+  async getPreferences(): Promise<NotificationPreferences | null> {
+    try {
+      return await api.get<NotificationPreferences>(API_CONFIG.ENDPOINTS.NOTIFICATIONS.PREFERENCES)
+    } catch {
+      return null
+    }
+  },
+
+  async updatePreferences(
+    payload: NotificationPreferences,
+  ): Promise<NotificationPreferences | null> {
+    return api.put<NotificationPreferences>(API_CONFIG.ENDPOINTS.NOTIFICATIONS.PREFERENCES, payload)
   },
 }
 

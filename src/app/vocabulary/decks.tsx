@@ -8,6 +8,7 @@ import {
   Pressable,
   FlatList,
   ActivityIndicator,
+  RefreshControl,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Animated, {
@@ -234,15 +235,18 @@ export default function SystemDecksScreen() {
     setSelectedExamPart('ALL')
   }, [])
 
-  const handleRefresh = async () => {
-    setRefreshing(true)
-    await Promise.all([
-      refetch(),
-      refetchTopics(),
-      userId ? refetchEnrollments() : Promise.resolve(),
-    ])
-    setRefreshing(false)
-  }
+  const handleRefresh = useCallback(async () => {
+    try {
+      setRefreshing(true)
+      await Promise.all([
+        refetch(),
+        refetchTopics(),
+        userId ? refetchEnrollments() : Promise.resolve(),
+      ])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [refetch, refetchTopics, userId, refetchEnrollments])
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.primary }} edges={['top']}>
@@ -472,8 +476,14 @@ export default function SystemDecksScreen() {
             contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 2, paddingBottom: 48, gap: 11 }}
             columnWrapperStyle={{ gap: 11 }}
             showsVerticalScrollIndicator={false}
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={handleRefresh}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+              />
+            }
             ListHeaderComponent={
               <SystemDeckFilterPanel
                 visible={showFilters}

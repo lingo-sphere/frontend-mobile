@@ -1,5 +1,5 @@
 // Trình chạy phiên học từ vựng thích ứng đa chế độ trên di động với thẻ Flashcard 3D mượt mà
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { memo, useState, useEffect, useRef, useCallback, useMemo, type MutableRefObject } from 'react'
 import {
   View,
   Text,
@@ -10,9 +10,17 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { randomUUID } from 'expo-crypto'
+import { useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
+import { ApiRequestError } from '@/services/api.client'
+import { extractDeckQuotaError } from '@/features/vocabulary/utils/deck.filter.utils'
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   X,
@@ -43,6 +51,7 @@ import type {
 } from '@/features/vocabulary/types/vocabulary.session'
 
 interface VocabularyLearningSessionProps {
+  initialSessionId?: string
   sourceType?: 'DECK' | 'TOPIC' | 'WRONG_WORDS' | 'DUE_SRS'
   sourceId?: string
   deckTitle?: string
@@ -52,7 +61,59 @@ interface VocabularyLearningSessionProps {
   onExit: () => void
 }
 
+interface AnsweredCardSnapshot {
+  lexical_item_id: string
+  question_id?: string
+  mode: string
+  prompt: QuestionPrompt
+  options?: QuestionOption[]
+  userAnswer: string
+  selectedOptionId: string | null
+  isFlipped: boolean
+  feedback: FeedbackState
+}
+
+const SessionTimerBadge = memo(function SessionTimerBadge({
+  initialSeconds,
+  elapsedSecondsRef,
+  color,
+}: {
+  initialSeconds: number
+  elapsedSecondsRef: MutableRefObject<number>
+  color: string
+}) {
+  const [seconds, setSeconds] = useState(initialSeconds)
+
+  useEffect(() => {
+    setSeconds(initialSeconds)
+    elapsedSecondsRef.current = initialSeconds
+  }, [initialSeconds, elapsedSecondsRef])
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSeconds((prev) => {
+        const next = prev + 1
+        elapsedSecondsRef.current = next
+        return next
+      })
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [elapsedSecondsRef])
+
+  const mins = Math.floor(seconds / 60)
+  const secs = seconds % 60
+  const formatted = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+
+  return (
+    <View className="flex-row items-center gap-1.5 bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20">
+      <Timer size={13} color={color} />
+      <Text className="text-xs font-mono font-bold text-primary">{formatted}</Text>
+    </View>
+  )
+})
+
 export function VocabularyLearningSession({
+  initialSessionId,
   sourceType = 'DECK',
   sourceId,
   initialMode = 'SMART_ADAPTIVE',
@@ -61,6 +122,9 @@ export function VocabularyLearningSession({
   onExit,
 }: VocabularyLearningSessionProps) {
   const { t, i18n } = useTranslation()
+  const router = useRouter()
+  const queryClient = useQueryClient()
+  const handleFinishSessionRef = useRef<(sessionId: string) => Promise<void>>(async () => {})
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const isEn = i18n.language === 'en'
@@ -68,8 +132,13 @@ export function VocabularyLearningSession({
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id
 
-  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [sessionId, setSessionId] = useState<string | null>(initialSessionId || null)
   const [isLoading, setIsLoading] = useState(true)
+  const [initErrorState, setInitErrorState] = useState<{
+    title: string
+    message: string
+    isEmptySource: boolean
+  } | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [selectedMode, setSelectedMode] = useState<ExerciseMode>(initialMode)
   const [showModeModal, setShowModeModal] = useState(false)
@@ -77,6 +146,10 @@ export function VocabularyLearningSession({
   // Current Question
   const [currentQuestion, setCurrentQuestion] = useState<{
     lexical_item_id: string
+    question_id?: string
+    queue_item_id?: string
+    meaning_index?: number
+    notice?: string
     mode: string
     prompt: QuestionPrompt
     options?: QuestionOption[]
@@ -90,10 +163,12 @@ export function VocabularyLearningSession({
   } | null>(null)
 
   // Input & Answer States
-  const [userInput, setUserInput] = useState('')
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null)
-  const [isFlipped, setIsFlipped] = useState(false)
-  const [feedback, setFeedback] = useState<FeedbackState | null>(null)
+  const [liveUserInput, setUserInput] = useState('')
+  const [liveSelectedOptionId, setSelectedOptionId] = useState<string | null>(null)
+  const [liveIsFlipped, setIsFlipped] = useState(false)
+  const [liveFeedback, setFeedback] = useState<FeedbackState | null>(null)
+  const [answeredCards, setAnsweredCards] = useState<AnsweredCardSnapshot[]>([])
+  const [reviewIndex, setReviewIndex] = useState<number | null>(null)
 
   // Session Statistics
   const [resolvedCount, setResolvedCount] = useState(0)
@@ -107,56 +182,162 @@ export function VocabularyLearningSession({
   const [isSaved, setIsSaved] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
 
-  const { playPronunciation } = useImperativeAudioPlayer()
+  const { playPronunciation, stop: stopAudio } = useImperativeAudioPlayer()
+  const lastAutoPlayedKeyRef = useRef<string | null>(null)
+  const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const clearAutoAdvanceTimer = useCallback(() => {
+    if (autoAdvanceTimerRef.current) {
+      clearTimeout(autoAdvanceTimerRef.current)
+      autoAdvanceTimerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      clearAutoAdvanceTimer()
+    }
+  }, [clearAutoAdvanceTimer])
+
+  const [initialElapsedSeconds, setInitialElapsedSeconds] = useState(0)
   const [questionRevision, setQuestionRevision] = useState(0)
   const startTimeRef = useRef<number>(0)
   const elapsedSecondsRef = useRef<number>(0)
   const wrongItemsRef = useRef<WeakVocabularyItem[]>([])
+  const revisionRef = useRef<number>(0)
+  const initializedRef = useRef(false)
   const progressBarWidth = useSharedValue(0)
+
+  const activeSessionPointerKey = `vocab-active-session:${userId || 'guest'}:${sourceType}:${sourceId || 'all'}`
+  const draftStorageKey = sessionId ? `vocabulary-draft:${userId || 'guest'}:${sessionId}` : null
 
   const progressAnimatedStyle = useAnimatedStyle(() => ({
     width: `${progressBarWidth.value}%`,
   }))
 
   useEffect(() => {
-    elapsedSecondsRef.current = elapsedSeconds
-  }, [elapsedSeconds])
-
-  useEffect(() => {
     wrongItemsRef.current = wrongItems
   }, [wrongItems])
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1)
-    }, 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  const formatTimer = (totalSec: number) => {
-    const mins = Math.floor(totalSec / 60)
-    const secs = totalSec % 60
-    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
-  }
+  const autoGenerateMissingAudio = useCallback(
+    async (params: {
+      lexicalItemId?: string
+      word?: string
+      accent: 'us' | 'uk'
+      rawAudioUrl?: string
+      promptRef?: QuestionPrompt
+    }): Promise<string | undefined> => {
+      if (!params.lexicalItemId && !params.word) return undefined
+      const levelMatch = params.rawAudioUrl?.match(/\/(A1|A2|B1|B2|C1|C2)\//i)
+      const cefrLevel = levelMatch ? levelMatch[1].toUpperCase() : 'B1'
+      try {
+        const generated = await vocabularyService.autoGenerateAudio({
+          lexical_item_id: params.lexicalItemId,
+          word: params.word,
+          accent: params.accent,
+          cefr_level: cefrLevel,
+        })
+        if (!generated?.success) return undefined
+        const targetUrl =
+          params.accent === 'uk' ? generated.audio_url_uk : generated.audio_url_us
+        if (params.promptRef) {
+          if (generated.audio_url_us) params.promptRef.audio_url_us = generated.audio_url_us
+          if (generated.audio_url_uk) params.promptRef.audio_url_uk = generated.audio_url_uk
+          if (targetUrl) params.promptRef.audio_url = targetUrl
+        }
+        return targetUrl
+      } catch {
+        return undefined
+      }
+    },
+    [],
+  )
 
   const handlePlayAudio = (accent: 'us' | 'uk' | 'word') => {
-    if (!currentQuestion) return
-    const p = currentQuestion.prompt
+    const activePrompt =
+      reviewIndex !== null && reviewIndex >= 0 && reviewIndex < answeredCards.length
+        ? answeredCards[reviewIndex].prompt
+        : currentQuestion?.prompt
+    if (!activePrompt) return
+    const p = activePrompt
     const normalizedAccent = accent === 'uk' ? 'uk' : 'us'
     const audioUrl =
       normalizedAccent === 'uk' ? p.audio_url_uk || p.audio_url : p.audio_url_us || p.audio_url
+    const activeLexicalId =
+      reviewIndex !== null && reviewIndex >= 0 && reviewIndex < answeredCards.length
+        ? answeredCards[reviewIndex].lexical_item_id
+        : currentQuestion?.lexical_item_id
     void playPronunciation({
       word: p.word,
       accent: normalizedAccent,
       audioUrl,
+      onMissingAudio: () =>
+        autoGenerateMissingAudio({
+          lexicalItemId: activeLexicalId,
+          word: p.word,
+          accent: normalizedAccent,
+          rawAudioUrl: audioUrl,
+          promptRef: p,
+        }),
     })
   }
 
   const flipCard = () => {
     setIsFlipped((prev) => !prev)
   }
+
+  const saveSessionState = useCallback(
+    async (action: 'SAVE' | 'PAUSE' | 'RESUME') => {
+      if (!sessionId) return
+      const draft = {
+        question_id: currentQuestion?.question_id || currentQuestion?.lexical_item_id || '',
+        user_input: liveUserInput,
+        selected_option_id: liveSelectedOptionId,
+        is_flipped: liveIsFlipped,
+      }
+      if (draftStorageKey) {
+        try {
+          await AsyncStorage.setItem(draftStorageKey, JSON.stringify(draft))
+        } catch {}
+      }
+      try {
+        const res = await vocabularyService.saveLearningSession(sessionId, {
+          action,
+          expected_revision: revisionRef.current,
+          elapsed_seconds: elapsedSecondsRef.current,
+          draft,
+        })
+        if (typeof res?.revision === 'number') {
+          revisionRef.current = res.revision
+        }
+      } catch {}
+    },
+    [
+      sessionId,
+      currentQuestion?.question_id,
+      currentQuestion?.lexical_item_id,
+      liveUserInput,
+      liveSelectedOptionId,
+      liveIsFlipped,
+      draftStorageKey,
+    ],
+  )
+
+  useEffect(() => {
+    if (!sessionId || !currentQuestion) return
+    const timer = setTimeout(() => {
+      void saveSessionState('SAVE')
+    }, 700)
+    return () => clearTimeout(timer)
+  }, [
+    sessionId,
+    currentQuestion,
+    liveUserInput,
+    liveSelectedOptionId,
+    liveIsFlipped,
+    liveFeedback,
+    saveSessionState,
+  ])
 
   const handleFinishSession = useCallback(
     async (activeSessionId: string) => {
@@ -165,6 +346,15 @@ export function VocabularyLearningSession({
         const totalWords = Math.max(1, summary.total_words || 1)
         const correctAnswers = Math.min(totalWords, Math.max(0, summary.correct_count ?? 0))
         const accuracy = Math.min(100, Math.max(0, summary.accuracy_percent ?? 0))
+        const mappedWeakWords: WeakVocabularyItem[] =
+          Array.isArray(summary.weak_words) && summary.weak_words.length > 0
+            ? summary.weak_words.map((w) => ({
+                id: String(w.id || w._id || w.word),
+                word: w.word,
+                meaningVi: w.meaning_vi || w.meaning || '',
+                ipa: w.ipa,
+              }))
+            : wrongItemsRef.current
 
         const result: LearningResult = {
           totalWords,
@@ -177,30 +367,48 @@ export function VocabularyLearningSession({
           accuracy,
           durationSeconds: summary.duration_seconds || elapsedSecondsRef.current,
           skillBreakdown: {
-            meaning: accuracy,
-            spelling: Math.min(100, Math.max(0, Math.round(accuracy * 0.95))),
-            listening: Math.min(100, Math.max(0, Math.round(accuracy * 1.05))),
-            context: accuracy,
+            meaning: summary.skill_breakdown?.meaning ?? null,
+            spelling: summary.skill_breakdown?.spelling ?? null,
+            listening: summary.skill_breakdown?.listening ?? null,
+            context: summary.skill_breakdown?.context ?? null,
           },
-          weakWords: wrongItemsRef.current,
+          weakWords: mappedWeakWords,
         }
 
+        try {
+          await AsyncStorage.removeItem(activeSessionPointerKey)
+          if (draftStorageKey) await AsyncStorage.removeItem(draftStorageKey)
+        } catch {}
+        void queryClient.invalidateQueries({ queryKey: ['vocabulary'] })
+        refreshAfterActivity(queryClient)
         onComplete(result)
       } catch (err) {
         console.error('Lỗi khi chốt phiên học:', err)
-        onExit()
+        // Câu đã trả lời vẫn được lưu; cho người học thử chốt lại thay vì thoát và mất kết quả.
+        showConfirm({
+          title: isEn ? 'Could not finalize the session' : 'Chưa chốt được kết quả',
+          message: isEn
+            ? 'Your answers are saved. Retry to see the result?'
+            : 'Các câu đã trả lời vẫn được lưu. Thử chốt lại để xem kết quả?',
+          confirmText: isEn ? 'Retry' : 'Thử lại',
+          cancelText: isEn ? 'Leave' : 'Rời đi',
+          variant: 'primary',
+          onConfirm: () => void handleFinishSessionRef.current(activeSessionId),
+          onCancel: onExit,
+        })
       }
     },
-    [onComplete, onExit],
+    [onComplete, onExit, queryClient, isEn, activeSessionPointerKey, draftStorageKey],
   )
+  handleFinishSessionRef.current = handleFinishSession
 
   const fetchNextQuestion = useCallback(
     async (activeSessionId: string, requestedMode?: string, targetVocabId?: string) => {
       setIsLoading(true)
       setFeedback(null)
+      setReviewIndex(null)
       setUserInput('')
       setSelectedOptionId(null)
-      setIsFlipped(false)
       startTimeRef.current = Date.now()
 
       try {
@@ -224,8 +432,17 @@ export function VocabularyLearningSession({
           return
         }
 
+        if (typeof q.revision === 'number') {
+          revisionRef.current = q.revision
+        }
+
+        setIsFlipped(false)
         setCurrentQuestion({
           lexical_item_id: q.lexical_item_id || '',
+          question_id: q.question_id,
+          queue_item_id: q.queue_item_id,
+          meaning_index: q.meaning_index,
+          notice: q.notice,
           mode: q.mode || 'FLASHCARD',
           prompt: q.prompt || {},
           options: q.options || [],
@@ -243,14 +460,6 @@ export function VocabularyLearningSession({
             setIsRelearning(Boolean(q.progress.is_relearning))
           }
         }
-
-        if (q.prompt?.word || q.prompt?.audio_url_us || q.prompt?.audio_url) {
-          void playPronunciation({
-            word: q.prompt?.word,
-            accent: 'us',
-            audioUrl: q.prompt?.audio_url_us || q.prompt?.audio_url,
-          })
-        }
       } catch (err) {
         console.error('Lỗi khi tải câu hỏi kế tiếp:', err)
         showToast({
@@ -262,35 +471,191 @@ export function VocabularyLearningSession({
         setIsLoading(false)
       }
     },
-    [handleFinishSession, isEn, playPronunciation, selectedMode],
+    [handleFinishSession, isEn, selectedMode],
   )
 
+  // Tự động phát âm 1 lần duy nhất khi hiển thị câu hỏi có phát âm (Flashcard, Trắc nghiệm, Nghe & Gõ)
   useEffect(() => {
+    if (isLoading || !currentQuestion || liveFeedback || reviewIndex !== null) return
+    const mode = currentQuestion.mode
+    const hasPronunciation =
+      mode === 'FLASHCARD' || mode === 'MULTIPLE_CHOICE' || mode === 'LISTEN_TYPE'
+    if (!hasPronunciation) {
+      stopAudio()
+      return
+    }
+    const autoPlayKey = `${currentQuestion.question_id || currentQuestion.lexical_item_id}:${mode}:${questionRevision}`
+    if (lastAutoPlayedKeyRef.current === autoPlayKey) return
+
+    const prompt = currentQuestion.prompt
+    const initialAudioUrl = prompt?.audio_url_us || prompt?.audio_url || prompt?.audio_url_uk
+    if (!prompt?.word && !initialAudioUrl && !currentQuestion.lexical_item_id) return
+
+    lastAutoPlayedKeyRef.current = autoPlayKey
+    const timer = setTimeout(() => {
+      void playPronunciation({
+        word: prompt?.word,
+        accent: 'us',
+        audioUrl: initialAudioUrl,
+        onMissingAudio: () =>
+          autoGenerateMissingAudio({
+            lexicalItemId: currentQuestion.lexical_item_id,
+            word: prompt?.word,
+            accent: 'us',
+            rawAudioUrl: initialAudioUrl,
+            promptRef: prompt,
+          }),
+      })
+    }, 180)
+
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [
+    autoGenerateMissingAudio,
+    currentQuestion,
+    isLoading,
+    liveFeedback,
+    playPronunciation,
+    questionRevision,
+    reviewIndex,
+    stopAudio,
+  ])
+
+  useEffect(() => {
+    if (initializedRef.current) return
+    initializedRef.current = true
     let isMounted = true
 
     async function initSession() {
       setIsLoading(true)
       try {
+        if (initialSessionId) {
+          const detail = await vocabularyService.readLearningSession(initialSessionId)
+          if (!isMounted) return
+          const activeId = detail.session_id || initialSessionId
+          setSessionId(activeId)
+          if (typeof detail.total_items === 'number') {
+            setTotalCount(Math.max(1, detail.total_items))
+          }
+          if (typeof detail.resolved_count === 'number') {
+            setResolvedCount(detail.resolved_count)
+          }
+          if (typeof detail.elapsed_seconds === 'number') {
+            setInitialElapsedSeconds(detail.elapsed_seconds)
+            elapsedSecondsRef.current = detail.elapsed_seconds
+          }
+          revisionRef.current = typeof detail.revision === 'number' ? detail.revision : 0
+
+          try {
+            const resumed = await vocabularyService.saveLearningSession(activeId, {
+              action: 'RESUME',
+              expected_revision: revisionRef.current,
+              elapsed_seconds: elapsedSecondsRef.current,
+            })
+            if (typeof resumed?.revision === 'number') {
+              revisionRef.current = resumed.revision
+            }
+          } catch {}
+
+          await fetchNextQuestion(activeId)
+
+          const draftObj =
+            detail.draft ||
+            (await AsyncStorage.getItem(`vocabulary-draft:${userId || 'guest'}:${activeId}`)
+              .then((raw) => (raw ? (JSON.parse(raw) as Record<string, unknown>) : null))
+              .catch(() => null))
+          if (draftObj && isMounted) {
+            if (typeof draftObj.user_input === 'string') setUserInput(draftObj.user_input)
+            if (typeof draftObj.selected_option_id === 'string') {
+              setSelectedOptionId(draftObj.selected_option_id)
+            }
+            if (typeof draftObj.is_flipped === 'boolean') setIsFlipped(draftObj.is_flipped)
+          }
+          return
+        }
+
         const res = await vocabularyService.startLearningSession({
           source_type: sourceType,
           source_id: sourceId,
           session_mode: selectedMode,
           session_type: sessionType,
+          session_key: randomUUID(),
         })
 
         if (!isMounted) return
         setSessionId(res.session_id)
         setTotalCount(res.total_items)
+        revisionRef.current = typeof res.revision === 'number' ? res.revision : 0
+        try {
+          await AsyncStorage.setItem(activeSessionPointerKey, res.session_id)
+        } catch {}
 
         await fetchNextQuestion(res.session_id)
       } catch (err) {
-        console.error('Không thể khởi tạo phiên học:', err)
-        showToast({
-          title: isEn ? 'Error' : 'Lỗi',
-          message: isEn
-            ? 'Failed to start learning session.'
-            : 'Không thể bắt đầu phiên học, vui lòng thử lại sau.',
-          type: 'error',
+        if (!isMounted) return
+        const quotaErr = extractDeckQuotaError(err)
+        if (quotaErr) {
+          showConfirm({
+            title: isEn ? 'Free Plan Limit Reached' : 'Đạt giới hạn gói Miễn phí',
+            message:
+              quotaErr.message ||
+              (isEn
+                ? 'Free plan allows up to 3 saved/active decks. Remove a completed deck or upgrade to VIP.'
+                : 'Gói Miễn phí chỉ lưu/học tối đa 3 bộ thẻ có sẵn. Hãy gỡ bớt bộ đã học xong hoặc nâng cấp VIP!'),
+            confirmText: isEn ? 'Upgrade VIP' : 'Nâng cấp VIP',
+            cancelText: isEn ? 'Later' : 'Để sau',
+            variant: 'primary',
+            onConfirm: () => {
+              onExit()
+              router.push('/upgrade')
+            },
+          })
+          onExit()
+          return
+        }
+
+        const isEmptySource =
+          err instanceof ApiRequestError &&
+          (err.status === 400 || err.message.includes('Không có thẻ hợp lệ'))
+
+        if (isEmptySource) {
+          const emptyCopy =
+            sourceType === 'DUE_SRS'
+              ? {
+                  title: isEn ? 'All Caught Up!' : 'Chưa có từ đến hạn ôn tập SRS',
+                  message: isEn
+                    ? 'You have no vocabulary due for review right now. Learn new words from decks and they will automatically return at the optimal SRS interval.'
+                    : 'Hiện tại chưa có từ vựng nào đến hạn ôn lại. Bạn có thể học thêm từ mới trong các bộ thẻ, hệ thống sẽ tự nhắc ôn đúng lúc sắp quên.',
+                }
+              : sourceType === 'WRONG_WORDS'
+                ? {
+                    title: isEn ? 'No Weak Words' : 'Chưa có từ hay sai cần ôn',
+                    message: isEn
+                      ? 'Great job! You currently have no active weak words to review.'
+                      : 'Tuyệt vời! Hiện bạn không có từ hay sai nào cần củng cố.',
+                  }
+                : {
+                    title: isEn ? 'No Cards Available' : 'Chưa có thẻ từ vựng hợp lệ',
+                    message: isEn
+                      ? 'This deck or topic currently has no valid cards to study.'
+                      : 'Bộ thẻ hoặc chủ đề này hiện chưa có thẻ từ vựng hợp lệ để bắt đầu phiên học.',
+                  }
+          setInitErrorState({ ...emptyCopy, isEmptySource: true })
+          return
+        }
+
+        const fallbackMsg =
+          err instanceof Error && err.message
+            ? err.message
+            : isEn
+              ? 'Failed to start learning session.'
+              : 'Không thể bắt đầu phiên học, vui lòng thử lại sau.'
+        console.warn('Không thể khởi tạo phiên học:', fallbackMsg)
+        setInitErrorState({
+          title: isEn ? 'Unable to start session' : 'Không thể bắt đầu phiên học',
+          message: fallbackMsg,
+          isEmptySource: false,
         })
       } finally {
         if (isMounted) setIsLoading(false)
@@ -302,7 +667,17 @@ export function VocabularyLearningSession({
     return () => {
       isMounted = false
     }
-  }, [fetchNextQuestion, isEn, sessionType, selectedMode, sourceId, sourceType])
+  }, [
+    initialSessionId,
+    sourceType,
+    sourceId,
+    sessionType,
+    selectedMode,
+    userId,
+    activeSessionPointerKey,
+    fetchNextQuestion,
+    isEn,
+  ])
 
   // Kiểm tra trạng thái đã lưu vào sổ tay
   useEffect(() => {
@@ -329,11 +704,12 @@ export function VocabularyLearningSession({
 
     try {
       setIsSaving(true)
+      const meaningIdx = currentQuestion.meaning_index ?? 0
       if (isSaved) {
-        await vocabularyService.unsaveVocabulary(userId, currentQuestion.lexical_item_id, 0)
+        await vocabularyService.unsaveVocabulary(userId, currentQuestion.lexical_item_id, meaningIdx)
         setIsSaved(false)
       } else {
-        await vocabularyService.saveVocabulary(userId, currentQuestion.lexical_item_id, 0)
+        await vocabularyService.saveVocabulary(userId, currentQuestion.lexical_item_id, meaningIdx)
         setIsSaved(true)
       }
     } catch {
@@ -349,20 +725,46 @@ export function VocabularyLearningSession({
 
   // 2. Nộp câu trả lời để Server tự đánh giá
   const handleSubmitAnswer = async (answerRaw: string) => {
-    if (!sessionId || !currentQuestion || isSubmitting || feedback) return
+    if (!sessionId || !currentQuestion || isSubmitting || liveFeedback || reviewIndex !== null) return
 
+    stopAudio()
     setIsSubmitting(true)
     const timeSpent = Math.max(1, Math.round((Date.now() - startTimeRef.current) / 1000))
 
     try {
       const res = await vocabularyService.submitLearningAnswer(sessionId, {
         lexical_item_id: currentQuestion.lexical_item_id,
+        question_id: currentQuestion.question_id,
+        request_key: randomUUID(),
         mode: currentQuestion.mode,
         answer_raw: answerRaw,
         time_spent_seconds: timeSpent,
       })
 
-      setFeedback(res)
+      if (typeof res.revision === 'number') {
+        revisionRef.current = res.revision
+      }
+      if (currentQuestion.mode !== 'FLASHCARD') {
+        setFeedback(res)
+      }
+      const snapshot: AnsweredCardSnapshot = {
+        lexical_item_id: currentQuestion.lexical_item_id,
+        question_id: currentQuestion.question_id,
+        mode: currentQuestion.mode,
+        prompt: currentQuestion.prompt,
+        options: currentQuestion.options,
+        userAnswer: liveUserInput || answerRaw,
+        selectedOptionId: liveSelectedOptionId,
+        isFlipped: liveIsFlipped,
+        feedback: res,
+      }
+      setAnsweredCards((prev) => {
+        const key = snapshot.question_id || snapshot.lexical_item_id
+        if (prev.some((c) => (c.question_id || c.lexical_item_id) === key)) {
+          return prev
+        }
+        return [...prev, snapshot]
+      })
 
       if (res.is_correct) {
         setCorrectStreak((prev) => prev + 1)
@@ -393,28 +795,80 @@ export function VocabularyLearningSession({
           setIsRelearning(Boolean(res.progress.is_relearning))
         }
       }
+
+      clearAutoAdvanceTimer()
+      if (currentQuestion.mode === 'FLASHCARD') {
+        void fetchNextQuestion(sessionId)
+      } else if (res.is_correct) {
+        autoAdvanceTimerRef.current = setTimeout(() => {
+          autoAdvanceTimerRef.current = null
+          void fetchNextQuestion(sessionId)
+        }, 650)
+      }
     } catch (err) {
       console.error('Lỗi khi nộp câu trả lời:', err)
+      showToast({
+        type: 'error',
+        message: isEn ? 'Could not submit your answer. Please try again.' : 'Chưa gửi được câu trả lời. Hãy thử lại.',
+      })
     } finally {
       setIsSubmitting(false)
     }
   }
 
-  const handleNextStep = () => {
+  const handleNextStep = useCallback(() => {
+    clearAutoAdvanceTimer()
+    if (reviewIndex !== null) {
+      if (reviewIndex + 1 < answeredCards.length) {
+        setReviewIndex(reviewIndex + 1)
+      } else {
+        setReviewIndex(null)
+      }
+      return
+    }
     if (!sessionId) return
-    fetchNextQuestion(sessionId)
+    void fetchNextQuestion(sessionId)
+  }, [answeredCards.length, clearAutoAdvanceTimer, fetchNextQuestion, reviewIndex, sessionId])
+
+  const canSwipeAdvanceRef = useRef(false)
+  canSwipeAdvanceRef.current = Boolean(liveFeedback || reviewIndex !== null) && !isSubmitting && !isLoading
+  const handleNextStepRef = useRef(handleNextStep)
+  handleNextStepRef.current = handleNextStep
+
+  const triggerSwipeAdvance = () => {
+    if (!canSwipeAdvanceRef.current) return
+    handleNextStepRef.current()
   }
+
+  const quizSwipeNextGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .activeOffsetX([-30, 30])
+        .failOffsetY([-22, 22])
+        .onEnd((e) => {
+          if (e.translationX < -65 || e.velocityX < -600) {
+            runOnJS(triggerSwipeAdvance)()
+          }
+        }),
+    [],
+  )
+
+  const handleCloseModeModal = useCallback(() => {
+    setShowModeModal(false)
+  }, [])
 
   const handleInitiateExit = () => {
     showConfirm({
-      title: isEn ? 'Exit Session?' : 'Rời khỏi phiên học?',
+      title: isEn ? 'Exit Vocabulary Session?' : 'Rời khỏi phiên học từ vựng?',
       message: isEn
-        ? 'Your progress in this session will be preserved. Are you sure you want to exit?'
-        : 'Tiến độ học của bạn sẽ được lưu lại. Bạn có chắc chắn muốn thoát không?',
+        ? 'Words you already practiced have been saved to your Spaced Repetition schedule. Are you sure you want to exit?'
+        : 'Các từ bạn đã trả lời đã được lưu vào lịch ôn tập SRS. Bạn có chắc chắn muốn thoát không?',
       confirmText: isEn ? 'Exit' : 'Thoát ra',
       cancelText: isEn ? 'Stay' : 'Ở lại học tiếp',
       variant: 'destructive',
-      onConfirm: onExit,
+      onConfirm: () => {
+        onExit()
+      },
     })
   }
 
@@ -429,10 +883,20 @@ export function VocabularyLearningSession({
     )
   }, [progressPercent, progressBarWidth])
 
-  const prompt = currentQuestion?.prompt || {}
-  const options = currentQuestion?.options || []
-  const mode = currentQuestion?.mode || 'FLASHCARD'
-  const cardTransitionKey = `${currentQuestion?.lexical_item_id || 'card'}-${questionRevision}`
+  const isReviewing =
+    reviewIndex !== null && reviewIndex >= 0 && reviewIndex < answeredCards.length
+  const reviewCard = isReviewing ? answeredCards[reviewIndex] : null
+  const prompt = reviewCard ? reviewCard.prompt : currentQuestion?.prompt || {}
+  const options = reviewCard ? reviewCard.options || [] : currentQuestion?.options || []
+  const mode = reviewCard ? reviewCard.mode : currentQuestion?.mode || 'FLASHCARD'
+  const userInput = reviewCard ? reviewCard.userAnswer : liveUserInput
+  const selectedOptionId = reviewCard ? reviewCard.selectedOptionId : liveSelectedOptionId
+  const isFlipped = reviewCard ? true : liveIsFlipped
+  const feedback = reviewCard ? reviewCard.feedback : liveFeedback
+  const cardTransitionKey = reviewCard
+    ? `review-${reviewIndex}-${reviewCard.lexical_item_id}`
+    : `${currentQuestion?.lexical_item_id || 'card'}-${questionRevision}`
+  const displayIndex = isReviewing ? (reviewIndex ?? 0) + 1 : currentIndex
 
   const getModeLabel = (m: string) => {
     switch (m) {
@@ -464,6 +928,47 @@ export function VocabularyLearningSession({
     )
   }
 
+  if (initErrorState || !currentQuestion) {
+    return (
+      <View className="flex-1 bg-background items-center justify-center px-6">
+        <View className="w-full max-w-sm bg-surface rounded-3xl p-6 border border-border/80 items-center shadow-xs">
+          <View
+            className={`w-14 h-14 rounded-2xl items-center justify-center mb-4 border ${
+              initErrorState?.isEmptySource
+                ? 'bg-primarySoft border-primary/20'
+                : 'bg-errorSoft border-error/25'
+            }`}
+          >
+            {initErrorState?.isEmptySource ? (
+              <Check size={26} color={colors.primary} strokeWidth={2.5} />
+            ) : (
+              <AlertTriangle size={26} color={colors.error} strokeWidth={2.2} />
+            )}
+          </View>
+          <Text className="text-base font-black text-textPrimary text-center">
+            {initErrorState?.title ||
+              (isEn ? 'No cards available' : 'Chưa có từ vựng để ôn tập')}
+          </Text>
+          <Text className="text-xs text-textSecondary text-center leading-5 mt-2 mb-6">
+            {initErrorState?.message ||
+              (isEn
+                ? 'Please return and choose another deck to continue learning.'
+                : 'Vui lòng quay lại và chọn bộ thẻ khác để tiếp tục học tập.')}
+          </Text>
+          <TouchableOpacity
+            onPress={onExit}
+            activeOpacity={0.85}
+            className="w-full bg-primary py-3.5 rounded-2xl items-center justify-center"
+          >
+            <Text className="text-xs font-black text-white">
+              {isEn ? 'Go Back' : 'Quay lại'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    )
+  }
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -479,21 +984,16 @@ export function VocabularyLearningSession({
             <X size={18} color={colors.textPrimary} />
           </TouchableOpacity>
 
-          <View className="flex-row items-center gap-2">
+          <View className="flex-row items-center gap-1.5">
             <Text className="text-sm font-black text-textPrimary">
               {mode === 'FLASHCARD'
                 ? isEn
-                  ? `Card ${currentIndex}/${totalCount}`
-                  : `Thẻ ${currentIndex}/${totalCount}`
+                  ? `Card ${displayIndex}/${totalCount}`
+                  : `Thẻ ${displayIndex}/${totalCount}`
                 : isEn
-                ? `Question ${currentIndex}/${totalCount}`
-                : `Câu ${currentIndex}/${totalCount}`}
+                ? `Question ${displayIndex}/${totalCount}`
+                : `Câu ${displayIndex}/${totalCount}`}
             </Text>
-
-            <View className="flex-row items-center gap-1 bg-successSoft border border-success/30 px-2.5 py-0.5 rounded-full">
-              <Check size={12} color={colors.success} strokeWidth={2.6} />
-              <Text className="text-[11px] font-black text-success">{resolvedCount}</Text>
-            </View>
 
             {isRelearning && (
               <View className="flex-row items-center gap-1 bg-warningSoft border border-warning/30 px-2.5 py-0.5 rounded-full">
@@ -505,12 +1005,11 @@ export function VocabularyLearningSession({
             )}
           </View>
 
-          <View className="flex-row items-center gap-1.5 bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20">
-            <Timer size={13} color={colors.primary} />
-            <Text className="text-xs font-mono font-bold text-primary">
-              {formatTimer(elapsedSeconds)}
-            </Text>
-          </View>
+          <SessionTimerBadge
+            initialSeconds={initialElapsedSeconds}
+            elapsedSecondsRef={elapsedSecondsRef}
+            color={colors.primary}
+          />
         </View>
 
         <View className="h-2 w-full bg-surfaceSubtle rounded-full overflow-hidden border border-border/50">
@@ -540,6 +1039,15 @@ export function VocabularyLearningSession({
             </View>
           ) : null}
         </View>
+
+        {!isReviewing && currentQuestion?.notice ? (
+          <View className="mt-2 bg-primarySoft border border-primary/20 rounded-xl px-3 py-2 flex-row items-center gap-2">
+            <AlertTriangle size={13} color={colors.primary} />
+            <Text className="flex-1 text-[11px] font-semibold text-primary">
+              {currentQuestion.notice}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       {mode === 'FLASHCARD' ? (
@@ -554,13 +1062,14 @@ export function VocabularyLearningSession({
           isLoadingNext={isLoading}
           feedback={feedback}
           bottomInset={insets.bottom}
-          onFlip={flipCard}
+          onFlip={isReviewing ? () => {} : flipCard}
           onPlayAudio={(accent) => handlePlayAudio(accent)}
           onToggleSave={handleToggleSave}
-          onSubmitRating={(rating) => handleSubmitAnswer(rating)}
+          onSubmitRating={isReviewing ? () => {} : (rating) => handleSubmitAnswer(rating)}
           onContinue={handleNextStep}
         />
       ) : (
+      <GestureDetector gesture={quizSwipeNextGesture}>
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 24) + 16 }}
@@ -616,24 +1125,26 @@ export function VocabularyLearningSession({
                   <Text className="text-xs font-mono text-textTertiary mt-0.5">/{prompt.ipa}/</Text>
                 ) : null}
 
-                <View className="flex-row gap-2 mt-2.5">
-                  <TouchableOpacity
-                    className="flex-row items-center bg-primarySoft px-3 py-1 rounded-xl gap-1 border border-primary/20"
-                    onPress={() => handlePlayAudio('us')}
-                    activeOpacity={0.7}
-                  >
-                    <Volume2 size={13} color={colors.primary} />
-                    <Text className="text-[11px] font-extrabold text-primary">en-US</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    className="flex-row items-center bg-primarySoft px-3 py-1 rounded-xl gap-1 border border-primary/20"
-                    onPress={() => handlePlayAudio('uk')}
-                    activeOpacity={0.7}
-                  >
-                    <Volume2 size={13} color={colors.primary} />
-                    <Text className="text-[11px] font-extrabold text-primary">en-UK</Text>
-                  </TouchableOpacity>
-                </View>
+                {mode !== 'REVERSE' ? (
+                  <View className="flex-row gap-2 mt-2.5">
+                    <TouchableOpacity
+                      className="flex-row items-center bg-primarySoft px-3 py-1 rounded-xl gap-1 border border-primary/20"
+                      onPress={() => handlePlayAudio('us')}
+                      activeOpacity={0.7}
+                    >
+                      <Volume2 size={13} color={colors.primary} />
+                      <Text className="text-[11px] font-extrabold text-primary">en-US</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      className="flex-row items-center bg-primarySoft px-3 py-1 rounded-xl gap-1 border border-primary/20"
+                      onPress={() => handlePlayAudio('uk')}
+                      activeOpacity={0.7}
+                    >
+                      <Volume2 size={13} color={colors.primary} />
+                      <Text className="text-[11px] font-extrabold text-primary">en-UK</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
               </View>
 
               {/* Options */}
@@ -866,76 +1377,79 @@ export function VocabularyLearningSession({
                   : 'bg-rose-500/10 border-rose-500/30'
               }`}
             >
-              <View className="flex-row items-start gap-3">
-                <View
-                  className={`w-7 h-7 rounded-xl items-center justify-center ${
-                    mode === 'FLASHCARD'
-                      ? feedback.is_correct
+              {mode !== 'FLASHCARD' &&
+              feedback.result !== 'CORRECT' &&
+              feedback.result !== 'NEAR_CORRECT' ? (
+                <Text className="text-xs font-semibold text-textPrimary">
+                  {isEn ? 'Incorrect, the answer is: ' : 'Chưa chính xác, đáp án là: '}
+                  <Text className="font-black text-textPrimary underline">
+                    {feedback.correct_answer}
+                  </Text>
+                </Text>
+              ) : (
+                <View className="flex-row items-start gap-3">
+                  <View
+                    className={`w-7 h-7 rounded-xl items-center justify-center ${
+                      mode === 'FLASHCARD'
+                        ? feedback.is_correct
+                          ? 'bg-emerald-500'
+                          : 'bg-primary'
+                        : feedback.result === 'CORRECT'
                         ? 'bg-emerald-500'
-                        : 'bg-primary'
-                      : feedback.result === 'CORRECT'
-                      ? 'bg-emerald-500'
-                      : feedback.result === 'NEAR_CORRECT'
-                      ? 'bg-amber-500'
-                      : 'bg-rose-500'
-                  }`}
-                >
-                  {mode === 'FLASHCARD' ? (
-                    feedback.is_correct ? (
+                        : 'bg-amber-500'
+                    }`}
+                  >
+                    {mode === 'FLASHCARD' ? (
+                      feedback.is_correct ? (
+                        <Check size={16} color="#ffffff" />
+                      ) : (
+                        <RotateCcw size={14} color="#ffffff" />
+                      )
+                    ) : feedback.result === 'CORRECT' ? (
                       <Check size={16} color="#ffffff" />
                     ) : (
-                      <RotateCcw size={14} color="#ffffff" />
-                    )
-                  ) : feedback.result === 'CORRECT' ? (
-                    <Check size={16} color="#ffffff" />
-                  ) : feedback.result === 'NEAR_CORRECT' ? (
-                    <AlertTriangle size={15} color="#ffffff" />
-                  ) : (
-                    <X size={16} color="#ffffff" />
-                  )}
-                </View>
+                      <AlertTriangle size={15} color="#ffffff" />
+                    )}
+                  </View>
 
-                <View className="flex-1">
-                  <Text className="text-xs font-black text-textPrimary">
-                    {mode === 'FLASHCARD'
-                      ? feedback.is_correct
+                  <View className="flex-1">
+                    <Text className="text-xs font-black text-textPrimary">
+                      {mode === 'FLASHCARD'
+                        ? feedback.is_correct
+                          ? isEn
+                            ? 'Recorded! 👍'
+                            : 'Đã ghi nhận! 👍'
+                          : isEn
+                          ? 'Will review this card at the end! 🔁'
+                          : 'Sẽ ôn lại thẻ này ở cuối phiên! 🔁'
+                        : feedback.is_recovered
                         ? isEn
-                          ? 'Recorded! 👍'
-                          : 'Đã ghi nhận! 👍'
+                          ? '🎉 Recovered!'
+                          : '🎉 Phục hồi thành công!'
+                        : feedback.result === 'CORRECT'
+                        ? isEn
+                          ? 'Correct! Excellent 🎉'
+                          : 'Chính xác! Xuất sắc 🎉'
                         : isEn
-                        ? 'Will review this card at the end! 🔁'
-                        : 'Sẽ ôn lại thẻ này ở cuối phiên! 🔁'
-                      : feedback.is_recovered
-                      ? isEn
-                        ? '🎉 Recovered!'
-                        : '🎉 Phục hồi thành công!'
-                      : feedback.result === 'CORRECT'
-                      ? isEn
-                        ? 'Correct! Excellent 🎉'
-                        : 'Chính xác! Xuất sắc 🎉'
-                      : feedback.result === 'NEAR_CORRECT'
-                      ? isEn
                         ? 'Almost Correct! (Typo detected)'
-                        : 'Suýt đúng rồi! (Phát hiện lỗi chính tả nhẹ)'
-                      : isEn
-                      ? 'Incorrect'
-                      : 'Chưa chính xác'}
-                  </Text>
-
-                  {mode !== 'FLASHCARD' && feedback.result !== 'CORRECT' && (
-                    <Text className="text-xs text-textSecondary mt-1">
-                      {isEn ? 'Correct answer:' : 'Đáp án đúng là:'}{' '}
-                      <Text className="font-black text-textPrimary underline">
-                        {feedback.correct_answer}
-                      </Text>
+                        : 'Suýt đúng rồi! (Phát hiện lỗi chính tả nhẹ)'}
                     </Text>
-                  )}
 
-                  {feedback.message ? (
-                    <Text className="text-[11px] text-textTertiary mt-1">{feedback.message}</Text>
-                  ) : null}
+                    {mode !== 'FLASHCARD' && feedback.result === 'NEAR_CORRECT' && (
+                      <Text className="text-xs text-textSecondary mt-1">
+                        {isEn ? 'Correct answer:' : 'Đáp án đúng là:'}{' '}
+                        <Text className="font-black text-textPrimary underline">
+                          {feedback.correct_answer}
+                        </Text>
+                      </Text>
+                    )}
+
+                    {feedback.message ? (
+                      <Text className="text-[11px] text-textTertiary mt-1">{feedback.message}</Text>
+                    ) : null}
+                  </View>
                 </View>
-              </View>
+              )}
 
               {/* Continue Button */}
               <TouchableOpacity
@@ -950,11 +1464,12 @@ export function VocabularyLearningSession({
           )}
         </View>
       </ScrollView>
+      </GestureDetector>
       )}
 
       <AppModal
         visible={showModeModal}
-        onClose={() => setShowModeModal(false)}
+        onClose={handleCloseModeModal}
         title={isEn ? 'Select Learning Mode' : 'Chọn chế độ học'}
         subtitle={
           isEn
@@ -1018,6 +1533,7 @@ export function VocabularyLearningSession({
                   isSelected ? 'bg-primarySoft border-primary' : 'bg-surfaceSubtle border-border/80'
                 }`}
                 onPress={() => {
+                  clearAutoAdvanceTimer()
                   setSelectedMode(item.id as ExerciseMode)
                   setShowModeModal(false)
                   if (sessionId) {

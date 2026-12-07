@@ -177,6 +177,7 @@ export const DeckSchema = z.object({
   creator_id: z.string().nullable().optional(),
   creator_type: z.string().nullable().optional(),
   creator_name: z.string().nullable().optional(),
+  forked_from_deck_id: z.string().nullable().optional(),
   topic_id: z.string().nullable().optional(),
   is_premium: z.boolean().nullable().optional().default(false),
   cards: z.array(DeckCardSchema).nullable().optional(),
@@ -224,6 +225,10 @@ export const BackendIpaSymbolSchema = z.object({
   example_word_ipa: z.string().default(''),
   audio_url: z.string().nullable().optional(),
   example_audio_url: z.string().nullable().optional(),
+  audio_url_us: z.string().nullable().optional(),
+  audio_url_uk: z.string().nullable().optional(),
+  example_audio_url_us: z.string().nullable().optional(),
+  example_audio_url_uk: z.string().nullable().optional(),
   related_symbols: z.array(z.string()).nullable().optional(),
   cefr_min_level: z.string().nullable().optional(),
 }).passthrough()

@@ -1,26 +1,15 @@
-// Component hiển thị kết quả học tập từ vựng chuẩn hóa UX/UI Promax trên Mobile
-import React, { useState } from 'react'
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
-} from 'react-native'
+// Component hiển thị kết quả luyện tập từ vựng gọn gàng, trực quan trên Mobile
+import React from 'react'
+import { View, Text, TouchableOpacity, ScrollView } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
-  Award,
-  TrendingUp,
-  BookOpen,
   RotateCcw,
   Home,
   Volume2,
-  Sparkles,
   AlertTriangle,
   CheckCircle2,
-  Check,
-  ChevronRight,
-  Zap,
+  Sparkles,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import type { LearningResult, WeakVocabularyItem } from '../types/vocabulary.session'
@@ -32,52 +21,6 @@ interface LearningResultViewProps {
   onReviewWeakWords?: (weakWords: WeakVocabularyItem[]) => void
 }
 
-function SkillProgressBar({
-  label,
-  value,
-  color,
-}: {
-  label: string
-  value: number
-  color: string
-}) {
-  const safeValue = Math.min(100, Math.max(0, Math.round(value)))
-  const isHigh = safeValue >= 80
-  const isMed = safeValue >= 60
-
-  return (
-    <View className="gap-1.5 mb-3">
-      <View className="flex-row justify-between items-center">
-        <Text className="text-xs font-bold text-textPrimary">{label}</Text>
-        <View className="flex-row items-center gap-1.5">
-          <Text className="text-xs font-black" style={{ color }}>
-            {safeValue}%
-          </Text>
-          <View
-            className={`px-1.5 py-0.2 rounded-md ${
-              isHigh ? 'bg-emerald-500/10' : isMed ? 'bg-amber-500/10' : 'bg-rose-500/10'
-            }`}
-          >
-            <Text
-              className={`text-[9px] font-extrabold ${
-                isHigh ? 'text-emerald-700' : isMed ? 'text-amber-700' : 'text-rose-700'
-              }`}
-            >
-              {isHigh ? 'Xuất sắc' : isMed ? 'Tốt' : 'Cần ôn'}
-            </Text>
-          </View>
-        </View>
-      </View>
-      <View className="h-2 w-full bg-surfaceSubtle rounded-full overflow-hidden border border-border/40">
-        <View
-          className="h-full rounded-full"
-          style={{ width: `${safeValue}%`, backgroundColor: color }}
-        />
-      </View>
-    </View>
-  )
-}
-
 export function LearningResultView({
   result,
   onRetry,
@@ -86,7 +29,6 @@ export function LearningResultView({
 }: LearningResultViewProps) {
   const { i18n } = useTranslation()
   const isEn = i18n.language === 'en'
-
   const { playPronunciation } = useImperativeAudioPlayer()
 
   const {
@@ -98,11 +40,10 @@ export function LearningResultView({
     accuracy,
     skillBreakdown,
     weakWords = [],
-    assessmentType,
   } = result
 
   const safeTotal = Math.max(1, totalWords || totalItems || 1)
-  const safeFirstTry = firstTryCorrectCount ?? correctAnswers
+  const safeFirstTry = Math.min(safeTotal, Math.max(0, firstTryCorrectCount ?? correctAnswers ?? 0))
   const safeAccuracy = Math.min(100, Math.max(0, Math.round(accuracy || 0)))
   const isPassed = safeAccuracy >= 80
 
@@ -111,224 +52,205 @@ export function LearningResultView({
     void playPronunciation({ word, accent: 'us' })
   }
 
-  const getAccuracyMessage = (acc: number) => {
-    if (acc >= 90) return isEn ? 'Outstanding!' : 'Xuất sắc! 🎉'
-    if (acc >= 80) return isEn ? 'Great Job!' : 'Làm rất tốt! 🌟'
-    if (acc >= 70) return isEn ? 'Good Progress!' : 'Tiến bộ rõ rệt! 👍'
-    if (acc >= 50) return isEn ? 'Keep Practicing!' : 'Cần củng cố thêm 💪'
-    return isEn ? "Don't Give Up!" : 'Hãy nỗ lực hơn nhé! 🔥'
-  }
+  const headline =
+    safeAccuracy >= 90
+      ? isEn
+        ? 'Outstanding!'
+        : 'Xuất sắc!'
+      : safeAccuracy >= 80
+      ? isEn
+        ? 'Great Job!'
+        : 'Làm rất tốt!'
+      : safeAccuracy >= 60
+      ? isEn
+        ? 'Good Progress!'
+        : 'Khá tốt!'
+      : isEn
+      ? 'Keep Practicing!'
+      : 'Cần ôn thêm'
 
-  const scoreTheme = isPassed
+  const accentTone = isPassed
     ? {
-        badgeBg: 'bg-emerald-500/10',
-        badgeBorder: 'border-emerald-500/30',
-        text: 'text-emerald-700',
-        tag: 'Đạt mục tiêu',
+        ringBg: 'bg-emerald-500/10',
+        ringBorder: 'border-emerald-500/30',
+        scoreText: 'text-emerald-600',
       }
     : safeAccuracy >= 60
     ? {
-        badgeBg: 'bg-amber-500/10',
-        badgeBorder: 'border-amber-500/30',
-        text: 'text-amber-700',
-        tag: 'Khá tốt',
+        ringBg: 'bg-amber-500/10',
+        ringBorder: 'border-amber-500/30',
+        scoreText: 'text-amber-600',
       }
     : {
-        badgeBg: 'bg-rose-500/10',
-        badgeBorder: 'border-rose-500/30',
-        text: 'text-rose-700',
-        tag: 'Cần ôn tập',
+        ringBg: 'bg-rose-500/10',
+        ringBorder: 'border-rose-500/30',
+        scoreText: 'text-rose-600',
       }
+
+  const testedSkills = [
+    {
+      key: 'meaning',
+      label: isEn ? 'Meaning' : 'Nghĩa từ',
+      value: skillBreakdown?.meaning,
+      color: theme.colors.primary,
+    },
+    {
+      key: 'spelling',
+      label: isEn ? 'Spelling' : 'Chính tả',
+      value: skillBreakdown?.spelling,
+      color: '#06b6d4',
+    },
+    {
+      key: 'listening',
+      label: isEn ? 'Listening' : 'Nghe chép',
+      value: skillBreakdown?.listening,
+      color: '#f59e0b',
+    },
+    {
+      key: 'context',
+      label: isEn ? 'Context' : 'Ngữ cảnh',
+      value: skillBreakdown?.context,
+      color: '#8b5cf6',
+    },
+  ].filter(
+    (item): item is { key: string; label: string; value: number; color: string } =>
+      typeof item.value === 'number' && !Number.isNaN(item.value),
+  )
 
   return (
     <ScrollView
       className="flex-1 bg-surfaceSubtle"
-      contentContainerStyle={{ padding: 16, paddingBottom: 40 }}
+      contentContainerStyle={{ padding: 16, paddingBottom: 36 }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Executive Hero Card */}
-      <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-sm mb-4">
+      {/* 1. Tổng quan kết quả (Gộp gọn điểm + 3 chỉ số chính + kỹ năng đã luyện) */}
+      <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-xs mb-4">
         <View className="flex-row items-center gap-4">
-          {/* Square Accuracy Badge */}
           <View
-            className={`w-20 h-20 rounded-2xl border-2 items-center justify-center ${scoreTheme.badgeBg} ${scoreTheme.badgeBorder}`}
+            className={`w-20 h-20 rounded-2xl border-2 items-center justify-center shrink-0 ${accentTone.ringBg} ${accentTone.ringBorder}`}
           >
-            <Text className={`text-2xl font-black ${scoreTheme.text}`}>
+            <Text className={`text-2xl font-black ${accentTone.scoreText}`} numberOfLines={1}>
               {safeAccuracy}%
             </Text>
-            <Text className="text-[9px] font-bold text-textTertiary uppercase mt-0.5">
+            <Text className="text-[9.5px] font-bold text-textTertiary uppercase mt-0.5" numberOfLines={1}>
               {isEn ? 'Accuracy' : 'Chính xác'}
             </Text>
           </View>
 
-          {/* Title & Category Info */}
-          <View className="flex-1">
-            <View className="flex-row flex-wrap items-center gap-1.5 mb-1">
-              <View className="bg-primary/10 px-2 py-0.5 rounded-md">
-                <Text className="text-[10px] font-bold text-primary uppercase">
-                  {assessmentType === 'SELF_REPORTED'
-                    ? isEn ? 'Self-reported' : 'Tự đánh giá thẻ'
-                    : isEn ? 'Vocabulary Practice' : 'Luyện tập từ vựng'}
-                </Text>
-              </View>
-              {isPassed && (
-                <View className="bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-md">
-                  <Text className="text-[10px] font-extrabold text-emerald-700">
-                    {isEn ? 'Goal Met' : 'Đạt mục tiêu'}
-                  </Text>
+          <View className="flex-1 min-w-0">
+            <Text className="text-lg font-black text-textPrimary" numberOfLines={1}>
+              {headline}
+            </Text>
+            <Text className="text-xs text-textSecondary mt-1 leading-4" numberOfLines={2}>
+              {weakWords.length === 0
+                ? isEn
+                  ? `You mastered all ${safeTotal} words in this session.`
+                  : `Bạn đã hoàn thành trọn vẹn ${safeTotal} từ trong phiên này.`
+                : recoveredCount > 0
+                ? isEn
+                  ? `Recovered ${recoveredCount} words. Review ${weakWords.length} weak words below.`
+                  : `Đã phục hồi ${recoveredCount} từ. Ôn lại ${weakWords.length} từ cần chú ý bên dưới.`
+                : isEn
+                ? `${weakWords.length} words need another look to stick.`
+                : `Có ${weakWords.length} từ bạn nên xem lại để nhớ lâu hơn.`}
+            </Text>
+          </View>
+        </View>
+
+        {/* 3 chỉ số cốt lõi dạng lưới đều */}
+        <View className="flex-row gap-2.5 mt-4 pt-4 border-t border-border/60">
+          <View className="flex-1 bg-surfaceSubtle rounded-2xl py-2.5 px-2 items-center border border-border/50">
+            <Text className="text-base font-black text-textPrimary" numberOfLines={1}>
+              {safeTotal}
+            </Text>
+            <Text className="text-[10.5px] font-semibold text-textSecondary mt-0.5" numberOfLines={1}>
+              {isEn ? 'Reviewed' : 'Đã luyện'}
+            </Text>
+          </View>
+
+          <View className="flex-1 bg-emerald-500/10 rounded-2xl py-2.5 px-2 items-center border border-emerald-500/20">
+            <Text className="text-base font-black text-emerald-700" numberOfLines={1}>
+              {safeFirstTry}
+            </Text>
+            <Text className="text-[10.5px] font-semibold text-emerald-700/80 mt-0.5" numberOfLines={1}>
+              {isEn ? 'First try' : 'Thuộc ngay'}
+            </Text>
+          </View>
+
+          <View
+            className={`flex-1 rounded-2xl py-2.5 px-2 items-center border ${
+              weakWords.length > 0
+                ? 'bg-rose-500/10 border-rose-500/20'
+                : 'bg-primarySoft/70 border-primary/20'
+            }`}
+          >
+            <Text
+              className={`text-base font-black ${
+                weakWords.length > 0 ? 'text-rose-600' : 'text-primary'
+              }`}
+              numberOfLines={1}
+            >
+              {weakWords.length}
+            </Text>
+            <Text
+              className={`text-[10.5px] font-semibold mt-0.5 ${
+                weakWords.length > 0 ? 'text-rose-600/80' : 'text-primary/80'
+              }`}
+              numberOfLines={1}
+            >
+              {isEn ? 'To review' : 'Cần ôn'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Chỉ hiện các kỹ năng thực sự có làm trong phiên */}
+        {testedSkills.length > 0 && (
+          <View className="mt-4 pt-3.5 border-t border-border/60 gap-2.5">
+            {testedSkills.map((skill) => {
+              const pct = Math.min(100, Math.max(0, Math.round(skill.value)))
+              return (
+                <View key={skill.key} className="gap-1">
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-xs font-bold text-textSecondary" numberOfLines={1}>
+                      {skill.label}
+                    </Text>
+                    <Text className="text-xs font-black" style={{ color: skill.color }} numberOfLines={1}>
+                      {pct}%
+                    </Text>
+                  </View>
+                  <View className="h-1.5 w-full bg-surfaceSubtle rounded-full overflow-hidden">
+                    <View
+                      className="h-full rounded-full"
+                      style={{ width: `${pct}%`, backgroundColor: skill.color }}
+                    />
+                  </View>
                 </View>
-              )}
-            </View>
-
-            <Text className="text-base font-black text-textPrimary leading-5">
-              {getAccuracyMessage(safeAccuracy)}
-            </Text>
-            <Text className="text-xs text-textTertiary mt-0.5">
-              {isEn
-                ? 'Vocabulary learning session completed.'
-                : 'Đã hoàn thành phiên học từ vựng tương tác.'}
-            </Text>
+              )
+            })}
           </View>
-        </View>
-
-        {/* 4 Quick Metric Chips */}
-        <View className="flex-row flex-wrap items-center gap-2 mt-4 pt-3.5 border-t border-border/60">
-          <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1.5 rounded-xl border border-border/60">
-            <BookOpen size={13} color={theme.colors.primary} />
-            <Text className="text-xs font-black text-textPrimary">
-              {safeTotal} {isEn ? 'words' : 'từ đã luyện'}
-            </Text>
-          </View>
-
-          <View className="flex-row items-center gap-1 bg-emerald-500/10 px-2.5 py-1.5 rounded-xl border border-emerald-500/25">
-            <CheckCircle2 size={13} color={theme.colors.success} />
-            <Text className="text-xs font-black text-emerald-800">
-              {safeFirstTry} {isEn ? 'first-try recall' : 'thuộc ngay lần 1'}
-            </Text>
-          </View>
-
-          {recoveredCount > 0 && (
-            <View className="flex-row items-center gap-1 bg-amber-500/10 px-2.5 py-1.5 rounded-xl border border-amber-500/25">
-              <RotateCcw size={13} color={theme.colors.warning} />
-              <Text className="text-xs font-black text-amber-900">
-                {recoveredCount} {isEn ? 'recovered' : 'đã phục hồi'}
-              </Text>
-            </View>
-          )}
-
-          {weakWords.length > 0 ? (
-            <View className="flex-row items-center gap-1 bg-rose-500/10 px-2.5 py-1.5 rounded-xl border border-rose-500/25">
-              <AlertTriangle size={13} color={theme.colors.error} />
-              <Text className="text-xs font-black text-rose-800">
-                {weakWords.length} {isEn ? 'need review' : 'từ cần củng cố'}
-              </Text>
-            </View>
-          ) : (
-            <View className="flex-row items-center gap-1 bg-emerald-500/10 px-2.5 py-1.5 rounded-xl border border-emerald-500/25">
-              <Sparkles size={13} color={theme.colors.success} />
-              <Text className="text-xs font-black text-emerald-800">
-                {isEn ? '100% Mastered' : 'Nhớ trọn vẹn 100%'}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Pedagogical Motivational Snippet */}
-        <View className="mt-3 bg-surfaceSubtle p-3 rounded-2xl border border-border/60">
-          <Text className="text-xs text-textSecondary leading-5">
-            <Text className="font-bold text-textPrimary">
-              {isPassed ? '🎉 Đánh giá: ' : '💡 Lời khuyên: '}
-            </Text>
-            {isPassed
-              ? isEn
-                ? 'Excellent vocabulary retention! Keep up the daily streak to solidify words into long-term memory.'
-                : 'Khả năng ghi nhớ từ vựng của bạn rất xuất sắc! Duy trì chuỗi học đều đặn để đưa từ vào trí nhớ dài hạn.'
-              : safeAccuracy >= 60
-              ? isEn
-                ? 'Good effort! Some words challenged you on first attempt. Reviewing them below will boost your mastery.'
-                : 'Nỗ lực rất tốt! Một số từ mới khiến bạn bỡ ngỡ ở lần thử đầu. Xem lại danh sách bên dưới sẽ giúp bạn khắc sâu hơn.'
-              : isEn
-                ? 'Take time to revisit the weak words and practice spelling or context exercises to strengthen retention.'
-                : 'Hãy dành thêm thời gian luyện lại các từ yếu và thử sức với dạng bài chính tả hoặc ngữ cảnh để nhớ lâu hơn.'}
-          </Text>
-        </View>
+        )}
       </View>
 
-      {/* Grit & Recovery Bonus Box (nếu có từ phục hồi) */}
-      {recoveredCount > 0 && (
-        <View className="bg-amber-500/10 rounded-2xl p-4 border border-amber-500/25 mb-4 shadow-xs">
-          <View className="flex-row items-start gap-2.5">
-            <Zap size={18} color={theme.colors.warning} className="mt-0.5" />
-            <View className="flex-1">
-              <Text className="text-xs font-black text-amber-950">
-                {isEn ? 'Grit & Active Recovery Bonus' : 'Tinh Thần Bền Bỉ (Grit Bonus)'}
-              </Text>
-              <Text className="text-xs text-amber-900 leading-4 mt-1 font-medium">
-                {isEn
-                  ? `You successfully recovered ${recoveredCount} words through active recall after an initial mistake.`
-                  : `Bạn đã phục hồi thành công ${recoveredCount} từ vựng thông qua bài tập kiểm tra đảo (Active Recall)!`}
-              </Text>
-            </View>
-          </View>
-        </View>
-      )}
-
-      {/* Skill Breakdown (4 vi kỹ năng) */}
-      <View className="bg-surface p-5 rounded-3xl border border-border/80 mb-4 shadow-xs">
-        <View className="flex-row items-center gap-2 mb-4">
-          <TrendingUp size={16} color={theme.colors.primary} />
-          <Text className="text-sm font-black text-textPrimary">
-            {isEn ? 'Skill Breakdown' : 'Tiến bộ theo 4 vi kỹ năng'}
-          </Text>
-        </View>
-
-        <SkillProgressBar
-          label={isEn ? 'Meaning (Nghĩa từ vựng)' : 'Nghĩa từ vựng (Nhận diện)'}
-          value={skillBreakdown?.meaning ?? safeAccuracy}
-          color={theme.colors.primary}
-        />
-        <SkillProgressBar
-          label={isEn ? 'Spelling (Chính tả)' : 'Chính tả (Gõ từ chuẩn)'}
-          value={skillBreakdown?.spelling ?? safeAccuracy}
-          color="#06b6d4"
-        />
-        <SkillProgressBar
-          label={isEn ? 'Listening (Nghe hiểu)' : 'Nghe & Chép chính tả'}
-          value={skillBreakdown?.listening ?? safeAccuracy}
-          color="#f59e0b"
-        />
-        <SkillProgressBar
-          label={isEn ? 'Context (Ngữ cảnh câu)' : 'Điền từ vào ngữ cảnh'}
-          value={skillBreakdown?.context ?? safeAccuracy}
-          color="#8b5cf6"
-        />
-      </View>
-
-      {/* Weak Words Section */}
-      {weakWords.length > 0 && (
-        <View className="bg-surface p-5 rounded-3xl border border-border/80 mb-5 shadow-xs">
-          <View className="flex-row items-center justify-between mb-3">
-            <View className="flex-row items-center gap-2">
-              <AlertTriangle size={16} color={theme.colors.error} />
-              <Text className="text-sm font-black text-textPrimary">
-                {isEn ? `Needs Review (${weakWords.length})` : `Từ cần củng cố (${weakWords.length})`}
-              </Text>
-            </View>
+      {/* 2. Danh sách từ cần ôn lại (hoặc banner nhớ hết 100%) */}
+      {weakWords.length > 0 ? (
+        <View className="bg-surface p-4 rounded-3xl border border-border/80 mb-5 shadow-xs">
+          <View className="flex-row items-center gap-2 mb-3">
+            <AlertTriangle size={15} color={theme.colors.error} />
+            <Text className="text-sm font-black text-textPrimary" numberOfLines={1}>
+              {isEn ? `Words to Review (${weakWords.length})` : `Từ cần ôn lại (${weakWords.length})`}
+            </Text>
           </View>
 
           <View className="gap-2">
-            {weakWords.slice(0, 5).map((w, idx) => (
+            {weakWords.slice(0, 6).map((w, idx) => (
               <View
                 key={w.id || idx}
-                className="flex-row items-center justify-between p-3 rounded-2xl bg-surfaceSubtle border border-border/60"
+                className="flex-row items-center justify-between gap-2 px-3 py-2.5 rounded-2xl bg-surfaceSubtle border border-border/60"
               >
-                <View className="flex-1 pr-2">
-                  <View className="flex-row items-baseline gap-1.5">
-                    <Text className="text-sm font-black text-textPrimary">{w.word}</Text>
-                    {w.ipa ? (
-                      <Text className="text-xs text-textTertiary font-mono">/{w.ipa}/</Text>
-                    ) : null}
-                  </View>
+                <View className="flex-1 min-w-0">
+                  <Text className="text-sm font-black text-textPrimary" numberOfLines={1}>
+                    {w.word}
+                  </Text>
                   {w.meaningVi ? (
                     <Text className="text-xs text-textSecondary mt-0.5" numberOfLines={1}>
                       {w.meaningVi}
@@ -337,7 +259,7 @@ export function LearningResultView({
                 </View>
 
                 <TouchableOpacity
-                  className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center border border-primary/20"
+                  className="w-8 h-8 rounded-xl bg-primarySoft items-center justify-center border border-primary/20 shrink-0"
                   onPress={() => handlePlayWord(w.word)}
                   activeOpacity={0.7}
                 >
@@ -346,45 +268,76 @@ export function LearningResultView({
               </View>
             ))}
           </View>
-
-          {onReviewWeakWords && (
-            <TouchableOpacity
-              className="mt-4 py-3 rounded-2xl bg-rose-500/10 border border-rose-500/25 flex-row items-center justify-center gap-2"
-              onPress={() => onReviewWeakWords(weakWords)}
-              activeOpacity={0.7}
-            >
-              <RotateCcw size={14} color={theme.colors.error} />
-              <Text className="text-xs font-black text-rose-700">
-                {isEn ? 'Practice Weak Words Only' : 'Luyện riêng các từ yếu này'}
-              </Text>
-            </TouchableOpacity>
-          )}
+        </View>
+      ) : (
+        <View className="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl px-4 py-3.5 mb-5 flex-row items-center gap-2.5">
+          <CheckCircle2 size={18} color={theme.colors.success} />
+          <Text className="flex-1 text-xs font-bold text-emerald-800 leading-4">
+            {isEn
+              ? '100% mastered — no weak words to review!'
+              : 'Nhớ trọn vẹn 100% — không có từ nào cần ôn lại!'}
+          </Text>
+          <Sparkles size={15} color={theme.colors.success} />
         </View>
       )}
 
-      {/* Action Buttons */}
-      <View className="gap-3">
-        <TouchableOpacity
-          className="bg-primary py-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-sm"
-          onPress={onRetry}
-          activeOpacity={0.85}
-        >
-          <RotateCcw size={16} color="#ffffff" />
-          <Text className="text-sm font-black text-white">
-            {isEn ? 'Practice Again' : 'Luyện tập lại phiên này'}
-          </Text>
-        </TouchableOpacity>
+      {/* 3. Nút hành động gọn gàng */}
+      <View className="gap-2.5">
+        {weakWords.length > 0 && onReviewWeakWords ? (
+          <TouchableOpacity
+            className="bg-primary py-3.5 px-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-sm"
+            onPress={() => onReviewWeakWords(weakWords)}
+            activeOpacity={0.85}
+          >
+            <RotateCcw size={16} color="#ffffff" />
+            <Text className="text-sm font-black text-white" numberOfLines={1}>
+              {isEn ? `Review ${weakWords.length} Weak Words` : `Ôn lại ${weakWords.length} từ yếu`}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
 
-        <TouchableOpacity
-          className="bg-surfaceSubtle py-4 rounded-2xl flex-row items-center justify-center gap-2 border border-border/80"
-          onPress={onBackToHome}
-          activeOpacity={0.7}
-        >
-          <Home size={16} color={theme.colors.textPrimary} />
-          <Text className="text-sm font-bold text-textPrimary">
-            {isEn ? 'Back to Vocabulary' : 'Hoàn tất & Về Từ vựng'}
-          </Text>
-        </TouchableOpacity>
+        <View className="flex-row gap-2.5">
+          <TouchableOpacity
+            className={`flex-1 py-3.5 px-3 rounded-2xl flex-row items-center justify-center gap-1.5 ${
+              weakWords.length > 0 && onReviewWeakWords
+                ? 'bg-surface border border-border/80'
+                : 'bg-primary shadow-sm'
+            }`}
+            onPress={onRetry}
+            activeOpacity={0.85}
+          >
+            <RotateCcw
+              size={15}
+              color={weakWords.length > 0 && onReviewWeakWords ? theme.colors.textPrimary : '#ffffff'}
+            />
+            <Text
+              className={`text-xs font-black ${
+                weakWords.length > 0 && onReviewWeakWords ? 'text-textPrimary' : 'text-white'
+              }`}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              {isEn ? 'Practice Again' : 'Luyện lại'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            className="flex-1 bg-surface py-3.5 px-3 rounded-2xl flex-row items-center justify-center gap-1.5 border border-border/80"
+            onPress={onBackToHome}
+            activeOpacity={0.75}
+          >
+            <Home size={15} color={theme.colors.textPrimary} />
+            <Text
+              className="text-xs font-bold text-textPrimary"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+            >
+              {isEn ? 'Vocabulary' : 'Về Từ vựng'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </ScrollView>
   )

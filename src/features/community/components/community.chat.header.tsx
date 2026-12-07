@@ -1,7 +1,7 @@
 // Thanh tiêu đề hiện đại và banner tin nhắn ghim cho màn hình chat cộng đồng di động
 import { View, Text, TouchableOpacity } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { ChevronLeft, MessagesSquare, Pin, RotateCw } from 'lucide-react-native'
+import { ChevronLeft, Info, MessagesSquare, Pin, RotateCw, X } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import type { ChatMessage, ChatRoom } from '@/features/community/types/community.types'
 
@@ -11,6 +11,9 @@ export interface CommunityChatHeaderProps {
   onlineCount: number
   pinnedMessages: ChatMessage[]
   errorBanner: string | null
+  canPin?: boolean
+  onUnpin?: (messageId: string) => void
+  onOpenRoomInfo?: () => void
   onBack: () => void
   onRefresh: () => void
 }
@@ -21,6 +24,9 @@ export function CommunityChatHeader({
   onlineCount,
   pinnedMessages,
   errorBanner,
+  canPin = false,
+  onUnpin,
+  onOpenRoomInfo,
   onBack,
   onRefresh,
 }: CommunityChatHeaderProps) {
@@ -89,14 +95,26 @@ export function CommunityChatHeader({
           </View>
         </View>
 
-        <TouchableOpacity
-          onPress={onRefresh}
-          className="w-9 h-9 rounded-full bg-surfaceSubtle items-center justify-center"
-          activeOpacity={0.75}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <RotateCw size={16} color={colors.textSecondary} strokeWidth={2.1} />
-        </TouchableOpacity>
+        <View className="flex-row items-center gap-2">
+          {onOpenRoomInfo ? (
+            <TouchableOpacity
+              onPress={onOpenRoomInfo}
+              className="w-9 h-9 rounded-full bg-surfaceSubtle items-center justify-center"
+              activeOpacity={0.75}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Info size={16} color={colors.textSecondary} strokeWidth={2.1} />
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            onPress={onRefresh}
+            className="w-9 h-9 rounded-full bg-surfaceSubtle items-center justify-center"
+            activeOpacity={0.75}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <RotateCw size={16} color={colors.textSecondary} strokeWidth={2.1} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       {pinnedMessages.length > 0 && (
@@ -112,6 +130,15 @@ export function CommunityChatHeader({
               {pinnedMessages[0]?.content}
             </Text>
           </View>
+          {canPin && onUnpin && pinnedMessages[0]?._id ? (
+            <TouchableOpacity
+              onPress={() => onUnpin(pinnedMessages[0]._id)}
+              className="w-7 h-7 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            >
+              <X size={13} color={colors.textSecondary} />
+            </TouchableOpacity>
+          ) : null}
         </View>
       )}
 

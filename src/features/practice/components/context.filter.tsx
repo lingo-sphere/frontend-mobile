@@ -1,4 +1,4 @@
-// Bộ lọc chủ đề ngữ cảnh cho luyện nghe và luyện đọc sử dụng Bottom Sheet mượt mà và tương thích Dark Mode
+// Bộ lọc chủ đề ngữ cảnh dùng chung cho cả 5 kỹ năng luyện tập trên Mobile (hiển thị phẳng đồng đều, sắp xếp popular_7d, badge số bài, tìm kiếm không dấu).
 import { useMemo, useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { useTranslation } from 'react-i18next'
@@ -10,16 +10,27 @@ import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 import { MOTION_SCALE } from '@/components/ui/motion/motion.tokens'
 
-interface ContextItem {
+export type PracticeContextDomain =
+  | 'READING'
+  | 'LISTENING'
+  | 'SPEAKING'
+  | 'WRITING'
+  | 'GRAMMAR'
+
+export interface ContextItem {
   _id: string
+  code?: string
   name_en: string
   name_vi?: string
   parent_id?: string
   domains?: string[]
   status?: string
+  total_exercises?: number
+  usage_count?: number
+  recent_learners_7d?: number
 }
 
-function normalizeText(text: string): string {
+export function normalizePracticeText(text: string): string {
   return text
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -27,40 +38,107 @@ function normalizeText(text: string): string {
     .toLowerCase()
 }
 
+export function usePracticeContextsQuery(
+  domain: PracticeContextDomain,
+  readingType?: string,
+) {
+  return useQuery<ContextItem[]>({
+    queryKey: ['practice-contexts', 'popular_7d', domain, readingType || 'ALL'],
+    queryFn: async () => {
+      const params: Record<string, string> = {
+        status: 'ACTIVE',
+        sort: 'popular_7d',
+        domain,
+      }
+      if (domain === 'READING' && readingType) {
+        params.reading_type = readingType
+      }
+      const res = await api.get<ContextItem[]>('/practice/contexts', params)
+      return Array.isArray(res) ? res : []
+    },
+    staleTime: 120000,
+  })
+}
+
+export function matchesPracticeContext(
+  item: {
+    context_id?: string | null
+    topic_id?: string | null
+    context_path?: string[] | null
+    topic_name?: string | null
+  },
+  selectedContextId: string,
+  allContexts: ContextItem[],
+): boolean {
+  if (!selectedContextId) return true
+  const selected = allContexts.find(
+    (c) => c._id === selectedContextId || c.code === selectedContextId,
+  )
+
+  const acceptedIds = new Set<string>([selectedContextId])
+  const acceptedNames = new Set<string>()
+  if (selected) {
+    acceptedIds.add(selected._id)
+    if (selected.code) acceptedIds.add(selected.code)
+    if (selected.name_vi) acceptedNames.add(normalizePracticeText(selected.name_vi))
+    if (selected.name_en) acceptedNames.add(normalizePracticeText(selected.name_en))
+
+    let changed = true
+    while (changed) {
+      changed = false
+      for (const ctx of allContexts) {
+        if (ctx.parent_id && acceptedIds.has(ctx.parent_id) && !acceptedIds.has(ctx._id)) {
+          acceptedIds.add(ctx._id)
+          if (ctx.code) acceptedIds.add(ctx.code)
+          if (ctx.name_vi) acceptedNames.add(normalizePracticeText(ctx.name_vi))
+          if (ctx.name_en) acceptedNames.add(normalizePracticeText(ctx.name_en))
+          changed = true
+        }
+      }
+    }
+  }
+
+  if (item.context_id && acceptedIds.has(item.context_id)) return true
+  if (item.topic_id && acceptedIds.has(item.topic_id)) return true
+  if (Array.isArray(item.context_path) && item.context_path.some((p) => acceptedIds.has(p))) {
+    return true
+  }
+  if (item.topic_name && acceptedNames.size > 0) {
+    const normTopic = normalizePracticeText(item.topic_name)
+    for (const name of acceptedNames) {
+      if (name && (normTopic.includes(name) || name.includes(normTopic))) return true
+    }
+  }
+  return false
+}
+
 export interface ContextFilterProps {
-  domain: 'READING' | 'LISTENING'
+  domain: PracticeContextDomain
+  readingType?: string
   value: string
   onChange: (id: string) => void
 }
 
-export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
+export function ContextFilter({
+  domain,
+  readingType,
+  value,
+  onChange,
+}: ContextFilterProps) {
   const { i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors } = useTheme()
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
 
-  const query = useQuery({
-    queryKey: ['practice-contexts', domain],
-    queryFn: () => api.get<ContextItem[]>('/practice/contexts', { status: 'ACTIVE' }),
-    staleTime: 300000,
-  })
+  const query = usePracticeContextsQuery(domain, readingType)
 
   const { rows, activeLabel } = useMemo(() => {
     const list = query.data || []
     const byId = new Map(list.map((row) => [row._id, row]))
 
-    const buildPathName = (row: ContextItem) => {
-      const parts: string[] = []
-      const seen = new Set<string>()
-      let current: ContextItem | undefined = row
-      while (current && !seen.has(current._id)) {
-        seen.add(current._id)
-        parts.unshift(isVi ? current.name_vi || current.name_en : current.name_en || current.name_vi || '')
-        current = current.parent_id ? byId.get(current.parent_id) : undefined
-      }
-      return parts.join(' › ')
-    }
+    const flatName = (row: ContextItem) =>
+      (isVi ? row.name_vi || row.name_en : row.name_en || row.name_vi) || row.code || ''
 
     const filteredRows = list
       .filter(
@@ -68,11 +146,30 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
           (!row.status || row.status === 'ACTIVE') &&
           (!row.domains?.length || row.domains.includes(domain)),
       )
-      .map((row) => ({ id: row._id, label: buildPathName(row) }))
-      .filter((row) => !search.trim() || normalizeText(row.label).includes(normalizeText(search)))
-      .sort((a, b) => a.label.localeCompare(b.label, isVi ? 'vi' : 'en'))
+      .map((row) => ({
+        id: row._id,
+        label: flatName(row),
+        recentLearners: Number(row.recent_learners_7d ?? 0),
+        exerciseCount: Number(row.total_exercises ?? 0),
+        usageCount: Number(row.usage_count ?? 0),
+        searchText: normalizePracticeText(
+          `${row.name_vi || ''} ${row.name_en || ''} ${row.code || ''}`,
+        ),
+      }))
+      .filter((row) => !search.trim() || row.searchText.includes(normalizePracticeText(search)))
+      .sort((a, b) => {
+        if (b.recentLearners !== a.recentLearners) return b.recentLearners - a.recentLearners
+        if (b.exerciseCount !== a.exerciseCount) return b.exerciseCount - a.exerciseCount
+        if (b.usageCount !== a.usageCount) return b.usageCount - a.usageCount
+        return a.label.localeCompare(b.label, isVi ? 'vi' : 'en')
+      })
 
-    const selected = value && byId.get(value) ? buildPathName(byId.get(value)!) : isVi ? 'Tất cả chủ đề' : 'All topics'
+    const selected =
+      value && byId.get(value)
+        ? flatName(byId.get(value)!)
+        : isVi
+          ? 'Tất cả ngữ cảnh'
+          : 'All contexts'
     return { rows: filteredRows, activeLabel: selected }
   }, [query.data, domain, search, value, isVi])
 
@@ -116,7 +213,7 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
           </View>
           <View className="flex-1">
             <Text className="text-[10px] font-extrabold uppercase tracking-wider text-textTertiary">
-              {isVi ? 'Chủ đề ngữ cảnh' : 'Topic context'}
+              {isVi ? 'Ngữ cảnh' : 'Context'}
             </Text>
             <Text
               className={`text-xs font-extrabold mt-0.5 ${value ? 'text-primary' : 'text-textPrimary'}`}
@@ -146,16 +243,10 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
         </View>
       </AnimatedPressable>
 
-      {value ? (
-        <Text className="text-[10.5px] font-medium text-textTertiary px-1">
-          {isVi ? 'Bao gồm cả các chủ đề con liên quan.' : 'Includes related subtopics.'}
-        </Text>
-      ) : null}
-
       {query.error ? (
         <View className="flex-row items-center justify-between px-3 py-2 rounded-xl bg-errorSoft border border-error/25">
           <Text className="text-xs font-semibold text-error">
-            {isVi ? 'Không tải được bộ lọc chủ đề.' : 'Could not load topic filter.'}
+            {isVi ? 'Không tải được bộ lọc ngữ cảnh.' : 'Could not load context filter.'}
           </Text>
           <TouchableOpacity onPress={() => void query.refetch()}>
             <Text className="text-xs font-extrabold text-error underline">
@@ -171,8 +262,8 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
           setOpen(false)
           setSearch('')
         }}
-        title={isVi ? 'Chọn chủ đề ngữ cảnh' : 'Select topic'}
-        subtitle={isVi ? `${rows.length} chủ đề khả dụng` : `${rows.length} topics available`}
+        title={isVi ? 'Chọn ngữ cảnh luyện tập' : 'Select practice context'}
+        subtitle={isVi ? `${rows.length} ngữ cảnh khả dụng` : `${rows.length} contexts available`}
         maxHeightRatio={0.82}
       >
         <View className="flex-row items-center bg-surfaceSubtle rounded-2xl px-3.5 h-11 border border-border mb-3">
@@ -180,7 +271,9 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
           <TextInput
             value={search}
             onChangeText={setSearch}
-            placeholder={isVi ? 'Tìm chủ đề (hỗ trợ không dấu)...' : 'Search topics...'}
+            placeholder={
+              isVi ? 'Tìm ngữ cảnh (hỗ trợ không dấu)...' : 'Search contexts...'
+            }
             placeholderTextColor={colors.textDisabled}
             className="flex-1 text-xs font-semibold text-textPrimary ml-2"
           />
@@ -199,8 +292,10 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
               !value ? 'bg-primarySoft border-primary/40' : 'bg-surface border-border/70'
             }`}
           >
-            <Text className={`text-xs font-extrabold ${!value ? 'text-primary' : 'text-textPrimary'}`}>
-              {isVi ? 'Tất cả chủ đề' : 'All topics'}
+            <Text
+              className={`text-xs font-extrabold ${!value ? 'text-primary' : 'text-textPrimary'}`}
+            >
+              {isVi ? 'Tất cả ngữ cảnh' : 'All contexts'}
             </Text>
             <View
               className={`w-5 h-5 rounded-md items-center justify-center border ${
@@ -217,7 +312,7 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
             </View>
           ) : rows.length === 0 ? (
             <Text className="text-xs text-textTertiary text-center py-6">
-              {isVi ? 'Không tìm thấy chủ đề phù hợp.' : 'No matching topics found.'}
+              {isVi ? 'Không tìm thấy ngữ cảnh phù hợp.' : 'No matching contexts found.'}
             </Text>
           ) : (
             rows.map((row) => {
@@ -235,15 +330,31 @@ export function ContextFilter({ domain, value, onChange }: ContextFilterProps) {
                     className={`flex-1 mr-2 text-xs font-bold ${
                       selected ? 'text-primary' : 'text-textPrimary'
                     }`}
+                    numberOfLines={1}
                   >
                     {row.label}
                   </Text>
-                  <View
-                    className={`w-5 h-5 rounded-md items-center justify-center border ${
-                      selected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border'
-                    }`}
-                  >
-                    {selected ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : null}
+                  <View className="flex-row items-center gap-2">
+                    <View
+                      className={`px-2 py-0.5 rounded-full ${
+                        selected ? 'bg-primary' : 'bg-surfaceSubtle border border-border'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[10px] font-bold ${
+                          selected ? 'text-white' : 'text-textSecondary'
+                        }`}
+                      >
+                        {row.exerciseCount}
+                      </Text>
+                    </View>
+                    <View
+                      className={`w-5 h-5 rounded-md items-center justify-center border ${
+                        selected ? 'bg-primary border-primary' : 'bg-surfaceSubtle border-border'
+                      }`}
+                    >
+                      {selected ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : null}
+                    </View>
                   </View>
                 </AnimatedPressable>
               )

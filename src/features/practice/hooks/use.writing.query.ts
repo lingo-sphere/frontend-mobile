@@ -74,6 +74,9 @@ export function useMyWritingSubmissionsQuery(
     exercise_id?: string
     limit?: number
     page?: number
+    grading_standard?: 'TOEIC' | 'PRACTICAL'
+    writing_level?: string
+    sort_by?: 'recent' | 'highest_score' | 'lowest_score'
   },
   enabled = true,
 ) {

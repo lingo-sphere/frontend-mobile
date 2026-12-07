@@ -1,6 +1,6 @@
 // Trình phát audio cho phòng luyện nghe với đồng bộ lượt nghe từ server, hỗ trợ chế độ im lặng iOS và giao diện Studio
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, AppState, Text, View } from 'react-native'
+import { ActivityIndicator, AppState, Text, View, type GestureResponderEvent } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import {
   AlertCircle,
@@ -16,10 +16,7 @@ import { useTheme } from '@/contexts/theme.context'
 import { ensurePlaybackAudioMode } from '@/lib/audio.playback'
 import { useWritingImage } from '@/features/practice/hooks/use.writing.image'
 import { listeningLifecycleService as service } from '@/features/practice/services/listening.lifecycle.service'
-import type {
-  ListeningGroup,
-  ListeningKind,
-} from '@/features/practice/types/listening.lifecycle'
+import type { ListeningGroup, ListeningKind } from '@/features/practice/types/listening.lifecycle'
 import { failureText } from '@/features/practice/components/practice.ui'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 import { AnimatedProgressBar } from '@/components/ui/motion/animated.skeleton'
@@ -41,25 +38,13 @@ export function ListeningAudio(props: {
   onPosition: (n: number) => void
   onRefresh: () => Promise<void>
 }) {
-  const {
-    group,
-    kind,
-    sessionId,
-    position,
-    speed,
-    disabled,
-    onPosition,
-    onRefresh,
-  } = props
+  const { group, kind, sessionId, position, speed, disabled, onPosition, onRefresh } = props
 
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
+  const { i18n } = useTranslation()
+  const vi = !i18n.language.toLowerCase().startsWith('en')
   const media = useWritingImage(group.audio)
-  const audioSource = useMemo(
-    () => (media.data ? { uri: media.data } : null),
-    [media.data],
-  )
+  const audioSource = useMemo(() => (media.data ? { uri: media.data } : null), [media.data])
   const player = useAudioPlayer(audioSource, {
     updateInterval: 200,
     allowsExternalPlayback: false,
@@ -78,12 +63,18 @@ export function ListeningAudio(props: {
     remaining: group.replaysRemaining,
   })
   const [completionFailed, setCompletionFailed] = useState(false)
+  const [isAuthorized, setIsAuthorized] = useState(false)
+  const [seekBarWidth, setSeekBarWidth] = useState(0)
 
   const authorized = useRef(false)
   const completing = useRef(false)
   const restored = useRef(false)
   const lock = useRef(false)
   const mounted = useRef(true)
+  const clipRef = useRef<{ start: number; end?: number }>({
+    start: group.start,
+    end: group.end,
+  })
 
   useEffect(() => {
     mounted.current = true
@@ -101,8 +92,7 @@ export function ListeningAudio(props: {
   const remaining =
     group.allowReplay === false
       ? 0
-      : plays.remaining ??
-        Math.max(0, (group.replayLimit ?? 1) - Math.max(0, plays.starts - 1))
+      : (plays.remaining ?? Math.max(0, (group.replayLimit ?? 1) - Math.max(0, plays.starts - 1)))
   const exhausted = !group.unlimitedReplay && plays.completed && remaining <= 0
 
   useEffect(() => {
@@ -122,38 +112,29 @@ export function ListeningAudio(props: {
       return {
         ...next,
         remaining:
-          next.remaining ??
-          (next.starts === previous.starts ? previous.remaining : undefined),
+          next.remaining ?? (next.starts === previous.starts ? previous.remaining : undefined),
       }
     })
-  }, [
-    group.playCount,
-    group.playbackCompleted,
-    group.hasListened,
-    group.replaysRemaining,
-    pending,
-  ])
+  }, [group.playCount, group.playbackCompleted, group.hasListened, group.replaysRemaining, pending])
+
+  const safeDuration =
+    typeof status.duration === 'number' && Number.isFinite(status.duration) && status.duration > 0
+      ? status.duration
+      : 0
 
   useEffect(() => {
     if (status.isLoaded && !restored.current) {
       restored.current = true
+      const boundEnd = group.end ?? (safeDuration > 0 ? safeDuration : undefined)
+      const targetPos =
+        boundEnd !== undefined
+          ? Math.max(group.start, Math.min(position || group.start, boundEnd))
+          : Math.max(group.start, position || group.start)
       void player
-        .seekTo(
-          Math.max(
-            group.start,
-            Math.min(position || group.start, group.end ?? status.duration),
-          ),
-        )
+        .seekTo(targetPos)
         .catch((e) => setError(failureText(e)))
     }
-  }, [
-    status.isLoaded,
-    status.duration,
-    player,
-    group.start,
-    group.end,
-    position,
-  ])
+  }, [status.isLoaded, safeDuration, player, group.start, group.end, position])
 
   useEffect(() => {
     if (status.isLoaded) {
@@ -192,6 +173,7 @@ export function ListeningAudio(props: {
     try {
       setPlays(await service.playback(kind, sessionId, group.index, 'complete'))
       authorized.current = false
+      setIsAuthorized(false)
     } catch (e) {
       setError(failureText(e))
       completing.current = false
@@ -214,52 +196,59 @@ export function ListeningAudio(props: {
     if (status.isLoaded) {
       onPosition(status.currentTime)
     }
+    const activeEnd = clipRef.current.end
     if (
       authorized.current &&
-      (status.didJustFinish ||
-        (group.end !== undefined && status.currentTime >= group.end))
+      (status.didJustFinish || (activeEnd !== undefined && status.currentTime >= activeEnd))
     ) {
       void completeRef.current()
     }
-  }, [
-    status.isLoaded,
-    status.currentTime,
-    status.didJustFinish,
-    group.end,
-    onPosition,
-  ])
+  }, [status.isLoaded, status.currentTime, status.didJustFinish, group.end, onPosition])
 
-  async function play() {
+  async function play(selected?: { start_time: number; end_time?: number }) {
     if (lock.current || pending || disabled || completionFailed || !status.isLoaded) {
       return
     }
-    if (status.playing) {
+    if (status.playing && !selected) {
       player.pause()
       return
     }
     if (exhausted) return
+    if (selected && !group.unlimitedReplay && plays.starts > 0 && remaining <= 0) {
+      return
+    }
 
     lock.current = true
     setPending(true)
     setError('')
     try {
       await ensurePlaybackAudioMode()
+      if (selected && authorized.current) {
+        player.pause()
+        const done = await service.playback(kind, sessionId, group.index, 'complete')
+        setPlays(done)
+        authorized.current = false
+        setIsAuthorized(false)
+      }
+      if (selected) {
+        clipRef.current = { start: selected.start_time, end: selected.end_time }
+      } else if (!authorized.current) {
+        clipRef.current = { start: group.start, end: group.end }
+      }
       if (!authorized.current) {
-        const next = await service.playback(
-          kind,
-          sessionId,
-          group.index,
-          'start',
-        )
+        const next = await service.playback(kind, sessionId, group.index, 'start')
         setPlays(next)
         authorized.current = true
+        setIsAuthorized(true)
         completing.current = false
         if (
+          selected ||
           plays.completed ||
+          next.starts > plays.starts ||
           status.didJustFinish ||
-          (group.end !== undefined && status.currentTime >= group.end)
+          (clipRef.current.end !== undefined && status.currentTime >= clipRef.current.end)
         ) {
-          await player.seekTo(group.start)
+          await player.seekTo(clipRef.current.start)
         }
       }
       if (!mounted.current) return
@@ -277,59 +266,71 @@ export function ListeningAudio(props: {
   }
 
   const elapsedSeconds = Math.max(0, status.currentTime - group.start)
-  const totalSeconds = Math.max(0, (group.end ?? status.duration) - group.start)
+  const effectiveEnd = group.end ?? safeDuration
+  const totalSeconds = Math.max(0, effectiveEnd - group.start)
   const progressPercent =
     totalSeconds > 0 ? Math.min(100, (elapsedSeconds / totalSeconds) * 100) : 0
 
   const canPlayOrPause =
-    !disabled &&
-    !pending &&
-    !completionFailed &&
-    status.isLoaded &&
-    (status.playing || !plays.completed)
+    !disabled && !pending && !completionFailed && status.isLoaded && (status.playing || !exhausted)
 
-  const canReplay =
+  const canReplayFromStart =
     !disabled &&
     !pending &&
     !completionFailed &&
     status.isLoaded &&
-    !status.playing &&
-    plays.completed &&
-    !exhausted
+    (group.unlimitedReplay || plays.starts === 0 || remaining > 0)
+
+  const canSeek =
+    !disabled &&
+    !pending &&
+    !completionFailed &&
+    status.isLoaded &&
+    totalSeconds > 0 &&
+    (isAuthorized || !exhausted)
+
+  const handleSeekEvent = (event: GestureResponderEvent) => {
+    if (!canSeek || seekBarWidth <= 0) return
+    const ratio = Math.min(1, Math.max(0, event.nativeEvent.locationX / seekBarWidth))
+    const boundEnd = group.end ?? safeDuration
+    const targetTime = Math.max(group.start, Math.min(group.start + ratio * totalSeconds, boundEnd))
+    void player.seekTo(targetTime).catch(() => undefined)
+    onPosition(targetTime)
+  }
 
   const statusLabel = pending
-    ? isVi
+    ? vi
       ? 'Đang xác nhận lượt nghe…'
       : 'Confirming playback…'
     : !status.isLoaded
-      ? isVi
+      ? vi
         ? 'Đang tải audio…'
         : 'Loading audio…'
       : exhausted
-        ? isVi
+        ? vi
           ? 'Đã hết lượt nghe lại'
-          : 'No replays left'
+          : 'No replays remaining'
         : status.playing
-          ? isVi
+          ? vi
             ? 'Đang phát bài nghe'
             : 'Playing audio'
           : plays.completed
-            ? isVi
+            ? vi
               ? 'Nhấn phát lại để nghe tiếp'
               : 'Tap replay to listen again'
-            : isVi
+            : vi
               ? 'Nhấn để bắt đầu nghe'
               : 'Tap to start listening'
 
   const replayBadgeLabel = group.unlimitedReplay
-    ? isVi
+    ? vi
       ? 'Nghe không giới hạn'
       : 'Unlimited replays'
     : group.allowReplay === false
-      ? isVi
+      ? vi
         ? 'Nghe 1 lượt'
         : '1 play only'
-      : isVi
+      : vi
         ? `Còn ${remaining} lượt nghe lại`
         : `${remaining} replays left`
 
@@ -468,7 +469,7 @@ export function ListeningAudio(props: {
         >
           <AlertCircle size={16} color={colors.error} />
           <Text style={{ flex: 1, fontSize: 13, color: colors.error, fontWeight: '600' }}>
-            {isVi ? 'Bài nghe chưa có audio.' : 'No audio available for this exercise.'}
+            {vi ? 'Bài nghe chưa có audio.' : 'This exercise has no audio yet.'}
           </Text>
         </View>
       ) : media.error || status.error ? (
@@ -490,14 +491,14 @@ export function ListeningAudio(props: {
             <Text style={{ flex: 1, fontSize: 13, color: colors.error, fontWeight: '600' }}>
               {media.error
                 ? failureText(media.error)
-                : isVi
+                : vi
                   ? 'Không tải hoặc phát được audio.'
                   : 'Could not load or play audio.'}
             </Text>
           </View>
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel={isVi ? 'Tải lại audio' : 'Reload audio'}
+            accessibilityLabel={vi ? 'Tải lại audio' : 'Reload audio'}
             onPress={() => {
               if (media.error) {
                 void media.refetch()
@@ -519,7 +520,7 @@ export function ListeningAudio(props: {
           >
             <RefreshCw size={13} color={colors.textPrimary} />
             <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
-              {isVi ? 'Thử lại' : 'Retry'}
+              {vi ? 'Thử lại' : 'Retry'}
             </Text>
           </AnimatedPressable>
         </View>
@@ -535,58 +536,39 @@ export function ListeningAudio(props: {
             accessibilityRole="button"
             accessibilityLabel={
               status.playing
-                ? isVi
+                ? vi
                   ? 'Tạm dừng'
                   : 'Pause'
                 : plays.completed
-                  ? isVi
+                  ? vi
                     ? 'Phát lại đoạn nghe'
                     : 'Replay audio'
-                  : isVi
+                  : vi
                     ? 'Phát audio'
                     : 'Play audio'
             }
-            disabled={plays.completed && !status.playing ? !canReplay : !canPlayOrPause}
+            disabled={!canPlayOrPause}
             onPress={() => void play()}
             style={{
               width: 48,
               height: 48,
               borderRadius: 24,
-              backgroundColor:
-                (plays.completed && !status.playing ? canReplay : canPlayOrPause)
-                  ? colors.primary
-                  : colors.surfaceSubtle,
+              backgroundColor: canPlayOrPause ? colors.primary : colors.surfaceSubtle,
               alignItems: 'center',
               justifyContent: 'center',
               shadowColor: colors.primary,
               shadowOffset: { width: 0, height: 4 },
-              shadowOpacity:
-                (plays.completed && !status.playing ? canReplay : canPlayOrPause)
-                  ? 0.28
-                  : 0,
+              shadowOpacity: canPlayOrPause ? 0.28 : 0,
               shadowRadius: 8,
-              elevation:
-                (plays.completed && !status.playing ? canReplay : canPlayOrPause)
-                  ? 3
-                  : 0,
+              elevation: canPlayOrPause ? 3 : 0,
             }}
           >
             {pending || (!status.isLoaded && !media.error) ? (
-              <ActivityIndicator
-                size="small"
-                color={
-                  (plays.completed && !status.playing ? canReplay : canPlayOrPause)
-                    ? '#FFFFFF'
-                    : colors.primary
-                }
-              />
+              <ActivityIndicator size="small" color={canPlayOrPause ? '#FFFFFF' : colors.primary} />
             ) : status.playing ? (
               <Pause size={20} color="#FFFFFF" fill="#FFFFFF" />
             ) : plays.completed ? (
-              <RotateCcw
-                size={19}
-                color={canReplay ? '#FFFFFF' : colors.textTertiary}
-              />
+              <RotateCcw size={19} color={canPlayOrPause ? '#FFFFFF' : colors.textTertiary} />
             ) : (
               <Play
                 size={20}
@@ -598,12 +580,40 @@ export function ListeningAudio(props: {
           </AnimatedPressable>
 
           <View style={{ flex: 1, gap: 6 }}>
-            <AnimatedProgressBar
-              percent={progressPercent}
-              height={7}
-              fillColor={colors.primary}
-              trackColor={isDark ? '#1E293B' : '#E2E8F0'}
-            />
+            <View
+              accessible
+              accessibilityRole="adjustable"
+              accessibilityLabel={vi ? 'Tua tiến độ audio' : 'Seek audio progress'}
+              accessibilityValue={{
+                min: 0,
+                max: Math.max(0, totalSeconds),
+                now: Math.min(totalSeconds, elapsedSeconds),
+              }}
+              accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+              onAccessibilityAction={(event) => {
+                if (!canSeek) return
+                const direction = event.nativeEvent.actionName === 'increment' ? 1 : -1
+                const target = Math.max(
+                  group.start,
+                  Math.min(status.currentTime + direction * 5, group.end ?? safeDuration),
+                )
+                void player.seekTo(target).catch(() => undefined)
+                onPosition(target)
+              }}
+              onLayout={(e) => setSeekBarWidth(e.nativeEvent.layout.width)}
+              onStartShouldSetResponder={() => canSeek}
+              onMoveShouldSetResponder={() => canSeek}
+              onResponderGrant={handleSeekEvent}
+              onResponderMove={handleSeekEvent}
+              style={{ paddingVertical: 6, marginVertical: -6 }}
+            >
+              <AnimatedProgressBar
+                percent={progressPercent}
+                height={7}
+                fillColor={colors.primary}
+                trackColor={isDark ? '#1E293B' : '#E2E8F0'}
+              />
+            </View>
             <View
               style={{
                 flexDirection: 'row',
@@ -634,29 +644,77 @@ export function ListeningAudio(props: {
             </View>
           </View>
 
-          {!plays.completed ? (
-            <AnimatedPressable
-              accessibilityRole="button"
-              accessibilityLabel={isVi ? 'Phát lại đoạn nghe' : 'Replay audio'}
-              disabled={!canReplay}
-              onPress={() => void play()}
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 14,
-                backgroundColor: colors.surfaceSubtle,
-                borderWidth: 1,
-                borderColor: colors.border,
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: canReplay ? 1 : 0.35,
-              }}
-            >
-              <RotateCcw size={17} color={colors.textPrimary} />
-            </AnimatedPressable>
-          ) : null}
+          <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={vi ? 'Nghe lại từ đầu' : 'Replay from beginning'}
+            disabled={!canReplayFromStart}
+            onPress={() =>
+              void play({
+                start_time: group.start,
+                end_time: group.end ?? (safeDuration > 0 ? safeDuration : undefined),
+              })
+            }
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 14,
+              backgroundColor: colors.surfaceSubtle,
+              borderWidth: 1,
+              borderColor: colors.border,
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: canReplayFromStart ? 1 : 0.35,
+            }}
+          >
+            <RotateCcw size={17} color={colors.textPrimary} />
+          </AnimatedPressable>
         </View>
       )}
+
+      {group.dialogue && group.dialogue.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {group.dialogue.map((line, index) => {
+            const segDisabled =
+              disabled ||
+              pending ||
+              completionFailed ||
+              !status.isLoaded ||
+              (!group.unlimitedReplay && plays.starts > 0 && remaining <= 0)
+            return (
+              <AnimatedPressable
+                key={index}
+                accessibilityRole="button"
+                accessibilityLabel={`${vi ? 'Nghe đoạn' : 'Play segment'} ${index + 1}`}
+                disabled={segDisabled}
+                onPress={() => void play({ start_time: line.start_time, end_time: line.end_time })}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 10,
+                  backgroundColor: colors.surfaceSubtle,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  opacity: segDisabled ? 0.45 : 1,
+                }}
+              >
+                <Play size={11} color={colors.primary} fill={colors.primary} />
+                <Text
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: '700',
+                    color: colors.textPrimary,
+                  }}
+                >
+                  {vi ? 'Nghe đoạn' : 'Segment'} {index + 1} · {line.start_time}–{line.end_time}s
+                </Text>
+              </AnimatedPressable>
+            )
+          })}
+        </View>
+      ) : null}
 
       {!!error && (
         <View
@@ -677,7 +735,7 @@ export function ListeningAudio(props: {
           </Text>
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel={isVi ? 'Thử lại' : 'Retry'}
+            accessibilityLabel={vi ? 'Thử lại' : 'Retry'}
             onPress={() =>
               void (completionFailed ||
               status.didJustFinish ||
@@ -695,7 +753,7 @@ export function ListeningAudio(props: {
             }}
           >
             <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
-              {isVi ? 'Thử lại' : 'Retry'}
+              {vi ? 'Thử lại' : 'Retry'}
             </Text>
           </AnimatedPressable>
         </View>

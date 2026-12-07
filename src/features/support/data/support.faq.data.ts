@@ -62,15 +62,6 @@ export const SUPPORT_FAQS: SupportFaqItem[] = [
     tags: ['streak', 'chuỗi ngày', 'thắp lửa', 'luyện tập'],
   },
   {
-    id: 'faq-streak-freeze',
-    category: 'learning',
-    questionVi: 'Nếu lỡ quên học 1 ngày thì có bị mất chuỗi Streak không?',
-    questionEn: 'Will I lose my Streak if I miss a day?',
-    answerVi: 'LingoSphere hỗ trợ cơ chế "Đóng băng Streak (Streak Freeze)". Nếu bạn có sẵn lượt đóng băng, hệ thống sẽ tự động kích hoạt để bảo vệ chuỗi ngày của bạn không bị reset về 0 khi có ngày bận rộn.',
-    answerEn: 'LingoSphere provides a "Streak Freeze" mechanism. If you have freezes remaining, the system will automatically protect your streak when you miss a busy day.',
-    tags: ['freeze', 'đóng băng', 'mất streak', 'bảo vệ'],
-  },
-  {
     id: 'faq-srs-vocab',
     category: 'learning',
     questionVi: 'Phương pháp học từ vựng Spaced Repetition (SRS) là gì?',

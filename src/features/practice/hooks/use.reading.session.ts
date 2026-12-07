@@ -1,10 +1,14 @@
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
+import { readingText as rt } from '@/features/practice/lib/reading.text'
 import { AppState } from 'react-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { progressKeys } from '@/features/progress/keys/progress.keys'
+import { practiceKeys } from '@/features/practice/keys/practice.keys'
 import { readingPracticeService } from '@/features/practice/services/reading.practice.service'
 import { readSkillDraft, writeSkillDraft } from '@/features/practice/lib/skill.draft'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import type {
-  AIReadingExplanation,
   ReadingAttemptResultEnhanced,
   ReadingPassage,
   ReadingSession,
@@ -17,7 +21,7 @@ interface Draft {
   pending?: SubmitReadingAttemptPayload
 }
 const message = (error: unknown) =>
-  error instanceof Error ? error.message : 'Không kết nối được máy chủ'
+  error instanceof Error ? error.message : rt('Không kết nối được máy chủ')
 
 export function useReadingSession(
   passage: ReadingPassage,
@@ -25,6 +29,7 @@ export function useReadingSession(
   initialResult?: ReadingAttemptResultEnhanced,
 ) {
   const userId = useAuthStore((state) => state.user?.user_id || state.user?.id)
+  const queryClient = useQueryClient()
   const initial = initialResult || session?.result || null
   const [attemptResult, setAttemptResult] = useState(initial)
   const [isSubmitted, setIsSubmitted] = useState(Boolean(initial))
@@ -44,12 +49,12 @@ export function useReadingSession(
   const [deadline] = useState(
     () =>
       Date.now() +
-      (session
+      (session?.deadline_at
         ? Date.parse(session.deadline_at) - Date.parse(session.server_now)
-        : 0),
+        : Infinity),
   )
   const [remaining, setRemaining] = useState(() =>
-    session && !initial
+    session?.deadline_at && !initial
       ? Math.max(
           0,
           Math.ceil(
@@ -59,6 +64,8 @@ export function useReadingSession(
         )
       : 0,
   )
+  const [startedAt] = useState(() => Date.now() - (session ? Math.max(0, Date.parse(session.server_now) - Date.parse(session.started_at)) : 0))
+  const [elapsedSeconds, setElapsedSeconds] = useState(() => initial?.time_spent_seconds ?? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)))
   const answersRef = useRef(session?.answers || {})
   const revisionRef = useRef(session?.revision || 0)
   const pendingRef = useRef<SubmitReadingAttemptPayload | undefined>(undefined)
@@ -90,7 +97,7 @@ export function useReadingSession(
       .catch(() => {
         localFailed.current = true
         setSaveError(
-          'Chưa lưu được trên thiết bị. Hãy giữ trang mở đến khi đồng bộ xong.',
+          rt('Chưa lưu được trên thiết bị. Hãy giữ trang mở đến khi đồng bộ xong.'),
         )
       })
     return localQueueRef.current
@@ -118,10 +125,10 @@ export function useReadingSession(
       })
       .catch((error) => {
         setSaveError(
-          `Chưa đồng bộ bản nháp: ${message(error)}. Đáp án vẫn được giữ trên thiết bị.`,
+          rt('Chưa đồng bộ bản nháp: {{reason}}. Đáp án vẫn được giữ trên thiết bị.', { reason: message(error) }),
         )
       })
-    return queueRef.current
+    return queueRef.current.then(() => !dirtyRef.current && !localFailed.current)
   }, [session, deadline, persist])
 
   useEffect(() => {
@@ -140,7 +147,7 @@ export function useReadingSession(
           dirtyRef.current = !local.pending
           if (local.pending)
             setError(
-              'Bản nộp trước chưa nhận được kết quả. Hãy thử gửi lại cùng lượt.',
+              rt('Bản nộp trước chưa nhận được kết quả. Hãy thử gửi lại cùng lượt.'),
             )
         }
       })
@@ -159,12 +166,14 @@ export function useReadingSession(
   useEffect(() => {
     if (!session || isSubmitted) return
     const timer = setInterval(
-      () =>
-        setRemaining(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))),
+      () => {
+        setRemaining(Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0)
+        setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)))
+      },
       1000,
     )
     return () => clearInterval(timer)
-  }, [session, deadline, isSubmitted])
+  }, [session, deadline, startedAt, isSubmitted])
   useEffect(() => {
     const listener = AppState.addEventListener('change', (status) => {
       if (status !== 'active') {
@@ -195,13 +204,6 @@ export function useReadingSession(
     [session, deadline, ready, save, persist],
   )
 
-  const [aiExplanation, setAiExplanation] =
-    useState<AIReadingExplanation | null>(null)
-  const [aiExplanationStatus, setAiExplanationStatus] = useState<
-    'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | null
-  >(initial?.wrong_count ? initial.ai_explanation_status || 'PENDING' : null)
-  const [canRetryAi, setCanRetryAi] = useState(true)
-  const [pollVersion, setPollVersion] = useState(0)
   const submit = useCallback(async () => {
     if (!session || !ready || submittingRef.current || isSubmitted) return
     submittingRef.current = true
@@ -225,10 +227,21 @@ export function useReadingSession(
       const result = await readingPracticeService.submitAttempt(
         pendingRef.current,
       )
-      if (result.wrong_count)
-        setAiExplanationStatus(result.ai_explanation_status || 'PENDING')
       completedRef.current = true
       setAttemptResult(result)
+      for (const queryKey of [
+        progressKeys.all,
+        ['user', 'gamification'],
+        ['user', 'daily-activities'],
+        ['user', 'daily-goals'],
+        ['user', 'achievements'],
+        practiceKeys.mistakes(),
+        ['reading-history'],
+        ['reading-active'],
+      ]) {
+        void queryClient.invalidateQueries({ queryKey })
+      }
+      refreshAfterActivity(queryClient)
       setIsSubmitted(true)
       setShowResultModal(true)
       setPending(false)
@@ -245,7 +258,7 @@ export function useReadingSession(
     } catch (error) {
       setPending(true)
       setError(
-        `Chưa nhận được kết quả: ${message(error)}. Thử nộp lại sẽ không tạo thêm lượt.`,
+        rt('Chưa nhận được kết quả: {{reason}}. Thử nộp lại sẽ không tạo thêm lượt.', { reason: message(error) }),
       )
       void persist()
     } finally {
@@ -254,71 +267,48 @@ export function useReadingSession(
     }
   }, [session, ready, isSubmitted, passage, persist, key])
   useEffect(() => {
-    if (session && ready && remaining === 0 && !pending && !isSubmitted)
+    if (session?.deadline_at && ready && remaining === 0 && !pending && !isSubmitted)
       void submit()
   }, [session, ready, remaining, pending, isSubmitted, submit])
 
-  useEffect(() => {
-    if (!attemptResult?.wrong_count) return
-    let active = true,
-      timer: ReturnType<typeof setTimeout>,
-      failures = 0
-    const poll = async () => {
-      try {
-        const response = await readingPracticeService.getAIExplanation(
-          attemptResult.attempt_id,
-        )
-        if (!active) return
-        setAiExplanationStatus(response.status)
-        setAiExplanation(response.explanation || null)
-        setCanRetryAi(response.can_retry ?? false)
-        if (response.status === 'PENDING' || response.status === 'PROCESSING')
-          timer = setTimeout(
-            poll,
-            Math.max(1000, (response.retry_after_seconds || 5) * 1000),
-          )
-      } catch {
-        if (!active) return
-        if (++failures < 3) timer = setTimeout(poll, 5000)
-        else {
-          setAiExplanationStatus('FAILED')
-          setCanRetryAi(true)
-        }
-      }
-    }
-    void poll()
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
-  }, [attemptResult, pollVersion])
-  const retryAi = async () => {
-    if (!attemptResult) return
-    try {
-      await readingPracticeService.retryAIExplanation(attemptResult.attempt_id)
-      setPollVersion((v) => v + 1)
-    } catch (error) {
-      setError(message(error))
-    }
+  const loadSaved = async () => {
+    if (!session || completedRef.current) return
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    const fresh = await readingPracticeService.getSession(session.session_id)
+    answersRef.current = fresh.answers || {}
+    revisionRef.current = fresh.revision || 0
+    pendingRef.current = undefined
+    frozenRef.current = false
+    dirtyRef.current = false
+    setUserAnswers(answersRef.current)
+    setPending(false)
+    setError('')
+    setSaveError('')
+    await writeSkillDraft(key, {
+      answers: answersRef.current,
+      revision: revisionRef.current,
+      pending: undefined,
+    }).catch(() => {})
   }
   const exit = async () => {
     await persist()
     await save()
     if (!completedRef.current && localFailed.current)
-      throw new Error('Chưa lưu được bản nộp trên thiết bị.')
+      throw new Error(rt('Chưa lưu được bản nộp trên thiết bị.'))
     if (dirtyRef.current && !frozenRef.current && Date.now() < deadline)
-      throw new Error('Chưa đồng bộ được tiến độ. Hãy thử lại trước khi thoát.')
+      throw new Error(rt('Chưa đồng bộ được tiến độ. Hãy thử lại trước khi thoát.'))
   }
   return {
     exit,
     remaining,
     elapsedTime:
       attemptResult?.time_spent_seconds ??
-      Math.max(0, (session?.time_limit_seconds || 0) - remaining),
+      elapsedSeconds,
     userAnswers,
     select,
     submit,
     save,
+    loadSaved,
     persist,
     ready,
     pending,
@@ -329,9 +319,5 @@ export function useReadingSession(
     attemptResult,
     showResultModal,
     setShowResultModal,
-    aiExplanation,
-    aiExplanationStatus,
-    canRetryAi,
-    retryAi,
   }
 }

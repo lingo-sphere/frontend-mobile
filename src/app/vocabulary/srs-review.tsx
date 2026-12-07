@@ -26,6 +26,7 @@ export default function SrsReviewScreen() {
   const { t } = useTranslation()
   const router = useRouter()
   const params = useLocalSearchParams<{
+    sessionId?: string
     deckId?: string
     topicId?: string
     sourceId?: string
@@ -108,6 +109,7 @@ export default function SrsReviewScreen() {
       ) : (
         <VocabularyLearningSession
           key={sessionKey}
+          initialSessionId={params.sessionId}
           sourceType={sourceType}
           sourceId={sourceId}
           initialMode={initialMode}

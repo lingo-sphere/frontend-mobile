@@ -22,12 +22,13 @@ import {
   XCircle,
   ArrowRight,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import {
   pronunciationService,
   type PronunciationExerciseItem,
 } from '@/features/practice/services/pronunciation.service'
 import { resolveAudioUrl } from '@/lib/media.utils'
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 import { practiceKeys } from '@/features/practice/keys/practice.keys'
 
 interface IpaPracticeModalProps {
@@ -49,6 +50,7 @@ export function IpaPracticeModal({
 }: IpaPracticeModalProps) {
   const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
+  const { colors } = useTheme()
   const queryClient = useQueryClient()
 
   const [loading, setLoading] = useState(true)
@@ -61,8 +63,17 @@ export function IpaPracticeModal({
   const [isCompleted, setIsCompleted] = useState(false)
   const [audioReplaysCount, setAudioReplaysCount] = useState(1)
 
-  const questionStartTimeRef = useRef<number>(Date.now())
-  const { playUrl } = useImperativeAudioPlayer()
+  const questionStartTimeRef = useRef<number>(0)
+  const { playUrl, playPronunciation, stop } = useImperativeAudioPlayer()
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [revealedAnswer, setRevealedAnswer] = useState('')
+  const submitLock = useRef(false)
+  const generation = useRef(0)
+  useEffect(() => {
+    if (!visible) { generation.current++; stop() }
+    return () => { generation.current++; stop() }
+  }, [visible, stop])
 
   const playAudio = useCallback(
     (rawUrl?: string, isUserClick: boolean = false) => {
@@ -80,8 +91,18 @@ export function IpaPracticeModal({
 
   // Tải phiên bài tập mới
   const loadExercises = useCallback(() => {
-    if (!userId) return
+    if (!userId) {
+      setExercises([])
+      setSubmitError(isVietnamese ? 'Vui lòng đăng nhập để luyện tập.' : 'Please sign in to practice.')
+      setLoading(false)
+      return
+    }
 
+    const request = ++generation.current
+    submitLock.current = false
+    setSubmitting(false)
+    setSubmitError('')
+    setRevealedAnswer('')
     setLoading(true)
     setIsCompleted(false)
     setCurrentIndex(0)
@@ -94,21 +115,22 @@ export function IpaPracticeModal({
     pronunciationService
       .getPracticeSession(userId, {
         phoneme: targetPhoneme,
-        mode: mode === 'FREE_PRACTICE' ? 'FREE_PRACTICE' : undefined,
+        mode: mode === 'FREE_PRACTICE' ? 'FREE_PRACTICE' : 'TARGETED',
         size: 10,
       })
       .then((data) => {
+        if (request !== generation.current) return
         setExercises(data || [])
         setAudioReplaysCount(1)
         questionStartTimeRef.current = Date.now()
       })
       .catch((err) => {
-        console.error('Failed to load pronunciation session:', err)
+        if (request === generation.current) { setExercises([]); setSubmitError(err instanceof Error ? err.message : 'Could not load exercises') }
       })
       .finally(() => {
-        setLoading(false)
+        if (request === generation.current) setLoading(false)
       })
-  }, [userId, targetPhoneme, mode])
+  }, [userId, targetPhoneme, mode, isVietnamese])
 
   useEffect(() => {
     if (visible) {
@@ -164,68 +186,59 @@ export function IpaPracticeModal({
     return { minimalPair: [], multipleChoice: [] }
   }, [currentEx, currentIndex])
 
-  // Lấy URL âm thanh câu hỏi
-  const getPromptAudioUrl = useCallback(() => {
-    if (!currentEx) return undefined
-    const isCorrectB =
-      (currentEx.correct_answer || '').trim().toLowerCase() ===
-      (currentEx.minimal_pair?.word_b || '').trim().toLowerCase()
-    return isCorrectB
-      ? currentEx.minimal_pair?.audio_b
-      : currentEx.minimal_pair?.audio_a
-  }, [currentEx])
-
-  // Tự động phát âm thanh khi chuyển sang câu mới
+  const getPromptAudioUrl = useCallback(() => currentEx?.prompt_audio_url || currentEx?.audio_id, [currentEx])
+  const playPrompt = useCallback((replay = false) => {
+    if (!currentEx) return
+    if (replay) setAudioReplaysCount(count => count + 1)
+    void playPronunciation({
+      word: currentEx.prompt_tts_word || currentEx.target_words?.[0] || currentEx.minimal_pair?.word_a,
+      audioUrl: getPromptAudioUrl(),
+    })
+  }, [currentEx, getPromptAudioUrl, playPronunciation])
   useEffect(() => {
     if (!visible || !currentEx || isCompleted) return
-    const timer = setTimeout(() => {
-      const audioUrl = getPromptAudioUrl()
-      if (audioUrl) {
-        playAudio(audioUrl, false)
-      }
-    }, 400)
+    const timer = setTimeout(() => playPrompt(), 400)
     return () => clearTimeout(timer)
-  }, [visible, currentIndex, currentEx, isCompleted, getPromptAudioUrl, playAudio])
+  }, [visible, currentEx, isCompleted, playPrompt])
 
   // Chọn đáp án
-  const handleSelectOption = (option: string) => {
-    if (isAnswered) return
+  const handleSelectOption = async (option: string) => {
+    if (isAnswered || submitLock.current || !currentEx) return
+    submitLock.current = true
+    const request = generation.current
+    setSubmitting(true)
     setSelectedOption(option)
-    setIsAnswered(true)
-
-    const cleanOpt = option.trim().toLowerCase()
-    const cleanCorrect = (currentEx?.correct_answer || '').trim().toLowerCase()
-    const cleanIpa = (currentEx?.target_ipa || '').trim().toLowerCase()
-    const correct = cleanOpt === cleanCorrect || cleanOpt === cleanIpa
-    setIsCorrect(correct)
-
-    if (correct) {
-      setCorrectCount((prev) => prev + 1)
-    }
-
-    const timeSpent = Math.max(
-      1,
-      Math.round((Date.now() - questionStartTimeRef.current) / 1000)
-    )
-
-    pronunciationService
-      .submitAttempt(userId, {
-        exercise_id: currentEx?._id || currentEx?.id || '',
+    setSubmitError('')
+    try {
+      const timeSpent = Math.max(1, Math.round((Date.now() - questionStartTimeRef.current) / 1000))
+      const response = await pronunciationService.submitAttempt(userId, {
+        exercise_id: currentEx._id || currentEx.id || '',
         user_selected_option: option,
         user_guess: option,
         audio_replays_count: audioReplaysCount,
         time_spent_seconds: timeSpent,
-        actual_phoneme: option,
         preparation_time_seconds: timeSpent,
         recording_time_seconds: 0,
       })
-      .catch((err) => {
-        console.warn('Failed to record attempt:', err)
-      })
+      if (request !== generation.current) return
+      if (typeof response.is_correct !== 'boolean') throw new Error('Invalid grading response')
+      setIsCorrect(response.is_correct)
+      setRevealedAnswer(response.correct_answer || '')
+      setIsAnswered(true)
+      if (response.is_correct) setCorrectCount(count => count + 1)
+      refreshAfterActivity(queryClient)
+    } catch (error) {
+      if (request === generation.current) setSubmitError(error instanceof Error ? error.message : (isVietnamese ? 'Chưa gửi được đáp án. Hãy thử lại.' : 'Could not save your answer. Retry.'))
+    } finally {
+      if (request === generation.current) { submitLock.current = false; setSubmitting(false) }
+    }
   }
 
   // Chuyển câu tiếp theo
   const handleNextQuestion = () => {
+    if (!isAnswered || submitting) return
+    setSubmitError('')
+    setRevealedAnswer('')
     if (currentIndex + 1 < exercises.length) {
       setCurrentIndex((prev) => prev + 1)
       setSelectedOption(null)
@@ -237,13 +250,14 @@ export function IpaPracticeModal({
       setIsCompleted(true)
       queryClient.invalidateQueries({ queryKey: practiceKeys.phonemeMastery(userId) })
       queryClient.invalidateQueries({ queryKey: ['progress'] })
-      queryClient.invalidateQueries({ queryKey: ['users', 'gamification'] })
+      refreshAfterActivity(queryClient)
       onPracticeComplete?.()
     }
   }
 
   const handleRequestClose = () => {
-    if (isCompleted || (!isAnswered && currentIndex === 0)) {
+    if (submitting) return
+    if (isCompleted || (!selectedOption && currentIndex === 0)) {
       onClose()
       return
     }
@@ -272,7 +286,7 @@ export function IpaPracticeModal({
           <View className="flex-row items-center justify-between p-4 border-b border-border/70 bg-surface">
             <View className="flex-row items-center gap-2.5 flex-1 mr-2">
               <View className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center">
-                <Sparkles size={18} color={theme.colors.primary} />
+                <Sparkles size={18} color={colors.primary} />
               </View>
               <View className="flex-1">
                 <Text className="text-sm font-black text-textPrimary" numberOfLines={1}>
@@ -294,15 +308,31 @@ export function IpaPracticeModal({
               className="w-8 h-8 rounded-full bg-surfaceSubtle items-center justify-center border border-border/60"
               activeOpacity={0.7}
             >
-              <X size={16} color={theme.colors.textSecondary} />
+              <X size={16} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
           {/* Body Content */}
           <ScrollView contentContainerStyle={{ padding: 18 }} showsVerticalScrollIndicator={false}>
+            {submitError ? (
+              <View className="mb-3 rounded-xl border border-error/25 bg-errorSoft p-3 gap-2">
+                <Text accessibilityRole="alert" className="text-xs font-medium text-error">
+                  {submitError}
+                </Text>
+                <TouchableOpacity
+                  disabled={submitting}
+                  onPress={() => (selectedOption ? void handleSelectOption(selectedOption) : loadExercises())}
+                >
+                  <Text className="text-xs font-bold text-primary">
+                    {isVietnamese ? 'Thử lại' : 'Retry'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+            {submitting ? <ActivityIndicator size="small" color={colors.primary} /> : null}
             {loading ? (
               <View className="py-16 items-center justify-center">
-                <ActivityIndicator size="large" color={theme.colors.primary} />
+                <ActivityIndicator size="large" color={colors.primary} />
                 <Text className="text-xs text-textSecondary font-medium mt-3 text-center">
                   {isVietnamese ? 'Đang chuẩn bị bộ câu hỏi phù hợp...' : 'Preparing questions...'}
                 </Text>
@@ -310,8 +340,8 @@ export function IpaPracticeModal({
             ) : isCompleted ? (
               /* Màn hình hoàn thành */
               <View className="py-6 items-center">
-                <View className="w-16 h-16 rounded-2xl bg-amber-500/15 items-center justify-center mb-3 border border-amber-500/25">
-                  <Award size={36} color="#d97706" />
+                <View className="w-16 h-16 rounded-2xl bg-warningSoft items-center justify-center mb-3 border border-warning/30">
+                  <Award size={36} color={colors.warning} />
                 </View>
                 <Text className="text-lg font-black text-textPrimary text-center">
                   {isVietnamese ? 'Hoàn thành phiên luyện tập! 🎉' : 'Session Completed! 🎉'}
@@ -336,7 +366,7 @@ export function IpaPracticeModal({
                     <Text className="text-[10px] font-bold text-textTertiary">
                       {isVietnamese ? 'SỐ CÂU ĐÚNG' : 'CORRECT'}
                     </Text>
-                    <Text className="text-xl font-black text-emerald-600 mt-0.5">
+                    <Text className="text-xl font-black text-success mt-0.5">
                       {correctCount}/{exercises.length}
                     </Text>
                   </View>
@@ -348,7 +378,7 @@ export function IpaPracticeModal({
                     className="flex-1 bg-surfaceSubtle py-3.5 rounded-2xl border border-border/80 flex-row items-center justify-center gap-1.5"
                     activeOpacity={0.8}
                   >
-                    <RotateCcw size={15} color={theme.colors.textPrimary} />
+                    <RotateCcw size={15} color={colors.textPrimary} />
                     <Text className="text-xs font-bold text-textPrimary">
                       {isVietnamese ? 'Luyện lại' : 'Practice Again'}
                     </Text>
@@ -359,7 +389,7 @@ export function IpaPracticeModal({
                     className="flex-1 bg-primary py-3.5 rounded-2xl flex-row items-center justify-center gap-1.5 shadow-sm"
                     activeOpacity={0.85}
                   >
-                    <Text className="text-xs font-black text-white">
+                    <Text className="text-xs font-black text-primaryForeground">
                       {isVietnamese ? 'Hoàn tất' : 'Done'}
                     </Text>
                   </TouchableOpacity>
@@ -384,7 +414,7 @@ export function IpaPracticeModal({
               <View>
                 {/* Progress bar & Loại câu */}
                 <View className="flex-row items-center justify-between mb-4">
-                  <View className="bg-primary/10 px-2.5 py-0.5 rounded-md border border-primary/20">
+                  <View className="bg-primarySoft px-2.5 py-0.5 rounded-md border border-primary/20">
                     <Text className="text-[11px] font-black text-primary">
                       {isVietnamese
                         ? `Câu ${currentIndex + 1} / ${exercises.length}`
@@ -409,13 +439,12 @@ export function IpaPracticeModal({
 
                   <TouchableOpacity
                     onPress={() => {
-                      const audioUrl = getPromptAudioUrl()
-                      if (audioUrl) playAudio(audioUrl, true)
+                      playPrompt(true)
                     }}
                     className="w-16 h-16 rounded-2xl bg-primary items-center justify-center shadow-md active:scale-95"
                     activeOpacity={0.85}
                   >
-                    <Volume2 size={28} color="#ffffff" />
+                    <Volume2 size={28} color={colors.primaryForeground} />
                   </TouchableOpacity>
                   <Text className="text-[10px] font-medium text-textTertiary mt-2">
                     {isVietnamese ? 'Bấm để nghe lại phát âm' : 'Tap to replay audio'}
@@ -430,7 +459,7 @@ export function IpaPracticeModal({
                       const isSelected = selectedOption === pairItem.word
                       const isTheCorrect =
                         pairItem.word.toLowerCase() ===
-                        (currentEx.correct_answer || '').toLowerCase()
+                        revealedAnswer.toLowerCase()
 
                       let cardBorder = 'border-border/80 bg-surface'
                       if (isAnswered) {
@@ -446,7 +475,7 @@ export function IpaPracticeModal({
                       return (
                         <TouchableOpacity
                           key={pairItem.word}
-                          disabled={isAnswered}
+                          disabled={isAnswered || submitting}
                           onPress={() => handleSelectOption(pairItem.word)}
                           className={`flex-1 rounded-2xl border p-4 items-center justify-center ${cardBorder}`}
                           activeOpacity={0.8}
@@ -458,18 +487,18 @@ export function IpaPracticeModal({
                             {pairItem.ipa}
                           </Text>
 
-                          {isAnswered && (
+                          {isAnswered ? (
                             <TouchableOpacity
                               onPress={() => playAudio(pairItem.audio, true)}
                               className="mt-2.5 flex-row items-center gap-1 bg-surface py-1 px-2.5 rounded-lg border border-border/70"
                               activeOpacity={0.7}
                             >
-                              <Volume2 size={11} color={theme.colors.primary} />
+                              <Volume2 size={11} color={colors.primary} />
                               <Text className="text-[10px] font-bold text-primary">
                                 {isVietnamese ? 'Nghe' : 'Listen'}
                               </Text>
                             </TouchableOpacity>
-                          )}
+                          ) : null}
                         </TouchableOpacity>
                       )
                     })}
@@ -480,14 +509,13 @@ export function IpaPracticeModal({
                     {(randomizedOptions.multipleChoice || []).map((opt) => {
                       const isSelected = selectedOption === opt
                       const cleanOpt = opt.trim().toLowerCase()
-                      const cleanCorrect = (currentEx?.correct_answer || '').trim().toLowerCase()
-                      const cleanIpa = (currentEx?.target_ipa || '').trim().toLowerCase()
-                      const isTheCorrect = cleanOpt === cleanCorrect || cleanOpt === cleanIpa
+                      const cleanCorrect = revealedAnswer.trim().toLowerCase()
+                      const isTheCorrect = cleanOpt === cleanCorrect
 
                       let btnBorder = 'border-border/80 bg-surface'
                       if (isAnswered) {
                         if (isTheCorrect) {
-                          btnBorder = 'border-success bg-successSoft font-black'
+                          btnBorder = 'border-success bg-successSoft'
                         } else if (isSelected && !isTheCorrect) {
                           btnBorder = 'border-error bg-errorSoft'
                         } else {
@@ -498,7 +526,7 @@ export function IpaPracticeModal({
                       return (
                         <TouchableOpacity
                           key={opt}
-                          disabled={isAnswered}
+                          disabled={isAnswered || submitting}
                           onPress={() => handleSelectOption(opt)}
                           className={`w-[48%] py-3.5 rounded-2xl border items-center justify-center ${btnBorder}`}
                           activeOpacity={0.8}
@@ -513,7 +541,7 @@ export function IpaPracticeModal({
                 )}
 
                 {/* Feedback Bar */}
-                {isAnswered && (
+                {isAnswered ? (
                   <View
                     className={`mt-4 rounded-2xl border p-3.5 flex-row items-center justify-between ${
                       isCorrect
@@ -524,18 +552,18 @@ export function IpaPracticeModal({
                     <View className="flex-row items-center gap-2 flex-1 mr-2">
                       {isCorrect ? (
                         <>
-                          <CheckCircle2 size={18} color={theme.colors.success} />
+                          <CheckCircle2 size={18} color={colors.success} />
                           <Text className="text-xs font-bold text-success flex-1">
                             {isVietnamese ? 'Chính xác! Làm tốt lắm 🎉' : 'Correct! Well done 🎉'}
                           </Text>
                         </>
                       ) : (
                         <>
-                          <XCircle size={18} color={theme.colors.error} />
+                          <XCircle size={18} color={colors.error} />
                           <Text className="text-xs font-bold text-error flex-1">
                             {isVietnamese
-                              ? `Chưa đúng! Đáp án: ${currentEx?.correct_answer}`
-                              : `Incorrect! Answer: ${currentEx?.correct_answer}`}
+                              ? `Chưa đúng! Đáp án: ${revealedAnswer}`
+                              : `Incorrect! Answer: ${revealedAnswer}`}
                           </Text>
                         </>
                       )}
@@ -546,13 +574,13 @@ export function IpaPracticeModal({
                       className="bg-primary px-3.5 py-2 rounded-xl flex-row items-center gap-1 shadow-sm"
                       activeOpacity={0.85}
                     >
-                      <Text className="text-xs font-black text-white">
+                      <Text className="text-xs font-black text-primaryForeground">
                         {isVietnamese ? 'Tiếp tục' : 'Next'}
                       </Text>
-                      <ArrowRight size={13} color="#ffffff" />
+                      <ArrowRight size={13} color={colors.primaryForeground} />
                     </TouchableOpacity>
                   </View>
-                )}
+                ) : null}
               </View>
             )}
           </ScrollView>

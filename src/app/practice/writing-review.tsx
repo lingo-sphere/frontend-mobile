@@ -1,5 +1,5 @@
 // Màn hình thực hiện lượt ôn tập Writing theo lịch lặp lại ngắt quãng SRS
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View, Text, ActivityIndicator } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router, useLocalSearchParams, type Href } from 'expo-router'
@@ -14,6 +14,10 @@ import {
   WritingError,
 } from '@/features/practice/components/writing.ui'
 import { routeId } from '@/features/practice/lib/writing.mobile'
+import {
+  getSavedWritingTimeMode,
+  writingTimeOptions,
+} from '@/features/practice/lib/writing.time.mode'
 import type { WritingSubmission } from '@/features/practice/types/writing.practice'
 
 export default function WritingReviewScreen() {
@@ -29,6 +33,13 @@ export default function WritingReviewScreen() {
   )
 
   const [result, setResult] = useState<WritingSubmission | null>(null)
+  const [savedTimeMode, setSavedTimeMode] = useState<'fast' | 'normal' | 'slow'>('normal')
+
+  useEffect(() => {
+    void getSavedWritingTimeMode().then((mode) => {
+      if (mode) setSavedTimeMode(mode)
+    })
+  }, [])
 
   const notebook = () =>
     router.replace({
@@ -114,17 +125,14 @@ export default function WritingReviewScreen() {
       </SafeAreaView>
     )
 
+  const reviewTimeLimitSeconds =
+    writingTimeOptions(exercise.data.exercise_type, exercise.data.estimated_minutes)[savedTimeMode] ?? 600
+
   return (
     <WritingWorkspace
-      key={`${owner}:${id}:${exercise.data.id}`}
+      key={`${owner}:${id}:${exercise.data.id}:${savedTimeMode}`}
       exercise={exercise.data}
-      timeLimitSeconds={
-        exercise.data.exercise_type === 'WRITE_EMAIL'
-          ? 600
-          : exercise.data.exercise_type === 'EXPRESS_OPINION'
-          ? 1800
-          : 480
-      }
+      timeLimitSeconds={reviewTimeLimitSeconds}
       reviewSessionId={id}
       onBack={notebook}
       onFinish={setResult}

@@ -1,4 +1,5 @@
 export const PRACTICE_FOREGROUND_GRADING_MS = 60_000
+export const SPEAKING_FOREGROUND_GRADING_MS = 240_000
 
 type GradeResponse = Record<string, unknown>
 const isPending = (value: GradeResponse) =>
@@ -8,7 +9,8 @@ const isPending = (value: GradeResponse) =>
 export async function waitForPracticeGrade(
   saved: GradeResponse,
   poll: () => Promise<GradeResponse>,
-  timeoutMs = PRACTICE_FOREGROUND_GRADING_MS
+  timeoutMs = PRACTICE_FOREGROUND_GRADING_MS,
+  options: { intervalMs?: number; onProgress?: (value: GradeResponse) => void } = {},
 ): Promise<GradeResponse> {
   if (!isPending(saved)) return saved
   let stopped = false
@@ -28,6 +30,7 @@ export async function waitForPracticeGrade(
       try {
         const value = await poll()
         if (stopped) break
+        options.onProgress?.(value)
         const result = (value.attempt || value) as GradeResponse
         if (
           value.status === 'FAILED' ||
@@ -40,7 +43,7 @@ export async function waitForPracticeGrade(
       }
       if (stopped) break
       attempts += 1
-      const intervalMs = attempts <= 8 ? 800 : 1500
+      const intervalMs = options.intervalMs ?? (attempts <= 8 ? 800 : 1500)
       await new Promise<void>((resolve) => {
         releaseDelay = resolve
         delayTimer = setTimeout(resolve, intervalMs)

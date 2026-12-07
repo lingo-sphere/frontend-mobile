@@ -1,5 +1,5 @@
 // Màn hình chi tiết chủ đề từ vựng cao cấp với giao diện thẻ học hiện đại và danh sách bộ thẻ ôn tập SRS cho người học
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -8,6 +8,8 @@ import {
   FlatList,
   TextInput,
   ActivityIndicator,
+  RefreshControl,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -27,11 +29,13 @@ import {
   GraduationCap,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useTopicDetailQuery, usePublicDecksQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
 import type { Deck } from '@/features/vocabulary/schemas/vocabulary.schema'
 
 export default function TopicDetailScreen() {
   const { t } = useTranslation()
+  const { colors } = useTheme()
   const router = useRouter()
   const params = useLocalSearchParams<{
     topicId: string
@@ -45,9 +49,11 @@ export default function TopicDetailScreen() {
 
   const topicId = params.topicId || ''
   const [searchQuery, setSearchQuery] = useState('')
+  const [refreshing, setRefreshing] = useState(false)
 
   const {
     data: topicDetail,
+    refetch: refetchTopicDetail,
   } = useTopicDetailQuery(topicId, Boolean(topicId))
 
   const {
@@ -56,6 +62,16 @@ export default function TopicDetailScreen() {
     isError: isDecksError,
     refetch: refetchDecks,
   } = usePublicDecksQuery(topicId ? { topic_id: topicId } : undefined, Boolean(topicId))
+
+  const handleRefresh = useCallback(async () => {
+    if (!topicId) return
+    try {
+      setRefreshing(true)
+      await Promise.all([refetchTopicDetail(), refetchDecks()])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [topicId, refetchTopicDetail, refetchDecks])
 
   const topicNameVi = topicDetail?.name_vi || params.name_vi || params.title || t('vocabExtra.topicFallback')
   const topicNameEn = topicDetail?.name_en || params.name_en || ''
@@ -352,7 +368,10 @@ export default function TopicDetailScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top', 'left', 'right']}
+    >
       <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -381,15 +400,25 @@ export default function TopicDetailScreen() {
         </TouchableOpacity>
       </View>
 
+      <View className="flex-1 bg-background">
       <FlatList
         data={filteredDecks}
         keyExtractor={(item, index) => item._id || item.id || String(index)}
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 48 }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
         ListHeaderComponent={renderHeader}
         renderItem={renderDeckItem}
         ListEmptyComponent={renderEmptyState}
       />
+      </View>
     </SafeAreaView>
   )
 }

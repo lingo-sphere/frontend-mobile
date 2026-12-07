@@ -1,6 +1,6 @@
 // Component Modal trung tâm dùng chung chạy trên UI thread Reanimated hỗ trợ bàn phím và Dark Mode
 import type React from 'react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   View,
   Text,
@@ -74,18 +74,21 @@ export function AppModal({
     680,
   )
 
-  const finishClose = useCallback(
-    (shouldNotify: boolean) => {
-      setIsAnimatingOut(false)
-      if (shouldNotify) {
-        onClose()
-      }
-    },
-    [onClose],
-  )
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+  const wasVisibleRef = useRef(false)
+
+  const finishClose = useCallback((shouldNotify: boolean) => {
+    setIsAnimatingOut(false)
+    if (shouldNotify) {
+      onCloseRef.current()
+    }
+  }, [])
 
   useEffect(() => {
     if (visible) {
+      if (wasVisibleRef.current) return
+      wasVisibleRef.current = true
       if (reducedMotion) {
         opacity.set(1)
         scale.set(1)
@@ -103,32 +106,35 @@ export function AppModal({
       )
       scale.set(withSpring(1, MOTION_SPRING.gentle))
       translateY.set(withSpring(0, MOTION_SPRING.gentle))
-    } else if (isAnimatingOut) {
-      if (reducedMotion) {
-        opacity.set(0)
-        runOnJS(finishClose)(false)
-        return
-      }
-      scale.set(
-        withTiming(0.95, {
-          duration: MOTION_DURATION.fast,
-          easing: MOTION_EASING.exit,
-        }),
-      )
-      opacity.set(
-        withTiming(
-          0,
-          {
+    } else {
+      wasVisibleRef.current = false
+      if (isAnimatingOut) {
+        if (reducedMotion) {
+          opacity.set(0)
+          runOnJS(finishClose)(false)
+          return
+        }
+        scale.set(
+          withTiming(0.95, {
             duration: MOTION_DURATION.fast,
             easing: MOTION_EASING.exit,
-          },
-          (finished) => {
-            if (finished) {
-              runOnJS(finishClose)(false)
-            }
-          },
-        ),
-      )
+          }),
+        )
+        opacity.set(
+          withTiming(
+            0,
+            {
+              duration: MOTION_DURATION.fast,
+              easing: MOTION_EASING.exit,
+            },
+            (finished) => {
+              if (finished) {
+                runOnJS(finishClose)(false)
+              }
+            },
+          ),
+        )
+      }
     }
   }, [visible, isAnimatingOut, reducedMotion, opacity, scale, translateY, finishClose])
 

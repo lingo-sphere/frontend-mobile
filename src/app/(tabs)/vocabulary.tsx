@@ -1,5 +1,4 @@
-// Màn hình sổ từ vựng, mục tiêu học hàng ngày và các bộ thẻ flashcard SRS trên ứng dụng di động
-import { showProgressWebNotice } from '@/features/progress/services/progress.web.notice'
+// Màn hình Từ vựng tinh gọn kiểu Tactile Soft Craft: 1 khối Hero SRS hợp nhất, dải tiện ích phẳng và ưu tiên Bộ thẻ của tôi
 import { useMemo, useState } from 'react'
 import {
   View,
@@ -11,29 +10,27 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import {
-  Flame,
-  BookA,
-  Sparkles,
+  AlertTriangle,
+  AudioLines,
   ChevronRight,
   Bookmark,
   FolderOpen,
-  ArrowRight,
   Search,
-  Play,
-  Brain,
   Globe,
+  Crown,
 } from 'lucide-react-native'
 import { useRouter } from 'expo-router'
 import { useTranslation } from 'react-i18next'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   usePublicDecksQuery,
   useMyEnrollmentsQuery,
+  useFreeDeckLimitsQuery,
 } from '@/features/vocabulary/hooks/use.vocabulary.query'
+import { vocabularyService } from '@/features/vocabulary/services/vocabulary.service'
 import { useDeckManagementActions } from '@/features/vocabulary/hooks/use.deck.management.actions'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useTheme } from '@/contexts/theme.context'
-import { theme } from '@/styles/theme'
 import { CommunityDeckCard } from '@/features/vocabulary/components/community.deck.card'
 import { SystemDeckCard } from '@/features/vocabulary/components/system.deck.card'
 import { buildDistinctDeckVisualMap } from '@/features/vocabulary/utils/deck.visual.utils'
@@ -42,7 +39,10 @@ import { DeckSortFilterStrip } from '@/features/vocabulary/components/deck.sort.
 import {
   filterAndSortCommunityDecks,
   filterAndSortMyDecks,
+  FREE_MAX_OWNED_DECKS,
+  FREE_MAX_SAVED_DECKS,
   isDeckOwnedByUser,
+  isVocabularyVipUser,
   type CommunityDeckCreatorFilter,
   type DeckDateSortOrder,
   type MyDeckCreatorFilter,
@@ -52,14 +52,35 @@ import { useFloatingActionsStore } from '@/stores/floating.actions.store'
 export default function VocabularyScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
-  const { isDark } = useTheme()
+  const { colors, isDark } = useTheme()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const queryClient = useQueryClient()
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id
+  const isVipUser = isVocabularyVipUser(user)
 
   const { data: decks = [], isLoading: decksLoading, refetch: refetchDecks } = usePublicDecksQuery()
-  const { data: myEnrolledDecks = [], refetch: refetchEnrollments } = useMyEnrollmentsQuery(Boolean(userId))
+  const { data: myEnrolledDecks = [], refetch: refetchEnrollments } = useMyEnrollmentsQuery(
+    Boolean(userId),
+  )
+  const { data: freeDeckLimits } = useFreeDeckLimitsQuery()
+  const ownedDecksLimit = freeDeckLimits?.free_owned_decks_limit ?? FREE_MAX_OWNED_DECKS
+  const savedDecksLimit = freeDeckLimits?.free_saved_decks_limit ?? FREE_MAX_SAVED_DECKS
+
+  const { data: wrongWordsRes } = useQuery({
+    queryKey: ['vocabulary', 'wrong-words', 'summary', userId],
+    enabled: Boolean(userId),
+    queryFn: () => vocabularyService.getWrongWords({ status: 'ACTIVE', page: 1, limit: 1 }),
+    staleTime: 30 * 1000,
+  })
+  const { data: savedWordsRes } = useQuery({
+    queryKey: ['vocabulary', 'saved', 'summary', userId],
+    enabled: Boolean(userId),
+    queryFn: () => vocabularyService.getSavedVocabulary({ page: 1, limit: 1 }),
+    staleTime: 30 * 1000,
+  })
+  const wrongWordsCount = wrongWordsRes?.pagination?.total ?? 0
+  const savedWordsCount = savedWordsRes?.pagination?.total ?? 0
 
   const {
     busyDeckId,
@@ -91,6 +112,15 @@ export default function VocabularyScreen() {
   const enrolledDeckIds = useMemo(
     () => new Set(myEnrolledDecks.map((d) => String(d._id || d.id || '')).filter(Boolean)),
     [myEnrolledDecks],
+  )
+
+  const ownedDecksCount = useMemo(
+    () => myEnrolledDecks.filter((d) => isDeckOwnedByUser(d, userId)).length,
+    [myEnrolledDecks, userId],
+  )
+  const savedDecksCount = useMemo(
+    () => Math.max(0, myEnrolledDecks.length - ownedDecksCount),
+    [myEnrolledDecks.length, ownedDecksCount],
   )
 
   const myDecksCreatorOptions = useMemo(() => {
@@ -153,170 +183,211 @@ export default function VocabularyScreen() {
     setRefreshing(false)
   }
 
+  const quickTools = [
+    {
+      key: 'notebook',
+      label: t('vocabulary.notebook'),
+      icon: Bookmark,
+      tint: colors.primary,
+      count: savedWordsCount,
+      badgeBg: colors.primary,
+      route: '/vocabulary/notebook',
+    },
+    {
+      key: 'wrong',
+      label: isVi ? 'Từ hay sai' : 'Weak',
+      icon: AlertTriangle,
+      tint: '#D97706',
+      count: wrongWordsCount,
+      badgeBg: '#D97706',
+      route: '/vocabulary/wrong-words',
+    },
+    {
+      key: 'topics',
+      label: t('vocabulary.topics'),
+      icon: FolderOpen,
+      tint: '#0284C7',
+      count: 0,
+      badgeBg: '#0284C7',
+      route: '/vocabulary/topics',
+    },
+    {
+      key: 'ipa',
+      label: t('vocabulary.ipaChart'),
+      icon: AudioLines,
+      tint: '#7C3AED',
+      count: 0,
+      badgeBg: '#7C3AED',
+      route: '/vocabulary/ipa',
+    },
+  ] as const
+
   return (
-    <SafeAreaView className="flex-1 bg-background" edges={['top', 'left', 'right']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 }}
+        contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 12, paddingBottom: 30 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary]} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.primary]}
+            tintColor={colors.primary}
+          />
         }
       >
-        <View className="mb-4">
-          <Text className="text-2xl font-black text-textPrimary tracking-tight">{t('vocabulary.flashcardTitle')}</Text>
-          <Text className="text-xs text-textTertiary mt-1 leading-5">
-            {t('vocabulary.flashcardSubtitle')}
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          className="flex-row items-center bg-surface rounded-2xl px-3.5 py-3 border border-border shadow-xs mb-4"
-          onPress={() => router.push('/vocabulary/lookup')}
-          activeOpacity={0.85}
+        <View
+          style={{
+            height: 42,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginBottom: 12,
+          }}
         >
-          <Search size={16} color={theme.colors.textTertiary} style={{ marginRight: 10 }} />
-          <Text className="flex-1 text-xs text-textTertiary">
-            {t('vocabulary.searchPlaceholder')}
-          </Text>
-          <View className="bg-primarySoft px-2.5 py-1 rounded-xl border border-primary/20">
-            <Text className="text-[10px] font-black text-primary">{t('vocabulary.lookupButton')}</Text>
-          </View>
-        </TouchableOpacity>
-
-        <View className="flex-row gap-2.5 mb-5">
-          <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border shadow-xs"
-            onPress={() => router.push('/vocabulary/notebook')}
-            activeOpacity={0.8}
-          >
-            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-primary/10 border border-primary/20">
-              <Bookmark size={20} color={theme.colors.primary} />
-            </View>
-            <Text className="text-xs font-black text-textPrimary">{t('vocabulary.notebook')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border shadow-xs"
-            onPress={() => router.push('/vocabulary/lookup')}
-            activeOpacity={0.8}
-          >
-            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-amber-500/10 border border-amber-500/20">
-              <BookA size={20} color="#d97706" />
-            </View>
-            <Text className="text-xs font-black text-textPrimary">{t('vocabulary.dictionary')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border shadow-xs"
-            onPress={() => router.push('/vocabulary/topics')}
-            activeOpacity={0.8}
-          >
-            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-sky-500/10 border border-sky-500/20">
-              <FolderOpen size={20} color="#0284c7" />
-            </View>
-            <Text className="text-xs font-black text-textPrimary">{t('vocabulary.topics')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-1 bg-surface rounded-2xl py-3 px-1 items-center border border-border shadow-xs"
-            onPress={() => router.push('/vocabulary/ipa')}
-            activeOpacity={0.8}
-          >
-            <View className="w-11 h-11 rounded-2xl items-center justify-center mb-1.5 bg-purple-500/10 border border-purple-500/20">
-              <Sparkles size={20} color="#9333ea" />
-            </View>
-            <Text className="text-xs font-black text-textPrimary">{t('vocabulary.ipaChart')}</Text>
-          </TouchableOpacity>
-        </View>
-
-        <VocabularyDailyGoalCard
-          onOpenWrongWords={() => router.push('/vocabulary/wrong-words')}
-          onOpenNotebook={() => router.push('/vocabulary/notebook')}
-        />
-
-        <View className="relative overflow-hidden rounded-3xl bg-[#18181b] p-5 shadow-sm border border-zinc-700/60 mb-6">
-          <View className="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-amber-500/15 pointer-events-none" />
-          <View className="absolute -left-8 -bottom-8 w-28 h-28 rounded-full bg-orange-600/10 pointer-events-none" />
-
-          <View className="flex-row items-center justify-between mb-2">
-            <View className="bg-amber-500/20 px-2.5 py-1 rounded-xl border border-amber-500/30 flex-row items-center gap-1.5">
-              <Flame size={13} color="#f59e0b" />
-              <Text className="text-[10px] font-black text-amber-400 tracking-wider uppercase">
-                {t('vocabulary.srsReviewToday')}
-              </Text>
-            </View>
-            <View className="bg-zinc-800/90 px-2 py-0.5 rounded-lg border border-zinc-700">
-              <Text className="text-[10px] font-bold text-zinc-300">Spaced Repetition</Text>
-            </View>
-          </View>
-
-          <Text className="text-lg font-black text-white leading-6 mt-1">
-            {t('vocabulary.srsLongTermTitle')}
-          </Text>
-          <Text className="text-xs text-zinc-400 leading-5 mt-1 mb-4">
-            {t('vocabulary.srsLongTermDesc')}
-          </Text>
-
-          <TouchableOpacity
-            className="bg-streak py-3.5 px-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-xs active:opacity-90"
-            activeOpacity={0.88}
-            onPress={() => {
-              router.push({
-                pathname: '/vocabulary/srs-review',
-                params: {
-                  sourceType: 'DUE_SRS',
-                  sessionType: 'REVIEW',
-                  mode: 'SMART_ADAPTIVE',
-                },
-              })
+          <Text
+            style={{
+              fontSize: 22,
+              fontWeight: '900',
+              color: colors.textPrimary,
+              letterSpacing: -0.4,
             }}
           >
-            <Play size={15} color="#ffffff" fill="#ffffff" />
-            <Text className="text-white text-xs font-black tracking-wide">{t('vocabulary.startSrsSession')}</Text>
-            <ArrowRight size={14} color="#ffffff" />
+            {t('vocabulary.flashcardTitle')}
+          </Text>
+          <TouchableOpacity
+            onPress={() => router.push({ pathname: '/progress', params: { tab: 'VOCABULARY' } })}
+            activeOpacity={0.7}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
+          >
+            <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.primary }}>
+              {isVi ? 'Báo cáo' : 'Report'}
+            </Text>
+            <ChevronRight size={14} color={colors.primary} strokeWidth={2.2} />
           </TouchableOpacity>
         </View>
 
         <TouchableOpacity
-          className="flex-row items-center justify-between bg-primarySoft/60 p-4 rounded-3xl border border-primary/25 mb-6 shadow-2xs"
-          onPress={showProgressWebNotice}
-          activeOpacity={0.85}
+          onPress={() => router.push('/vocabulary/lookup')}
+          activeOpacity={0.82}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            height: 42,
+            backgroundColor: colors.surface,
+            borderRadius: 14,
+            borderCurve: 'continuous',
+            paddingHorizontal: 12,
+            borderWidth: 1,
+            borderColor: isDark ? colors.border : '#E2E8F0',
+            marginBottom: 14,
+          }}
         >
-          <View className="flex-row items-center gap-3.5 flex-1 pr-2">
-            <View className="w-12 h-12 rounded-2xl bg-primary items-center justify-center shadow-xs">
-              <Brain size={24} color="#ffffff" />
-            </View>
-            <View className="flex-1">
-              <View className="flex-row items-center gap-1.5 mb-0.5">
-                <Text className="text-sm font-black text-textPrimary">
-                  {t('vocabulary.memoryReportTitle')}
-                </Text>
-                <View className="bg-primary px-1.5 py-0.5 rounded-md">
-                  <Text className="text-[9px] font-black text-white">WEB</Text>
-                </View>
-              </View>
-              <Text className="text-[11px] text-textSecondary leading-4">
-                {t('vocabulary.memoryReportDesc')}
-              </Text>
-            </View>
-          </View>
-          <ChevronRight size={18} color={theme.colors.primary} />
+          <Search size={16} color={colors.textTertiary} strokeWidth={2} style={{ marginRight: 8 }} />
+          <Text style={{ flex: 1, fontSize: 13, color: colors.textTertiary }} numberOfLines={1}>
+            {t('vocabulary.searchPlaceholder')}
+          </Text>
         </TouchableOpacity>
 
-        {myEnrolledDecks.length > 0 ? (
-          <View className="mb-6">
-            <View className="flex-row justify-between items-center mb-2.5 px-0.5">
-              <View className="flex-row items-center gap-2">
-                <View className="w-1.5 h-4 bg-primary rounded-full" />
-                <Text className="text-sm font-black text-textPrimary tracking-wide">
-                  {isVi ? 'BỘ THẺ CỦA TÔI' : 'MY DECKS'}
+        <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+          {quickTools.map((tool) => {
+            const Icon = tool.icon
+            return (
+              <TouchableOpacity
+                key={tool.key}
+                onPress={() => router.push(tool.route as never)}
+                activeOpacity={0.78}
+                style={{
+                  flex: 1,
+                  backgroundColor: colors.surface,
+                  borderRadius: 14,
+                  borderCurve: 'continuous',
+                  paddingVertical: 11,
+                  paddingHorizontal: 4,
+                  alignItems: 'center',
+                  borderWidth: 1,
+                  borderColor: isDark ? colors.border : '#E6EAF2',
+                  position: 'relative',
+                }}
+              >
+                <Icon size={18} color={tool.tint} strokeWidth={2} />
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '700',
+                    color: colors.textPrimary,
+                    marginTop: 5,
+                  }}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.82}
+                >
+                  {tool.label}
                 </Text>
-                <View className="bg-primarySoft px-2 py-0.5 rounded-full border border-primary/20">
-                  <Text className="text-[10px] font-black text-primary">
-                    {filteredMyDecks.length}/{myEnrolledDecks.length}
-                  </Text>
-                </View>
-              </View>
+                {tool.count > 0 ? (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 6,
+                      right: 6,
+                      minWidth: 16,
+                      height: 16,
+                      paddingHorizontal: 4,
+                      borderRadius: 8,
+                      backgroundColor: tool.badgeBg,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 9,
+                        fontWeight: '800',
+                        color: '#ffffff',
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {tool.count > 99 ? '99+' : tool.count}
+                    </Text>
+                  </View>
+                ) : null}
+              </TouchableOpacity>
+            )
+          })}
+        </View>
+
+        <VocabularyDailyGoalCard />
+
+        {myEnrolledDecks.length > 0 ? (
+          <View style={{ marginBottom: 24 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 10,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 16,
+                  fontWeight: '800',
+                  color: colors.textPrimary,
+                  letterSpacing: -0.25,
+                }}
+              >
+                {isVi ? 'Bộ thẻ của tôi' : 'My Decks'}{' '}
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: '600',
+                    color: colors.textTertiary,
+                    fontVariant: ['tabular-nums'],
+                  }}
+                >
+                  ({filteredMyDecks.length}/{myEnrolledDecks.length})
+                </Text>
+              </Text>
               <TouchableOpacity
                 onPress={() =>
                   router.push({
@@ -325,9 +396,104 @@ export default function VocabularyScreen() {
                   })
                 }
               >
-                <Text className="text-xs font-bold text-primary">{t('common.viewAll')}</Text>
+                <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.primary }}>
+                  {t('common.viewAll')}
+                </Text>
               </TouchableOpacity>
             </View>
+
+            {!isVipUser && userId ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  backgroundColor: colors.surface,
+                  borderWidth: 1,
+                  borderColor: isDark ? colors.border : '#E6EAF2',
+                  borderRadius: 14,
+                  borderCurve: 'continuous',
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  marginBottom: 10,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <View
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor:
+                          ownedDecksCount >= ownedDecksLimit ? '#E11D48' : colors.primary,
+                      }}
+                    />
+                    <Text style={{ fontSize: 11.5, color: colors.textSecondary }}>
+                      {isVi ? 'Tự tạo' : 'Created'}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '800',
+                        color: ownedDecksCount >= ownedDecksLimit ? '#E11D48' : colors.textPrimary,
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {ownedDecksCount}/{ownedDecksLimit}
+                    </Text>
+                  </View>
+
+                  <View style={{ width: 1, height: 12, backgroundColor: colors.border }} />
+
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                    <View
+                      style={{
+                        width: 6,
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor:
+                          savedDecksCount >= savedDecksLimit ? '#E11D48' : '#10B981',
+                      }}
+                    />
+                    <Text style={{ fontSize: 11.5, color: colors.textSecondary }}>
+                      {isVi ? 'Đã lưu' : 'Saved'}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '800',
+                        color: savedDecksCount >= savedDecksLimit ? '#E11D48' : colors.textPrimary,
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {savedDecksCount}/{savedDecksLimit}
+                    </Text>
+                  </View>
+                </View>
+
+                <TouchableOpacity
+                  onPress={() => router.push('/upgrade')}
+                  activeOpacity={0.82}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 4,
+                    backgroundColor: isDark ? 'rgba(245, 158, 11, 0.2)' : '#18181B',
+                    paddingHorizontal: 9,
+                    paddingVertical: 5,
+                    borderRadius: 9,
+                    flexShrink: 0,
+                  }}
+                >
+                  <Crown size={11} color="#FBBF24" strokeWidth={2.3} />
+                  <Text style={{ fontSize: 10.5, fontWeight: '800', color: '#FDE68A' }}>
+                    {isVi ? 'Mở khóa VIP' : 'Go VIP'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
 
             <DeckSortFilterStrip
               creatorFilter={myDecksCreatorFilter}
@@ -339,7 +505,7 @@ export default function VocabularyScreen() {
             />
 
             {filteredMyDecks.length > 0 ? (
-              <View className="gap-3">
+              <View style={{ gap: 10 }}>
                 {filteredMyDecks.slice(0, 4).map((deck, idx) => {
                   const deckId = String(deck._id || deck.id || idx)
                   const isOwner = isDeckOwnedByUser(deck, userId)
@@ -363,18 +529,27 @@ export default function VocabularyScreen() {
                 })}
               </View>
             ) : (
-              <View className="bg-surface rounded-2xl p-4 border border-border/80 items-center">
-                <Text className="text-xs font-semibold text-textSecondary text-center">
+              <View
+                style={{
+                  backgroundColor: colors.surface,
+                  borderRadius: 16,
+                  padding: 16,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: '600', color: colors.textSecondary, textAlign: 'center' }}>
                   {isVi
-                    ? 'Không có bộ thẻ nào phù hợp với bộ lọc người tạo đang chọn.'
-                    : 'No decks match the selected creator filter.'}
+                    ? 'Không có bộ thẻ nào khớp bộ lọc đang chọn.'
+                    : 'No decks match the selected filter.'}
                 </Text>
                 <TouchableOpacity
                   onPress={() => setMyDecksCreatorFilter('ALL')}
                   activeOpacity={0.8}
-                  className="mt-2.5 px-3 py-1.5 rounded-full bg-primarySoft border border-primary/20"
+                  style={{ marginTop: 8 }}
                 >
-                  <Text className="text-[11px] font-extrabold text-primary">
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
                     {isVi ? 'Xem tất cả bộ thẻ của tôi' : 'Show all my decks'}
                   </Text>
                 </TouchableOpacity>
@@ -383,29 +558,47 @@ export default function VocabularyScreen() {
           </View>
         ) : null}
 
-        <View className="flex-row justify-between items-center mb-2.5 px-0.5">
-          <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-4 bg-primary rounded-full" />
-            <Text className="text-sm font-black text-textPrimary tracking-wide">
-              {isVi ? 'BỘ THẺ CỘNG ĐỒNG' : 'COMMUNITY DECKS'}
-            </Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 10,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: 16,
+              fontWeight: '800',
+              color: colors.textPrimary,
+              letterSpacing: -0.25,
+            }}
+          >
+            {isVi ? 'Bộ thẻ cộng đồng' : 'Community Decks'}{' '}
             {communityDecks.length > 0 ? (
-              <View className="bg-primarySoft px-2 py-0.5 rounded-full border border-primary/20">
-                <Text className="text-[10px] font-black text-primary">
-                  {filteredCommunityDecks.length}/{communityDecks.length}
-                </Text>
-              </View>
+              <Text
+                style={{
+                  fontSize: 13,
+                  fontWeight: '600',
+                  color: colors.textTertiary,
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                ({filteredCommunityDecks.length}/{communityDecks.length})
+              </Text>
             ) : null}
-          </View>
+          </Text>
           <TouchableOpacity onPress={() => router.push('/vocabulary/public-decks')}>
-            <Text className="text-xs font-bold text-primary">{t('common.viewAll')}</Text>
+            <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.primary }}>
+              {t('common.viewAll')}
+            </Text>
           </TouchableOpacity>
         </View>
 
         {decksLoading ? (
-          <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 16 }} />
+          <ActivityIndicator color={colors.primary} style={{ marginVertical: 16 }} />
         ) : communityDecks.length > 0 ? (
-          <View className="mb-6">
+          <View style={{ marginBottom: 24 }}>
             <DeckSortFilterStrip
               creatorFilter={communityCreatorFilter}
               creatorOptions={communityCreatorOptions}
@@ -416,7 +609,7 @@ export default function VocabularyScreen() {
             />
 
             {filteredCommunityDecks.length > 0 ? (
-              <View className="gap-3">
+              <View style={{ gap: 10 }}>
                 {filteredCommunityDecks.slice(0, 3).map((deck, idx) => {
                   const deckId = String(deck._id || deck.id || idx)
                   const isOwner = isDeckOwnedByUser(deck, userId)
@@ -437,26 +630,37 @@ export default function VocabularyScreen() {
                       onSave={handleEnrollDeck}
                       onToggleVisibility={isOwner ? handleToggleVisibility : undefined}
                       onDelete={
-                        isOwner ? (targetDeck) => handleDeleteOrUnenrollDeck(targetDeck) : undefined
+                        isOwner || isEnrolled
+                          ? (targetDeck) => handleDeleteOrUnenrollDeck(targetDeck)
+                          : undefined
                       }
                     />
                   )
                 })}
               </View>
             ) : (
-              <View className="bg-surface rounded-2xl p-4 border border-border/80 items-center">
-                <Text className="text-xs font-semibold text-textSecondary text-center">
+              <View
+                style={{
+                  backgroundColor: colors.surface,
+                  borderRadius: 16,
+                  padding: 16,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: '600', color: colors.textSecondary, textAlign: 'center' }}>
                   {isVi
-                    ? 'Không có bộ thẻ cộng đồng nào khớp bộ lọc hiện tại.'
-                    : 'No community decks match the selected filter.'}
+                    ? 'Không có bộ thẻ cộng đồng nào khớp bộ lọc.'
+                    : 'No community decks match the filter.'}
                 </Text>
                 <TouchableOpacity
                   onPress={() => setCommunityCreatorFilter('ALL')}
                   activeOpacity={0.8}
-                  className="mt-2.5 px-3 py-1.5 rounded-full bg-primarySoft border border-primary/20"
+                  style={{ marginTop: 8 }}
                 >
-                  <Text className="text-[11px] font-extrabold text-primary">
-                    {isVi ? 'Xem tất cả bộ thẻ cộng đồng' : 'Show all community decks'}
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: colors.primary }}>
+                    {isVi ? 'Xem tất cả' : 'Show all'}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -464,54 +668,84 @@ export default function VocabularyScreen() {
           </View>
         ) : (
           <TouchableOpacity
-            className="flex-row items-center justify-between bg-surface p-4 rounded-3xl border border-primary/20 mb-6 shadow-xs"
             onPress={() => router.push('/vocabulary/public-decks')}
-            activeOpacity={0.85}
+            activeOpacity={0.82}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              backgroundColor: colors.surface,
+              padding: 14,
+              borderRadius: 18,
+              borderCurve: 'continuous',
+              borderWidth: 1,
+              borderColor: isDark ? colors.border : '#E6EAF2',
+              marginBottom: 24,
+              gap: 12,
+            }}
           >
-            <View className="flex-row items-center gap-3 flex-1 mr-2">
-              <View className="w-11 h-11 rounded-2xl bg-primarySoft border border-primary/20 items-center justify-center">
-                <Globe size={20} color={theme.colors.primary} />
-              </View>
-              <View className="flex-1">
-                <Text className="text-sm font-black text-textPrimary">
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11, flex: 1 }}>
+              <Globe size={20} color={colors.primary} strokeWidth={1.9} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 14, fontWeight: '800', color: colors.textPrimary }}>
                   {isVi ? 'Khám phá bộ thẻ cộng đồng' : 'Explore Community Decks'}
                 </Text>
-                <Text className="text-xs text-textSecondary mt-0.5 leading-4">
+                <Text style={{ fontSize: 12, color: colors.textSecondary, marginTop: 1 }}>
                   {isVi
-                    ? 'Xem các bộ flashcard công khai và bộ thẻ bạn đã lưu'
-                    : 'Browse shared learner decks and your saved decks'}
+                    ? 'Xem các bộ flashcard do học viên chia sẻ'
+                    : 'Browse shared learner decks'}
                 </Text>
               </View>
             </View>
-            <ChevronRight size={16} color={theme.colors.primary} />
+            <ChevronRight size={16} color={colors.textTertiary} />
           </TouchableOpacity>
         )}
 
-        <View className="flex-row justify-between items-center mb-3 px-0.5">
-          <View className="flex-row items-center gap-2">
-            <View className="w-1.5 h-4 bg-primary rounded-full" />
-            <Text className="text-sm font-black text-textPrimary tracking-wide">
-              {t('vocabulary.lessonDecksTitle')}
-            </Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 10,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: 16,
+              fontWeight: '800',
+              color: colors.textPrimary,
+              letterSpacing: -0.25,
+            }}
+          >
+            {isVi ? 'Bộ thẻ hệ thống' : 'System Decks'}{' '}
             {systemDecks.length > 0 ? (
-              <View className="bg-primarySoft px-2 py-0.5 rounded-full border border-primary/20">
-                <Text className="text-[10px] font-black text-primary">{systemDecks.length}</Text>
-              </View>
+              <Text
+                style={{
+                  fontSize: 13,
+                  fontWeight: '600',
+                  color: colors.textTertiary,
+                  fontVariant: ['tabular-nums'],
+                }}
+              >
+                ({systemDecks.length})
+              </Text>
             ) : null}
-          </View>
+          </Text>
           <TouchableOpacity onPress={() => router.push('/vocabulary/decks')}>
-            <Text className="text-xs font-bold text-primary">{t('common.viewAll')}</Text>
+            <Text style={{ fontSize: 12.5, fontWeight: '700', color: colors.primary }}>
+              {t('common.viewAll')}
+            </Text>
           </TouchableOpacity>
         </View>
 
         {decksLoading ? (
-          <ActivityIndicator color={theme.colors.primary} style={{ marginVertical: 20 }} />
+          <ActivityIndicator color={colors.primary} style={{ marginVertical: 20 }} />
         ) : systemDecks.length > 0 ? (
-          <View className="flex-row flex-wrap justify-between mb-6">
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 }}>
             {previewSystemDecks.map((deck, idx) => {
               const currentDeckId = String(deck._id || deck.id || idx)
               return (
-                <View key={currentDeckId} className="w-[48.3%] mb-3">
+                <View key={currentDeckId} style={{ width: '48.3%' }}>
                   <SystemDeckCard
                     deck={deck}
                     variant="grid"
@@ -529,32 +763,10 @@ export default function VocabularyScreen() {
             })}
           </View>
         ) : (
-          <Text className="text-xs text-textTertiary text-center my-4">{t('vocabulary.noDecks')}</Text>
+          <Text style={{ fontSize: 12.5, color: colors.textTertiary, textAlign: 'center', marginVertical: 16 }}>
+            {t('vocabulary.noDecks')}
+          </Text>
         )}
-
-        <TouchableOpacity
-          className="flex-row items-center bg-surface p-4 rounded-3xl border border-purple-500/25 shadow-xs"
-          onPress={() => router.push('/vocabulary/ipa')}
-          activeOpacity={0.88}
-        >
-          <View className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 items-center justify-center mr-3.5">
-            <Sparkles size={22} color="#9333ea" />
-          </View>
-          <View className="flex-1 mr-2">
-            <View className="flex-row items-center gap-1.5 mb-0.5">
-              <Text className="text-sm font-black text-textPrimary">{t('vocabulary.ipaStandardTitle')}</Text>
-              <View className="bg-purple-100 px-1.5 py-0.5 rounded-md">
-                <Text className="text-[9px] font-black text-purple-900">{t('vocabulary.ipaSoundsCount')}</Text>
-              </View>
-            </View>
-            <Text className="text-xs text-textSecondary leading-4">
-              {t('vocabulary.ipaStandardDesc')}
-            </Text>
-          </View>
-          <View className="w-8 h-8 rounded-xl bg-purple-50 items-center justify-center border border-purple-100">
-            <ChevronRight size={16} color="#9333ea" />
-          </View>
-        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   )

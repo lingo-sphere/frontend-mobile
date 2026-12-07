@@ -27,6 +27,7 @@ export interface AnimatedSegmentedControlProps<T extends string | number> {
   value: T
   onChange: (nextValue: T) => void
   compact?: boolean
+  disabled?: boolean
 }
 
 const CONTAINER_PADDING = 4
@@ -36,6 +37,7 @@ export function AnimatedSegmentedControl<T extends string | number>({
   value,
   onChange,
   compact = false,
+  disabled = false,
 }: AnimatedSegmentedControlProps<T>) {
   const { colors, isDark } = useTheme()
   const reducedMotion = useMotionReduced()
@@ -89,6 +91,7 @@ export function AnimatedSegmentedControl<T extends string | number>({
         padding: CONTAINER_PADDING,
         borderWidth: 1,
         borderColor: colors.border,
+        opacity: disabled ? 0.55 : 1,
       }}
     >
       {segmentWidth > 0 ? (
@@ -121,8 +124,9 @@ export function AnimatedSegmentedControl<T extends string | number>({
         return (
           <Pressable
             key={String(option.value)}
+            disabled={disabled}
             onPress={() => {
-              if (option.value !== value) {
+              if (!disabled && option.value !== value) {
                 onChange(option.value)
               }
             }}
@@ -147,7 +151,7 @@ export function AnimatedSegmentedControl<T extends string | number>({
               zIndex: 1,
             }}
           >
-            <View className="flex-row items-center justify-center gap-1.5">
+            <View className="flex-row items-center justify-center gap-1">
               {Icon ? (
                 <Icon
                   size={compact ? 12.5 : 13.5}
@@ -160,8 +164,11 @@ export function AnimatedSegmentedControl<T extends string | number>({
                   fontSize: compact ? 11.5 : 12,
                   fontWeight: isActive ? '900' : '700',
                   color: isActive ? '#FFFFFF' : colors.textSecondary,
+                  flexShrink: 1,
                 }}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.82}
               >
                 {option.label}
               </Text>

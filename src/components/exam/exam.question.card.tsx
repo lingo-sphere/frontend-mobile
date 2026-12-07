@@ -2,10 +2,12 @@
 import { useState } from 'react'
 import { Modal, Platform, Text, TextInput, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { DEFAULT_MIN_WRITING_WORDS, countWords } from '@/features/toeic/lib/exam.draft'
+import { ExamSpeakingRecorder } from '@/components/exam/exam.speaking.recorder'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated'
 import { Image as ExpoImage } from 'expo-image'
-import { Bookmark, Check, Headphones, Maximize2, Mic, PenTool, X } from 'lucide-react-native'
+import { Bookmark, Check, Headphones, Maximize2, PenTool, X } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 import type { ListeningMaskMode } from '@/lib/listening.mask'
@@ -31,7 +33,11 @@ interface ExamQuestionCardProps {
   isFlagged?: boolean
   flagLabel?: string
   questionType?: 'MULTIPLE_CHOICE' | 'SPEAKING' | 'WRITING'
+  prepTimeSeconds?: number
+  responseTimeSeconds?: number
+  minWords?: number
   listeningMaskMode?: ListeningMaskMode
+  locked?: boolean
   navDirection: 'next' | 'prev'
   onSelectOption: (optionKey: string) => void
   onToggleFlag?: () => void
@@ -48,14 +54,19 @@ export function ExamQuestionCard({
   isFlagged = false,
   flagLabel,
   questionType = 'MULTIPLE_CHOICE',
+  prepTimeSeconds,
+  responseTimeSeconds,
+  minWords = DEFAULT_MIN_WRITING_WORDS,
   listeningMaskMode = null,
+  locked = false,
   navDirection,
   onSelectOption,
   onToggleFlag,
 }: ExamQuestionCardProps) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
+  const writingWords = countWords(selectedOption)
   const insets = useSafeAreaInsets()
   const reducedMotion = useMotionReduced()
   const [zoomVisible, setZoomVisible] = useState(false)
@@ -126,7 +137,7 @@ export function ExamQuestionCard({
             {onToggleFlag ? (
               <AnimatedPressable
                 accessibilityRole="button"
-                accessibilityLabel={flagLabel || (isVi ? 'Ghim câu hỏi' : 'Flag question')}
+                accessibilityLabel={flagLabel || t('examUi.pinQuestion')}
                 onPress={onToggleFlag}
                 style={{
                   flexDirection: 'row',
@@ -192,7 +203,7 @@ export function ExamQuestionCard({
         {imageUrl ? (
           <AnimatedPressable
             accessibilityRole="button"
-            accessibilityLabel={isVi ? 'Phóng to hình ảnh câu hỏi' : 'Zoom question image'}
+            accessibilityLabel={t('examUi.zoomImage')}
             scaleTo={0.985}
             onPress={() => setZoomVisible(true)}
             style={{
@@ -248,7 +259,7 @@ export function ExamQuestionCard({
             >
               <Maximize2 size={11} color="#FFFFFF" />
               <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#FFFFFF' }}>
-                {isVi ? 'Phóng to' : 'Zoom'}
+                {t('examUi.zoom')}
               </Text>
             </View>
           </AnimatedPressable>
@@ -289,9 +300,7 @@ export function ExamQuestionCard({
                 color: colors.textPrimary,
               }}
             >
-              {isVi
-                ? 'Nghe câu hỏi và các câu trả lời trong audio, sau đó chọn đáp án phù hợp nhất.'
-                : 'Listen to the question and responses in the audio, then choose the best answer.'}
+              {t('examUi.listenQuestion')}
             </Text>
           </View>
         ) : questionText ? (
@@ -307,7 +316,15 @@ export function ExamQuestionCard({
           </Text>
         ) : null}
 
-        {questionType === 'WRITING' || questionType === 'SPEAKING' ? (
+        {questionType === 'SPEAKING' ? (
+          <ExamSpeakingRecorder
+            selectedOption={selectedOption}
+            prepTimeSeconds={prepTimeSeconds}
+            responseTimeSeconds={responseTimeSeconds}
+            locked={locked}
+            onSelectAnswer={onSelectOption}
+          />
+        ) : questionType === 'WRITING' ? (
           <View style={{ gap: 10 }}>
             <View
               style={{
@@ -318,19 +335,9 @@ export function ExamQuestionCard({
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                {questionType === 'SPEAKING' ? (
-                  <Mic size={14} color={colors.primary} />
-                ) : (
-                  <PenTool size={14} color={colors.primary} />
-                )}
+                <PenTool size={14} color={colors.primary} />
                 <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textSecondary }}>
-                  {questionType === 'SPEAKING'
-                    ? isVi
-                      ? 'Nhập nội dung trả lời phần Nói (Speaking)'
-                      : 'Enter your Speaking response'
-                    : isVi
-                      ? 'Nhập bài viết của bạn (Writing)'
-                      : 'Enter your Writing response'}
+                  {t('toeicExam.writingLabel')}
                 </Text>
               </View>
               <Text
@@ -341,27 +348,16 @@ export function ExamQuestionCard({
                   fontVariant: ['tabular-nums'],
                 }}
               >
-                {(selectedOption || '').trim()
-                  ? `${(selectedOption || '').trim().split(/\s+/).length} ${isVi ? 'từ' : 'words'}`
-                  : isVi
-                    ? '0 từ'
-                    : '0 words'}
+                {t('toeicExam.wordsOfMin', { count: writingWords, min: minWords })}
               </Text>
             </View>
             <TextInput
               multiline
+              editable={!locked}
               textAlignVertical="top"
               value={selectedOption || ''}
               onChangeText={onSelectOption}
-              placeholder={
-                questionType === 'SPEAKING'
-                  ? isVi
-                    ? 'Ghi lại nội dung bạn muốn trình bày cho câu hỏi nói này...'
-                    : 'Write down what you want to say for this speaking prompt...'
-                  : isVi
-                    ? 'Viết câu trả lời tiếng Anh của bạn tại đây...'
-                    : 'Write your English response here...'
-              }
+              placeholder={t('toeicExam.writingPlaceholder')}
               placeholderTextColor={colors.textTertiary}
               style={{
                 minHeight: 148,
@@ -374,8 +370,14 @@ export function ExamQuestionCard({
                 fontSize: 14,
                 lineHeight: 21,
                 color: colors.textPrimary,
+                opacity: locked ? 0.65 : 1,
               }}
             />
+            {writingWords > 0 && writingWords < minWords ? (
+              <Text style={{ fontSize: 11, color: colors.warning }}>
+                {t('toeicExam.writingNeedMore', { count: writingWords, missing: minWords - writingWords })}
+              </Text>
+            ) : null}
           </View>
         ) : listeningMaskMode ? (
           <View style={{ gap: 10 }}>
@@ -389,9 +391,7 @@ export function ExamQuestionCard({
                     color: colors.textSecondary,
                   }}
                 >
-                  {isVi
-                    ? 'Nghe audio mô tả bức ảnh và chọn đáp án đúng'
-                    : 'Listen to the audio describing the photo and choose the correct answer'}
+                  {t('examUi.listenPhoto')}
                 </Text>
               </View>
             ) : null}
@@ -410,8 +410,9 @@ export function ExamQuestionCard({
                   <AnimatedPressable
                     key={opt.key}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: isSelected }}
-                    accessibilityLabel={isVi ? `Đáp án ${opt.key}` : `Option ${opt.key}`}
+                    accessibilityState={{ selected: isSelected, disabled: locked }}
+                    accessibilityLabel={t('examUi.answerKey', { key: opt.key })}
+                    disabled={locked}
                     scaleTo={0.96}
                     onPress={() => onSelectOption(opt.key)}
                     style={{
@@ -485,8 +486,9 @@ export function ExamQuestionCard({
                 <AnimatedPressable
                   key={opt.key}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected: isSelected }}
+                  accessibilityState={{ selected: isSelected, disabled: locked }}
                   accessibilityLabel={`${opt.key}. ${optionText}`}
+                  disabled={locked}
                   scaleTo={0.98}
                   onPress={() => onSelectOption(opt.key)}
                   style={{
@@ -587,7 +589,7 @@ export function ExamQuestionCard({
             <View style={{ position: 'absolute', top: modalTopInset, right: 16, zIndex: 10 }}>
               <AnimatedPressable
                 accessibilityRole="button"
-                accessibilityLabel={isVi ? 'Đóng ảnh phóng to' : 'Close zoomed image'}
+                accessibilityLabel={t('examUi.closeZoom')}
                 onPress={() => setZoomVisible(false)}
                 style={{
                   width: 42,

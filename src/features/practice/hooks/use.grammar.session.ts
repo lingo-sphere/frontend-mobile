@@ -1,3 +1,4 @@
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 import { AppState } from 'react-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -259,6 +260,7 @@ export function useGrammarSession(session: GrammarSession, userId?: string) {
       complete.current = true
       dirty.current = false
       setResult(response)
+      refreshAfterActivity(queryClient)
       setPending(false)
       // Refresh progress as soon as submission is committed, including browser-back navigation.
       for (const query of [

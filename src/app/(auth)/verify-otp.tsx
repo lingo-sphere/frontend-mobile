@@ -1,3 +1,4 @@
+import { sanitizeOtp } from '@/features/auth/lib/validation'
 // Màn hình xác thực mã OTP kích hoạt tài khoản học viên qua email trên ứng dụng di động
 import { useState, useEffect } from 'react'
 import {
@@ -143,7 +144,7 @@ export default function VerifyOtpScreen() {
                 maxLength={6}
                 value={otp}
                 onChangeText={(val) => {
-                  setOtp(val)
+                  setOtp(sanitizeOtp(val))
                   if (activeError) setClientError(null)
                 }}
               />

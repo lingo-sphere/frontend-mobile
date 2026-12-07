@@ -1,23 +1,28 @@
+import { usePreventRemove } from 'expo-router'
+import { readingText as rt } from '@/features/practice/lib/reading.text'
 /**
  * @file reading-workspace.tsx
  * @description Không gian luyện đọc tương tác đa dạng trên Mobile:
  * - Hỗ trợ 4 định dạng bài đọc: TOEIC Part 6, TOEIC Part 7, Real-World Task và Information Matching
  * - Cơ chế chuyển đổi 1-chạm giữa "Bài Đọc / Dữ Liệu" và "Câu Hỏi & Đáp Án"
- * - Đồng hồ đếm ngược theo Presets (Quick, Standard, Intensive) & Tự động nộp khi hết giờ
+ * - Đồng hồ ghi nhận thời gian đã làm, người học chủ động nộp bài
  * - Phân loại 8 vi kỹ năng đọc & Tra cứu từ vựng nhúng liên kết
  */
 
 import { useState, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
+  BackHandler,
+  Alert,
 } from 'react-native'
-import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
+  Bookmark,
   Clock,
   BookOpen,
   CheckCircle2,
@@ -27,7 +32,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import type {
   ReadingPassage,
   ReadingQuestion,
@@ -41,10 +46,18 @@ import { Notice, Loading } from '@/features/practice/components/practice.ui'
 import { GrammarVocabPopover } from '@/features/practice/components/grammar.vocab.popover'
 import { PracticeAttachment } from '@/features/practice/components/practice.attachment'
 import { ReadingExitModal } from '@/features/practice/components/reading.exit.modal'
+import { ReadingRichText } from '@/features/practice/components/reading.rich.text'
+import { ReadingWordLookupSheet } from '@/features/practice/components/reading.word.lookup.sheet'
+import { showConfirm } from '@/components/ui/feedback/feedback.service'
+import {
+  findBlankQuestionIndex,
+  formatReadingSkillLabel,
+  getQuestionOptions,
+  parseMultiDocumentSections,
+} from '@/features/practice/lib/reading.display'
 
 interface ReadingWorkspaceProps {
   passage: ReadingPassage
-  timeLimitSeconds: number
   session: ReadingSession
   onBack: () => void
   onFinish: (result: ReadingAttemptResultEnhanced) => void
@@ -52,18 +65,15 @@ interface ReadingWorkspaceProps {
 
 export function ReadingWorkspace({
   passage,
-  timeLimitSeconds,
   session,
   onBack,
   onFinish,
 }: ReadingWorkspaceProps) {
-  const { i18n } = useTranslation()
-  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const questions: ReadingQuestion[] = passage.questions || []
+  const { colors } = useTheme()
+  const { i18n } = useTranslation()
+  const isVi = i18n.language.toLowerCase().startsWith('vi')
   const readingType = passage.reading_type || 'PART_7'
-  const passageTitle = isVi
-    ? passage.title_vi || passage.title
-    : passage.title || passage.title_vi
 
   // View state: 'passage' (Đọc tài liệu) | 'questions' (Trả lời câu hỏi)
   const [activeView, setActiveView] = useState<'passage' | 'questions'>(
@@ -71,9 +81,28 @@ export function ReadingWorkspace({
   )
   const [activeQuestionIndex, setActiveQuestionIndex] = useState<number>(0)
   const state = useReadingSession(passage, session)
-  const { userAnswers, remaining: secondsRemaining, isSubmitting } = state
+  const { userAnswers, elapsedTime, isSubmitting } = state
   const [showExitModal, setShowExitModal] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const repeatExit = useRef<(() => void) | null>(null)
+  usePreventRemove(!leaving && !state.isSubmitted, ({ repeat }) => { repeatExit.current = repeat; setShowExitModal(true) })
+  const [fontDelta, setFontDelta] = useState(0)
+  const [lookupWord, setLookupWord] = useState('')
+  const [savedNotice, setSavedNotice] = useState(false)
   const completed = useRef(false)
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (state.isSubmitted) return false
+      setShowExitModal(true)
+      return true
+    })
+    return () => sub.remove()
+  }, [state.isSubmitted])
+  const handleManualSave = async () => {
+    const success = await state.save()
+    if (success) setSavedNotice(true)
+    setTimeout(() => setSavedNotice(false), 1800)
+  }
   useEffect(() => {
     if (state.attemptResult && !completed.current) {
       completed.current = true
@@ -82,59 +111,60 @@ export function ReadingWorkspace({
   }, [state.attemptResult, onFinish])
   const handleSelectOption = state.select
   const handleSubmitAttempt = () => {
+    if (isSubmitting || questions.length === 0 || !state.ready) return
+    const done = Object.values(userAnswers).filter(Boolean).length
+    const total = questions.length
+    if (done < total) {
+      showConfirm({
+        title: isVi ? rt('Xác nhận nộp bài') : 'Submit reading test?',
+        message: isVi
+          ? rt(
+              'Bạn mới trả lời {{done}}/{{total}} câu (còn {{remaining}} câu chưa chọn). Bạn vẫn muốn nộp bài?',
+              { done, total, remaining: total - done },
+            )
+          : `You answered ${done}/${total} questions (${total - done} unanswered). Submit anyway?`,
+        confirmText: isVi ? rt('Nộp bài ngay') : 'Submit now',
+        cancelText: isVi ? rt('Tiếp tục làm') : 'Keep working',
+        onConfirm: () => {
+          void state.submit()
+        },
+      })
+      return
+    }
     void state.submit()
   }
   const [exitError, setExitError] = useState('')
   const leave = async () => {
     try {
       await state.exit()
-      onBack()
+      setLeaving(true)
+      if (repeatExit.current) repeatExit.current()
+      else onBack()
     } catch {
-      setExitError(
-        isVi
-          ? 'Chưa đồng bộ được tiến độ. Hãy thử lại trước khi thoát.'
-          : 'Could not sync progress. Please try again before exiting.',
-      )
+      setExitError(rt('Chưa đồng bộ được tiến độ. Hãy thử lại trước khi thoát.'))
     }
   }
   if (!state.ready) return <Loading />
 
-  const answeredCount = Object.keys(userAnswers).length
+  const answeredCount = Object.values(userAnswers).filter(Boolean).length
   const currentQuestion: ReadingQuestion | undefined =
     questions[activeQuestionIndex]
   const currentQId = currentQuestion
     ? currentQuestion._id || currentQuestion.id || ''
     : ''
-  const isTimeCritical = secondsRemaining <= 60
+  const isTimeCritical = false
 
-  // Format label for skill type
-  const formatSkillLabel = (skillType?: string) => {
-    switch (skillType) {
-      case 'MAIN_IDEA':
-        return isVi ? 'Ý chính của bài' : 'Main Idea'
-      case 'SPECIFIC_DETAIL':
-        return isVi ? 'Chi tiết cụ thể' : 'Specific Detail'
-      case 'VOCABULARY_IN_CONTEXT':
-        return isVi ? 'Từ vựng ngữ cảnh' : 'Vocabulary in Context'
-      case 'INFERENCE':
-        return isVi ? 'Suy luận logic' : 'Inference'
-      case 'SENTENCE_INSERTION':
-        return isVi ? 'Điền câu vào đoạn' : 'Sentence Insertion'
-      case 'PARTS_OF_SPEECH':
-        return isVi ? 'Từ loại & Ngữ pháp' : 'Parts of Speech'
-      case 'VERB_TENSE':
-        return isVi ? 'Chia thì động từ' : 'Verb Tense'
-      case 'TASK_CONSTRAINTS':
-        return isVi ? 'Tiêu chí ràng buộc' : 'Task Constraints'
-      default:
-        return isVi ? 'Đọc hiểu' : 'Reading Comprehension'
-    }
-  }
+  // Format label for skill type (đồng bộ nhãn VI/EN với Web)
+  const formatSkillLabel = (skillType?: string) =>
+    formatReadingSkillLabel(skillType, isVi)
+  const multiDocument =
+    readingType === 'PART_7' ? parseMultiDocumentSections(passage.content) : null
 
   return (
     <View className="flex-1 bg-surfaceSubtle">
+      <ReadingWordLookupSheet word={lookupWord} onClose={() => setLookupWord('')} />
       {state.error ? (
-        <Notice error={state.error} onRetry={handleSubmitAttempt} />
+        <Notice error={state.error} onRetry={() => void state.submit()} />
       ) : null}
       {exitError ? (
         <Notice error={exitError} onRetry={() => void leave()} />
@@ -142,16 +172,46 @@ export function ReadingWorkspace({
       {state.saveError ? (
         <Notice error={state.saveError} onRetry={() => void state.save()} />
       ) : null}
+      {state.saveError ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() =>
+            Alert.alert(
+              isVi ? 'Tải bản đã lưu?' : 'Load saved version?',
+              isVi
+                ? 'Thay bản nháp trên máy bằng tiến độ mới nhất trên máy chủ.'
+                : "Replace this device's draft with the latest server progress.",
+              [
+                { text: isVi ? 'Hủy' : 'Cancel', style: 'cancel' },
+                {
+                  text: isVi ? 'Tải bản đã lưu' : 'Load saved version',
+                  onPress: () =>
+                    void state.loadSaved().catch(() =>
+                      setExitError(
+                        isVi
+                          ? 'Chưa tải được bản đã lưu. Hãy thử lại.'
+                          : 'Could not load the saved version. Please retry.',
+                      ),
+                    ),
+                },
+              ],
+            )
+          }
+          className="mx-4 mb-2 py-2 rounded-xl border border-border bg-surface items-center"
+        >
+          <Text className="text-xs font-black text-textPrimary">
+            {isVi ? 'Tải bản đã lưu' : 'Load saved version'}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
       {/* Top Header Bar */}
       <View className="px-4 py-3 bg-surface border-b border-border/80 flex-row items-center justify-between shadow-sm">
         <TouchableOpacity
           onPress={() => setShowExitModal(true)}
           className="flex-row items-center gap-1.5 py-1 px-2.5 -ml-2 rounded-xl active:bg-surfaceSubtle"
         >
-          <ArrowLeft size={18} color={theme.colors.textPrimary} />
-          <Text className="text-xs font-bold text-textPrimary">
-            {isVi ? 'Thoát' : 'Exit'}
-          </Text>
+          <ArrowLeft size={18} color={colors.textPrimary} />
+          <Text className="text-xs font-bold text-textPrimary">{rt('Thoát')}</Text>
         </TouchableOpacity>
 
         <View className="items-center flex-1 mx-2">
@@ -159,32 +219,55 @@ export function ReadingWorkspace({
             className="text-xs font-black text-textPrimary"
             numberOfLines={1}
           >
-            {passageTitle}
+            {passage.title_vi || passage.title}
           </Text>
           <Text className="text-[10px] text-textTertiary font-semibold">
-            {passage.cefr_level || 'B1'} • {questions.length}{' '}
-            {isVi ? 'câu hỏi' : 'questions'}
+            {passage.cefr_level || 'B1'} • {rt('{{count}} câu hỏi', { count: questions.length })}
           </Text>
         </View>
 
-        {/* Realtime Countdown Timer Pill */}
+        {/* Elapsed practice time */}
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={rt('Lưu nháp')}
+          onPress={() => void handleManualSave()}
+          hitSlop={6}
+          className={`min-h-[36px] px-3 rounded-xl border flex-row items-center justify-center gap-1.5 mr-1.5 ${
+            savedNotice
+              ? 'border-primary/30 bg-primarySoft'
+              : 'border-border/70 bg-surfaceSubtle'
+          }`}
+        >
+          <Bookmark
+            size={13}
+            color={savedNotice ? colors.primary : colors.textSecondary}
+            fill={savedNotice ? colors.primary : 'none'}
+          />
+          <Text
+            className={`text-[11px] font-black ${
+              savedNotice ? 'text-primary' : 'text-textSecondary'
+            }`}
+          >
+            {savedNotice ? rt('Đã lưu') : rt('Lưu')}
+          </Text>
+        </TouchableOpacity>
         <View
           className={`flex-row items-center gap-1 px-2.5 py-1 rounded-xl border ${
             isTimeCritical
-              ? 'bg-rose-500/15 border-rose-500/30'
+              ? 'bg-errorSoft border-error/30'
               : 'bg-primary/10 border-primary/25'
           }`}
         >
           <Clock
             size={12}
-            color={isTimeCritical ? theme.colors.error : theme.colors.primary}
+            color={isTimeCritical ? colors.error : colors.primary}
           />
           <Text
             className={`font-mono text-xs font-black ${
-              isTimeCritical ? 'text-rose-700' : 'text-primary'
+              isTimeCritical ? 'text-error' : 'text-primary'
             }`}
           >
-            {formatReadingTime(secondsRemaining)}
+            {formatReadingTime(elapsedTime)}
           </Text>
         </View>
       </View>
@@ -203,7 +286,7 @@ export function ReadingWorkspace({
           <BookOpen
             size={14}
             color={
-              activeView === 'passage' ? '#ffffff' : theme.colors.textSecondary
+              activeView === 'passage' ? '#ffffff' : colors.textSecondary
             }
           />
           <Text
@@ -213,7 +296,7 @@ export function ReadingWorkspace({
                 : 'text-textSecondary'
             }`}
           >
-            {isVi ? 'Bài Đọc & Dữ Liệu' : 'Passage & Data'}
+            {rt('Bài Đọc & Dữ Liệu')}
           </Text>
         </TouchableOpacity>
 
@@ -231,7 +314,7 @@ export function ReadingWorkspace({
             color={
               activeView === 'questions'
                 ? '#ffffff'
-                : theme.colors.textSecondary
+                : colors.textSecondary
             }
           />
           <Text
@@ -241,7 +324,7 @@ export function ReadingWorkspace({
                 : 'text-textSecondary'
             }`}
           >
-            {isVi ? 'Câu Hỏi' : 'Questions'} ({answeredCount}/{questions.length})
+            {rt('Câu Hỏi ({{done}}/{{total}})', { done: answeredCount, total: questions.length })}
           </Text>
         </TouchableOpacity>
       </View>
@@ -255,11 +338,39 @@ export function ReadingWorkspace({
           showsVerticalScrollIndicator={false}
           contentContainerClassName="pb-16"
         >
+          <View className="flex-row items-center justify-end gap-1.5 mb-3">
+            <Text className="text-[10px] font-bold text-textTertiary mr-1">{rt('Cỡ chữ')}</Text>
+            {([
+              ['A−', -2],
+              ['A', 0],
+              ['A+', 2],
+            ] as const).map(([label, delta]) => (
+              <TouchableOpacity
+                key={label}
+                accessibilityRole="button"
+                accessibilityLabel={`${rt('Cỡ chữ')} ${label}`}
+                onPress={() => setFontDelta(delta)}
+                className={`px-2.5 py-1 rounded-lg border ${
+                  fontDelta === delta
+                    ? 'bg-primary border-primary'
+                    : 'bg-surface border-border/70'
+                }`}
+              >
+                <Text
+                  className={`text-xs font-black ${
+                    fontDelta === delta ? 'text-primaryForeground' : 'text-textSecondary'
+                  }`}
+                >
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
           {!!passage.media_id && (
             <PracticeAttachment
               id={passage.media_id}
               kind={passage.media_type}
-              title={passageTitle || ''}
+              title={passage.title_vi || passage.title}
             />
           )}
           {/* Format 1: TOEIC Part 6 (Text Completion) */}
@@ -270,15 +381,32 @@ export function ReadingWorkspace({
                   TOEIC Part 6: Text Completion
                 </Text>
                 <Text className="text-[10px] text-textTertiary font-semibold">
-                  {isVi
-                    ? 'Chạm vào ô đục lỗ để làm bài'
-                    : 'Switch to Questions tab to answer blanks'}
+                  {rt('Chạm vào ô đục lỗ để làm bài')}
                 </Text>
               </View>
 
-              <Text className="text-sm font-semibold text-textPrimary leading-7">
-                {passage.content}
-              </Text>
+              <ReadingRichText
+                text={passage.content}
+                style={{ fontSize: 14 + fontDelta, lineHeight: 28 + fontDelta * 1.6, fontWeight: '600', color: colors.textPrimary }}
+                onWordPress={setLookupWord}
+                blanks={(blankNumber) => {
+                  const qIndex = findBlankQuestionIndex(questions, blankNumber)
+                  const question = questions[qIndex]
+                  const qid = question ? question._id || question.id || '' : ''
+                  const chosen = userAnswers[qid]
+                  const optionText = getQuestionOptions(question).find((o) => o.key === chosen)?.text
+                  return {
+                    number: blankNumber,
+                    label: optionText || rt('Chọn đáp án'),
+                    focused: qIndex === activeQuestionIndex,
+                    answered: Boolean(chosen),
+                  }
+                }}
+                onBlankPress={(blankNumber) => {
+                  setActiveQuestionIndex(findBlankQuestionIndex(questions, blankNumber))
+                  setActiveView('questions')
+                }}
+              />
             </View>
           )}
 
@@ -291,14 +419,46 @@ export function ReadingWorkspace({
                 </Text>
                 {passage.source ? (
                   <Text className="text-[11px] text-textTertiary font-medium">
-                    {isVi ? 'Nguồn' : 'Source'}: {passage.source}
+                    {rt('Nguồn')}: {passage.source}
                   </Text>
                 ) : null}
               </View>
 
-              <Text className="text-xs font-normal text-textPrimary leading-6">
-                {passage.content}
-              </Text>
+              {multiDocument ? (
+                <View className="gap-3">
+                  {multiDocument.intro ? (
+                    <ReadingRichText
+                      text={multiDocument.intro}
+                      style={{ fontSize: 15 + fontDelta, lineHeight: 24 + fontDelta, color: colors.textSecondary }}
+                      onWordPress={setLookupWord}
+                    />
+                  ) : null}
+                  {multiDocument.sections.map((section) => (
+                    <View
+                      key={section.label}
+                      className="bg-surfaceSubtle rounded-2xl p-4 border border-border/70"
+                    >
+                      <View className="bg-primary px-2.5 py-0.5 rounded-lg self-start mb-2">
+                        <Text className="text-[10px] font-black text-white">
+                          {section.label}
+                          {section.title ? ` — ${section.title}` : ''}
+                        </Text>
+                      </View>
+                      <ReadingRichText
+                        text={section.body}
+                        style={{ fontSize: 15 + fontDelta, lineHeight: 24 + fontDelta, color: colors.textPrimary }}
+                        onWordPress={setLookupWord}
+                      />
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <ReadingRichText
+                  text={passage.content}
+                  style={{ fontSize: 15 + fontDelta, lineHeight: 24 + fontDelta, color: colors.textPrimary }}
+                  onWordPress={setLookupWord}
+                />
+              )}
             </View>
           )}
 
@@ -308,26 +468,37 @@ export function ReadingWorkspace({
               {/* Mission Brief Box */}
               <View className="bg-primary/5 rounded-3xl p-4 border border-primary/20 shadow-sm">
                 <View className="flex-row items-center gap-1.5 mb-2">
-                  <Target size={15} color={theme.colors.primary} />
+                  <Target size={15} color={colors.primary} />
                   <Text className="text-xs font-black text-primary uppercase tracking-wider">
-                    {isVi ? 'Nhiệm Vụ Của Bạn (Mission Brief)' : 'Your Mission Brief'}
+                    {rt('Nhiệm Vụ Của Bạn (Mission Brief)')}
                   </Text>
                 </View>
 
-                <Text className="text-xs text-textSecondary font-medium leading-5 mb-3">
-                  {passage.passage_metadata?.scenario_description ||
-                    passage.content}
-                </Text>
+                <View className="mb-3">
+                  <ReadingRichText
+                    text={
+                      passage.passage_metadata?.scenario_description ||
+                      passage.content
+                    }
+                    style={{
+                      fontSize: 14 + fontDelta,
+                      lineHeight: 22 + fontDelta,
+                      fontWeight: '500',
+                      color: colors.textSecondary,
+                    }}
+                    onWordPress={setLookupWord}
+                  />
+                </View>
 
                 {/* Requirements Checklist */}
                 {!!passage.passage_metadata?.requirements && (
                   <View className="pt-2.5 border-t border-primary/15 gap-1.5">
                     <Text className="text-[10px] font-black uppercase text-textTertiary tracking-wider">
-                      {isVi ? 'Tiêu chí cần đạt:' : 'Requirements:'}
+                      {rt('Tiêu chí cần đạt:')}
                     </Text>
                     {passage.passage_metadata.requirements.map((req, idx) => (
                       <View key={idx} className="flex-row items-center gap-2">
-                        <CheckCircle2 size={13} color={theme.colors.success} />
+                        <CheckCircle2 size={13} color={colors.success} />
                         <Text className="text-xs font-bold text-textPrimary flex-1">
                           {req.label}
                         </Text>
@@ -341,7 +512,7 @@ export function ReadingWorkspace({
               {passage.passage_metadata?.data_cards ? (
                 <View className="gap-2.5">
                   <Text className="text-xs font-black text-textPrimary uppercase tracking-wider px-1">
-                    {isVi ? 'Bảng Thẻ Dữ Liệu Đối Chiếu' : 'Reference Data Cards'}
+                    {rt('Bảng Thẻ Dữ Liệu Đối Chiếu')}
                   </Text>
                   {passage.passage_metadata.data_cards.map((card) => (
                     <View
@@ -359,18 +530,28 @@ export function ReadingWorkspace({
                         )}
                       </View>
 
-                      <View className="gap-1">
+                      <View className="gap-1.5">
                         {Object.entries(card.details).map(([key, val]) => (
                           <View
                             key={key}
-                            className="flex-row justify-between text-xs"
+                            className="flex-row justify-between items-start gap-2"
                           >
-                            <Text className="text-[11px] text-textTertiary font-medium">
+                            <Text className="text-xs text-textTertiary font-medium">
                               {key}:
                             </Text>
-                            <Text className="text-[11px] font-bold text-textPrimary">
-                              {val}
-                            </Text>
+                            <View className="flex-1 items-end">
+                              <ReadingRichText
+                                text={String(val)}
+                                style={{
+                                  fontSize: 12 + fontDelta,
+                                  lineHeight: 18 + fontDelta,
+                                  fontWeight: '700',
+                                  color: colors.textPrimary,
+                                  textAlign: 'right',
+                                }}
+                                onWordPress={setLookupWord}
+                              />
+                            </View>
                           </View>
                         ))}
                       </View>
@@ -385,26 +566,37 @@ export function ReadingWorkspace({
           {readingType === 'INFO_MATCHING' && (
             <View className="gap-3 mb-4">
               {passage.passage_metadata?.info_paragraphs ? (
-                passage.passage_metadata.info_paragraphs.map((p) => (
-                  <View
-                    key={p.key}
-                    className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm"
-                  >
-                    <View className="bg-primary px-2.5 py-0.5 rounded-lg self-start mb-2">
-                      <Text className="text-xs font-black text-white">
-                        {isVi ? 'Đoạn' : 'Paragraph'} [{p.key}] — {p.title}
-                      </Text>
+                passage.passage_metadata.info_paragraphs.map((p, index) => {
+                  const isReferenced = currentQuestion?.paragraph_index === index
+                  return (
+                    <View
+                      key={p.key}
+                      className={`rounded-2xl p-4 border shadow-sm ${
+                        isReferenced
+                          ? 'bg-primarySoft border-primary/40'
+                          : 'bg-surface border-border/80'
+                      }`}
+                    >
+                      <View className="bg-primary px-2.5 py-0.5 rounded-lg self-start mb-2">
+                        <Text className="text-xs font-black text-white">
+                          {rt('Đoạn')} [{p.key}] — {p.title}
+                        </Text>
+                      </View>
+                      <ReadingRichText
+                        text={p.text}
+                        style={{ fontSize: 15 + fontDelta, lineHeight: 24 + fontDelta, color: colors.textPrimary }}
+                        onWordPress={setLookupWord}
+                      />
                     </View>
-                    <Text className="text-xs text-textSecondary leading-5">
-                      {p.text}
-                    </Text>
-                  </View>
-                ))
+                  )
+                })
               ) : (
                 <View className="bg-surface rounded-2xl p-4 border border-border/80">
-                  <Text className="text-xs text-textPrimary leading-5">
-                    {passage.content}
-                  </Text>
+                  <ReadingRichText
+                    text={passage.content}
+                    style={{ fontSize: 15 + fontDelta, lineHeight: 24 + fontDelta, color: colors.textPrimary }}
+                    onWordPress={setLookupWord}
+                  />
                 </View>
               )}
             </View>
@@ -418,7 +610,7 @@ export function ReadingWorkspace({
           >
             <Layers size={16} color="#ffffff" />
             <Text className="text-xs font-black text-primaryForeground">
-              {isVi ? 'Chuyển Sang Trả Lời Câu Hỏi' : 'Go to Questions'} ({answeredCount}/{questions.length})
+              {isVi ? 'Chuyển sang trả lời câu hỏi' : 'Go to Questions'}
             </Text>
             <ChevronRight size={16} color="#ffffff" />
           </TouchableOpacity>
@@ -434,20 +626,14 @@ export function ReadingWorkspace({
         >
           {/* Question Navigation Horizontal Pills */}
           <View className="mb-4 bg-surface p-3 rounded-2xl border border-border/80 shadow-sm">
-            <View className="flex-row items-center justify-between mb-2">
-              <Text className="text-xs font-black text-textPrimary">
-                {isVi ? 'Danh sách câu hỏi' : 'Question List'}
-              </Text>
-              <Text className="text-[10px] font-bold text-textTertiary">
-                {answeredCount} / {questions.length}{' '}
-                {isVi ? 'câu đã trả lời' : 'answered'}
-              </Text>
-            </View>
+            <Text className="text-xs font-black text-textPrimary mb-2">
+              {rt('Danh sách câu hỏi')}
+            </Text>
 
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              className="flex-row gap-1.5"
+              contentContainerStyle={{ flexDirection: 'row', gap: 6 }}
             >
               {questions.map((q, idx) => {
                 const qId = q._id || q.id || ''
@@ -462,7 +648,7 @@ export function ReadingWorkspace({
                       isSelected
                         ? 'bg-primary border-primary ring-2 ring-primary/20 shadow-xs'
                         : isAnswered
-                          ? 'bg-emerald-500/15 border-emerald-500/40'
+                          ? 'bg-successSoft border-success/40'
                           : 'bg-surfaceSubtle border-border'
                     }`}
                   >
@@ -471,14 +657,14 @@ export function ReadingWorkspace({
                         isSelected
                           ? 'text-white'
                           : isAnswered
-                            ? 'text-emerald-800'
+                            ? 'text-success'
                             : 'text-textSecondary'
                       }`}
                     >
                       {idx + 1}
                     </Text>
                     {!!isAnswered && !isSelected ? (
-                      <Check size={11} color={theme.colors.success} />
+                      <Check size={11} color={colors.success} />
                     ) : null}
                   </TouchableOpacity>
                 )
@@ -492,7 +678,7 @@ export function ReadingWorkspace({
               {/* Question Index & Skill Badge */}
               <View className="flex-row items-center justify-between mb-2">
                 <Text className="text-[10px] font-black uppercase text-primary tracking-wider">
-                  {isVi ? 'Câu' : 'Question'} {activeQuestionIndex + 1} / {questions.length}
+                  {rt('Câu {{current}} / {{total}}', { current: activeQuestionIndex + 1, total: questions.length })}
                 </Text>
                 <View className="bg-primary/10 px-2 py-0.5 rounded-md border border-primary/20">
                   <Text className="text-[10px] font-black text-primary">
@@ -505,7 +691,9 @@ export function ReadingWorkspace({
               <Text className="text-sm font-black text-textPrimary leading-5 mb-1">
                 {currentQuestion.question_text_en}
               </Text>
-              {isVi && currentQuestion.question_text_vi ? (
+              {currentQuestion.instruction_vi || currentQuestion.instruction_en ? <Text className="text-xs text-textSecondary mb-2">{currentQuestion.instruction_vi || currentQuestion.instruction_en}</Text> : null}
+              {currentQuestion.line_start != null ? <Text className="text-xs text-textSecondary mb-2">{rt('Dòng')} {currentQuestion.line_start}{currentQuestion.line_end != null ? `–${currentQuestion.line_end}` : ''}</Text> : null}
+              {currentQuestion.question_text_vi ? (
                 <Text className="text-xs text-textSecondary italic leading-4 mb-2">
                   {currentQuestion.question_text_vi}
                 </Text>
@@ -576,9 +764,9 @@ export function ReadingWorkspace({
                     activeQuestionIndex === 0 ? 'opacity-30' : ''
                   }`}
                 >
-                  <ChevronLeft size={16} color={theme.colors.textPrimary} />
+                  <ChevronLeft size={16} color={colors.textPrimary} />
                   <Text className="text-xs font-bold text-textPrimary">
-                    {isVi ? 'Câu Trước' : 'Previous'}
+                    {rt('Câu Trước')}
                   </Text>
                 </TouchableOpacity>
 
@@ -586,9 +774,9 @@ export function ReadingWorkspace({
                   onPress={() => setActiveView('passage')}
                   className="flex-row items-center gap-1 py-2 px-3 rounded-xl bg-primary/10 border border-primary/25"
                 >
-                  <BookOpen size={14} color={theme.colors.primary} />
+                  <BookOpen size={14} color={colors.primary} />
                   <Text className="text-xs font-black text-primary">
-                    {isVi ? 'Xem Bài Đọc' : 'View Passage'}
+                    {rt('Xem Bài Đọc')}
                   </Text>
                 </TouchableOpacity>
 
@@ -606,9 +794,9 @@ export function ReadingWorkspace({
                   }`}
                 >
                   <Text className="text-xs font-bold text-textPrimary">
-                    {isVi ? 'Câu Sau' : 'Next'}
+                    {rt('Câu Sau')}
                   </Text>
-                  <ChevronRight size={16} color={theme.colors.textPrimary} />
+                  <ChevronRight size={16} color={colors.textPrimary} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -620,18 +808,12 @@ export function ReadingWorkspace({
       <View className="p-4 bg-surface border-t border-border/80 flex-row items-center justify-between">
         <View>
           <Text className="text-xs font-black text-textPrimary">
-            {isVi
-              ? `Đã làm ${answeredCount} / ${questions.length} câu`
-              : `Answered ${answeredCount} / ${questions.length}`}
+            {rt('Đã làm {{done}} / {{total}} câu', { done: answeredCount, total: questions.length })}
           </Text>
           <Text className="text-[10px] text-textTertiary font-semibold">
             {answeredCount === questions.length
-              ? isVi
-                ? 'Sẵn sàng nộp bài!'
-                : 'Ready to submit!'
-              : isVi
-                ? `Còn ${questions.length - answeredCount} câu chưa chọn`
-                : `${questions.length - answeredCount} unanswered`}
+              ? rt('Sẵn sàng nộp bài!')
+              : rt('Còn {{count}} câu chưa chọn', { count: questions.length - answeredCount })}
           </Text>
         </View>
 
@@ -649,7 +831,7 @@ export function ReadingWorkspace({
             <>
               <Check size={16} color="#ffffff" />
               <Text className="text-xs font-black text-primaryForeground">
-                {isVi ? 'Nộp Bài' : 'Submit'}
+                {rt('Nộp Bài')}
               </Text>
             </>
           )}

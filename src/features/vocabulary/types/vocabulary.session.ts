@@ -44,10 +44,10 @@ export interface FeedbackState {
 }
 
 export interface SkillBreakdown {
-  meaning: number
-  spelling: number
-  listening: number
-  context: number
+  meaning: number | null
+  spelling: number | null
+  listening: number | null
+  context: number | null
 }
 
 export interface WeakVocabularyItem {
