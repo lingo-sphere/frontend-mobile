@@ -418,9 +418,6 @@ export function HomeStreakChampionBadge({
                           </View>
                         ) : null}
                       </View>
-                      <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>
-                        Lv.{entry.level ?? 1}
-                      </Text>
                     </View>
 
                     <View

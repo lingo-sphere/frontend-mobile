@@ -298,7 +298,6 @@ export interface ProgressMetrics {
   targetScore: number
   scoreProgressPercent: number
   streak: number
-  level: string
 }
 
 export interface VocabStatsSummary {
