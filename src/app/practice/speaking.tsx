@@ -48,13 +48,27 @@ type SpeakingTab = 'home' | 'list' | 'workspace' | 'history'
 export default function SpeakingPracticeScreen() {
   const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState<SpeakingTab>('home')
-  const { exercise_id } = useLocalSearchParams<{ exercise_id?: string }>()
+  const { exercise_id, context_id } = useLocalSearchParams<{
+    exercise_id?: string
+    context_id?: string
+  }>()
 
   const { data: exercises, isLoading, isError, refetch } = useSpeakingExercisesQuery()
   const { data: userSpeakingProfile, refetch: refetchProfile } = useSpeakingProfileQuery()
   const { data: remoteAttempts = [], refetch: refetchAttempts } = useSpeakingAttemptsQuery(50)
 
   const [selectedExercise, setSelectedExercise] = useState<BackendSpeakingExercise | null>(null)
+
+  const filteredListExercises = useMemo(() => {
+    const all = exercises || []
+    if (!context_id) return all
+    const matched = all.filter((ex) => {
+      const meta = ex as BackendSpeakingExercise & { context_id?: string; topic_id?: string }
+      const ctxId = meta.context_id || meta.topic_id
+      return Boolean(ctxId) && ctxId === context_id
+    })
+    return matched.length > 0 ? matched : all
+  }, [exercises, context_id])
 
   React.useEffect(() => {
     if (exercise_id && exercises && exercises.length > 0) {
@@ -63,8 +77,12 @@ export default function SpeakingPracticeScreen() {
         setSelectedExercise(match)
         setActiveTab('workspace')
       }
+      return
     }
-  }, [exercise_id, exercises])
+    if (context_id && exercises && exercises.length > 0) {
+      setActiveTab('list')
+    }
+  }, [exercise_id, context_id, exercises])
   const [selectedAttemptForDetail, setSelectedAttemptForDetail] = useState<{
     attempt: SpeakingAttempt
     exercise: BackendSpeakingExercise | any
@@ -388,7 +406,7 @@ export default function SpeakingPracticeScreen() {
 
       {activeTab === 'list' && (
         <SpeakingExerciseList
-          exercises={exercises}
+          exercises={filteredListExercises}
           onSelectExercise={handleSelectFromList}
         />
       )}

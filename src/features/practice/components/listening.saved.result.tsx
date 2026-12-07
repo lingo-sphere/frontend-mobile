@@ -118,13 +118,7 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
             backgroundColor: colors.surface,
             borderRadius: 20,
             borderWidth: 1,
-            borderColor: row.is_correct
-              ? isDark
-                ? 'rgba(16, 185, 129, 0.35)'
-                : '#A7F3D0'
-              : isDark
-                ? 'rgba(244, 63, 94, 0.35)'
-                : '#FECDD3',
+            borderColor: colors.border,
             padding: 16,
             gap: 10,
           }}
@@ -328,13 +322,9 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
                   paddingHorizontal: 12,
                   paddingVertical: 8,
                   borderRadius: 12,
-                  backgroundColor: answer.is_correct
-                    ? isDark
-                      ? 'rgba(16, 185, 129, 0.14)'
-                      : '#ECFDF5'
-                    : isDark
-                      ? 'rgba(244, 63, 94, 0.14)'
-                      : '#FFF1F2',
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: colors.surfaceSubtle,
                 }}
               >
                 <Text
@@ -348,15 +338,17 @@ export function ListeningSavedResult({ result }: { result: ListeningResult }) {
                   {isVi ? 'Ô' : 'Blank'} {answer.blank_index + 1}:{' '}
                   {answer.user_answer || (isVi ? 'Bỏ trống' : 'Skipped')}
                 </Text>
-                <Text
-                  style={{
-                    fontSize: 13,
-                    fontWeight: '700',
-                    color: colors.textPrimary,
-                  }}
-                >
-                  → {answer.correct_answer}
-                </Text>
+                {!answer.is_correct && (
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      fontWeight: '700',
+                      color: '#059669',
+                    }}
+                  >
+                    → {answer.correct_answer}
+                  </Text>
+                )}
               </View>
             ))}
           </View>

@@ -454,7 +454,7 @@ export function SpeakingResultView({
           ) : null}
 
           {betterVersion ? (
-            <View className="rounded-2xl border border-emerald-500/30 bg-surface p-4 gap-2 shadow-xs">
+            <View className="rounded-2xl border border-border bg-surface p-4 gap-2 shadow-xs">
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-1.5">
                   <Sparkles size={14} color={theme.colors.primary} />
@@ -462,12 +462,12 @@ export function SpeakingResultView({
                     {t('speaking.nativeExpression')}
                   </Text>
                 </View>
-                <View className="px-2 py-0.5 rounded-full bg-emerald-500/10">
-                  <Text className="text-[10px] font-bold text-emerald-700">Native Flow</Text>
+                <View className="px-2 py-0.5 rounded-full bg-surfaceSubtle border border-border">
+                  <Text className="text-[10px] font-bold text-textSecondary">Native Flow</Text>
                 </View>
               </View>
-              <View className="rounded-xl border border-emerald-200/80 bg-emerald-50/20 p-3.5">
-                <Text selectable className="text-xs leading-5 text-emerald-950 font-semibold">
+              <View className="rounded-xl border border-border/70 bg-surfaceSubtle p-3.5">
+                <Text selectable className="text-xs leading-5 text-textPrimary font-semibold">
                   {betterVersion}
                 </Text>
               </View>
@@ -517,7 +517,7 @@ export function SpeakingResultView({
                       </View>
                       {turn.prompt_text_en && (
                         <Text className="text-xs text-textSecondary leading-4">
-                          🤖 Bot: "{turn.prompt_text_en}"
+                          Bot: "{turn.prompt_text_en}"
                         </Text>
                       )}
                       {(turn.user_transcript || turn.user_transcription) && (
@@ -684,9 +684,9 @@ export function SpeakingResultView({
               )
             })
           ) : (
-            <View className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-6 items-center justify-center gap-2">
+            <View className="rounded-2xl border border-border bg-surface p-6 items-center justify-center gap-2">
               <CheckCircle2 size={36} color={theme.colors.success} />
-              <Text className="text-sm font-bold text-emerald-800">
+              <Text className="text-sm font-bold text-textPrimary">
                 {t('speaking.noMajorIssuesInCategory')}
               </Text>
               <Text className="text-xs text-textSecondary text-center">
@@ -697,7 +697,7 @@ export function SpeakingResultView({
 
           <TouchableOpacity
             onPress={() => router.push('/practice/mistakes')}
-            className="p-3.5 rounded-2xl border border-primary/20 bg-primary/5 flex-row items-center justify-between"
+            className="p-3.5 rounded-2xl border border-border bg-surface flex-row items-center justify-between"
           >
             <View className="flex-row items-center gap-2.5 flex-1 pr-2">
               <BookOpen size={16} color={theme.colors.primary} />

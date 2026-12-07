@@ -178,7 +178,7 @@ export function SkillProgressScreen() {
     queryKey: ['progress', 'overview-weaknesses', owner, period],
     enabled: needSkillsSummary && focus === 'overview',
     staleTime: 60 * 1000,
-    queryFn: () => progressService.getAllWeaknesses(owner, 6),
+    queryFn: () => progressService.getAllWeaknesses(owner, 6, period),
   })
 
   const selectedSkill: SkillType | null = focus === 'overview' ? null : focus
@@ -801,39 +801,43 @@ export function SkillProgressScreen() {
                         {vi ? 'Điểm cần ưu tiên cải thiện' : 'Top areas to improve'}
                       </Text>
                     </View>
-                    {overviewWeaknesses.map((item, idx) => (
-                      <TouchableOpacity
-                        key={`${item.skill}-${getWeaknessTitle(item, vi)}-${idx}`}
-                        onPress={() => {
-                          if (coreSkills.some((s) => s.key === item.skill)) {
-                            setFocus(item.skill as SkillType)
-                          }
-                        }}
-                        activeOpacity={0.78}
-                        style={{
-                          paddingTop: idx === 0 ? 0 : 8,
-                          borderTopWidth: idx === 0 ? 0 : 1,
-                          borderTopColor: colors.border,
-                          gap: 3,
-                        }}
-                      >
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                          <Text
-                            numberOfLines={1}
-                            style={{ flex: 1, fontSize: 13, fontWeight: '700', color: colors.textPrimary }}
-                          >
-                            {getWeaknessTitle(item, vi)}
+                    {overviewWeaknesses.map((item, idx) => {
+                      const isRubric = Boolean(item.is_rubric) || item.skill === 'writing' || item.skill === 'speaking'
+                      const scoreVal = Math.round(item.accuracy_rate ?? item.accuracy ?? 0)
+                      return (
+                        <TouchableOpacity
+                          key={`${item.skill}-${getWeaknessTitle(item, vi)}-${idx}`}
+                          onPress={() => {
+                            if (coreSkills.some((s) => s.key === item.skill)) {
+                              setFocus(item.skill as SkillType)
+                            }
+                          }}
+                          activeOpacity={0.78}
+                          style={{
+                            paddingTop: idx === 0 ? 0 : 8,
+                            borderTopWidth: idx === 0 ? 0 : 1,
+                            borderTopColor: colors.border,
+                            gap: 3,
+                          }}
+                        >
+                          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                            <Text
+                              numberOfLines={1}
+                              style={{ flex: 1, fontSize: 13, fontWeight: '700', color: colors.textPrimary }}
+                            >
+                              {getWeaknessTitle(item, vi)}
+                            </Text>
+                            <Text style={{ fontSize: 12, fontWeight: '800', color: colors.error }}>
+                              {isRubric ? `${scoreVal}/100` : `${scoreVal}%`}
+                            </Text>
+                          </View>
+                          <Text style={{ fontSize: 11.5, color: colors.textSecondary }}>
+                            {formatSkillLabel(item.skill, vi)}
+                            {item.recommended_actions?.[0] ? ` · ${item.recommended_actions[0]}` : ''}
                           </Text>
-                          <Text style={{ fontSize: 12, fontWeight: '800', color: colors.error }}>
-                            {Math.round(item.accuracy_rate ?? item.accuracy ?? 0)}%
-                          </Text>
-                        </View>
-                        <Text style={{ fontSize: 11.5, color: colors.textSecondary }}>
-                          {formatSkillLabel(item.skill, vi)}
-                          {item.recommended_actions?.[0] ? ` · ${item.recommended_actions[0]}` : ''}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
+                        </TouchableOpacity>
+                      )
+                    })}
                   </View>
                 ) : null}
               </View>

@@ -16,7 +16,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { router, type Href } from 'expo-router'
+import { router, useLocalSearchParams, type Href } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertCircle,
@@ -143,9 +143,16 @@ export default function WritingPracticeScreen() {
     [isVi],
   )
 
+  const params = useLocalSearchParams<{
+    context_id?: string
+    exercise_type?: string
+  }>()
+  const paramContextId = typeof params.context_id === 'string' ? params.context_id : ''
+  const paramExerciseType = typeof params.exercise_type === 'string' ? params.exercise_type : ''
+
   const [tab, setTab] = useState<'list' | 'history'>('list')
   const [search, setSearch] = useState('')
-  const [type, setType] = useState('')
+  const [type, setType] = useState(paramExerciseType)
   const [difficulty, setDifficulty] = useState<PracticeDifficulty | 'all'>('all')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [page, setPage] = useState(1)
@@ -221,18 +228,23 @@ export default function WritingPracticeScreen() {
     [exercises.data],
   )
 
-  const matching = useMemo(
-    () =>
-      (exercises.data || []).filter(
-        (row) =>
-          (!type || row.exercise_type === type) &&
-          (!search ||
-            `${row.title} ${row.title_vi || ''} ${row.description || ''}`
-              .toLowerCase()
-              .includes(search.trim().toLowerCase())),
-      ),
-    [exercises.data, type, search],
-  )
+  const matching = useMemo(() => {
+    const base = (exercises.data || []).filter(
+      (row) =>
+        (!type || row.exercise_type === type) &&
+        (!search ||
+          `${row.title} ${row.title_vi || ''} ${row.description || ''}`
+            .toLowerCase()
+            .includes(search.trim().toLowerCase())),
+    )
+    if (!paramContextId) return base
+    const byContext = base.filter((row) => {
+      const meta = row as WritingExercise & { context_id?: string; topic_id?: string }
+      const ctxId = meta.context_id || meta.topic_id
+      return Boolean(ctxId) && ctxId === paramContextId
+    })
+    return byContext.length > 0 ? byContext : base
+  }, [exercises.data, type, search, paramContextId])
 
   const counts = useMemo(
     () =>

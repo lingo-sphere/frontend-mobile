@@ -336,7 +336,7 @@ export function WritingResultModal({
           {['writing-v2', 'writing-v3', 'writing-v4'].includes(
             submission.grading_version || '',
           ) && (
-            <View className="rounded-2xl border border-primary/20 bg-primary/5 p-4 gap-2">
+            <View className="rounded-2xl border border-border bg-surface p-4 gap-2 shadow-xs">
               <View className="flex-row items-center gap-1.5">
                 <BookOpen size={14} color={theme.colors.primary} />
                 <Text className="text-xs font-bold text-primary">
@@ -397,7 +397,7 @@ export function WritingResultModal({
             </View>
           </View>
           {evaluation?.suggested_version && (
-            <View className="rounded-2xl border border-emerald-500/30 bg-surface p-4 gap-2 shadow-xs">
+            <View className="rounded-2xl border border-border bg-surface p-4 gap-2 shadow-xs">
               <View className="flex-row flex-wrap items-center justify-between gap-2">
                 <View className="min-w-0 shrink flex-row items-center gap-1.5">
                   <Sparkles size={14} color={theme.colors.primary} />
@@ -408,13 +408,13 @@ export function WritingResultModal({
                     )}
                   </Text>
                 </View>
-                <View className="px-2 py-0.5 rounded-full bg-emerald-500/10">
-                  <Text className="text-[10px] font-bold text-emerald-700">
+                <View className="px-2 py-0.5 rounded-full bg-surfaceSubtle border border-border">
+                  <Text className="text-[10px] font-bold text-textSecondary">
                     {tr('Văn phong tự nhiên', 'Native Flow')}
                   </Text>
                 </View>
               </View>
-              <View className="rounded-xl border border-emerald-200/80 bg-emerald-50/20 p-3.5">
+              <View className="rounded-xl border border-border/70 bg-surfaceSubtle p-3.5">
                 <Text selectable className="text-xs leading-5 text-textPrimary">
                   {evaluation.suggested_version}
                 </Text>
@@ -493,28 +493,22 @@ export function WritingResultModal({
             {
               label: tr('Điểm mạnh', 'Strengths'),
               icon: <CheckCircle2 size={13} color={theme.colors.success} />,
-              bg: 'bg-emerald-500/5',
-              border: 'border-emerald-500/20',
               items: evaluation?.strengths || [],
             },
             {
               label: tr('Cần cải thiện', 'Areas to improve'),
               icon: <AlertTriangle size={13} color={theme.colors.warning} />,
-              bg: 'bg-amber-500/5',
-              border: 'border-amber-500/20',
               items: evaluation?.weaknesses || [],
             },
             {
               label: tr('Việc nên làm tiếp', 'Next steps'),
               icon: <TrendingUp size={13} color={theme.colors.primary} />,
-              bg: 'bg-primary/5',
-              border: 'border-primary/20',
               items: evaluation?.improvement_tips || [],
             },
           ].map((box, bIdx) => (
             <View
               key={bIdx}
-              className={`rounded-2xl border ${box.border} ${box.bg} p-4 gap-2`}
+              className="rounded-2xl border border-border bg-surface p-4 gap-2 shadow-xs"
             >
               <View className="flex-row items-center gap-1.5">
                 {box.icon}
@@ -648,7 +642,7 @@ export function WritingResultModal({
             </View>
           )}
           {toeic && (
-            <View className="rounded-2xl border border-primary/20 bg-primary/5 p-3.5 gap-1.5">
+            <View className="rounded-2xl border border-border bg-surface p-3.5 gap-1.5 shadow-xs">
               <View className="flex-row items-center gap-1.5">
                 <Award size={13} color={theme.colors.primary} />
                 <Text className="text-xs font-bold text-primary">

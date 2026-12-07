@@ -135,10 +135,25 @@ export default function ListeningPracticeScreen() {
     exercise?: string
     setup?: string
     context_id?: string
+    exercise_type?: string
+    tab?: string
   }>()
 
+  const resolveInitialKind = (): ListeningKind => {
+    const raw = String(params.kind || params.tab || params.exercise_type || '')
+      .trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, '_')
+    if (raw === 'DICTATION' || raw.includes('DICTATION')) return 'dictation'
+    if (raw === 'PART1' || raw === 'PART_1' || raw === 'LISTENING_PART_1' || raw === 'PICTURE_DESCRIPTION') return 'part1'
+    if (raw === 'PART2' || raw === 'PART_2' || raw === 'LISTENING_PART_2' || raw === 'QUESTION_RESPONSE') return 'part2'
+    if (raw === 'PART3' || raw === 'PART_3' || raw === 'LISTENING_PART_3' || raw.includes('CONVERSATION')) return 'part3'
+    if (raw === 'PART4' || raw === 'PART_4' || raw === 'LISTENING_PART_4' || raw.includes('TALK')) return 'part4'
+    return 'part1'
+  }
+
   const [tab, setTab] = useState<'practice' | 'history'>('practice')
-  const [kind, setKind] = useState<ListeningKind>('part1')
+  const [kind, setKind] = useState<ListeningKind>(resolveInitialKind)
   const [difficulty, setDifficulty] = useState<PracticeDifficulty | 'all'>('all')
   const [cefr, setCefr] = useState('all')
   const [subtype, setSubtype] = useState('all')

@@ -261,15 +261,14 @@ export default function VocabularyScreen() {
             className="bg-streak py-3.5 px-4 rounded-2xl flex-row items-center justify-center gap-2 shadow-xs active:opacity-90"
             activeOpacity={0.88}
             onPress={() => {
-              const firstDeckId = decks[0]?._id || decks[0]?.id
-              if (decks.length > 0 && firstDeckId) {
-                router.push({
-                  pathname: '/vocabulary/srs-review',
-                  params: { deckId: firstDeckId },
-                })
-              } else {
-                router.push('/vocabulary/topics')
-              }
+              router.push({
+                pathname: '/vocabulary/srs-review',
+                params: {
+                  sourceType: 'DUE_SRS',
+                  sessionType: 'REVIEW',
+                  mode: 'SMART_ADAPTIVE',
+                },
+              })
             }}
           >
             <Play size={15} color="#ffffff" fill="#ffffff" />
@@ -293,7 +292,7 @@ export default function VocabularyScreen() {
                   {t('vocabulary.memoryReportTitle')}
                 </Text>
                 <View className="bg-primary px-1.5 py-0.5 rounded-md">
-                  <Text className="text-[9px] font-black text-white">AI</Text>
+                  <Text className="text-[9px] font-black text-white">WEB</Text>
                 </View>
               </View>
               <Text className="text-[11px] text-textSecondary leading-4">

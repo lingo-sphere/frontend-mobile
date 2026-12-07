@@ -56,32 +56,18 @@ export default function WrongWordsScreen() {
     void playPronunciation({ word, accent: 'us', audioUrl: url })
   }
 
-  const handleStartReview = async () => {
+  const handleStartReview = () => {
     if (items.length === 0) return
-    try {
-      setIsStartingReview(true)
-      const session = await vocabularyService.startLearningSession({
-        source_type: 'WRONG_WORDS',
-        session_type: 'REVIEW',
-        session_size: Math.min(items.length, 20),
-      })
-      if (session?.session_id) {
-        router.push({
-          pathname: '/vocabulary/srs-review',
-          params: { sessionId: session.session_id, mode: 'WRONG_WORDS' },
-        })
-      }
-    } catch {
-      showToast({
-        title: t('common.error'),
-        message: isVi
-          ? 'Không thể khởi tạo phiên ôn tập từ sai. Vui lòng thử lại sau.'
-          : 'Unable to start a wrong-words review session. Please try again later.',
-        type: 'error',
-      })
-    } finally {
-      setIsStartingReview(false)
-    }
+    setIsStartingReview(true)
+    router.push({
+      pathname: '/vocabulary/srs-review',
+      params: {
+        sourceType: 'WRONG_WORDS',
+        sessionType: 'REVIEW',
+        mode: 'SMART_ADAPTIVE',
+      },
+    })
+    setIsStartingReview(false)
   }
 
   return (

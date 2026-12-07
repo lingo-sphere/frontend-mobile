@@ -149,12 +149,28 @@ export default function ReadingPracticeScreen() {
     session?: string
     attempt?: string
     context_id?: string
+    exercise_type?: string
   }>()
 
   const paramContextId = typeof params.context_id === 'string' ? params.context_id : ''
+  const resolveInitialReadingType = (): ReadingType => {
+    const raw = String(params.exercise_type || '').trim().toUpperCase().replace(/[\s-]+/g, '_')
+    if (
+      raw === 'PART_6' ||
+      raw === 'PART_7' ||
+      raw === 'INFO_MATCHING' ||
+      raw === 'REAL_WORLD_TASK'
+    ) {
+      return raw
+    }
+    if (raw === 'PARAGRAPH_MATCHING') {
+      return 'INFO_MATCHING'
+    }
+    return 'PART_7'
+  }
 
   const [tab, setTab] = useState<'list' | 'history'>('list')
-  const [kind, setKind] = useState<ReadingType>('PART_7')
+  const [kind, setKind] = useState<ReadingType>(resolveInitialReadingType)
   const [page, setPage] = useState(1)
   const [selectedContext, setSelectedContext] = useState<string | null>(null)
   const [difficulty, setDifficulty] = useState<PracticeDifficulty | 'all'>('all')

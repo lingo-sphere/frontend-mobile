@@ -62,6 +62,8 @@ export interface WeaknessAnalysis {
   trend: TrendDirection
   trend_score: number
   weakness_score: number
+  is_rubric?: boolean
+  is_dictation?: boolean
   root_cause?: string
   recommended_actions: string[]
   grammar_knowledge?: {
@@ -123,6 +125,7 @@ export interface ContextPerformanceItem {
   total_questions: number
   correct_count: number
   accuracy: number
+  domains?: string[]
 }
 
 export interface GrammarByContextEntry {

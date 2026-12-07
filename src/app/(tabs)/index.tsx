@@ -1,5 +1,4 @@
 // Màn hình tổng quan trang chủ phong cách FinPay hiển thị chuỗi streak, trình độ và tiến độ học tập
-import { showProgressWebNotice } from '@/features/progress/services/progress.web.notice'
 import { useState, useMemo } from 'react'
 import {
   View,
@@ -16,52 +15,58 @@ import {
   Flame,
   Award,
   Sparkles,
-  BookOpen,
   Layers,
   ShieldCheck,
   Crown,
   FileText,
   Bell,
-  TrendingUp,
-  Compass,
-  FileEdit,
-  Languages,
-  MessageCircle,
   Play,
   CheckCircle2,
   ArrowRight,
   Clock,
   Headphones,
+  Mic,
 } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAllCoursesQuery, useEnrolledCoursesQuery } from '@/features/courses/hooks/use.courses.query'
-import { useCoursesProgressQuery, usePracticeDashboardQuery } from '@/features/progress/hooks/use.progress.query'
+import {
+  useCoursesProgressQuery,
+  usePracticeDashboardQuery,
+  useVocabularyDashboardQuery,
+} from '@/features/progress/hooks/use.progress.query'
 import { HomePracticeMistakesCard } from '@/features/progress/components/home.practice.mistakes.card'
-import type { TimePeriod } from '@/features/progress/types/progress.types'
+import {
+  getVietnamTodayIso,
+  getWeaknessTitle,
+  resolveSkillPracticeRoute,
+  resolveWeaknessSkill,
+} from '@/features/progress/utils/progress.sync.utils'
 import { userService } from '@/features/user/services/user.service'
 import { useTopStreakLeaderboardQuery } from '@/features/user/hooks/use.streak.leaderboard.query'
 import { HomeStreakChampionBadge } from '@/features/user/components/home.streak.champion.badge'
 import { useTheme } from '@/contexts/theme.context'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { useFloatingActionsStore } from '@/stores/floating.actions.store'
-import { useCartQuery } from '@/features/cart/hooks/use.cart.query'
-import { AnimatedHeaderCartButton } from '@/components/ui/animated.header.cart.button'
 
 export default function DashboardScreen() {
   const router = useRouter()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const { user, isAuthenticated, checkAuth } = useAuthStore()
   const avatarUri = resolveMediaUrl(user?.avatar_url)
   const [failedAvatarUri, setFailedAvatarUri] = useState<string | null>(null)
 
-  const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>('7d')
   const { data: courses = [], refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
   const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
   const { data: coursesProgress = [], refetch: refetchCoursesProgress } = useCoursesProgressQuery(isAuthenticated)
-  const { data: practiceDashboard, refetch: refetchPracticeDashboard } = usePracticeDashboardQuery(selectedPeriod, isAuthenticated)
-  const { data: cartData } = useCartQuery(isAuthenticated)
+  const { data: practiceDashboard, refetch: refetchPracticeDashboard } = usePracticeDashboardQuery('7d', isAuthenticated)
+  const { data: vocabDashboard, refetch: refetchVocabDashboard } = useVocabularyDashboardQuery(
+    user?.user_id || '',
+    isAuthenticated,
+    'today',
+  )
   const {
     champion: streakChampion,
     leaders: streakLeaders,
@@ -71,11 +76,6 @@ export default function DashboardScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [freezeLoading, setFreezeLoading] = useState(false)
   const [freezeSuccess, setFreezeSuccess] = useState<string | null>(null)
-  const [completedTasks, setCompletedTasks] = useState<Record<string, boolean>>({
-    vocab: false,
-    listening: false,
-    quiz: false,
-  })
 
   const onRefresh = async () => {
     setRefreshing(true)
@@ -86,6 +86,7 @@ export default function DashboardScreen() {
       refetchEnrolled(),
       refetchCoursesProgress(),
       refetchPracticeDashboard(),
+      refetchVocabDashboard(),
       refetchStreakLeaderboard(),
     ])
     setRefreshing(false)
@@ -140,7 +141,105 @@ export default function DashboardScreen() {
     return null
   }, [enrolledCourses, coursesProgress, courses, t])
 
-  const completedGoalsCount = Object.values(completedTasks).filter(Boolean).length
+  const liveDailyTasks = useMemo(() => {
+    const todayIso = getVietnamTodayIso()
+    const breakdown =
+      practiceDashboard?.growth_analytics?.time_growth?.daily_breakdown_30d ||
+      practiceDashboard?.growth_analytics?.time_growth?.daily_breakdown_7d ||
+      []
+    const todayEntry = breakdown.find((d) => String(d.date || '').slice(0, 10) === todayIso)
+    const todayExercises = Number(todayEntry?.exercises_count ?? 0)
+    const todayAttempts = Number(
+      todayEntry?.questions_attempted ?? todayEntry?.attempts ?? todayEntry?.questions_count ?? 0,
+    )
+    const todayMinutes = todayEntry?.time_spent_seconds
+      ? Math.round(todayEntry.time_spent_seconds / 60)
+      : Number(todayEntry?.time_spent_minutes ?? 0)
+
+    const dueVocab = Number(vocabDashboard?.summary?.due_today_count ?? 0)
+    const todayVocabReviewed = Number(
+      vocabDashboard?.period_summary?.attempts ??
+        vocabDashboard?.activity_period?.find((d) => String(d.date || '').slice(0, 10) === todayIso)?.reviews_count ??
+        vocabDashboard?.activity_30d?.find((d) => String(d.date || '').slice(0, 10) === todayIso)?.reviews_count ??
+        0,
+    )
+    const isViLang = isVi
+
+    const topWeakness =
+      practiceDashboard?.top_weaknesses?.[0] ||
+      practiceDashboard?.analytics?.weaknesses?.[0] ||
+      null
+    const weakSkill = topWeakness ? resolveWeaknessSkill(topWeakness) : 'listening'
+    const weakTitle = topWeakness
+      ? getWeaknessTitle(topWeakness, isViLang)
+      : t('dashboard.taskListening')
+    const weakRoute = resolveSkillPracticeRoute(weakSkill)
+
+    return [
+      {
+        key: 'vocab',
+        title:
+          dueVocab > 0
+            ? isViLang
+              ? `Ôn ${dueVocab} từ vựng SRS đến hạn`
+              : `Review ${dueVocab} due SRS words`
+            : t('dashboard.taskVocab'),
+        subtitle:
+          todayVocabReviewed > 0
+            ? isViLang
+              ? `Đã ôn ${todayVocabReviewed} lượt hôm nay`
+              : `${todayVocabReviewed} reviews done today`
+            : t('dashboard.minutesUnit', { count: 10 }),
+        done: todayVocabReviewed > 0 && dueVocab === 0,
+        icon: Layers,
+        iconColor: '#F59E0B',
+        iconBg: 'rgba(245, 158, 11, 0.12)',
+        onPress: () =>
+          dueVocab > 0
+            ? router.push({
+                pathname: '/vocabulary/srs-review',
+                params: { sourceType: 'DUE_SRS', sessionType: 'REVIEW', mode: 'SMART_ADAPTIVE' },
+              } as never)
+            : router.push('/(tabs)/vocabulary'),
+      },
+      {
+        key: 'focus-skill',
+        title: topWeakness
+          ? isViLang
+            ? `Luyện trọng tâm: ${weakTitle}`
+            : `Focus drill: ${weakTitle}`
+          : t('dashboard.taskListening'),
+        subtitle:
+          todayExercises > 0 || todayAttempts > 0
+            ? isViLang
+              ? `Đã hoàn thành ${Math.max(todayExercises, 1)} bài hôm nay`
+              : `${Math.max(todayExercises, 1)} task(s) done today`
+            : t('dashboard.minutesUnit', { count: 15 }),
+        done: todayExercises >= 1 || todayAttempts >= 5,
+        icon: Headphones,
+        iconColor: '#0284C7',
+        iconBg: 'rgba(2, 132, 199, 0.12)',
+        onPress: () => router.push((topWeakness ? weakRoute : '/practice/listening') as never),
+      },
+      {
+        key: 'mistakes',
+        title: isViLang ? 'Ôn Sổ tay lỗi sai & Mục tiêu ngày' : 'Review Mistake Vault & Daily Goal',
+        subtitle:
+          todayMinutes > 0
+            ? isViLang
+              ? `Đã học ${todayMinutes} phút hôm nay`
+              : `${todayMinutes} min studied today`
+            : t('dashboard.minutesUnit', { count: 10 }),
+        done: todayExercises >= 3 || todayMinutes >= 20,
+        icon: FileText,
+        iconColor: '#8B5CF6',
+        iconBg: 'rgba(139, 92, 246, 0.12)',
+        onPress: () => router.push('/practice/mistakes' as never),
+      },
+    ]
+  }, [practiceDashboard, vocabDashboard, router, t])
+
+  const completedGoalsCount = liveDailyTasks.filter((task) => task.done).length
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.primary }} edges={['top']}>
@@ -229,22 +328,6 @@ export default function DashboardScreen() {
 
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <TouchableOpacity
-                  onPress={() => router.push('/community')}
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 16,
-                    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-                    borderWidth: 1,
-                    borderColor: 'rgba(255, 255, 255, 0.25)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  activeOpacity={0.7}
-                >
-                  <MessageCircle size={19} color="#ffffff" />
-                </TouchableOpacity>
-                <TouchableOpacity
                   onPress={() => router.push('/notifications')}
                   style={{
                     width: 40,
@@ -274,21 +357,6 @@ export default function DashboardScreen() {
                     }}
                   />
                 </TouchableOpacity>
-                <AnimatedHeaderCartButton
-                  count={cartData?.total_items || 0}
-                  onPress={() => router.push(user ? '/cart' : '/(auth)/login')}
-                  iconSize={19}
-                  iconColor="#ffffff"
-                  badgeColor="#10B981"
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 16,
-                    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-                    borderWidth: 1,
-                    borderColor: 'rgba(255, 255, 255, 0.25)',
-                  }}
-                />
                 {isPremium && (
                   <View
                     style={{
@@ -485,85 +553,12 @@ export default function DashboardScreen() {
                   shadowOpacity: isDark ? 0.2 : 0.04,
                   shadowRadius: 6,
                 }}
-                onPress={showProgressWebNotice}
-                activeOpacity={0.8}
-              >
-                <View
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 16,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: 8,
-                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
-                    borderWidth: 1,
-                    borderColor: 'rgba(16, 185, 129, 0.2)',
-                  }}
-                >
-                  <TrendingUp size={20} color="#10B981" />
-                </View>
-                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textPrimary }} numberOfLines={1}>
-                  {t('nav.progress')}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                  backgroundColor: colors.surface,
-                  paddingVertical: 14,
-                  paddingHorizontal: 8,
-                  borderRadius: 20,
-                  borderWidth: 1,
-                  borderColor: colors.borderLight,
-                  elevation: 2,
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: isDark ? 0.2 : 0.04,
-                  shadowRadius: 6,
-                }}
-                onPress={() => router.push('/roadmap')}
-                activeOpacity={0.8}
-              >
-                <View
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 16,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: 8,
-                    backgroundColor: 'rgba(43, 53, 206, 0.12)',
-                    borderWidth: 1,
-                    borderColor: 'rgba(43, 53, 206, 0.2)',
-                  }}
-                >
-                  <Compass size={20} color={colors.primary} />
-                </View>
-                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textPrimary }} numberOfLines={1}>
-                  {t('dashboard.roadmap')}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={{
-                  flex: 1,
-                  alignItems: 'center',
-                  backgroundColor: colors.surface,
-                  paddingVertical: 14,
-                  paddingHorizontal: 8,
-                  borderRadius: 20,
-                  borderWidth: 1,
-                  borderColor: colors.borderLight,
-                  elevation: 2,
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: isDark ? 0.2 : 0.04,
-                  shadowRadius: 6,
-                }}
-                onPress={() => router.push('/notes')}
+                onPress={() =>
+                  router.push({
+                    pathname: '/vocabulary/srs-review',
+                    params: { sourceType: 'DUE_SRS', sessionType: 'REVIEW', mode: 'SMART_ADAPTIVE' },
+                  } as never)
+                }
                 activeOpacity={0.8}
               >
                 <View
@@ -579,10 +574,10 @@ export default function DashboardScreen() {
                     borderColor: 'rgba(245, 158, 11, 0.2)',
                   }}
                 >
-                  <FileEdit size={20} color="#F59E0B" />
+                  <Layers size={20} color="#F59E0B" />
                 </View>
                 <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textPrimary }} numberOfLines={1}>
-                  {t('dashboard.notes')}
+                  {isVi ? 'Ôn SRS' : 'SRS'}
                 </Text>
               </TouchableOpacity>
 
@@ -602,7 +597,85 @@ export default function DashboardScreen() {
                   shadowOpacity: isDark ? 0.2 : 0.04,
                   shadowRadius: 6,
                 }}
-                onPress={() => router.push('/ai/translate')}
+                onPress={() => router.push('/vocabulary/ipa' as never)}
+                activeOpacity={0.8}
+              >
+                <View
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 16,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 8,
+                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(16, 185, 129, 0.2)',
+                  }}
+                >
+                  <Mic size={20} color="#10B981" />
+                </View>
+                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textPrimary }} numberOfLines={1}>
+                  {isVi ? 'Phát âm' : 'IPA'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  backgroundColor: colors.surface,
+                  paddingVertical: 14,
+                  paddingHorizontal: 8,
+                  borderRadius: 20,
+                  borderWidth: 1,
+                  borderColor: colors.borderLight,
+                  elevation: 2,
+                  shadowColor: '#000000',
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: isDark ? 0.2 : 0.04,
+                  shadowRadius: 6,
+                }}
+                onPress={() => router.push('/practice/mistakes' as never)}
+                activeOpacity={0.8}
+              >
+                <View
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 16,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: 8,
+                    backgroundColor: 'rgba(225, 29, 72, 0.1)',
+                    borderWidth: 1,
+                    borderColor: 'rgba(225, 29, 72, 0.2)',
+                  }}
+                >
+                  <FileText size={20} color="#E11D48" />
+                </View>
+                <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textPrimary }} numberOfLines={1}>
+                  {isVi ? 'Sổ lỗi' : 'Mistakes'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  backgroundColor: colors.surface,
+                  paddingVertical: 14,
+                  paddingHorizontal: 8,
+                  borderRadius: 20,
+                  borderWidth: 1,
+                  borderColor: colors.borderLight,
+                  elevation: 2,
+                  shadowColor: '#000000',
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: isDark ? 0.2 : 0.04,
+                  shadowRadius: 6,
+                }}
+                onPress={() => router.push('/ai/chat' as never)}
                 activeOpacity={0.8}
               >
                 <View
@@ -619,23 +692,10 @@ export default function DashboardScreen() {
                     position: 'relative',
                   }}
                 >
-                  <Languages size={20} color="#8B5CF6" />
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: -3,
-                      right: -3,
-                      backgroundColor: '#8B5CF6',
-                      paddingHorizontal: 4,
-                      paddingVertical: 1,
-                      borderRadius: 9999,
-                    }}
-                  >
-                    <Text style={{ fontSize: 7, fontWeight: '900', color: '#ffffff' }}>AI</Text>
-                  </View>
+                  <Sparkles size={20} color="#8B5CF6" />
                 </View>
                 <Text style={{ fontSize: 11, fontWeight: '800', color: colors.textPrimary }} numberOfLines={1}>
-                  {t('dashboard.aiTranslate')}
+                  {isVi ? 'Gia sư AI' : 'AI Tutor'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -942,16 +1002,14 @@ export default function DashboardScreen() {
               </View>
 
               <View style={{ gap: 10 }}>
-                {[
-                  { key: 'vocab', title: t('dashboard.taskVocab'), time: t('dashboard.minutesUnit', { count: 10 }), icon: Layers, iconColor: '#F59E0B', iconBg: 'rgba(245, 158, 11, 0.12)' },
-                  { key: 'listening', title: t('dashboard.taskListening'), time: t('dashboard.minutesUnit', { count: 15 }), icon: Headphones, iconColor: '#0284C7', iconBg: 'rgba(2, 132, 199, 0.12)' },
-                  { key: 'quiz', title: t('dashboard.taskQuiz'), time: t('dashboard.minutesUnit', { count: 10 }), icon: FileText, iconColor: '#8B5CF6', iconBg: 'rgba(139, 92, 246, 0.12)' },
-                ].map((task) => {
-                  const isDone = completedTasks[task.key]
+                {liveDailyTasks.map((task) => {
+                  const isDone = task.done
                   const TaskIcon = task.icon
                   return (
-                    <View
+                    <TouchableOpacity
                       key={task.key}
+                      onPress={task.onPress}
+                      activeOpacity={0.8}
                       style={{
                         flexDirection: 'row',
                         alignItems: 'center',
@@ -963,11 +1021,7 @@ export default function DashboardScreen() {
                         borderColor: isDone ? 'rgba(16, 185, 129, 0.25)' : colors.borderLight,
                       }}
                     >
-                      <TouchableOpacity
-                        style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}
-                        onPress={() => setCompletedTasks((prev) => ({ ...prev, [task.key]: !prev[task.key] }))}
-                        activeOpacity={0.7}
-                      >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1, marginRight: 8 }}>
                         <View
                           style={{
                             width: 22,
@@ -1010,11 +1064,11 @@ export default function DashboardScreen() {
                           >
                             {task.title}
                           </Text>
-                          <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 2 }}>{task.time}</Text>
+                          <Text style={{ fontSize: 11, color: colors.textSecondary, marginTop: 2 }}>{task.subtitle}</Text>
                         </View>
-                      </TouchableOpacity>
+                      </View>
 
-                      <TouchableOpacity
+                      <View
                         style={{
                           paddingHorizontal: 12,
                           paddingVertical: 6,
@@ -1023,201 +1077,24 @@ export default function DashboardScreen() {
                           borderWidth: 1,
                           borderColor: isDone ? 'rgba(16, 185, 129, 0.3)' : colors.borderLight,
                         }}
-                        onPress={() => {
-                          if (task.key === 'vocab') {
-                            router.push('/(tabs)/vocabulary')
-                          } else if (task.key === 'listening') {
-                            router.push('/toeic')
-                          } else {
-                            router.push('/(tabs)/practice')
-                          }
-                        }}
-                        activeOpacity={0.7}
                       >
                         <Text style={{ fontSize: 11, fontWeight: '800', color: isDone ? '#059669' : colors.primary }}>
                           {isDone ? '✓' : t('dashboard.doNow')}
                         </Text>
-                      </TouchableOpacity>
-                    </View>
+                      </View>
+                    </TouchableOpacity>
                   )
                 })}
               </View>
             </View>
 
             <HomePracticeMistakesCard
-              selectedPeriod={selectedPeriod}
-              onPeriodChange={setSelectedPeriod}
-              dailyBreakdown={
-                practiceDashboard?.growth_analytics?.time_growth?.daily_breakdown_30d ||
-                practiceDashboard?.growth_analytics?.time_growth?.daily_breakdown_7d ||
-                []
-              }
               weaknesses={[
                 ...(practiceDashboard?.analytics?.weaknesses || []),
                 ...(practiceDashboard?.top_weaknesses || []),
               ]}
               contextPerformance={practiceDashboard?.growth_analytics?.context_performance || []}
             />
-
-            <View style={{ marginBottom: 12 }}>
-              <Text style={{ fontSize: 15, fontWeight: '900', color: colors.textPrimary, letterSpacing: -0.2 }}>
-                {t('dashboard.smartPracticeTitle')}
-              </Text>
-            </View>
-
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginBottom: 20 }}>
-              <TouchableOpacity
-                style={{
-                  width: '48%',
-                  backgroundColor: colors.surface,
-                  borderRadius: 20,
-                  padding: 16,
-                  borderWidth: 1,
-                  borderColor: colors.borderLight,
-                  elevation: 2,
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: isDark ? 0.2 : 0.04,
-                  shadowRadius: 6,
-                }}
-                onPress={() => router.push('/(tabs)/vocabulary')}
-                activeOpacity={0.8}
-              >
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 16,
-                    backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: 10,
-                  }}
-                >
-                  <Layers size={20} color="#F59E0B" />
-                </View>
-                <Text style={{ fontSize: 13, fontWeight: '900', color: colors.textPrimary, marginBottom: 4 }} numberOfLines={1}>
-                  {t('dashboard.vocabFlashcardTitle')}
-                </Text>
-                <Text style={{ fontSize: 11, color: colors.textSecondary, lineHeight: 16 }} numberOfLines={2}>
-                  {t('dashboard.vocabFlashcardDesc')}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={{
-                  width: '48%',
-                  backgroundColor: colors.surface,
-                  borderRadius: 20,
-                  padding: 16,
-                  borderWidth: 1,
-                  borderColor: colors.borderLight,
-                  elevation: 2,
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: isDark ? 0.2 : 0.04,
-                  shadowRadius: 6,
-                }}
-                onPress={() => router.push('/(tabs)/courses')}
-                activeOpacity={0.8}
-              >
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 16,
-                    backgroundColor: 'rgba(43, 53, 206, 0.12)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: 10,
-                  }}
-                >
-                  <BookOpen size={20} color={colors.primary} />
-                </View>
-                <Text style={{ fontSize: 13, fontWeight: '900', color: colors.textPrimary, marginBottom: 4 }} numberOfLines={1}>
-                  {t('dashboard.coursesCardTitle')}
-                </Text>
-                <Text style={{ fontSize: 11, color: colors.textSecondary, lineHeight: 16 }} numberOfLines={2}>
-                  {t('dashboard.coursesCardDesc')}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={{
-                  width: '48%',
-                  backgroundColor: colors.surface,
-                  borderRadius: 20,
-                  padding: 16,
-                  borderWidth: 1,
-                  borderColor: colors.borderLight,
-                  elevation: 2,
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: isDark ? 0.2 : 0.04,
-                  shadowRadius: 6,
-                }}
-                onPress={() => router.push('/(tabs)/practice')}
-                activeOpacity={0.8}
-              >
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 16,
-                    backgroundColor: 'rgba(139, 92, 246, 0.12)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: 10,
-                  }}
-                >
-                  <Sparkles size={20} color="#8B5CF6" />
-                </View>
-                <Text style={{ fontSize: 13, fontWeight: '900', color: colors.textPrimary, marginBottom: 4 }} numberOfLines={1}>
-                  {t('dashboard.aiSkillsTitle')}
-                </Text>
-                <Text style={{ fontSize: 11, color: colors.textSecondary, lineHeight: 16 }} numberOfLines={2}>
-                  {t('dashboard.aiSkillsDesc')}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={{
-                  width: '48%',
-                  backgroundColor: colors.surface,
-                  borderRadius: 20,
-                  padding: 16,
-                  borderWidth: 1,
-                  borderColor: colors.borderLight,
-                  elevation: 2,
-                  shadowColor: '#000000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: isDark ? 0.2 : 0.04,
-                  shadowRadius: 6,
-                }}
-                onPress={() => router.push('/placement-test')}
-                activeOpacity={0.8}
-              >
-                <View
-                  style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 16,
-                    backgroundColor: 'rgba(2, 132, 199, 0.12)',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: 10,
-                  }}
-                >
-                  <FileText size={20} color="#0284C7" />
-                </View>
-                <Text style={{ fontSize: 13, fontWeight: '900', color: colors.textPrimary, marginBottom: 4 }} numberOfLines={1}>
-                  {t('dashboard.toeicRoomTitle')}
-                </Text>
-                <Text style={{ fontSize: 11, color: colors.textSecondary, lineHeight: 16 }} numberOfLines={2}>
-                  {t('dashboard.toeicRoomDesc')}
-                </Text>
-              </TouchableOpacity>
-            </View>
           </View>
         </ScrollView>
       </View>

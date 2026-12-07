@@ -12,30 +12,57 @@ import type {
   LearningResult,
 } from '@/features/vocabulary/types/vocabulary.session'
 
+const VALID_EXERCISE_MODES: ReadonlySet<ExerciseMode> = new Set<ExerciseMode>([
+  'FLASHCARD',
+  'MULTIPLE_CHOICE',
+  'REVERSE',
+  'TYPE_WORD',
+  'LISTEN_TYPE',
+  'CONTEXT',
+  'SMART_ADAPTIVE',
+])
+
 export default function SrsReviewScreen() {
   const { t } = useTranslation()
   const router = useRouter()
   const params = useLocalSearchParams<{
     deckId?: string
     topicId?: string
+    sourceId?: string
     sourceType?: 'DECK' | 'TOPIC' | 'WRONG_WORDS' | 'DUE_SRS'
-    mode?: ExerciseMode
+    mode?: string
     sessionType?: 'LEARN_NEW' | 'REVIEW'
   }>()
 
   const deckId = params.deckId || ''
   const topicId = params.topicId || ''
-  const initialSourceType = params.sourceType || (deckId ? 'DECK' : topicId ? 'TOPIC' : 'DUE_SRS')
-  const initialSourceId = deckId || topicId || undefined
-  const initialMode = params.mode || 'SMART_ADAPTIVE'
-  const sessionType = params.sessionType || 'LEARN_NEW'
+  const initialSourceType =
+    params.sourceType ||
+    (params.mode === 'WRONG_WORDS'
+      ? 'WRONG_WORDS'
+      : deckId
+        ? 'DECK'
+        : topicId
+          ? 'TOPIC'
+          : 'DUE_SRS')
+  const initialSourceId = params.sourceId || deckId || topicId || undefined
+  const initialMode: ExerciseMode =
+    params.mode && VALID_EXERCISE_MODES.has(params.mode as ExerciseMode)
+      ? (params.mode as ExerciseMode)
+      : 'SMART_ADAPTIVE'
+  const initialSessionType: 'LEARN_NEW' | 'REVIEW' =
+    params.sessionType ||
+    (initialSourceType === 'DUE_SRS' || initialSourceType === 'WRONG_WORDS'
+      ? 'REVIEW'
+      : 'LEARN_NEW')
 
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
   const isAuthLoading = useAuthStore((state) => state.isLoading)
 
   const [sessionKey, setSessionKey] = useState(0)
   const [sourceType, setSourceType] = useState<'DECK' | 'TOPIC' | 'WRONG_WORDS' | 'DUE_SRS'>(initialSourceType)
-  const [sourceId] = useState<string | undefined>(initialSourceId)
+  const [sourceId, setSourceId] = useState<string | undefined>(initialSourceId)
+  const [sessionType, setSessionType] = useState<'LEARN_NEW' | 'REVIEW'>(initialSessionType)
   const [sessionResult, setSessionResult] = useState<LearningResult | null>(null)
 
   useEffect(() => {
@@ -59,6 +86,8 @@ export default function SrsReviewScreen() {
 
   const handleReviewWeakWords = () => {
     setSourceType('WRONG_WORDS')
+    setSourceId(undefined)
+    setSessionType('REVIEW')
     setSessionResult(null)
     setSessionKey((prev) => prev + 1)
   }

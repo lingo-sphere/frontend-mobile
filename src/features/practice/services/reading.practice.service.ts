@@ -143,6 +143,9 @@ export const readingPracticeService = {
   ): Promise<{
     status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | null
     explanation?: AIReadingExplanation | null
+    error_message?: string | null
+    error_code?: string | null
+    quota_resets_at?: string | null
     retry_after_seconds?: number
     can_retry?: boolean
   }> {
@@ -150,14 +153,22 @@ export const readingPracticeService = {
       status: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'
       explanation?: {
         ai_result?: AIReadingExplanation
+        error_message?: string | null
+        error_code?: string | null
       }
+      error_message?: string | null
+      error_code?: string | null
+      quota_resets_at?: string | null
       retry_after_seconds?: number
       can_retry?: boolean
     }>(`/practice/reading/ai-explanation/${attemptId}`, undefined)
-    // Extract ai_result from explanation
+    // Extract ai_result and quota metadata from response
     return {
       status: response?.status || null,
       explanation: response?.explanation?.ai_result || null,
+      error_message: response?.error_message || response?.explanation?.error_message || null,
+      error_code: response?.error_code || response?.explanation?.error_code || null,
+      quota_resets_at: response?.quota_resets_at || null,
       retry_after_seconds: response?.retry_after_seconds,
       can_retry: response?.can_retry,
     }

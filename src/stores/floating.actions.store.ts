@@ -17,7 +17,7 @@ const notify = () => {
 
 let state: FloatingActionsState = {
   isAiVisible: true,
-  isCommunityVisible: true,
+  isCommunityVisible: false,
   hideAi: () => {
     if (!state.isAiVisible) return
     state = { ...state, isAiVisible: false }
@@ -29,8 +29,8 @@ let state: FloatingActionsState = {
     notify()
   },
   restoreAll: () => {
-    if (state.isAiVisible && state.isCommunityVisible) return
-    state = { ...state, isAiVisible: true, isCommunityVisible: true }
+    if (state.isAiVisible) return
+    state = { ...state, isAiVisible: true }
     notify()
   },
 }

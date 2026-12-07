@@ -238,7 +238,7 @@ export default function PracticeScreen() {
         id: 'speaking' as const,
         title: t('practice.aiSpeakingTitle'),
         highlight: t('practice.aiSpeakingHighlight'),
-        badge: 'GEMINI AI',
+        badge: 'AZURE + AI',
         icon: Mic,
         tone: tones.violet,
       },
@@ -293,7 +293,7 @@ export default function PracticeScreen() {
           >
             <TrendingUp size={14} color={colors.primary} strokeWidth={2.4} />
             <Text className="text-[11px] font-black text-primary">
-              {isVi ? 'Radar' : 'Radar'}
+              {isVi ? 'Tiến độ · Web' : 'Web Stats'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -421,7 +421,7 @@ export default function PracticeScreen() {
             >
               <View className="flex-row items-center gap-1.5">
                 <View className="w-1.5 h-1.5 rounded-full bg-purple-400" />
-                <Text className="text-xs font-black text-white">AI Gemini</Text>
+                <Text className="text-xs font-black text-white">Azure + AI</Text>
               </View>
               <Text className="text-[10px] font-bold text-purple-300 mt-0.5" numberOfLines={1}>
                 {t('practice.pronounceCheck')}
@@ -520,7 +520,7 @@ export default function PracticeScreen() {
 
         <View className="flex-row justify-between mb-4">
           <PracticeUtilityBentoTile
-            badge="ANALYTICS"
+            badge="WEB"
             title={t('practice.skillCompetencyAndAnalytics')}
             subtitle={t('practice.trackSkillsDesc')}
             icon={TrendingUp}

@@ -25,10 +25,7 @@ import {
   Settings,
   Lock,
   TrendingUp,
-  Compass,
-  FileEdit,
   History,
-  Heart,
   ArrowRight,
   Sparkles,
   ShieldCheck,
@@ -329,35 +326,12 @@ export default function ProfileScreen() {
               </View>
               <Text className="text-[13px] font-bold text-textPrimary">{t('profile.progressAnalysis')}</Text>
             </View>
-            <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 border-b border-borderLight active:bg-surfaceSubtle"
-            onPress={() => router.push('/roadmap')}
-            activeOpacity={0.7}
-          >
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-infoSoft border border-info/20 shadow-2xs">
-                <Compass size={18} color="#0284c7" />
+            <View className="flex-row items-center gap-1.5">
+              <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border">
+                <Text className="text-[10px] font-extrabold text-textSecondary">WEB</Text>
               </View>
-              <Text className="text-[13px] font-bold text-textPrimary">{t('profile.roadmapGoal')}</Text>
+              <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
             </View>
-            <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 border-b border-borderLight active:bg-surfaceSubtle"
-            onPress={() => router.push('/notes')}
-            activeOpacity={0.7}
-          >
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-warningSoft border border-warning/20 shadow-2xs">
-                <FileEdit size={18} color="#d97706" />
-              </View>
-              <Text className="text-[13px] font-bold text-textPrimary">{t('profile.personalNotes')}</Text>
-            </View>
-            <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -370,20 +344,6 @@ export default function ProfileScreen() {
                 <History size={18} color="#9333ea" />
               </View>
               <Text className="text-[13px] font-bold text-textPrimary">{t('profile.examHistory')}</Text>
-            </View>
-            <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center justify-between p-3.5 border-b border-borderLight active:bg-surfaceSubtle"
-            onPress={() => router.push('/wishlist')}
-            activeOpacity={0.7}
-          >
-            <View className="flex-row items-center flex-1 mr-2">
-              <View className="w-10 h-10 rounded-2xl items-center justify-center mr-3 bg-errorSoft border border-error/20 shadow-2xs">
-                <Heart size={18} color="#e11d48" />
-              </View>
-              <Text className="text-[13px] font-bold text-textPrimary">{t('profile.favoriteCourses')}</Text>
             </View>
             <ChevronRight size={16} color={colors.textTertiary} strokeWidth={2.2} />
           </TouchableOpacity>
