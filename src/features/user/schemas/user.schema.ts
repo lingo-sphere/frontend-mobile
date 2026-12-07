@@ -34,7 +34,6 @@ export const UserSchema = z.object({
   placement_skills_type: z.string().nullable().optional(),
   placement_tested_at: z.string().nullable().optional(),
   is_score_manually_edited: z.boolean().optional(),
-  xp: z.number().optional(),
   streak_count: z.number().optional(),
   is_premium: z.boolean().optional(),
   subscription_expires_at: z.string().nullable().optional(),
@@ -44,9 +43,6 @@ export const UserSchema = z.object({
 }).passthrough()
 
 export const GamificationProfileSchema = z.object({
-  total_xp: z.number().default(0),
-  weekly_xp: z.number().optional(),
-  monthly_xp: z.number().optional(),
   level: z.number().default(1),
   current_streak: z.number().default(0),
   longest_streak: z.number().default(0),
@@ -61,7 +57,6 @@ export const LeaderboardEntrySchema = z.object({
   user_name: z.string().nullable().optional(),
   avatar_url: z.string().nullable().optional(),
   user_avatar: z.string().nullable().optional(),
-  xp: z.number().default(0),
   level: z.number().optional(),
   current_streak: z.number().nullish().transform((v) => v ?? undefined),
   longest_streak: z.number().nullish().transform((v) => v ?? undefined),

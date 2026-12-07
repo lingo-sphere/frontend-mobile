@@ -51,7 +51,7 @@ export function useWritingExerciseDetailQuery(
 }
 
 /**
- * Hook nộp bài viết chính quy: lưu MongoDB, gọi AI chấm điểm, cộng XP & Streak
+ * Hook nộp bài viết chính quy: lưu MongoDB, gọi AI chấm điểm và cập nhật Streak
  */
 export function useSubmitWritingMutation() {
   const queryClient = useQueryClient()

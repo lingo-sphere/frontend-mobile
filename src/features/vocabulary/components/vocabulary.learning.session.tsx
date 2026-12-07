@@ -172,11 +172,9 @@ export function VocabularyLearningSession({
           correctAnswers,
           firstTryCorrectCount: summary.first_try_correct_count ?? correctAnswers,
           recoveredCount: summary.recovered_count ?? 0,
-          recoveryBonusXp: summary.recovery_bonus_xp ?? 0,
           firstTryAccuracy: summary.accuracy_percent ?? accuracy,
           assessmentType: summary.assessment_type || 'TESTED',
           accuracy,
-          xpEarned: summary.xp_earned,
           durationSeconds: summary.duration_seconds || elapsedSecondsRef.current,
           skillBreakdown: {
             meaning: accuracy,

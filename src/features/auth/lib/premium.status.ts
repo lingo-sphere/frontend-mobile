@@ -43,8 +43,6 @@ export function mergeAuthUserWithProfile(
   if (profileRes?.gamification) {
     profileUser.streak_count =
       profileRes.gamification.current_streak ?? profileUser.streak_count
-    profileUser.xp =
-      profileRes.gamification.total_xp ?? profileUser.xp
   }
 
   const subscriptionExpiresAt =

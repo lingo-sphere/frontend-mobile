@@ -419,7 +419,7 @@ export function HomeStreakChampionBadge({
                         ) : null}
                       </View>
                       <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 2 }}>
-                        Lv.{entry.level ?? 1} • {entry.xp} XP
+                        Lv.{entry.level ?? 1}
                       </Text>
                     </View>
 

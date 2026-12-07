@@ -80,7 +80,7 @@ export const writingPracticeService = {
   },
 
   /**
-   * Nộp bài viết chính quy: Gọi AI chấm 6 tiêu chí, lưu MongoDB, cộng XP & Streak
+   * Nộp bài viết chính quy: Gọi AI chấm 6 tiêu chí, lưu MongoDB và cập nhật Streak
    */
   async submitWritingSubmission(
     payload: SubmitWritingSubmissionPayload,

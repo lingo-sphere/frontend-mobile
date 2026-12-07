@@ -295,7 +295,6 @@ export interface ProgressMetrics {
   targetScore: number
   scoreProgressPercent: number
   streak: number
-  xp: number
   level: string
 }
 

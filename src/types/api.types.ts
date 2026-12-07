@@ -52,7 +52,6 @@ export interface User {
   placement_skills_type?: '2SKILLS' | '4SKILLS' | string | null
   placement_tested_at?: string | null
   is_score_manually_edited?: boolean
-  xp?: number
   streak_count?: number
   is_premium?: boolean
   subscription_expires_at?: string | null
@@ -62,9 +61,6 @@ export interface User {
 }
 
 export interface GamificationProfile {
-  total_xp: number
-  weekly_xp?: number
-  monthly_xp?: number
   level: number
   current_streak: number
   longest_streak: number
@@ -443,7 +439,6 @@ export interface LeaderboardEntry {
   user_name?: string
   avatar_url?: string
   user_avatar?: string
-  xp: number
   level?: number
   current_streak?: number
   streak_days?: number

@@ -41,7 +41,6 @@ export interface FeedbackState {
   message?: string
   is_recovery?: boolean
   is_recovered?: boolean
-  bonus_xp?: number
 }
 
 export interface SkillBreakdown {
@@ -64,11 +63,9 @@ export interface LearningResult {
   correctAnswers: number
   firstTryCorrectCount?: number
   recoveredCount?: number
-  recoveryBonusXp?: number
   firstTryAccuracy?: number
   assessmentType?: 'TESTED' | 'SELF_REPORTED' | string
   accuracy: number
-  xpEarned?: number
   durationSeconds?: number
   skillBreakdown: SkillBreakdown
   weakWords: WeakVocabularyItem[]
