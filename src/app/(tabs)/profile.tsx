@@ -32,6 +32,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { changeLanguage } from '@/i18n/i18n.config'
 import { useTheme } from '@/contexts/theme.context'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
+import { UserAccountActions } from '@/features/user/components/user.account.actions'
 import { UserScoreEditModal } from '@/features/user/components/user.score.edit.modal'
 import { ChangePasswordModal } from '@/features/user/components/change.password.modal'
 import { useMyAchievementsQuery } from '@/features/user/hooks/use.user.query'
@@ -628,6 +629,8 @@ export default function ProfileScreen() {
             />
           </View>
         </View>
+
+        <UserAccountActions />
 
         <Text style={{ fontSize: 11, color: colors.textTertiary, textAlign: 'center', marginTop: 2 }}>
           {t('profile.versionInfo')}

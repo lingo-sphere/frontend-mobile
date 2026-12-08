@@ -1,4 +1,4 @@
-// Màn hình Cài đặt hệ thống quản lý mục tiêu hàng ngày, lịch nhắc học, kênh thông báo, âm thanh và tài khoản
+// Màn hình Cài đặt hệ thống quản lý mục tiêu hàng ngày, lịch nhắc học, thông báo và âm thanh.
 import { useEffect, useState } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { userService } from '@/features/user/services/user.service'
@@ -27,14 +27,10 @@ import {
   Shield,
   ChevronRight,
   Info,
-  LogOut,
   Sparkles,
-  Trash2,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
-import { useAuthStore } from '@/features/auth/store/auth.store'
-import { authService } from '@/features/auth/services/auth.service'
-import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 import { triggerManualUpdateCheck } from '@/components/ui/feedback/app.update.modal'
 import { AnimatedSwitch } from '@/components/ui/motion/animated.switch'
 import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
@@ -47,7 +43,6 @@ export default function SettingsScreen() {
   const router = useRouter()
   const { t, i18n } = useTranslation()
   const { colors } = useTheme()
-  const logout = useAuthStore((state) => state.logout)
 
   const isEnglish = Boolean(i18n.language && i18n.language.startsWith('en'))
 
@@ -174,42 +169,6 @@ export default function SettingsScreen() {
   const changeAutoPlayAudio = (value: boolean) => {
     setAutoPlayAudio(value)
     saveLocalSetting({ autoPlayAudio: value })
-  }
-  const handleLogout = () => {
-    showConfirm({
-      title: t('profile.logoutConfirmTitle'),
-      message: t('profile.logoutConfirmMessage'),
-      confirmText: t('nav.logout'),
-      cancelText: t('common.cancel'),
-      variant: 'destructive',
-      onConfirm: async () => {
-        await logout()
-      },
-    })
-  }
-
-  const handleDeleteAccount = () => {
-    showConfirm({
-      title: isEnglish ? 'Delete Account' : 'Xóa vĩnh viễn tài khoản',
-      message: isEnglish
-        ? 'Are you sure you want to delete your account? All your study progress, exams history, streak and certificates will be permanently erased. This action cannot be undone.'
-        : 'Bạn có chắc chắn muốn xóa tài khoản này không? Toàn bộ tiến độ học tập, lịch sử thi thử, chuỗi streak và chứng chỉ của bạn sẽ bị xóa vĩnh viễn và không thể khôi phục.',
-      confirmText: isEnglish ? 'Delete Permanently' : 'Xóa vĩnh viễn',
-      cancelText: t('common.cancel'),
-      variant: 'destructive',
-      onConfirm: async () => {
-        try {
-          await authService.deleteAccount()
-          await logout()
-        } catch {
-          showToast({
-            type: 'error',
-            title: t('common.error'),
-            message: isEnglish ? 'Failed to delete account. Please try again later.' : 'Không thể xóa tài khoản. Vui lòng thử lại sau.',
-          })
-        }
-      },
-    })
   }
 
   return (
@@ -413,7 +372,7 @@ export default function SettingsScreen() {
           <View className="flex-row items-center gap-1.5 px-1">
             <Shield size={15} color={colors.primary} />
             <Text className="text-xs font-extrabold text-textPrimary uppercase tracking-wide">
-              {isEnglish ? 'App & Account' : 'Ứng dụng & Tài khoản'}
+              {isEnglish ? 'Application' : 'Ứng dụng'}
             </Text>
           </View>
           <View className="bg-surface rounded-3xl border border-borderLight shadow-sm overflow-hidden">
@@ -433,24 +392,6 @@ export default function SettingsScreen() {
             </AnimatedPressable>
           </View>
         </View>
-
-        <AnimatedPressable
-          className="flex-row items-center justify-center bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/40 py-3.5 rounded-2xl shadow-xs"
-          onPress={handleLogout}
-        >
-          <LogOut size={16} color={colors.error} style={{ marginRight: 8 }} />
-          <Text className="text-xs font-black text-rose-600 dark:text-rose-400">{t('profile.logoutButton')}</Text>
-        </AnimatedPressable>
-
-        <AnimatedPressable
-          className="flex-row items-center justify-center bg-surfaceSubtle border border-rose-300/40 dark:border-rose-800/30 py-3 rounded-2xl"
-          onPress={handleDeleteAccount}
-        >
-          <Trash2 size={15} color={colors.error} style={{ marginRight: 8 }} />
-          <Text className="text-xs font-bold text-rose-500 dark:text-rose-400">
-            {isEnglish ? 'Delete Account' : 'Xóa tài khoản'}
-          </Text>
-        </AnimatedPressable>
 
         <View className="flex-row items-center justify-center gap-1.5 py-4">
           <Info size={14} color={colors.textTertiary} />
