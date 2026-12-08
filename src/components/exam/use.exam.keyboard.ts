@@ -1,5 +1,5 @@
 // Hook theo dõi trạng thái bàn phím và tự động cuộn ô nhập bài viết lên trên bàn phím trong phòng thi.
-import { useCallback, useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react'
 import { Keyboard, Platform, type ScrollView } from 'react-native'
 
 interface UseExamKeyboardOptions {
@@ -11,7 +11,9 @@ export function useExamKeyboard({ scrollRef, isWritingActive }: UseExamKeyboardO
   const [keyboardVisible, setKeyboardVisible] = useState(false)
   const scrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const writingActiveRef = useRef(isWritingActive)
-  writingActiveRef.current = isWritingActive
+  useLayoutEffect(() => {
+    writingActiveRef.current = isWritingActive
+  }, [isWritingActive])
 
   const clearPendingScroll = useCallback(() => {
     if (scrollTimerRef.current) {

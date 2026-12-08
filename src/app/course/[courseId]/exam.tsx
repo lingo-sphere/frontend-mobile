@@ -154,6 +154,21 @@ export default function CourseExamScreen() {
   const [activeStageIndex, setActiveStageIndex] = useState(0)
   const [showStageIntro, setShowStageIntro] = useState(false)
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView> | null>(null)
+  const writingStageKeys: CourseExamStageKey[] = ['MCQ']
+  if (!isExerciseMode && sessionId && skillPrompts.speaking?.trim()) writingStageKeys.push('SPEAKING')
+  if (!isExerciseMode && sessionId && skillPrompts.writing?.trim()) writingStageKeys.push('WRITING')
+  const isWritingStageActive = Boolean(
+    !isExerciseMode &&
+      sessionId &&
+      skillPrompts.writing?.trim() &&
+      !awaitingGrading &&
+      !showStageIntro &&
+      writingStageKeys[Math.min(activeStageIndex, writingStageKeys.length - 1)] === 'WRITING',
+  )
+  const { keyboardVisible, scrollWritingIntoView, dismissKeyboard } = useExamKeyboard({
+    scrollRef: scrollViewRef,
+    isWritingActive: isWritingStageActive,
+  })
   const timerWarnedRef = useRef<{ deadline: string | null; fiveMin: boolean; oneMin: boolean }>({
     deadline: null,
     fiveMin: false,
@@ -1310,11 +1325,6 @@ export default function CourseExamScreen() {
     hasSkillSection &&
     hasWriting &&
     (awaitingGrading || (activeStageKey === 'WRITING' && !showStageIntro))
-
-  const { keyboardVisible, scrollWritingIntoView, dismissKeyboard } = useExamKeyboard({
-    scrollRef: scrollViewRef,
-    isWritingActive: Boolean(showWritingStage && !awaitingGrading),
-  })
 
   return (
     <View className="flex-1 bg-background">
