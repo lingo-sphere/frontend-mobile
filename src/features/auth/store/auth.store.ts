@@ -4,6 +4,8 @@ import i18n from '@/i18n/i18n.config'
 import { authService } from '@/features/auth/services/auth.service'
 import { mergeAuthUserWithProfile } from '@/features/auth/lib/premium.status'
 import { notificationService } from '@/features/notifications/services/notification.service'
+import { resetPushRegistration } from '@/features/notifications/store/push.registration'
+import { settingsStore } from '@/features/user/store/settings.store'
 import { userService } from '@/features/user/services/user.service'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import {
@@ -262,6 +264,8 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
+    settingsStore.setAccount(null)
+    resetPushRegistration()
     set({ isLoading: true })
     stopSessionStream()
     try {

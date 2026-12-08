@@ -1,9 +1,11 @@
+// Bài tập trắc nghiệm ôn tập ngắn ngay trong chi tiết bài học khóa học.
 import { useState } from 'react'
 import { Text, TouchableOpacity, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useTranslation } from 'react-i18next'
 import type { LessonQuestion } from '@/types/api.types'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
+import { playLearningSoundEffect } from '@/lib/learning.sound.effects'
 import { resolveMediaUrl } from '@/lib/media.utils'
 
 export function LessonPracticeQuiz({ questions }: { questions: LessonQuestion[] }) {
@@ -29,6 +31,6 @@ export function LessonPracticeQuiz({ questions }: { questions: LessonQuestion[] 
       {options(q).map(o => <TouchableOpacity key={o.key} disabled={submitted} onPress={() => setAnswers(value => ({ ...value, [index]: o.key }))} className={`p-3 rounded-xl border ${submitted && correct(q, o.key) ? 'bg-successSoft border-success' : submitted && answers[index] === o.key ? 'bg-errorSoft border-error' : answers[index] === o.key ? 'bg-primarySoft border-primary' : 'bg-surfaceSubtle border-border'}`}><Text className="text-textPrimary">{o.key}. {o.text}</Text></TouchableOpacity>)}
       {submitted && q.explanation ? <Text className="text-textSecondary">{q.explanation}</Text> : null}
     </View>)}
-    <TouchableOpacity accessibilityRole="button" onPress={() => { if (submitted) { setAnswers({}); setSubmitted(false) } else setSubmitted(true) }} className="bg-primary rounded-xl p-3 items-center"><Text className="font-bold text-white">{submitted ? vi ? 'Luyện lại' : 'Practice again' : vi ? 'Kiểm tra đáp án' : 'Check answers'}</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" onPress={() => { if (submitted) { setAnswers({}); setSubmitted(false) } else { setSubmitted(true); playLearningSoundEffect(score === questions.length ? 'correct' : 'incorrect') } }} className="bg-primary rounded-xl p-3 items-center"><Text className="font-bold text-white">{submitted ? vi ? 'Luyện lại' : 'Practice again' : vi ? 'Kiểm tra đáp án' : 'Check answers'}</Text></TouchableOpacity>
   </View>
 }

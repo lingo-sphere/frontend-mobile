@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/ui/modal/app.modal'
 import { useTheme } from '@/contexts/theme.context'
 import { useTopicDrillQuery } from '@/features/practice/hooks/use.mistake.query'
+import { playLearningSoundEffect } from '@/lib/learning.sound.effects'
 
 export function TopicDrillModal({
   visible,
@@ -39,7 +40,9 @@ export function TopicDrillModal({
 
   const check = () => {
     if (!selected || !question) return
-    if (selected === question.correct_answer) setCorrect((n) => n + 1)
+    const isCorrect = selected === question.correct_answer
+    if (isCorrect) setCorrect((n) => n + 1)
+    playLearningSoundEffect(isCorrect ? 'correct' : 'incorrect')
     setRevealed(true)
   }
   const next = () => {

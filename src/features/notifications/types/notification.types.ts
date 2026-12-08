@@ -49,6 +49,7 @@ export function getCategoryLabel(category: NotificationCategory): string {
 export type DevicePlatform = 'IOS' | 'ANDROID' | 'WEB' | 'DESKTOP'
 
 export interface RegisterDevicePayload {
+  expected_user_id?: string
   device_id: string
   platform: DevicePlatform
   platform_version?: string

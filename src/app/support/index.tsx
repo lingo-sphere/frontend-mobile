@@ -20,11 +20,13 @@ import { SupportTicketModal } from '@/features/support/components/support.ticket
 import { supportFaqKeys } from '@/features/support/hooks/use.support.faq.query'
 import { showAlert } from '@/components/ui/feedback/feedback.service'
 import { useTheme } from '@/contexts/theme.context'
+import { getAppVersion } from '@/lib/app.version'
 
 export default function SupportScreen() {
   const { i18n } = useTranslation()
   const queryClient = useQueryClient()
   const { colors } = useTheme()
+  const appVersion = getAppVersion()
   const isEnglish = Boolean(i18n.language && i18n.language.startsWith('en'))
 
   const [searchQuery, setSearchQuery] = useState<string>('')
@@ -173,7 +175,7 @@ export default function SupportScreen() {
           </View>
 
           <Text style={{ fontSize: 11, fontWeight: '500', color: colors.textDisabled, textAlign: 'center' }}>
-            LingoSphere Mobile • v1.0.1 (Build 58)
+            {appVersion.name} • v{appVersion.version ?? '—'}{appVersion.build ? ` (Build ${appVersion.build})` : ''}
           </Text>
         </View>
         </ScrollView>

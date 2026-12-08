@@ -30,6 +30,7 @@ import {
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { changeLanguage } from '@/i18n/i18n.config'
+import { getAppVersion } from '@/lib/app.version'
 import { useTheme } from '@/contexts/theme.context'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
 import { UserAccountActions } from '@/features/user/components/user.account.actions'
@@ -633,7 +634,7 @@ export default function ProfileScreen() {
         <UserAccountActions />
 
         <Text style={{ fontSize: 11, color: colors.textTertiary, textAlign: 'center', marginTop: 2 }}>
-          {t('profile.versionInfo')}
+          {t('profile.versionInfo', { version: getAppVersion().version ?? t('systemSettings.unknown'), build: getAppVersion().build ?? '—' })}
         </Text>
       </ScrollView>
 

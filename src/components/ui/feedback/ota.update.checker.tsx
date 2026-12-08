@@ -1,40 +1,60 @@
-// Quản lý kiểm tra và kích hoạt nạp cập nhật Over-The-Air thông qua Expo Updates
+// Quản lý kiểm tra và kích hoạt nạp cập nhật Over-The-Air thông qua Expo Updates.
 import { useEffect, useRef } from 'react'
 import { AppState, type AppStateStatus } from 'react-native'
 import * as Updates from 'expo-updates'
 import { showConfirm } from '@/components/ui/feedback/feedback.service'
 import i18n from '@/i18n/i18n.config'
 
+export type OtaCheckResult =
+  | { status: 'up-to-date' | 'unsupported' | 'downloaded' }
+  | { status: 'error'; error: unknown }
+
+let otaRequest: Promise<OtaCheckResult> | null = null
 let isPendingUpdateDownloaded = false
 
-export async function checkOtaUpdateManual(): Promise<boolean> {
-  if (__DEV__ || !Updates.isEnabled) return false
+export function promptOtaRestart() {
+  showConfirm({
+    title: i18n.t('ota.updateReadyTitle'),
+    message: i18n.t('ota.updateReadyMessage'),
+    confirmText: i18n.t('ota.restartNow'),
+    cancelText: i18n.t('ota.later'),
+    onConfirm: async () => {
+      try {
+        await Updates.reloadAsync()
+      } catch {
+        return
+      }
+    },
+  })
+}
 
+export function checkOtaUpdateManual(): Promise<OtaCheckResult> {
+  if (__DEV__ || !Updates.isEnabled) {
+    return Promise.resolve({ status: 'unsupported' })
+  }
   if (isPendingUpdateDownloaded) {
+    return Promise.resolve({ status: 'downloaded' })
+  }
+  if (otaRequest) return otaRequest
+  otaRequest = (async (): Promise<OtaCheckResult> => {
     try {
-      await Updates.reloadAsync()
-      return true
-    } catch {
-      return false
-    }
-  }
-
-  try {
-    const update = await Updates.checkForUpdateAsync()
-    if (update.isAvailable) {
+      const update = await Updates.checkForUpdateAsync()
+      if (!update.isAvailable) return { status: 'up-to-date' }
       await Updates.fetchUpdateAsync()
-      await Updates.reloadAsync()
-      return true
+      isPendingUpdateDownloaded = true
+      return { status: 'downloaded' }
+    } catch (error) {
+      return { status: 'error', error }
     }
-  } catch {
-    return false
-  }
-
-  return false
+  })().finally(() => {
+    otaRequest = null
+  })
+  return otaRequest
 }
 
 export function OtaUpdateChecker() {
-  const { isUpdatePending, isUpdateAvailable, downloadedUpdate, currentlyRunning } = Updates.useUpdates()
+  const { isUpdatePending, downloadedUpdate, currentlyRunning } =
+    Updates.useUpdates()
   const notifiedUpdateIdRef = useRef<string | null>(null)
   const isFetchingRef = useRef(false)
 
@@ -42,12 +62,7 @@ export function OtaUpdateChecker() {
     if (__DEV__ || !Updates.isEnabled || isFetchingRef.current) return
     try {
       isFetchingRef.current = true
-      const result = await Updates.checkForUpdateAsync()
-      if (result.isAvailable) {
-        await Updates.fetchUpdateAsync()
-      }
-    } catch {
-      return
+      await checkOtaUpdateManual()
     } finally {
       isFetchingRef.current = false
     }
@@ -56,27 +71,22 @@ export function OtaUpdateChecker() {
   useEffect(() => {
     if (__DEV__ || !Updates.isEnabled) return
 
-    triggerUpdateCheck()
+    void triggerUpdateCheck()
 
     const handleAppStateChange = (nextAppState: AppStateStatus) => {
       if (nextAppState === 'active') {
-        triggerUpdateCheck()
+        void triggerUpdateCheck()
       }
     }
 
-    const subscription = AppState.addEventListener('change', handleAppStateChange)
+    const subscription = AppState.addEventListener(
+      'change',
+      handleAppStateChange,
+    )
     return () => {
       subscription.remove()
     }
   }, [])
-
-  useEffect(() => {
-    if (__DEV__ || !Updates.isEnabled) return
-
-    if (isUpdateAvailable) {
-      Updates.fetchUpdateAsync().catch(() => {})
-    }
-  }, [isUpdateAvailable])
 
   useEffect(() => {
     if (__DEV__ || !Updates.isEnabled) return
@@ -94,20 +104,7 @@ export function OtaUpdateChecker() {
     }
 
     notifiedUpdateIdRef.current = pendingUpdateId
-
-    showConfirm({
-      title: i18n.t('ota.updateReadyTitle'),
-      message: i18n.t('ota.updateReadyMessage'),
-      confirmText: i18n.t('ota.restartNow'),
-      cancelText: i18n.t('ota.later'),
-      onConfirm: async () => {
-        try {
-          await Updates.reloadAsync()
-        } catch {
-          return
-        }
-      },
-    })
+    promptOtaRestart()
   }, [isUpdatePending, downloadedUpdate, currentlyRunning.updateId])
 
   return null

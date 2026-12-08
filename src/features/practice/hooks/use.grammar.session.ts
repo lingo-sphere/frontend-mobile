@@ -2,7 +2,8 @@ import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.ac
 import { AppState } from 'react-native'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { practiceKeys } from '../keys/practice.keys'
+import { practiceKeys } from '@/features/practice/keys/practice.keys'
+import { playLearningSoundEffect } from '@/lib/learning.sound.effects'
 import { grammarPracticeService } from '@/features/practice/services/grammar.practice.service'
 import { readSkillDraft, writeSkillDraft } from '@/features/practice/lib/skill.draft'
 import type {
@@ -214,6 +215,7 @@ export function useGrammarSession(session: GrammarSession, userId?: string) {
           question_index: index,
           answer,
         })
+      playLearningSoundEffect(feedback.is_correct ? 'correct' : 'incorrect')
       data.current.revision = feedback.revision
       data.current.answers[String(index)] = feedback.user_answer
       checkedRef.current = { ...checkedRef.current, [String(index)]: feedback }

@@ -1,4 +1,5 @@
 // Trình chạy phiên học từ vựng thích ứng đa chế độ trên di động với thẻ Flashcard 3D mượt mà
+import { playLearningSoundEffect } from '@/lib/learning.sound.effects'
 import { memo, useState, useEffect, useRef, useCallback, useMemo, type MutableRefObject } from 'react'
 import {
   View,
@@ -9,11 +10,13 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  AppState,
 } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { randomUUID } from 'expo-crypto'
-import { useRouter } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
+import { useSettings } from '@/features/user/store/settings.store'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 import { useTranslation } from 'react-i18next'
@@ -183,6 +186,23 @@ export function VocabularyLearningSession({
   const [isSaving, setIsSaving] = useState(false)
 
   const { playPronunciation, stop: stopAudio } = useImperativeAudioPlayer()
+  const settings = useSettings()
+  const [isForeground, setIsForeground] = useState(AppState.currentState === 'active')
+  const [isFocused, setIsFocused] = useState(false)
+  const canAutoPlay = settings.status === 'ready' && settings.data?.autoPlayAudio === true && isForeground && isFocused
+  const canAutoPlayRef = useRef(false)
+  canAutoPlayRef.current = canAutoPlay
+  useFocusEffect(useCallback(() => {
+    setIsFocused(true)
+    return () => { canAutoPlayRef.current = false; setIsFocused(false); stopAudio() }
+  }, [stopAudio]))
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') { canAutoPlayRef.current = false; stopAudio() }
+      setIsForeground(state === 'active')
+    })
+    return () => listener.remove()
+  }, [stopAudio])
   const lastAutoPlayedKeyRef = useRef<string | null>(null)
   const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -476,6 +496,7 @@ export function VocabularyLearningSession({
 
   // Tự động phát âm 1 lần duy nhất khi hiển thị câu hỏi có phát âm (Flashcard, Trắc nghiệm, Nghe & Gõ)
   useEffect(() => {
+    if (!canAutoPlay) { stopAudio(); return }
     if (isLoading || !currentQuestion || liveFeedback || reviewIndex !== null) return
     const mode = currentQuestion.mode
     const hasPronunciation =
@@ -493,7 +514,9 @@ export function VocabularyLearningSession({
 
     lastAutoPlayedKeyRef.current = autoPlayKey
     const timer = setTimeout(() => {
+      if (!canAutoPlayRef.current) return
       void playPronunciation({
+        shouldPlay: () => canAutoPlayRef.current,
         word: prompt?.word,
         accent: 'us',
         audioUrl: initialAudioUrl,
@@ -510,8 +533,10 @@ export function VocabularyLearningSession({
 
     return () => {
       clearTimeout(timer)
+      stopAudio()
     }
   }, [
+    canAutoPlay,
     autoGenerateMissingAudio,
     currentQuestion,
     isLoading,
@@ -766,6 +791,7 @@ export function VocabularyLearningSession({
         return [...prev, snapshot]
       })
 
+      playLearningSoundEffect(res.is_correct ? 'correct' : 'incorrect')
       if (res.is_correct) {
         setCorrectStreak((prev) => prev + 1)
         setWrongItems((prev) =>

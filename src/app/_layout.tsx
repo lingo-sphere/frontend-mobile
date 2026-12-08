@@ -17,6 +17,7 @@ import i18n, { initMobileLanguage } from '@/i18n/i18n.config'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { startSessionStream, stopSessionStream } from '@/services/session.stream'
 import { AppFeedbackProvider } from '@/components/ui/feedback/app.feedback.provider'
+import { useSettingsSync } from '@/features/user/hooks/use.settings.sync'
 import { usePushNotifications } from '@/features/notifications/hooks/use.push.notifications'
 import { posthog, identifyUser, resetUser, trackScreen } from '@/lib/posthog'
 import { ensurePlaybackAudioMode } from '@/lib/audio.playback'
@@ -78,6 +79,7 @@ function NavigationWatcher() {
 }
 
 function PushNotificationWatcher() {
+  useSettingsSync()
   usePushNotifications()
   return null
 }

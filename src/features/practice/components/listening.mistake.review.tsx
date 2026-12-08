@@ -5,8 +5,9 @@ import { Image, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import { useTheme } from '@/contexts/theme.context'
 import { useWritingImage } from '@/features/practice/hooks/use.writing.image'
-import type { UserMistakeItem } from '../types/mistake'
+import type { UserMistakeItem } from '@/features/practice/types/mistake'
 import { ensurePlaybackAudioMode } from '@/lib/audio.playback'
+import { playLearningSoundEffect } from '@/lib/learning.sound.effects'
 import { Action, Notice } from '@/features/practice/components/practice.ui'
 
 const normalize = (s: string) =>
@@ -76,6 +77,7 @@ export function ListeningMistakeReview({
     try {
       setError('')
       await onReview(correct, JSON.stringify(answers))
+      playLearningSoundEffect(correct ? 'correct' : 'incorrect')
       setRevealed(true)
     } catch {
       setError(lt('Chưa lưu được kết quả ôn tập. Hãy thử lại.'))

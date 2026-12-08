@@ -1,6 +1,9 @@
 // Modal luyện tập phát âm IPA tương tác đa dạng (Minimal Pair, Word to Sound, Sound Perception)
+import { playLearningSoundEffect } from '@/lib/learning.sound.effects'
+import { useSettings } from '@/features/user/store/settings.store'
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
+  AppState,
   View,
   Text,
   TouchableOpacity,
@@ -186,6 +189,9 @@ export function IpaPracticeModal({
     return { minimalPair: [], multipleChoice: [] }
   }, [currentEx, currentIndex])
 
+  const { status: settingsStatus, data: settingsData } = useSettings()
+  const autoPlayAudio =
+    settingsStatus === 'ready' && settingsData?.autoPlayAudio === true
   const getPromptAudioUrl = useCallback(() => currentEx?.prompt_audio_url || currentEx?.audio_id, [currentEx])
   const playPrompt = useCallback((replay = false) => {
     if (!currentEx) return
@@ -196,10 +202,25 @@ export function IpaPracticeModal({
     })
   }, [currentEx, getPromptAudioUrl, playPronunciation])
   useEffect(() => {
-    if (!visible || !currentEx || isCompleted) return
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') stop()
+    })
+    return () => {
+      subscription.remove()
+      stop()
+    }
+  }, [stop])
+  useEffect(() => {
+    if (!visible || !currentEx || isCompleted || !autoPlayAudio) {
+      stop()
+      return
+    }
     const timer = setTimeout(() => playPrompt(), 400)
-    return () => clearTimeout(timer)
-  }, [visible, currentEx, isCompleted, playPrompt])
+    return () => {
+      clearTimeout(timer)
+      stop()
+    }
+  }, [visible, currentEx, isCompleted, autoPlayAudio, playPrompt, stop])
 
   // Chọn đáp án
   const handleSelectOption = async (option: string) => {
@@ -222,6 +243,7 @@ export function IpaPracticeModal({
       })
       if (request !== generation.current) return
       if (typeof response.is_correct !== 'boolean') throw new Error('Invalid grading response')
+      playLearningSoundEffect(response.is_correct ? 'correct' : 'incorrect')
       setIsCorrect(response.is_correct)
       setRevealedAnswer(response.correct_answer || '')
       setIsAnswered(true)

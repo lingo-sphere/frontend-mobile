@@ -1,5 +1,6 @@
 import { listeningText as lt } from '@/features/practice/lib/listening.text'
 // Không gian làm bài luyện nghe (TOEIC Part 1–4 & Nghe chép chính tả) với trình phát Studio và thanh nộp bài cố định ở đáy
+import { playLearningSoundEffect } from '@/lib/learning.sound.effects'
 import { usePreventRemove } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
@@ -83,6 +84,7 @@ function DictationInput({
         .checkBlank(sessionId, blank.key, normalized)
         .then((result) => {
           if (active) {
+            playLearningSoundEffect(result.is_correct ? 'correct' : 'incorrect')
             setFeedback({ answer: normalized, correct: result.is_correct })
             setError(false)
           }

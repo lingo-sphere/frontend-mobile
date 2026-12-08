@@ -12,7 +12,6 @@ export const STORAGE_KEYS = {
   LANGUAGE: 'i18nextLng',
   I18N_LNG: 'i18nextLng',
   USER_NOTES: 'lingosphere_user_notes',
-  USER_PREFERENCES: 'lingosphere_user_preferences',
   WISHLIST: 'lingosphere-user-wishlist',
   PENDING_ORDER: 'lingo_payment_pending_order',
 } as const

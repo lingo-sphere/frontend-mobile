@@ -1,5 +1,6 @@
 // Component bọc toàn cục cung cấp giao diện phản hồi người dùng (Toast, Alert Dialog, Session Kickout Modal, App Update Modal, OTA Update và Streak Modal)
 import React from 'react'
+import { LearningSoundEffects } from '@/components/ui/feedback/learning.sound.effects'
 import { AppToast } from '@/components/ui/feedback/app.toast'
 import { AppAlertDialog } from '@/components/ui/feedback/app.alert.dialog'
 import { SessionKickoutModal } from '@/components/ui/feedback/session.kickout.modal'
@@ -19,6 +20,7 @@ export function AppFeedbackProvider({ children }: AppFeedbackProviderProps) {
       {children}
       <CartFlyOverlay />
       <WishlistFlyOverlay />
+      <LearningSoundEffects />
       <AppToast />
       <AppAlertDialog />
       <SessionKickoutModal />

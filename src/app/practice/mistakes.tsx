@@ -14,6 +14,7 @@ import {
   useSpeakingMistakesQuery,
 } from '@/features/practice/hooks/use.mistake.query'
 import { TopicDrillModal } from '@/features/practice/components/topic.drill.modal'
+import { playLearningSoundEffect } from '@/lib/learning.sound.effects'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { useWritingSrsQuery } from '@/features/practice/hooks/use.writing.srs'
 import { MistakeStatus, type UserMistakeItem } from '@/features/practice/types/mistake'
@@ -181,10 +182,13 @@ export default function MistakesScreen() {
         mistakeId: item._id,
         payload: { is_correct: isCorrect, user_answer: answer },
       })
+      const resolvedCorrect =
+        typeof res?.is_correct === 'boolean' ? res.is_correct : isCorrect
+      playLearningSoundEffect(resolvedCorrect ? 'correct' : 'incorrect')
       setFeedbacks((prev) => ({
         ...prev,
         [item._id]: {
-          isCorrect: typeof res?.is_correct === 'boolean' ? res.is_correct : isCorrect,
+          isCorrect: resolvedCorrect,
           answer,
           nextDueAt: res?.next_due_at,
         },
