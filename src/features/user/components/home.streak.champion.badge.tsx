@@ -120,24 +120,28 @@ export function HomeStreakChampionBadge({
     <>
       <View
         style={{
+          flex: 2,
           flexDirection: 'row',
           alignItems: 'center',
-          marginHorizontal: 6,
         }}
       >
         <View
           style={{
             width: 1,
-            height: 44,
+            height: 48,
             backgroundColor: 'rgba(255, 255, 255, 0.12)',
-            marginRight: 10,
           }}
         />
 
         <TouchableOpacity
           onPress={() => openModalOnTab('streak')}
           activeOpacity={0.85}
-          style={{ alignItems: 'center', width: 82 }}
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 4,
+          }}
         >
           <View style={{ position: 'relative', alignItems: 'center', justifyContent: 'center', paddingTop: 10, paddingBottom: 8 }}>
             <Animated.View
@@ -251,12 +255,13 @@ export function HomeStreakChampionBadge({
 
           <Text
             style={{
-              fontSize: 8.5,
+              fontSize: 9,
               fontWeight: '900',
               color: '#FDE68A',
-              letterSpacing: 0.5,
+              letterSpacing: 0.4,
               textTransform: 'uppercase',
-              marginTop: 2,
+              textAlign: 'center',
+              marginTop: 3,
             }}
             numberOfLines={1}
           >
@@ -264,9 +269,10 @@ export function HomeStreakChampionBadge({
           </Text>
           <Text
             style={{
-              fontSize: 10,
+              fontSize: 10.5,
               fontWeight: '700',
-              color: 'rgba(255, 255, 255, 0.88)',
+              color: 'rgba(255, 255, 255, 0.9)',
+              textAlign: 'center',
               marginTop: 1,
             }}
             numberOfLines={1}
@@ -282,16 +288,20 @@ export function HomeStreakChampionBadge({
         <View
           style={{
             width: 1,
-            height: 44,
+            height: 48,
             backgroundColor: 'rgba(255, 255, 255, 0.12)',
-            marginHorizontal: 8,
           }}
         />
 
         <TouchableOpacity
           onPress={() => openModalOnTab('study_time')}
           activeOpacity={0.85}
-          style={{ alignItems: 'center', width: 82 }}
+          style={{
+            flex: 1,
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingHorizontal: 4,
+          }}
         >
           <View
             style={{
@@ -302,6 +312,16 @@ export function HomeStreakChampionBadge({
               paddingBottom: 8,
             }}
           >
+            <View
+              style={{
+                position: 'absolute',
+                top: 6,
+                width: 62,
+                height: 62,
+                borderRadius: 31,
+                backgroundColor: 'rgba(56, 189, 248, 0.16)',
+              }}
+            />
             <View
               style={{
                 position: 'absolute',
@@ -408,12 +428,13 @@ export function HomeStreakChampionBadge({
 
           <Text
             style={{
-              fontSize: 8.5,
+              fontSize: 9,
               fontWeight: '900',
               color: '#BAE6FD',
-              letterSpacing: 0.5,
+              letterSpacing: 0.4,
               textTransform: 'uppercase',
-              marginTop: 2,
+              textAlign: 'center',
+              marginTop: 3,
             }}
             numberOfLines={1}
           >
@@ -421,9 +442,10 @@ export function HomeStreakChampionBadge({
           </Text>
           <Text
             style={{
-              fontSize: 10,
+              fontSize: 10.5,
               fontWeight: '700',
-              color: 'rgba(255, 255, 255, 0.88)',
+              color: 'rgba(255, 255, 255, 0.9)',
+              textAlign: 'center',
               marginTop: 1,
             }}
             numberOfLines={1}

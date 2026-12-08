@@ -298,43 +298,55 @@ export default function DashboardScreen() {
         <View
           style={{
             backgroundColor: heroBgColor,
-            borderRadius: 22,
+            borderRadius: 24,
             borderCurve: 'continuous',
-            paddingHorizontal: 16,
+            paddingHorizontal: 10,
             paddingVertical: 16,
             borderWidth: 1,
             borderColor: isDark ? 'rgba(129, 140, 248, 0.25)' : 'rgba(255, 255, 255, 0.08)',
           }}
         >
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                paddingHorizontal: 4,
+              }}
+            >
               <View
                 style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 14,
+                  width: 38,
+                  height: 38,
+                  borderRadius: 13,
                   borderCurve: 'continuous',
                   backgroundColor: 'rgba(249, 115, 22, 0.16)',
+                  borderWidth: 1,
+                  borderColor: 'rgba(251, 146, 60, 0.28)',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Flame size={21} color="#FB923C" strokeWidth={2.1} />
+                <Flame size={20} color="#FB923C" strokeWidth={2.1} />
               </View>
               <View style={{ flexShrink: 1 }}>
                 <Text
                   style={{
-                    fontSize: 24,
+                    fontSize: 22,
                     fontWeight: '900',
                     color: '#ffffff',
                     letterSpacing: -0.5,
+                    lineHeight: 25,
                     fontVariant: ['tabular-nums'],
                   }}
                 >
                   {streakCount}
                 </Text>
                 <Text
-                  style={{ fontSize: 11, fontWeight: '600', color: '#FDBA74' }}
+                  style={{ fontSize: 10.5, fontWeight: '700', color: '#FDBA74' }}
                   numberOfLines={1}
                 >
                   {t('dashboard.dayStreakTitle')}

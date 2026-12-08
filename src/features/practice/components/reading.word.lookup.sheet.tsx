@@ -10,6 +10,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import { vocabularyKeys } from '@/features/vocabulary/keys/vocabulary.keys'
 import { vocabularyService, type LookupResultItem } from '@/features/vocabulary/services/vocabulary.service'
+import { normalizeIpaPronunciation } from '@/features/vocabulary/lib/meaning.presentation'
 import { useTheme } from '@/contexts/theme.context'
 
 export function cleanReadingWord(raw: string): string {
@@ -142,7 +143,7 @@ export function ReadingWordLookupSheet({
                           </Text>
                         ) : null}
                       </Text>
-                      {item.ipa ? <Text className="text-xs text-textSecondary">/{item.ipa.replace(/^\/|\/$/g, '')}/</Text> : null}
+                      {normalizeIpaPronunciation(item.ipa, item.word) ? <Text className="text-xs text-textSecondary font-mono">/{normalizeIpaPronunciation(item.ipa, item.word)}/</Text> : null}
                     </View>
                     <TouchableOpacity
                       accessibilityLabel={vi ? 'Nghe phát âm' : 'Play pronunciation'}

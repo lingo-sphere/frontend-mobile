@@ -1,4 +1,4 @@
-// Modal xem chi tiết mục từ vựng: phát âm US/UK (kèm auto-generate), nghĩa, ví dụ, đồng/trái nghĩa và lưu từng nghĩa vào Sổ tay
+// Modal xem chi tiết mục từ vựng đồng bộ hoàn toàn hợp đồng dữ liệu và trải nghiệm với Web.
 import { useEffect, useState } from 'react'
 import {
   View,
@@ -8,15 +8,28 @@ import {
   ActivityIndicator,
 } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { Volume2, Bookmark } from 'lucide-react-native'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  BookOpen,
+  Bookmark,
+  BookmarkCheck,
+  LogIn,
+  Star,
+  Volume2,
+} from 'lucide-react-native'
 import { AppModal } from '@/components/ui/modal/app.modal'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import { showToast } from '@/components/ui/feedback/feedback.service'
+import { vocabularyKeys } from '@/features/vocabulary/keys/vocabulary.keys'
 import {
   vocabularyService,
   type LexicalItemDetail,
 } from '@/features/vocabulary/services/vocabulary.service'
+import {
+  getMeaningPresentation,
+  normalizeIpaPronunciation,
+} from '@/features/vocabulary/lib/meaning.presentation'
 
 interface VocabularyDetailModalProps {
   visible: boolean
@@ -24,48 +37,6 @@ interface VocabularyDetailModalProps {
   userId?: string
   onClose: () => void
   onSavedChange?: (wordId: string, hasAnySaved: boolean) => void
-}
-
-interface NormalizedMeaning {
-  index: number
-  partOfSpeech: string
-  definition: string
-  examples: Array<{ en: string; vi: string }>
-  synonyms: string[]
-  antonyms: string[]
-  patterns: string[]
-}
-
-function normalizeMeanings(detail: LexicalItemDetail): NormalizedMeaning[] {
-  if (Array.isArray(detail.meanings) && detail.meanings.length > 0) {
-    return detail.meanings.map((m, index) => ({
-      index,
-      partOfSpeech: m.part_of_speech || m.pos || '',
-      definition: m.meaning_vi || m.definition || '',
-      examples: Array.isArray(m.examples)
-        ? m.examples.map((ex) => ({ en: ex.en || ex.e || '', vi: ex.vi || ex.v || '' })).filter((ex) => ex.en)
-        : [],
-      synonyms: Array.isArray(m.synonyms) ? m.synonyms : [],
-      antonyms: Array.isArray(m.antonyms) ? m.antonyms : [],
-      patterns: Array.isArray(m.usage_patterns) ? m.usage_patterns : [],
-    }))
-  }
-
-  if (Array.isArray(detail.m) && detail.m.length > 0) {
-    return detail.m.map((m, index) => ({
-      index,
-      partOfSpeech: m.p || '',
-      definition: m.d || '',
-      examples: Array.isArray(m.ex)
-        ? m.ex.map((ex) => ({ en: ex.e || '', vi: ex.v || '' })).filter((ex) => ex.en)
-        : [],
-      synonyms: Array.isArray(m.syn) ? m.syn : [],
-      antonyms: Array.isArray(m.ant) ? m.ant : [],
-      patterns: Array.isArray(m.pat) ? m.pat : [],
-    }))
-  }
-
-  return []
 }
 
 export function VocabularyDetailModal({
@@ -76,21 +47,25 @@ export function VocabularyDetailModal({
   onSavedChange,
 }: VocabularyDetailModalProps) {
   const { t, i18n } = useTranslation()
-  const isEn = i18n.language === 'en'
-  const { playPronunciation } = useImperativeAudioPlayer()
+  const { colors } = useTheme()
+  const queryClient = useQueryClient()
+  const isEn = i18n.language.startsWith('en')
+  const { playPronunciation, stop } = useImperativeAudioPlayer()
 
   const [detail, setDetail] = useState<LexicalItemDetail | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [savedIndices, setSavedIndices] = useState<Set<number>>(new Set())
   const [togglingIndex, setTogglingIndex] = useState<number | null>(null)
-  const [audioLoadingAccent, setAudioLoadingAccent] = useState<'us' | 'uk' | null>(null)
+  const [playingAccent, setPlayingAccent] = useState<'us' | 'uk' | null>(null)
 
   useEffect(() => {
     if (!visible || !wordId) {
+      stop()
       setDetail(null)
       setSavedIndices(new Set())
       setLoadError(false)
+      setPlayingAccent(null)
       return
     }
 
@@ -118,34 +93,39 @@ export function VocabularyDetailModal({
 
     return () => {
       cancelled = true
+      stop()
     }
-  }, [visible, wordId, userId])
+  }, [visible, wordId, userId, stop])
 
-  const wordText = detail?.word || detail?.w || ''
-  const ipaText = detail?.ipa || detail?.p || ''
-  const cefrText = detail?.cefr_level || detail?.cefr || detail?.l || ''
-  const audioUs = detail?.audio_url_us || detail?.us
-  const audioUk = detail?.audio_url_uk || detail?.uk
+  const wordText = detail?.word ?? ''
+  const ipaText = normalizeIpaPronunciation(detail?.pronunciation, detail?.word)
+  const cefrText = detail?.cefr_level ?? ''
+  const lexicalType = detail?.lexical_type ?? ''
+  const meanings = detail?.meanings ?? []
 
   const handlePlayAudio = async (accent: 'us' | 'uk') => {
-    if (!wordText) return
-    const existingUrl = accent === 'uk' ? audioUk : audioUs
+    if (!detail || !wordText) return
+    const existingUrl =
+      accent === 'uk' ? detail.audio_url_uk : detail.audio_url_us
 
     const generateAudio = async (): Promise<string | undefined> => {
       const generated = await vocabularyService.autoGenerateAudio({
-        lexical_item_id: detail?._id || detail?.id || wordId || undefined,
+        lexical_item_id: detail._id || detail.id || wordId || undefined,
         word: wordText,
         accent,
         cefr_level: cefrText || 'B1',
       })
-      const newUrl = accent === 'uk' ? generated.audio_url_uk : generated.audio_url_us
+      const newUrl =
+        accent === 'uk' ? generated.audio_url_uk : generated.audio_url_us
       if (newUrl) {
         setDetail((prev) =>
           prev
             ? {
                 ...prev,
-                audio_url_us: accent === 'us' ? newUrl : prev.audio_url_us,
-                audio_url_uk: accent === 'uk' ? newUrl : prev.audio_url_uk,
+                audio_url_us:
+                  generated.audio_url_us || prev.audio_url_us,
+                audio_url_uk:
+                  generated.audio_url_uk || prev.audio_url_uk,
               }
             : prev,
         )
@@ -153,29 +133,28 @@ export function VocabularyDetailModal({
       return newUrl
     }
 
-    if (existingUrl) {
-      await playPronunciation({
-        word: wordText,
-        accent,
-        audioUrl: existingUrl,
-        onMissingAudio: generateAudio,
-      })
-      return
-    }
-
-    setAudioLoadingAccent(accent)
+    setPlayingAccent(accent)
     try {
-      const newUrl = await generateAudio()
-      await playPronunciation({ word: wordText, accent, audioUrl: newUrl })
+      if (existingUrl) {
+        await playPronunciation({
+          word: wordText,
+          accent,
+          audioUrl: existingUrl,
+          onMissingAudio: generateAudio,
+        })
+      } else {
+        const newUrl = await generateAudio()
+        await playPronunciation({ word: wordText, accent, audioUrl: newUrl })
+      }
     } catch {
       await playPronunciation({ word: wordText, accent })
     } finally {
-      setAudioLoadingAccent(null)
+      setPlayingAccent(null)
     }
   }
 
   const handleToggleSaveMeaning = async (meaningIndex: number) => {
-    if (!userId || !wordId) {
+    if (!userId || !wordId || !detail) {
       showToast({
         title: t('auth.login'),
         message: t('vocabExtra.loginToSave'),
@@ -184,13 +163,22 @@ export function VocabularyDetailModal({
       return
     }
 
+    const lexicalItemId = detail._id || detail.id || wordId
     const currentlySaved = savedIndices.has(meaningIndex)
     setTogglingIndex(meaningIndex)
     try {
       if (currentlySaved) {
-        await vocabularyService.unsaveVocabulary(userId, wordId, meaningIndex)
+        await vocabularyService.unsaveVocabulary(
+          userId,
+          lexicalItemId,
+          meaningIndex,
+        )
       } else {
-        await vocabularyService.saveVocabulary(userId, wordId, meaningIndex)
+        await vocabularyService.saveVocabulary(
+          userId,
+          lexicalItemId,
+          meaningIndex,
+        )
       }
       setSavedIndices((prev) => {
         const next = new Set(prev)
@@ -201,6 +189,21 @@ export function VocabularyDetailModal({
         }
         onSavedChange?.(wordId, next.size > 0)
         return next
+      })
+      void queryClient.invalidateQueries({ queryKey: vocabularyKeys.all })
+      void queryClient.invalidateQueries({
+        queryKey: ['vocabulary', 'saved', 'summary', userId],
+      })
+      showToast({
+        type: 'success',
+        title: wordText,
+        message: currentlySaved
+          ? isEn
+            ? `Unsaved meaning #${meaningIndex + 1}`
+            : `Đã bỏ lưu nghĩa #${meaningIndex + 1}`
+          : isEn
+            ? `Saved meaning #${meaningIndex + 1}`
+            : `Đã lưu nghĩa #${meaningIndex + 1}`,
       })
     } catch {
       showToast({
@@ -213,36 +216,47 @@ export function VocabularyDetailModal({
     }
   }
 
-  const meanings = detail ? normalizeMeanings(detail) : []
-
   return (
     <AppModal
       visible={visible}
       onClose={onClose}
       title={wordText || t('vocabExtra.lookupDetailTitle')}
       subtitle={ipaText ? `/${ipaText}/` : undefined}
-      maxWidth={460}
+      maxWidth={480}
     >
       {isLoading ? (
-        <View className="py-10 items-center justify-center">
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+        <View className="py-12 items-center justify-center">
+          <ActivityIndicator size="large" color={colors.primary} />
           <Text className="text-xs text-textSecondary mt-2">
             {t('vocabExtra.lookingUpDict')}
           </Text>
         </View>
       ) : loadError || !detail ? (
-        <View className="py-8 items-center justify-center">
+        <View className="py-10 items-center justify-center gap-2">
+          <BookOpen size={36} color={colors.textTertiary} />
           <Text className="text-xs font-semibold text-textSecondary text-center">
             {t('vocabExtra.lookupFailed')}
           </Text>
         </View>
       ) : (
-        <ScrollView style={{ maxHeight: 440 }} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          style={{ maxHeight: 460 }}
+          showsVerticalScrollIndicator={false}
+        >
           <View className="flex-row flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-border/70">
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row flex-wrap items-center gap-2">
               {cefrText ? (
-                <View className="bg-successSoft px-2.5 py-1 rounded-lg border border-success/20">
-                  <Text className="text-[11px] font-black text-success">{cefrText}</Text>
+                <View className="bg-primarySoft px-2.5 py-1 rounded-full border border-primary/20">
+                  <Text className="text-[11px] font-black text-primary">
+                    {cefrText}
+                  </Text>
+                </View>
+              ) : null}
+              {lexicalType ? (
+                <View className="bg-surfaceSubtle px-2.5 py-1 rounded-full border border-border">
+                  <Text className="text-[11px] font-bold text-textSecondary">
+                    {lexicalType}
+                  </Text>
                 </View>
               ) : null}
               <Text className="text-xs text-textTertiary font-medium">
@@ -252,119 +266,254 @@ export function VocabularyDetailModal({
 
             <View className="flex-row items-center gap-2">
               {(['us', 'uk'] as const).map((accent) => {
-                const busy = audioLoadingAccent === accent
+                const busy = playingAccent === accent
                 return (
                   <TouchableOpacity
                     key={accent}
                     onPress={() => void handlePlayAudio(accent)}
                     disabled={busy}
-                    className="flex-row items-center gap-1 bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20"
+                    className={`flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl border ${
+                      busy
+                        ? 'bg-primary border-primary'
+                        : 'bg-primarySoft border-primary/20'
+                    }`}
                     activeOpacity={0.75}
                   >
                     {busy ? (
-                      <ActivityIndicator size="small" color={theme.colors.primary} />
+                      <ActivityIndicator
+                        size="small"
+                        color={colors.primaryForeground}
+                      />
                     ) : (
-                      <Volume2 size={14} color={theme.colors.primary} />
+                      <Volume2 size={14} color={colors.primary} />
                     )}
-                    <Text className="text-[11px] font-black text-primary uppercase">{accent}</Text>
+                    <Text
+                      className={`text-[11px] font-black ${
+                        busy ? 'text-primaryForeground' : 'text-primary'
+                      }`}
+                    >
+                      {accent === 'us' ? 'en-US' : 'en-UK'}
+                    </Text>
                   </TouchableOpacity>
                 )
               })}
             </View>
           </View>
 
-          <View className="gap-3">
-            {meanings.map((m) => {
-              const isSaved = savedIndices.has(m.index)
-              const isToggling = togglingIndex === m.index
+          {ipaText ? (
+            <View className="rounded-xl bg-surfaceSubtle border border-border/60 px-3.5 py-2.5 mb-3">
+              <Text className="font-mono text-base font-semibold text-primary">
+                /{ipaText}/
+              </Text>
+            </View>
+          ) : null}
 
-              return (
-                <View
-                  key={m.index}
-                  className="bg-surfaceSubtle rounded-2xl p-3.5 border border-border/70"
-                >
-                  <View className="flex-row items-start justify-between gap-2">
-                    <View className="flex-1">
-                      {m.partOfSpeech ? (
-                        <View className="self-start bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20 mb-1.5">
-                          <Text className="text-[10px] font-extrabold text-primary">
-                            {m.partOfSpeech}
+          {meanings.length === 0 ? (
+            <View className="py-10 items-center justify-center gap-2">
+              <BookOpen size={36} color={colors.textTertiary} />
+              <Text className="text-xs text-textSecondary">
+                {isEn
+                  ? 'No meanings found for this word'
+                  : 'Không tìm thấy nghĩa của từ này'}
+              </Text>
+            </View>
+          ) : (
+            <View className="gap-3 pb-2">
+              {meanings.map((meaning, idx) => {
+                const isSaved = savedIndices.has(idx)
+                const isToggling = togglingIndex === idx
+                const presentation = getMeaningPresentation(
+                  meaning,
+                  idx === 0 ? detail.usage_patterns : [],
+                )
+                const examples = (meaning.examples ?? []).filter((ex) =>
+                  Boolean(ex.sentence_en?.trim()),
+                )
+                const synonyms = meaning.synonyms ?? []
+                const antonyms = meaning.antonyms ?? []
+
+                return (
+                  <View
+                    key={idx}
+                    className={`rounded-2xl p-3.5 border ${
+                      meaning.is_primary
+                        ? 'bg-primarySoft/35 border-primary/35'
+                        : 'bg-surfaceSubtle border-border/70'
+                    }`}
+                  >
+                    <View className="flex-row items-start justify-between gap-2 mb-2">
+                      <View className="flex-row flex-wrap items-center gap-1.5 flex-1">
+                        {meaning.part_of_speech ? (
+                          <View className="bg-primarySoft px-2.5 py-0.5 rounded-full border border-primary/20">
+                            <Text className="text-[11px] font-extrabold text-primary">
+                              {meaning.part_of_speech}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {meaning.cefr_level ? (
+                          <View className="bg-surface px-2 py-0.5 rounded-full border border-border">
+                            <Text className="text-[10px] font-bold text-textSecondary">
+                              {meaning.cefr_level}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {meaning.is_primary ? (
+                          <View className="flex-row items-center gap-1 bg-warningSoft px-2 py-0.5 rounded-full">
+                            <Star size={10} color={colors.warning} />
+                            <Text className="text-[10px] font-bold text-warning">
+                              {isEn ? 'Primary' : 'Nghĩa chính'}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+
+                      {userId ? (
+                        <TouchableOpacity
+                          onPress={() => void handleToggleSaveMeaning(idx)}
+                          disabled={isToggling}
+                          className={`flex-row items-center gap-1 px-2.5 py-1.5 rounded-full border ${
+                            isSaved
+                              ? 'bg-primary border-primary'
+                              : 'bg-surface border-border'
+                          }`}
+                          activeOpacity={0.75}
+                        >
+                          {isToggling ? (
+                            <ActivityIndicator
+                              size="small"
+                              color={
+                                isSaved
+                                  ? colors.primaryForeground
+                                  : colors.primary
+                              }
+                            />
+                          ) : isSaved ? (
+                            <BookmarkCheck
+                              size={13}
+                              color={colors.primaryForeground}
+                            />
+                          ) : (
+                            <Bookmark size={13} color={colors.primary} />
+                          )}
+                          <Text
+                            className={`text-[11px] font-bold ${
+                              isSaved
+                                ? 'text-primaryForeground'
+                                : 'text-textSecondary'
+                            }`}
+                          >
+                            {isSaved
+                              ? isEn
+                                ? 'Saved'
+                                : 'Đã lưu'
+                              : isEn
+                                ? 'Save'
+                                : 'Lưu'}
                           </Text>
-                        </View>
-                      ) : null}
-                      <Text className="text-sm font-bold text-textPrimary leading-5">
-                        {m.definition}
-                      </Text>
-                    </View>
-
-                    <TouchableOpacity
-                      onPress={() => void handleToggleSaveMeaning(m.index)}
-                      disabled={isToggling}
-                      className={`w-9 h-9 rounded-xl items-center justify-center border ${
-                        isSaved ? 'bg-primary border-primary' : 'bg-surface border-border'
-                      }`}
-                      activeOpacity={0.75}
-                    >
-                      {isToggling ? (
-                        <ActivityIndicator
-                          size="small"
-                          color={isSaved ? '#ffffff' : theme.colors.primary}
-                        />
+                        </TouchableOpacity>
                       ) : (
-                        <Bookmark
-                          size={15}
-                          color={isSaved ? '#ffffff' : theme.colors.primary}
-                          fill={isSaved ? '#ffffff' : 'transparent'}
-                        />
-                      )}
-                    </TouchableOpacity>
-                  </View>
-
-                  {m.examples.length > 0 ? (
-                    <View className="mt-2.5 bg-surface rounded-xl p-2.5 border border-border/60 gap-1.5">
-                      {m.examples.slice(0, 3).map((ex, idx) => (
-                        <View key={idx}>
-                          <Text className="text-xs italic text-textPrimary leading-4">"{ex.en}"</Text>
-                          {ex.vi ? (
-                            <Text className="text-[11px] text-textTertiary mt-0.5">{ex.vi}</Text>
-                          ) : null}
+                        <View className="flex-row items-center gap-1 bg-surface px-2.5 py-1 rounded-full border border-border">
+                          <LogIn size={12} color={colors.textTertiary} />
+                          <Text className="text-[10px] font-semibold text-textTertiary">
+                            {isEn ? 'Login' : 'Đăng nhập'}
+                          </Text>
                         </View>
-                      ))}
+                      )}
                     </View>
-                  ) : null}
 
-                  {m.synonyms.length > 0 || m.antonyms.length > 0 || m.patterns.length > 0 ? (
-                    <View className="mt-2.5 gap-1">
-                      {m.synonyms.length > 0 ? (
-                        <Text className="text-[11px] text-textSecondary">
-                          <Text className="font-bold text-textPrimary">
-                            {isEn ? 'Synonyms: ' : 'Đồng nghĩa: '}
-                          </Text>
-                          {m.synonyms.join(', ')}
+                    {presentation.definition ? (
+                      <Text className="text-sm font-bold text-textPrimary leading-5">
+                        {presentation.definition}
+                      </Text>
+                    ) : null}
+
+                    {presentation.english ? (
+                      <Text className="text-xs text-textSecondary mt-1 leading-5">
+                        {presentation.english}
+                      </Text>
+                    ) : null}
+
+                    {presentation.patterns.length > 0 ? (
+                      <View className="mt-2.5 gap-0.5">
+                        <Text className="text-[11px] font-bold text-textTertiary">
+                          {isEn ? 'Usage:' : 'Cấu trúc:'}
                         </Text>
-                      ) : null}
-                      {m.antonyms.length > 0 ? (
-                        <Text className="text-[11px] text-textSecondary">
-                          <Text className="font-bold text-textPrimary">
-                            {isEn ? 'Antonyms: ' : 'Trái nghĩa: '}
-                          </Text>
-                          {m.antonyms.join(', ')}
+                        <Text className="text-xs text-textSecondary leading-5">
+                          {presentation.patterns.join('; ')}
                         </Text>
-                      ) : null}
-                      {m.patterns.length > 0 ? (
-                        <Text className="text-[11px] text-textSecondary">
-                          <Text className="font-bold text-textPrimary">
-                            {isEn ? 'Usage: ' : 'Cấu trúc: '}
-                          </Text>
-                          {m.patterns.join(' • ')}
+                      </View>
+                    ) : null}
+
+                    {synonyms.length > 0 || antonyms.length > 0 ? (
+                      <View className="mt-2.5 gap-2">
+                        {synonyms.length > 0 ? (
+                          <View className="gap-1">
+                            <Text className="text-[11px] font-bold text-textTertiary">
+                              {isEn ? 'Synonyms:' : 'Đồng nghĩa:'}
+                            </Text>
+                            <View className="flex-row flex-wrap gap-1.5">
+                              {synonyms.slice(0, 5).map((syn, synIdx) => (
+                                <View
+                                  key={synIdx}
+                                  className="bg-primarySoft px-2 py-0.5 rounded-md"
+                                >
+                                  <Text className="text-[11px] font-semibold text-primary">
+                                    {syn}
+                                  </Text>
+                                </View>
+                              ))}
+                            </View>
+                          </View>
+                        ) : null}
+                        {antonyms.length > 0 ? (
+                          <View className="gap-1">
+                            <Text className="text-[11px] font-bold text-textTertiary">
+                              {isEn ? 'Antonyms:' : 'Trái nghĩa:'}
+                            </Text>
+                            <View className="flex-row flex-wrap gap-1.5">
+                              {antonyms.slice(0, 5).map((ant, antIdx) => (
+                                <View
+                                  key={antIdx}
+                                  className="bg-errorSoft px-2 py-0.5 rounded-md"
+                                >
+                                  <Text className="text-[11px] font-semibold text-error">
+                                    {ant}
+                                  </Text>
+                                </View>
+                              ))}
+                            </View>
+                          </View>
+                        ) : null}
+                      </View>
+                    ) : null}
+
+                    {examples.length > 0 ? (
+                      <View className="mt-3 gap-1.5">
+                        <Text className="text-[11px] font-bold text-textTertiary">
+                          {isEn ? 'Examples:' : 'Ví dụ:'}
                         </Text>
-                      ) : null}
-                    </View>
-                  ) : null}
-                </View>
-              )
-            })}
-          </View>
+                        {examples.slice(0, 2).map((ex, exIdx) => (
+                          <View
+                            key={exIdx}
+                            className="bg-surface rounded-xl px-3 py-2 border-l-4 border-primary/60"
+                          >
+                            <Text className="text-xs italic text-textPrimary leading-5">
+                              &quot;{ex.sentence_en}&quot;
+                            </Text>
+                            {ex.sentence_vi ? (
+                              <Text className="text-[11px] text-textSecondary mt-0.5 leading-4">
+                                {ex.sentence_vi}
+                              </Text>
+                            ) : null}
+                          </View>
+                        ))}
+                      </View>
+                    ) : null}
+                  </View>
+                )
+              })}
+            </View>
+          )}
         </ScrollView>
       )}
     </AppModal>

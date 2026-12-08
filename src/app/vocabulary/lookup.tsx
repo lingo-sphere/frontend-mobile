@@ -1,4 +1,4 @@
-// Màn hình tra cứu từ điển nhanh và lưu vào sổ tay từ vựng trên ứng dụng di động
+// Màn hình tra cứu từ điển nhanh đồng bộ trải nghiệm tìm kiếm, lịch sử và chi tiết từ vựng với Web.
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -12,27 +12,37 @@ import {
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
+import { useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   Search,
   Bookmark,
+  BookmarkCheck,
   Clock,
   Trash2,
   BookOpen,
   Volume2,
+  X,
+  RefreshCw,
 } from 'lucide-react-native'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
+import { vocabularyKeys } from '@/features/vocabulary/keys/vocabulary.keys'
 import {
   vocabularyService,
   type LookupResultItem,
+  type SearchHistoryItem,
 } from '@/features/vocabulary/services/vocabulary.service'
 import { VocabularyDetailModal } from '@/features/vocabulary/components/vocabulary.detail.modal'
+import { normalizeIpaPronunciation } from '@/features/vocabulary/lib/meaning.presentation'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 
 export default function DictionaryLookupScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const { colors } = useTheme()
+  const queryClient = useQueryClient()
+  const isEn = i18n.language.startsWith('en')
   const user = useAuthStore((state) => state.user)
   const userId = user?.user_id
 
@@ -41,51 +51,63 @@ export default function DictionaryLookupScreen() {
   const [results, setResults] = useState<LookupResultItem[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [lookupError, setLookupError] = useState(false)
-  const [history, setHistory] = useState<string[]>([])
+  const [retryCount, setRetryCount] = useState(0)
+  const [history, setHistory] = useState<SearchHistoryItem[]>([])
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
   const [savingId, setSavingId] = useState<string | null>(null)
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null)
 
+  const trimmedQuery = query.trim()
+
   useEffect(() => {
-    if (userId) {
-      vocabularyService
-        .getSearchHistory(userId, 6)
-        .then((res) => {
-          const words = (res.results || [])
-            .map((r) => r.searchQuery || r.word)
-            .filter((w): w is string => Boolean(w))
-          setHistory(words)
-        })
-        .catch(() => {})
+    if (!userId) {
+      setHistory([])
+      return
+    }
+    let cancelled = false
+    vocabularyService
+      .getSearchHistory(userId, 10)
+      .then((res) => {
+        if (!cancelled) setHistory((res.results || []).slice(0, 6))
+      })
+      .catch(() => {
+        if (!cancelled) setHistory([])
+      })
+    return () => {
+      cancelled = true
     }
   }, [userId])
 
   useEffect(() => {
-    // Web chỉ tra khi có ít nhất 2 ký tự, tránh gọi API cho từng chữ cái.
-    if (query.trim().length < 2) {
+    if (trimmedQuery.length < 2) {
       setResults([])
       setLookupError(false)
       setIsLoading(false)
       return
     }
 
+    let cancelled = false
     const timer = setTimeout(async () => {
       try {
         setIsLoading(true)
         setLookupError(false)
-        const res = await vocabularyService.lookup(query.trim(), 10)
-        setResults(res.results || [])
-        if (userId && res.results && res.results.length > 0) {
-          // Kiểm tra xem các từ tìm được đã được lưu trong sổ tay từ trước hay chưa
+        const res = await vocabularyService.lookup(trimmedQuery, 10)
+        if (cancelled) return
+        const items = res.results || []
+        setResults(items)
+        if (userId && items.length > 0) {
           Promise.all(
-            res.results.map((item) =>
-              vocabularyService.getSavedMeaningIndices(userId, item.id).catch(() => []),
+            items.map((item) =>
+              vocabularyService
+                .getSavedMeaningIndices(userId, item.id)
+                .catch(() => [] as number[]),
             ),
           )
             .then((indicesArray) => {
+              if (cancelled) return
               setSavedIds((prev) => {
                 const next = new Set(prev)
-                res.results?.forEach((item, idx) => {
+                items.forEach((item, idx) => {
                   if (indicesArray[idx] && indicesArray[idx].length > 0) {
                     next.add(item.id)
                   }
@@ -93,31 +115,61 @@ export default function DictionaryLookupScreen() {
                 return next
               })
             })
-            .catch(() => {})
+            .catch(() => undefined)
         }
       } catch {
-        // Lỗi mạng/dịch vụ khác với \"không có kết quả\": báo riêng để người học thử lại.
+        if (cancelled) return
         setResults([])
         setLookupError(true)
       } finally {
-        setIsLoading(false)
+        if (!cancelled) setIsLoading(false)
       }
-    }, 400)
+    }, 250)
 
-    return () => clearTimeout(timer)
-  }, [query, userId])
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [trimmedQuery, userId, retryCount])
 
   const handleOpenWordDetail = (item: LookupResultItem) => {
     setSelectedWordId(item.id)
     if (userId) {
       vocabularyService
-        .saveSearchHistory(userId, { vocabularyId: item.id, searchQuery: item.word })
-        .catch(() => {})
+        .saveSearchHistory(userId, {
+          vocabularyId: item.id,
+          searchQuery: item.word,
+          searchType: item.matchType.toUpperCase(),
+        })
+        .catch(() => undefined)
       setHistory((prev) => {
-        const filtered = prev.filter((w) => w.toLowerCase() !== item.word.toLowerCase())
-        return [item.word, ...filtered].slice(0, 6)
+        const filtered = prev.filter(
+          (entry) =>
+            (entry.searchQuery || entry.word || '').toLowerCase() !==
+            item.word.toLowerCase(),
+        )
+        const synthetic: SearchHistoryItem = {
+          _id: `local-${item.id}`,
+          vocabularyId: item.id,
+          word: item.word,
+          searchQuery: item.word,
+          ipa: item.ipa,
+          cefr: item.cefr,
+          searchedAt: new Date().toISOString(),
+        }
+        return [synthetic, ...filtered].slice(0, 6)
       })
     }
+  }
+
+  const handleSelectHistory = (entry: SearchHistoryItem) => {
+    const id = entry.vocabularyId || entry.clicked_item_id
+    if (id) {
+      setSelectedWordId(id)
+      return
+    }
+    const text = entry.searchQuery || entry.word || ''
+    if (text) setQuery(text)
   }
 
   const handleToggleSave = async (item: LookupResultItem) => {
@@ -145,6 +197,10 @@ export default function DictionaryLookupScreen() {
         await vocabularyService.saveVocabulary(userId, item.id, 0)
         setSavedIds((prev) => new Set(prev).add(item.id))
       }
+      void queryClient.invalidateQueries({ queryKey: vocabularyKeys.all })
+      void queryClient.invalidateQueries({
+        queryKey: ['vocabulary', 'saved', 'summary', userId],
+      })
     } catch {
       showToast({
         title: t('common.error'),
@@ -161,12 +217,22 @@ export default function DictionaryLookupScreen() {
     try {
       await vocabularyService.clearSearchHistory(userId)
       setHistory([])
-    } catch {}
+    } catch {
+      showToast({
+        title: t('common.error'),
+        message: isEn
+          ? 'Could not clear history. Please try again.'
+          : 'Không thể xóa lịch sử. Vui lòng thử lại.',
+        type: 'error',
+      })
+    }
   }
 
   return (
     <SafeAreaView
-      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      className={
+        Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'
+      }
       edges={['top']}
     >
       <View className="flex-row items-center px-4 py-2.5 bg-surface border-b border-border/70 gap-2.5">
@@ -175,162 +241,276 @@ export default function DictionaryLookupScreen() {
           className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60"
           activeOpacity={0.7}
         >
-          <ArrowLeft size={18} color={theme.colors.textPrimary} />
+          <ArrowLeft size={18} color={colors.textPrimary} />
         </TouchableOpacity>
         <View className="flex-1 flex-row items-center bg-surfaceSubtle border border-border/80 rounded-2xl px-3.5 h-11">
-          <Search size={16} color={theme.colors.textTertiary} />
+          <Search size={16} color={colors.textTertiary} />
           <TextInput
             className="flex-1 ml-2 text-xs text-textPrimary"
             placeholder={t('vocabExtra.lookupPlaceholder')}
-            placeholderTextColor={theme.colors.textTertiary}
+            placeholderTextColor={colors.textTertiary}
             value={query}
             onChangeText={setQuery}
             autoFocus
-            clearButtonMode="while-editing"
+            returnKeyType="search"
           />
+          {query.length > 0 ? (
+            <TouchableOpacity
+              accessibilityLabel={isEn ? 'Clear search' : 'Xóa từ đang tìm'}
+              onPress={() => setQuery('')}
+              className="p-1"
+              activeOpacity={0.7}
+            >
+              <X size={15} color={colors.textTertiary} />
+            </TouchableOpacity>
+          ) : null}
         </View>
         <TouchableOpacity
           onPress={() => router.push('/vocabulary/notebook')}
           className="w-9 h-9 rounded-xl bg-primarySoft items-center justify-center border border-primary/20"
           activeOpacity={0.7}
         >
-          <Bookmark size={17} color={theme.colors.primary} />
+          <Bookmark size={17} color={colors.primary} />
         </TouchableOpacity>
       </View>
 
       <View className="flex-1 bg-background">
-      {query.trim().length < 2 ? (
-        <View className="p-4 flex-1">
-          {history.length > 0 ? (
-            <View className="flex-row justify-between items-center mb-3">
-              <View className="flex-row items-center gap-1.5">
-                <Clock size={14} color={theme.colors.textTertiary} />
-                <Text className="text-xs font-bold text-textSecondary">{t('vocabExtra.recentSearchTitle')}</Text>
+        {trimmedQuery.length === 0 ? (
+          <View className="p-4 flex-1">
+            {history.length > 0 ? (
+              <View className="mb-4">
+                <View className="flex-row justify-between items-center mb-3">
+                  <View className="flex-row items-center gap-1.5">
+                    <Clock size={14} color={colors.textTertiary} />
+                    <Text className="text-xs font-bold text-textSecondary">
+                      {t('vocabExtra.recentSearchTitle')}
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={() => void handleClearHistory()}
+                    activeOpacity={0.7}
+                    className="flex-row items-center gap-1 px-2 py-1"
+                  >
+                    <Trash2 size={13} color={colors.textTertiary} />
+                    <Text className="text-[11px] font-semibold text-textTertiary">
+                      {isEn ? 'Clear all' : 'Xóa tất cả'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+                <View className="bg-surface rounded-2xl border border-border/80 overflow-hidden">
+                  {history.map((entry, idx) => {
+                    const label = entry.searchQuery || entry.word || ''
+                    const ipa = normalizeIpaPronunciation(entry.ipa, label)
+                    return (
+                      <TouchableOpacity
+                        key={entry._id || idx}
+                        className={`flex-row items-center justify-between px-4 py-3 ${
+                          idx < history.length - 1
+                            ? 'border-b border-borderLight'
+                            : ''
+                        }`}
+                        onPress={() => handleSelectHistory(entry)}
+                        activeOpacity={0.7}
+                      >
+                        <View className="flex-row items-center gap-2.5 flex-1">
+                          <Clock size={14} color={colors.textTertiary} />
+                          <Text className="text-sm font-semibold text-textPrimary">
+                            {label}
+                          </Text>
+                          {entry.cefr ? (
+                            <View className="bg-primarySoft px-2 py-0.5 rounded-full">
+                              <Text className="text-[10px] font-bold text-primary">
+                                {entry.cefr}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        {ipa ? (
+                          <Text className="font-mono text-xs text-textTertiary">
+                            /{ipa}/
+                          </Text>
+                        ) : null}
+                      </TouchableOpacity>
+                    )
+                  })}
+                </View>
               </View>
-              <TouchableOpacity onPress={handleClearHistory} activeOpacity={0.7} className="p-1">
-                <Trash2 size={14} color={theme.colors.textTertiary} />
-              </TouchableOpacity>
-            </View>
-          ) : null}
+            ) : null}
 
-          <View className="flex-row flex-wrap gap-2">
-            {history.map((word, idx) => (
-              <TouchableOpacity
-                key={idx}
-                className="bg-surface border border-border/80 px-3.5 py-1.5 rounded-full shadow-sm"
-                onPress={() => setQuery(word)}
-                activeOpacity={0.7}
-              >
-                <Text className="text-xs font-semibold text-textPrimary">{word}</Text>
-              </TouchableOpacity>
-            ))}
+            <View className="mt-10 items-center px-8">
+              <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
+                <BookOpen size={30} color={colors.textTertiary} />
+              </View>
+              <Text className="text-base font-bold text-textPrimary">
+                {t('vocabExtra.instantLookupTitle')}
+              </Text>
+              <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
+                {t('vocabExtra.instantLookupDesc')}
+              </Text>
+            </View>
           </View>
-
-          <View className="mt-16 items-center px-8">
-            <View className="w-16 h-16 rounded-3xl bg-surfaceSubtle items-center justify-center mb-4 border border-border">
-              <BookOpen size={30} color={theme.colors.textTertiary} />
-            </View>
-            <Text className="text-base font-bold text-textPrimary">{t('vocabExtra.instantLookupTitle')}</Text>
-            <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
-              {t('vocabExtra.instantLookupDesc')}
+        ) : trimmedQuery.length === 1 ? (
+          <View className="flex-1 items-center justify-center px-8">
+            <Text className="text-xs font-medium text-textSecondary text-center">
+              {isEn
+                ? 'Enter at least one more character to search.'
+                : 'Nhập thêm ít nhất một ký tự để tìm kiếm.'}
             </Text>
           </View>
-        </View>
-      ) : isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text className="mt-2 text-xs text-textSecondary font-medium">{t('vocabExtra.lookingUpDict')}</Text>
-        </View>
-      ) : lookupError ? (
-        <View className="flex-1 items-center justify-center px-8">
-          <Text accessibilityRole="alert" className="text-base font-bold text-textPrimary text-center">{t('vocabExtra.lookupFailed')}</Text>
-        </View>
-      ) : results.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-8">
-          <Text className="text-base font-bold text-textPrimary">{t('vocabExtra.noResultFound')}</Text>
-          <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
-            {t('vocabExtra.noResultForQuery', { query })}
-          </Text>
-        </View>
-      ) : (
-        <FlatList
-          data={results}
-          keyExtractor={(item) => item.id}
-          contentContainerClassName="p-4 gap-3 pb-8"
-          showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => {
-            const isSaved = savedIds.has(item.id)
-            const isItemSaving = savingId === item.id
+        ) : isLoading ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text className="mt-2 text-xs text-textSecondary font-medium">
+              {t('vocabExtra.lookingUpDict')}
+            </Text>
+          </View>
+        ) : lookupError ? (
+          <View className="flex-1 items-center justify-center px-8 gap-3">
+            <Text
+              accessibilityRole="alert"
+              className="text-sm font-bold text-textPrimary text-center"
+            >
+              {t('vocabExtra.lookupFailed')}
+            </Text>
+            <TouchableOpacity
+              onPress={() => setRetryCount((count) => count + 1)}
+              className="flex-row items-center gap-1.5 bg-surface border border-border rounded-xl px-4 py-2.5"
+              activeOpacity={0.75}
+            >
+              <RefreshCw size={14} color={colors.primary} />
+              <Text className="text-xs font-bold text-primary">
+                {isEn ? 'Try again' : 'Thử lại'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : results.length === 0 ? (
+          <View className="flex-1 items-center justify-center px-8">
+            <Text className="text-base font-bold text-textPrimary">
+              {t('vocabExtra.noResultFound')}
+            </Text>
+            <Text className="text-xs text-textSecondary text-center mt-1.5 leading-5 max-w-[280px]">
+              {t('vocabExtra.noResultForQuery', { query: trimmedQuery })}
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={results}
+            keyExtractor={(item) => item.id}
+            keyboardShouldPersistTaps="handled"
+            contentContainerClassName="p-4 gap-3 pb-8"
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item }) => {
+              const isSaved = savedIds.has(item.id)
+              const isItemSaving = savingId === item.id
+              const ipa = normalizeIpaPronunciation(item.ipa, item.word)
 
-            return (
-              <TouchableOpacity
-                activeOpacity={0.82}
-                onPress={() => handleOpenWordDetail(item)}
-                className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm"
-              >
-                <View className="flex-row justify-between items-start">
-                  <View className="flex-1 mr-2">
-                    <Text className="text-lg font-black text-primary tracking-tight">{item.word}</Text>
-                    {item.ipa ? (
-                      <Text className="text-xs text-textTertiary font-mono mt-0.5">/{item.ipa}/</Text>
-                    ) : null}
-                    <View className="flex-row gap-1.5 mt-1.5">
-                      {item.pos?.map((p: string, idx: number) => (
-                        <View key={idx} className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
-                          <Text className="text-[10px] font-extrabold text-primary">{p}</Text>
-                        </View>
-                      ))}
-                      {item.cefr ? (
-                        <View className="bg-successSoft px-2 py-0.5 rounded-md border border-success/20">
-                          <Text className="text-[10px] font-extrabold text-success">{item.cefr}</Text>
+              return (
+                <TouchableOpacity
+                  activeOpacity={0.82}
+                  onPress={() => handleOpenWordDetail(item)}
+                  className="bg-surface rounded-2xl p-4 border border-border/80"
+                >
+                  <View className="flex-row justify-between items-start gap-2">
+                    <View className="flex-1">
+                      <View className="flex-row flex-wrap items-center gap-2">
+                        <Text className="text-base font-black text-textPrimary tracking-tight">
+                          {item.word}
+                        </Text>
+                        {item.cefr ? (
+                          <View className="bg-primarySoft px-2 py-0.5 rounded-full">
+                            <Text className="text-[10px] font-extrabold text-primary">
+                              {item.cefr}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {item.matchType === 'fuzzy' ? (
+                          <View className="bg-warningSoft px-2 py-0.5 rounded-full">
+                            <Text className="text-[10px] font-bold text-warning">
+                              {isEn ? 'Did you mean?' : 'Gợi ý'}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      {ipa ? (
+                        <Text className="text-xs text-textTertiary font-mono mt-0.5">
+                          /{ipa}/
+                        </Text>
+                      ) : null}
+                      {item.pos.length > 0 ? (
+                        <View className="flex-row flex-wrap gap-1.5 mt-1.5">
+                          {item.pos.map((posItem, idx) => (
+                            <View
+                              key={idx}
+                              className="bg-surfaceSubtle px-2 py-0.5 rounded-md border border-border/70"
+                            >
+                              <Text className="text-[10px] font-bold text-textSecondary">
+                                {posItem}
+                              </Text>
+                            </View>
+                          ))}
                         </View>
                       ) : null}
                     </View>
+
+                    <View className="flex-row items-center gap-2">
+                      <TouchableOpacity
+                        className="w-9 h-9 rounded-xl items-center justify-center border border-primary/20 bg-primarySoft"
+                        onPress={() =>
+                          void playPronunciation({
+                            word: item.word,
+                            accent: 'us',
+                          })
+                        }
+                        activeOpacity={0.7}
+                      >
+                        <Volume2 size={16} color={colors.primary} />
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        className={`w-9 h-9 rounded-xl items-center justify-center border ${
+                          isSaved
+                            ? 'bg-primary border-primary'
+                            : 'bg-primarySoft border-primary/20'
+                        }`}
+                        onPress={() => void handleToggleSave(item)}
+                        disabled={isItemSaving}
+                        activeOpacity={0.7}
+                      >
+                        {isItemSaving ? (
+                          <ActivityIndicator
+                            size="small"
+                            color={
+                              isSaved
+                                ? colors.primaryForeground
+                                : colors.primary
+                            }
+                          />
+                        ) : isSaved ? (
+                          <BookmarkCheck
+                            size={16}
+                            color={colors.primaryForeground}
+                          />
+                        ) : (
+                          <Bookmark size={16} color={colors.primary} />
+                        )}
+                      </TouchableOpacity>
+                    </View>
                   </View>
 
-                  <View className="flex-row items-center gap-2">
-                    <TouchableOpacity
-                      className="w-9 h-9 rounded-xl items-center justify-center border border-primary/20 bg-primarySoft"
-                      onPress={() => void playPronunciation({ word: item.word, accent: 'us' })}
-                      activeOpacity={0.7}
+                  {item.meaning ? (
+                    <Text
+                      numberOfLines={2}
+                      className="text-xs font-medium text-textSecondary mt-2.5 leading-5"
                     >
-                      <Volume2 size={16} color={theme.colors.primary} />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      className={`w-9 h-9 rounded-xl items-center justify-center border shadow-sm ${
-                        isSaved
-                          ? 'bg-primary border-primary'
-                          : 'bg-primarySoft border-primary/20'
-                      }`}
-                      onPress={() => handleToggleSave(item)}
-                      disabled={isItemSaving}
-                      activeOpacity={0.7}
-                    >
-                      {isItemSaving ? (
-                        <ActivityIndicator
-                          size="small"
-                          color={isSaved ? theme.colors.white : theme.colors.primary}
-                        />
-                      ) : (
-                        <Bookmark
-                          size={16}
-                          color={isSaved ? theme.colors.white : theme.colors.primary}
-                          fill={isSaved ? theme.colors.white : 'transparent'}
-                        />
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                {item.meaning ? (
-                  <Text className="text-xs font-medium text-textPrimary mt-2.5 leading-5">{item.meaning}</Text>
-                ) : null}
-              </TouchableOpacity>
-            )
-          }}
-        />
-      )}
+                      {item.meaning}
+                    </Text>
+                  ) : null}
+                </TouchableOpacity>
+              )
+            }}
+          />
+        )}
       </View>
 
       <VocabularyDetailModal

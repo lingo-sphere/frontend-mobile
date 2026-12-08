@@ -26,11 +26,12 @@ import {
   type BackendGrammarFormulaDetail,
   type ToeicTip,
   type LookupResponse,
+  type SearchHistoryItem,
   type SearchHistoryResponse,
   type LookupResultItem,
 } from '@/features/vocabulary/schemas/vocabulary.schema'
 
-export type { LookupResultItem }
+export type { LookupResultItem, SearchHistoryItem }
 
 export interface SavedMeaningItem {
   saved_id: string
@@ -53,40 +54,47 @@ export interface SavedMeaningItem {
   }>
 }
 
-export interface LexicalItemDetail {
-  _id?: string
-  id?: string
-  word?: string
-  w?: string
-  ipa?: string
-  p?: string
+export interface LexicalItemMeaningExample {
+  sentence_en: string
+  sentence_vi?: string
+}
+
+export interface LexicalItemMeaning {
+  meaning_order?: number
+  part_of_speech: string
+  definition_vi?: string
+  definition_en?: string
+  short_meaning_vi?: string
+  synonyms?: string[]
+  antonyms?: string[]
+  collocations?: string[]
+  is_primary?: boolean
   cefr_level?: string
-  l?: string
+  domain?: string
+  examples?: LexicalItemMeaningExample[]
+}
+
+export interface LexicalItemDetail {
+  id: string
+  _id: string
+  word: string
+  word_lowercase?: string
+  slug?: string
+  lexical_type?: string
+  pronunciation?: string
+  cefr_level?: string
+  is_root_word?: boolean
+  is_verified?: boolean
+  is_active?: boolean
+  source?: string
+  usage_patterns?: string[]
   audio_url_us?: string
   audio_url_uk?: string
-  us?: string
-  uk?: string
-  meanings?: Array<{
-    pos?: string
-    part_of_speech?: string
-    definition?: string
-    meaning_vi?: string
-    examples?: Array<{ en?: string; vi?: string; e?: string; v?: string }>
-    synonyms?: string[]
-    antonyms?: string[]
-    usage_patterns?: string[]
-  }>
-  m?: Array<{
-    p?: string
-    d?: string
-    ex?: Array<{ e?: string; v?: string }>
-    syn?: string[]
-    ant?: string[]
-    pat?: string[]
-  }>
-  usage_notes?: string
-  collocations?: string[]
-  cefr?: string
+  meanings: LexicalItemMeaning[]
+  meanings_count?: number
+  examples_count?: number
+  created_at?: string
+  updated_at?: string
 }
 
 export interface LearningSessionSummaryItem {
