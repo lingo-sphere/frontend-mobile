@@ -16,7 +16,10 @@ import { resolveMediaUrl } from '@/lib/media.utils'
 import { CourseSkillFeedback } from '@/features/courses/components/course.skill.feedback'
 import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 // Màn hình thi tốt nghiệp, kiểm tra vượt cấp và làm bài Post-mini Test cuối chương kèm trợ lý AI giải thích lỗi sai
-import { CourseSkillAssessment } from '@/features/courses/components/course.skill.assessment'
+import {
+  CourseSkillAssessment,
+  type CourseSkillSubmitHandle,
+} from '@/features/courses/components/course.skill.assessment'
 import {
   CourseStageIntroCard,
   CourseStageStepper,
@@ -154,6 +157,8 @@ export default function CourseExamScreen() {
   const [activeStageIndex, setActiveStageIndex] = useState(0)
   const [showStageIntro, setShowStageIntro] = useState(false)
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView> | null>(null)
+  const speakingSubmitRef = useRef<CourseSkillSubmitHandle | null>(null)
+  const writingSubmitRef = useRef<CourseSkillSubmitHandle | null>(null)
   const writingStageKeys: CourseExamStageKey[] = ['MCQ']
   if (!isExerciseMode && sessionId && skillPrompts.speaking?.trim()) writingStageKeys.push('SPEAKING')
   if (!isExerciseMode && sessionId && skillPrompts.writing?.trim()) writingStageKeys.push('WRITING')
@@ -538,7 +543,24 @@ export default function CourseExamScreen() {
       }
     }
     if (!sessionId) return false
-    const missingForSubmit = missingRequiredAssessmentSkills(skillPrompts, skillSubmissions)
+    let effectiveSkillSubmissions = skillSubmissions
+    if (!options?.silent && !options?.timeout && (!isTimerReady || timeLeft > 0) && !awaitingGrading) {
+      // Nếu học viên đã thu âm Speaking hoặc viết Writing nhưng bấm thẳng nút "Nộp bài" trên header, tự động gửi bài kỹ năng đó trước.
+      const pendingBeforeSubmit = missingRequiredAssessmentSkills(skillPrompts, effectiveSkillSubmissions)
+      for (const skill of pendingBeforeSubmit) {
+        const handle = skill === 'SPEAKING' ? speakingSubmitRef.current : writingSubmitRef.current
+        if (handle?.hasDraft()) {
+          const submittedSkill = await handle.submit()
+          if (submittedSkill) {
+            effectiveSkillSubmissions = [
+              ...effectiveSkillSubmissions.filter((item) => item.skill !== skill),
+              submittedSkill,
+            ]
+          }
+        }
+      }
+    }
+    const missingForSubmit = missingRequiredAssessmentSkills(skillPrompts, effectiveSkillSubmissions)
     if (!options?.silent && !options?.timeout && (!isTimerReady || timeLeft > 0) && !awaitingGrading && missingForSubmit.length > 0) {
       const missingNames = missingForSubmit.map((s) => skillLabel(s, isVi)).join(', ')
       showToast({
@@ -557,6 +579,7 @@ export default function CourseExamScreen() {
       const result = examType === 'challenge' && moduleId ? await courseService.submitModuleChallenge(courseId, moduleId, payload) : examType === 'post-mini' && moduleId ? await courseService.submitModulePostMini(courseId, moduleId, payload) : await courseService.submitCourseFinalTest(courseId, payload)
       void queryClient.invalidateQueries({ queryKey: progressKeys.testAttempts() })
       void queryClient.invalidateQueries({ queryKey: progressKeys.all })
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] })
       setSkillScores(result.skill_scores || {})
       setMissingSkills(Array.isArray(result.missing_skills) ? result.missing_skills : [])
       setWrongQuestions(result.wrong_questions || [])
@@ -595,7 +618,7 @@ export default function CourseExamScreen() {
     }
   }, [awaitingGrading, examResult, sessionId, skillPrompts, skillSubmissions])
 
-  const shouldPreventRemove = !examResult && !isLeavingAfterSubmit
+  const shouldPreventRemove = !examResult && !awaitingGrading && !isLeavingAfterSubmit
   usePreventRemove(shouldPreventRemove, ({ repeat }) => {
     const currentAnsweredCount = Object.keys(answers).length
     const canAutoSubmitOnExit = !isExerciseMode && currentAnsweredCount > 0 && Boolean(sessionId) && !awaitingGrading
@@ -1262,7 +1285,10 @@ export default function CourseExamScreen() {
 
   const handleConfirmSubmit = () => {
     if (questions.length === 0 || !hasAccess || isSubmitting || (!isExerciseMode && !sessionId)) return
-    const missing = missingRequiredAssessmentSkills(skillPrompts, skillSubmissions)
+    const missing = missingRequiredAssessmentSkills(skillPrompts, skillSubmissions).filter((skill) => {
+      const handle = skill === 'SPEAKING' ? speakingSubmitRef.current : writingSubmitRef.current
+      return !handle?.hasDraft()
+    })
     if (!isExerciseMode && (!isTimerReady || timeLeft > 0) && !awaitingGrading && missing.length > 0) {
       const missingNames = missing.map((s) => skillLabel(s, isVi)).join(', ')
       let guidanceMsg = isVi
@@ -1436,15 +1462,36 @@ export default function CourseExamScreen() {
             </Text>
 
             {awaitingGrading ? (
-              <TouchableOpacity
-                disabled={isSubmitting}
-                onPress={handleConfirmRestart}
-                className="mt-1 self-start rounded-xl border border-primary/30 bg-primarySoft px-3 py-1.5"
-              >
-                <Text className="font-bold text-primary text-xs">
-                  {t('courseExam.restartAttempt')}
-                </Text>
-              </TouchableOpacity>
+              <View className="mt-1 flex-row flex-wrap gap-2">
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    setIsLeavingAfterSubmit(true)
+                    showToast({
+                      type: 'info',
+                      message: isVi
+                        ? 'Bài kiểm tra đang được chấm ở chế độ nền. Bạn sẽ nhận thông báo khi có kết quả tổng.'
+                        : 'Your test is being graded in the background. You will be notified once the final score is ready.',
+                    })
+                    router.back()
+                  }}
+                  className="rounded-xl bg-primary px-3.5 py-2"
+                >
+                  <Text className="font-bold text-primaryForeground text-xs">
+                    {isVi ? 'Quay về khóa học (chấm nền)' : 'Back to course (grade in background)'}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  disabled={isSubmitting}
+                  onPress={handleConfirmRestart}
+                  className="rounded-xl border border-primary/30 bg-primarySoft px-3 py-2"
+                >
+                  <Text className="font-bold text-primary text-xs">
+                    {t('courseExam.restartAttempt')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             ) : null}
           </View>
         ) : null}
@@ -1480,6 +1527,7 @@ export default function CourseExamScreen() {
                   initial={speakingSub}
                   locked={awaitingGrading || (isTimerReady && timeLeft <= 0)}
                   isActive={!awaitingGrading && activeStageKey === 'SPEAKING' && !showStageIntro}
+                  submitHandleRef={speakingSubmitRef}
                   onResult={(result) =>
                     setSkillSubmissions((previous) => [
                       ...previous.filter((item) => item.skill !== 'SPEAKING'),
@@ -1558,6 +1606,7 @@ export default function CourseExamScreen() {
                   initial={writingSub}
                   locked={awaitingGrading || (isTimerReady && timeLeft <= 0)}
                   isActive={!awaitingGrading && activeStageKey === 'WRITING' && !showStageIntro}
+                  submitHandleRef={writingSubmitRef}
                   keyboardVisible={keyboardVisible}
                   onWritingFocus={() => scrollWritingIntoView(true)}
                   onWritingContentSizeChange={() => {

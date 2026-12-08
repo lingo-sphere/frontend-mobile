@@ -362,8 +362,13 @@ export const api = {
     return parseWithSchema<T>(raw, schema, url)
   },
 
-  async post<T>(url: string, data?: unknown, schema?: ZodType<T>): Promise<T> {
-    const res = await apiClient.post<ApiResponse<T> | T>(url, data)
+  async post<T>(
+    url: string,
+    data?: unknown,
+    schema?: ZodType<T>,
+    options?: { timeout?: number },
+  ): Promise<T> {
+    const res = await apiClient.post<ApiResponse<T> | T>(url, data, options)
     const raw = (res.data as ApiResponse<T>)?.data !== undefined ? (res.data as ApiResponse<T>).data : (res.data as T)
     return parseWithSchema<T>(raw, schema, url)
   },

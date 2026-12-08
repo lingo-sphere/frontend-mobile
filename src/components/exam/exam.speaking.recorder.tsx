@@ -53,7 +53,13 @@ export function ExamSpeakingRecorder({
   const vi = i18n.language.toLowerCase().startsWith('vi')
   const { colors, isDark } = useTheme()
   const reducedMotion = useMotionReduced()
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
+  const speechRecordingPreset = {
+    ...RecordingPresets.HIGH_QUALITY,
+    sampleRate: 16000,
+    numberOfChannels: 1,
+    bitRate: 48000,
+  }
+  const recorder = useAudioRecorder(speechRecordingPreset)
 
   const prepDuration = Math.max(0, prepTimeSeconds || 45)
   const responseDuration = Math.max(1, responseTimeSeconds || 60)

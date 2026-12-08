@@ -118,10 +118,20 @@ export default function ToeicExamRoomScreen() {
   const [attemptId, setAttemptId] = useState<string | null>(null)
   const [isPaletteVisible, setIsPaletteVisible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showBackgroundExitOption, setShowBackgroundExitOption] = useState(false)
   const submissionPending = useRef(false)
-  const submitExamRef = useRef<(options?: { silent?: boolean }) => Promise<boolean>>(async () => false)
+  const mountedRef = useRef(true)
+  const backgroundedSubmitRef = useRef(false)
+  const submitExamRef = useRef<(options?: { silent?: boolean; background?: boolean }) => Promise<boolean>>(async () => false)
   const [isLeavingAfterSubmit, setIsLeavingAfterSubmit] = useState(false)
   const [examResult, setExamResult] = useState<ExamResult | null>(null)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
   const hasSpeakingWriting =
     examResult?.speaking_scaled_score != null || examResult?.writing_scaled_score != null
   const resultAttemptId = String(examResult?.attempt_id || examResult?.submission_id || attemptId || '')
@@ -341,6 +351,29 @@ export default function ToeicExamRoomScreen() {
   }, [examId, Boolean(exam), flatQuestions.length, initVersion])
 
   const totalQuestions = flatQuestions.length || (exam?.total_questions ?? 200)
+  const is4SkillsExam = Boolean(
+    String(examId || '').includes('4skills') ||
+      exam?.skills_enabled === 'ALL' ||
+      exam?.skills_enabled === 'LRSW' ||
+      exam?.skills_enabled === '4SKILLS' ||
+      exam?.placement_type === '4SKILLS' ||
+      flatQuestions.some((q) => q.questionType === 'SPEAKING' || q.questionType === 'WRITING'),
+  )
+  useEffect(() => {
+    if (!isSubmitting) {
+      setShowBackgroundExitOption(false)
+      return
+    }
+    const timer = setTimeout(
+      () => setShowBackgroundExitOption(true),
+      is4SkillsExam ? 6000 : 10000,
+    )
+    return () => {
+      clearTimeout(timer)
+      setShowBackgroundExitOption(false)
+    }
+  }, [isSubmitting, is4SkillsExam])
+
   const answeredCount = Object.values(answers).filter((v) => String(v || '').trim().length > 0).length
   const shouldPreventRemove = !examResult && !isLeavingAfterSubmit && flatQuestions.length > 0
   usePreventRemove(shouldPreventRemove, ({ repeat }) => {
@@ -355,6 +388,18 @@ export default function ToeicExamRoomScreen() {
       variant: hasAnswered ? 'primary' : 'destructive',
       onConfirm: async () => {
         if (hasAnswered) {
+          if (is4SkillsExam) {
+            setIsLeavingAfterSubmit(true)
+            void submitExamRef.current({ silent: true, background: true })
+            showToast({
+              type: 'info',
+              message: vi
+                ? 'Đã gửi nộp bài và đang chấm AI ở chế độ nền. Bạn có thể xem kết quả tại Lịch sử bài kiểm tra hoặc mục Thông báo.'
+                : 'Submitted for background AI grading. View your result in Exam History or Notifications.',
+            })
+            repeat()
+            return
+          }
           const saved = await submitExamRef.current({ silent: true })
           if (!saved) return
         }
@@ -589,10 +634,26 @@ export default function ToeicExamRoomScreen() {
       useAuthStore.getState().setUser({ ...currentUser, ...payload, ...(updatedUser || {}) })
     }
   }
-  const submitExam = async (options?: { silent?: boolean }): Promise<boolean> => {
+  const handleBackgroundExitWhileGrading = () => {
+    backgroundedSubmitRef.current = true
+    setIsSubmitting(false)
+    setIsLeavingAfterSubmit(true)
+    showToast({
+      type: 'info',
+      message: vi
+        ? 'Bài thi đang được AI chấm ở chế độ nền. Bạn có thể tiếp tục học và xem kết quả tại Lịch sử bài kiểm tra hoặc mục Thông báo.'
+        : 'Your exam is being graded by AI in the background. You can keep studying and view the result in Exam History or Notifications.',
+    })
+    router.back()
+  }
+
+  const submitExam = async (options?: { silent?: boolean; background?: boolean }): Promise<boolean> => {
     if (submissionPending.current || examResult) return false
     submissionPending.current = true
-    setIsSubmitting(true)
+    backgroundedSubmitRef.current = Boolean(options?.background)
+    const isForeground = () => mountedRef.current && !backgroundedSubmitRef.current
+    if (isForeground()) setIsSubmitting(true)
+    let resolvedAttemptId = attemptId
     try {
       const timeSpent = Math.max(0, Math.floor((Date.now() - startedAt.current) / 1000))
       const formattedAnswers = flatQuestions
@@ -602,7 +663,6 @@ export default function ToeicExamRoomScreen() {
           selected_option: String(latestAnswers.current[q.questionNumber]).trim(),
         }))
 
-      let resolvedAttemptId = attemptId
       if (!resolvedAttemptId && examId && exam) {
         const isPlacementExam = Boolean(
           exam.is_system_placement ||
@@ -615,7 +675,7 @@ export default function ToeicExamRoomScreen() {
         })
         if (startRes?.attempt_id) {
           resolvedAttemptId = startRes.attempt_id
-          setAttemptId(startRes.attempt_id)
+          if (isForeground()) setAttemptId(startRes.attempt_id)
         }
       }
 
@@ -625,7 +685,18 @@ export default function ToeicExamRoomScreen() {
       }
 
       await syncQueue.current.catch(() => {})
-      const res = await examService.submitExamAttempt(resolvedAttemptId, formattedAnswers, Math.max(0, timeSpent))
+      let res: ExamResult
+      try {
+        res = await examService.submitExamAttempt(resolvedAttemptId, formattedAnswers, Math.max(0, timeSpent))
+      } catch (submitErr) {
+        // Nếu yêu cầu quá thời gian chờ hoặc bài đã kịp chốt ở máy chủ, thử lấy lại kết quả đã lưu thay vì báo lỗi.
+        const recovered = await examService.getExamAttemptResult(resolvedAttemptId).catch(() => null)
+        if (recovered && (recovered.attempt_id || recovered.total_scaled_score != null || recovered.listening_scaled_score != null)) {
+          res = recovered
+        } else {
+          throw submitErr
+        }
+      }
       await Promise.all([
         AsyncStorage.removeItem(`exam-draft:${user?.user_id || user?.id}:${resolvedAttemptId}`).catch(() => {}),
         AsyncStorage.removeItem(`exam-stage:${user?.user_id || user?.id}:${resolvedAttemptId}`).catch(() => {}),
@@ -635,6 +706,17 @@ export default function ToeicExamRoomScreen() {
       void queryClient.invalidateQueries({ queryKey: toeicKeys.all })
       void queryClient.invalidateQueries({ queryKey: ['toeic-profile'] })
       void queryClient.invalidateQueries({ queryKey: progressKeys.testAttempts() })
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] })
+
+      if (!isForeground()) {
+        showToast({
+          type: 'info',
+          message: vi
+            ? 'Bài thi đã chấm xong! Bạn có thể xem kết quả trong Lịch sử bài kiểm tra hoặc mục Thông báo.'
+            : 'Your exam has been graded! View the result in Exam History or Notifications.',
+        })
+        return true
+      }
 
       if (options?.silent) {
         showToast({
@@ -657,7 +739,7 @@ export default function ToeicExamRoomScreen() {
       return false
     } finally {
       submissionPending.current = false
-      setIsSubmitting(false)
+      if (mountedRef.current) setIsSubmitting(false)
     }
   }
 
@@ -1104,6 +1186,48 @@ export default function ToeicExamRoomScreen() {
           </Modal>
         )
       })()}
+
+      <Modal visible={isSubmitting && !examResult} transparent animationType="fade" statusBarTranslucent>
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: 'rgba(15, 23, 42, 0.58)',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+          }}
+        >
+          <View className="w-full max-w-[340px] rounded-3xl border border-border bg-surface p-6 items-center gap-4 shadow-lg">
+            <View className="w-14 h-14 rounded-2xl bg-primarySoft border border-primary/25 items-center justify-center">
+              <ActivityIndicator size="large" color={colors.primary} />
+            </View>
+            <View className="items-center gap-1.5">
+              <Text className="text-base font-black text-textPrimary text-center">
+                {vi ? 'Đang nộp bài và chấm điểm AI' : 'Submitting & Grading with AI'}
+              </Text>
+              <Text className="text-xs text-textSecondary text-center leading-5">
+                {vi
+                  ? 'Hệ thống đang nộp bài và chấm điểm AI (Speaking/Writing có thể mất 15–45 giây). Kết quả sẽ tự hiển thị nếu bạn ở lại, hoặc bạn có thể quay về tiếp tục học khi chấm nền.'
+                  : 'Submitting your exam and running AI evaluation (Speaking/Writing may take 15–45 seconds). Results will appear here if you wait, or you can return and keep studying while grading runs in the background.'}
+              </Text>
+            </View>
+            {showBackgroundExitOption ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                activeOpacity={0.85}
+                onPress={handleBackgroundExitWhileGrading}
+                className="w-full rounded-2xl border border-primary/35 bg-primarySoft px-4 py-3 items-center"
+              >
+                <Text className="text-xs font-extrabold text-primary text-center">
+                  {vi
+                    ? 'Quay về & tiếp tục học khi chấm nền'
+                    : 'Back & continue while grading in background'}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
 
       {showUpgradeModal && upgradeData && (
         <UserScoreUpgradeModal

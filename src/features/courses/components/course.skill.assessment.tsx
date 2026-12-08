@@ -62,6 +62,11 @@ type CourseSkillProfileWithTimers = CourseSkillProfile & {
 
 type SpeakingPhase = 'IDLE' | 'PREP' | 'READY' | 'RECORDING' | 'RECORDED'
 
+export interface CourseSkillSubmitHandle {
+  hasDraft: () => boolean
+  submit: () => Promise<CourseSkillSubmission | null>
+}
+
 interface Props {
   courseId: string
   sessionId: string
@@ -72,6 +77,7 @@ interface Props {
   locked: boolean
   isActive?: boolean
   keyboardVisible?: boolean
+  submitHandleRef?: { current: CourseSkillSubmitHandle | null }
   onWritingFocus?: () => void
   onWritingContentSizeChange?: () => void
   onDismissKeyboard?: () => void
@@ -119,6 +125,7 @@ export function CourseSkillAssessment({
   locked,
   isActive = true,
   keyboardVisible = false,
+  submitHandleRef,
   onWritingFocus,
   onWritingContentSizeChange,
   onDismissKeyboard,
@@ -152,7 +159,13 @@ export function CourseSkillAssessment({
   const [ready, setReady] = useState(false)
   const [result, setResult] = useState<CourseSkillSubmission | undefined>(initial)
 
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
+  const speechRecordingPreset = {
+    ...RecordingPresets.HIGH_QUALITY,
+    sampleRate: 16000,
+    numberOfChannels: 1,
+    bitRate: 48000,
+  }
+  const recorder = useAudioRecorder(speechRecordingPreset)
   const player = useAudioPlayer(null, { updateInterval: 200 })
   const playerStatus = useAudioPlayerStatus(player)
   const loadedSrcRef = useRef<string | null>(null)
@@ -725,8 +738,8 @@ export function CourseSkillAssessment({
     }
   }, [courseId, sessionId, skill, result?.status, key])
 
-  const submit = async () => {
-    if (busy) return
+  const submit = async (): Promise<CourseSkillSubmission | null> => {
+    if (busy) return null
     if (skill === 'WRITING') {
       const essayPayload = text.trim() || result?.essay_text?.trim() || ''
       const words = countAssessmentWords(essayPayload)
@@ -737,7 +750,7 @@ export function CourseSkillAssessment({
             ? 'Vui lòng nhập nội dung bài viết trước khi nộp.'
             : 'Please enter your essay before submitting.',
         })
-        return
+        return null
       }
       if (wordLimitStatus(words, profile?.min_words, profile?.max_words) === 'above') {
         showToast({
@@ -747,7 +760,7 @@ export function CourseSkillAssessment({
             defaultValue: `Vượt quá giới hạn ${profile?.max_words} từ.`,
           }),
         })
-        return
+        return null
       }
     }
 
@@ -778,7 +791,7 @@ export function CourseSkillAssessment({
 
         if (audioPayload.length > MAX_SKILL_AUDIO_LENGTH) {
           showToast({ type: 'error', message: t('assessment.audioTooLarge') })
-          return
+          return null
         }
 
         response = await courseService.submitCourseSpeaking(courseId, {
@@ -825,6 +838,7 @@ export function CourseSkillAssessment({
           message: response.grading_error || t('assessment.gradeErrorRetained'),
         })
       }
+      return response
     } catch (error) {
       // Do NOT permanently lock input if POST failed and no server submission exists yet.
       if (!result && !serverLoadedRef.current) {
@@ -837,10 +851,32 @@ export function CourseSkillAssessment({
             ? error.message
             : t('assessment.gradeErrorRetry'),
       })
+      return null
     } finally {
       setBusy(false)
     }
   }
+
+  useLayoutEffect(() => {
+    if (!submitHandleRef) return
+    submitHandleRef.current = {
+      hasDraft: () =>
+        !sent &&
+        !result &&
+        !recording &&
+        (skill === 'WRITING'
+          ? Boolean(text.trim())
+          : Boolean(localUri || webAudioDataUrl)),
+      submit,
+    }
+  })
+
+  useEffect(() => {
+    if (!submitHandleRef) return
+    return () => {
+      submitHandleRef.current = null
+    }
+  }, [submitHandleRef])
 
   const writingWords = countAssessmentWords(text)
   const writingWordStatus = wordLimitStatus(
@@ -1510,7 +1546,9 @@ export function CourseSkillAssessment({
                 confirmText: t('toeicExam.submitExamConfirm'),
                 cancelText: t('toeicExam.continueExam'),
                 variant: 'primary',
-                onConfirm: submit,
+                onConfirm: async () => {
+                  await submit()
+                },
               })
             }}
             className={`flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 ${
