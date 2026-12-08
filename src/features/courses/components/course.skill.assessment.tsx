@@ -26,6 +26,7 @@ import {
   Clock,
   ExternalLink,
   FileText,
+  Keyboard as KeyboardIcon,
   Mic,
   Pause,
   Play,
@@ -52,7 +53,7 @@ import {
   type CourseSkillSubmission,
 } from '@/features/courses/services/course.service'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
-import { CourseSkillFeedback } from './course.skill.feedback'
+import { CourseSkillFeedback } from '@/features/courses/components/course.skill.feedback'
 
 type CourseSkillProfileWithTimers = CourseSkillProfile & {
   prep_time_seconds?: number
@@ -70,6 +71,10 @@ interface Props {
   initial?: CourseSkillSubmission
   locked: boolean
   isActive?: boolean
+  keyboardVisible?: boolean
+  onWritingFocus?: () => void
+  onWritingContentSizeChange?: () => void
+  onDismissKeyboard?: () => void
   onResult: (result: CourseSkillSubmission) => void
 }
 
@@ -113,6 +118,10 @@ export function CourseSkillAssessment({
   initial,
   locked,
   isActive = true,
+  keyboardVisible = false,
+  onWritingFocus,
+  onWritingContentSizeChange,
+  onDismissKeyboard,
   onResult,
 }: Props) {
   const { t, i18n } = useTranslation()
@@ -1000,18 +1009,21 @@ export function CourseSkillAssessment({
             <>
               <TextInput
                 multiline
+                scrollEnabled={false}
                 textAlignVertical="top"
                 editable={!inputLocked}
                 value={text}
                 maxLength={20000}
+                onFocus={onWritingFocus}
+                onContentSizeChange={onWritingContentSizeChange}
                 onChangeText={(value) => {
                   setText(value)
                   void saveDraft(value, localUri, recordingSeconds)
                 }}
                 placeholderTextColor={colors.textMuted}
-                className={`min-h-40 rounded-xl border border-border bg-surfaceSubtle p-3.5 text-sm leading-5 text-textPrimary ${
-                  inputLocked ? 'opacity-65' : ''
-                }`}
+                className={`rounded-xl border border-border bg-surfaceSubtle p-3.5 text-sm leading-5 text-textPrimary ${
+                  keyboardVisible ? 'min-h-32' : 'min-h-40'
+                } ${inputLocked ? 'opacity-65' : ''}`}
                 placeholder={t('assessment.writingPlaceholder')}
               />
 
@@ -1019,8 +1031,8 @@ export function CourseSkillAssessment({
                 <Text
                   className={
                     writingWordStatus === 'ok'
-                      ? 'text-xs font-semibold text-textSecondary'
-                      : 'text-xs font-bold text-error'
+                      ? 'flex-1 text-xs font-semibold text-textSecondary'
+                      : 'flex-1 text-xs font-bold text-error'
                   }
                 >
                   {t('assessment.wordCount', { count: writingWords })}
@@ -1031,6 +1043,21 @@ export function CourseSkillAssessment({
                     ? ` · ${t('assessment.wordsAboveMax', { max: profile?.max_words })}`
                     : ''}
                 </Text>
+
+                {keyboardVisible && onDismissKeyboard ? (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={isVi ? 'Ẩn bàn phím' : 'Hide keyboard'}
+                    onPress={onDismissKeyboard}
+                    activeOpacity={0.75}
+                    className="flex-row items-center gap-1 rounded-lg border border-border bg-surfaceSubtle px-2.5 py-1.5"
+                  >
+                    <KeyboardIcon size={13} color={colors.textPrimary} />
+                    <Text className="text-[11px] font-bold text-textPrimary">
+                      {isVi ? 'Ẩn bàn phím' : 'Hide'}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
 
                 {Platform.OS === 'web' && typeof document !== 'undefined' ? (
                   <TouchableOpacity

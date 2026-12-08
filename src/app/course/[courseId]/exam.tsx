@@ -34,6 +34,8 @@ import {
   ScrollView,
   ActivityIndicator,
   AppState,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native'
 import { useLocalSearchParams, useRouter, usePreventRemove } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -63,6 +65,7 @@ import { ExamRoomHeader } from '@/components/exam/exam.room.header'
 import { ExamAudioBar } from '@/components/exam/exam.audio.bar'
 import { ExamQuestionCard } from '@/components/exam/exam.question.card'
 import { ExamBottomDock } from '@/components/exam/exam.bottom.dock'
+import { useExamKeyboard } from '@/components/exam/use.exam.keyboard'
 import { ExamPaletteSheet } from '@/components/exam/exam.palette.sheet'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
 import { getListeningMaskMode } from '@/lib/listening.mask'
@@ -1308,6 +1311,11 @@ export default function CourseExamScreen() {
     hasWriting &&
     (awaitingGrading || (activeStageKey === 'WRITING' && !showStageIntro))
 
+  const { keyboardVisible, scrollWritingIntoView, dismissKeyboard } = useExamKeyboard({
+    scrollRef: scrollViewRef,
+    isWritingActive: Boolean(showWritingStage && !awaitingGrading),
+  })
+
   return (
     <View className="flex-1 bg-background">
       {syncError ? (
@@ -1351,12 +1359,18 @@ export default function CourseExamScreen() {
         />
       ) : null}
 
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
+      >
       <ScrollView
         ref={scrollViewRef}
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 16, paddingBottom: 28, gap: 12 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: keyboardVisible ? 36 : 28, gap: 12 }}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       >
         {awaitingGrading || Object.keys(skillScores).length > 0 ? (
           <View className="rounded-2xl border border-warning/40 bg-surface p-4 gap-2">
@@ -1534,6 +1548,12 @@ export default function CourseExamScreen() {
                   initial={writingSub}
                   locked={awaitingGrading || (isTimerReady && timeLeft <= 0)}
                   isActive={!awaitingGrading && activeStageKey === 'WRITING' && !showStageIntro}
+                  keyboardVisible={keyboardVisible}
+                  onWritingFocus={() => scrollWritingIntoView(true)}
+                  onWritingContentSizeChange={() => {
+                    if (keyboardVisible) scrollWritingIntoView(false, 40)
+                  }}
+                  onDismissKeyboard={dismissKeyboard}
                   onResult={(result) =>
                     setSkillSubmissions((previous) => [
                       ...previous.filter((item) => item.skill !== 'WRITING'),
@@ -1657,12 +1677,15 @@ export default function CourseExamScreen() {
           paletteLabel={`${t('toeicExam.question', { number: currentIndex + 1 })} (${answeredCount}/${questions.length})`}
           optionKeys={currentQuestion?.options.map((opt) => opt.key) || ['A', 'B', 'C', 'D']}
           selectedOption={currentQuestion ? answers[currentQuestion.questionNumber] : undefined}
+          keyboardVisible={keyboardVisible}
           onPrev={handlePrevQuestion}
           onNext={handleNextQuestion}
           onOpenPalette={() => setIsPaletteVisible(true)}
           onSelectOption={handleSelectAnswer}
+          onDismissKeyboard={dismissKeyboard}
         />
       ) : null}
+      </KeyboardAvoidingView>
 
       <ExamPaletteSheet
         visible={isPaletteVisible}

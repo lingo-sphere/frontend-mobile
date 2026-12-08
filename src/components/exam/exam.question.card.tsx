@@ -38,9 +38,12 @@ interface ExamQuestionCardProps {
   minWords?: number
   listeningMaskMode?: ListeningMaskMode
   locked?: boolean
+  keyboardVisible?: boolean
   navDirection: 'next' | 'prev'
   onSelectOption: (optionKey: string) => void
   onToggleFlag?: () => void
+  onWritingFocus?: () => void
+  onWritingContentSizeChange?: () => void
 }
 
 export function ExamQuestionCard({
@@ -59,9 +62,12 @@ export function ExamQuestionCard({
   minWords = DEFAULT_MIN_WRITING_WORDS,
   listeningMaskMode = null,
   locked = false,
+  keyboardVisible = false,
   navDirection,
   onSelectOption,
   onToggleFlag,
+  onWritingFocus,
+  onWritingContentSizeChange,
 }: ExamQuestionCardProps) {
   const { t, i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
@@ -353,14 +359,17 @@ export function ExamQuestionCard({
             </View>
             <TextInput
               multiline
+              scrollEnabled={false}
               editable={!locked}
               textAlignVertical="top"
               value={selectedOption || ''}
               onChangeText={onSelectOption}
+              onFocus={onWritingFocus}
+              onContentSizeChange={onWritingContentSizeChange}
               placeholder={t('toeicExam.writingPlaceholder')}
               placeholderTextColor={colors.textTertiary}
               style={{
-                minHeight: 148,
+                minHeight: keyboardVisible ? 120 : 148,
                 borderRadius: 16,
                 borderWidth: 1.5,
                 borderColor: (selectedOption || '').trim() ? colors.primary : colors.border,

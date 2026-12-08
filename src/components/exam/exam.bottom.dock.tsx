@@ -2,7 +2,7 @@
 import { Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChevronLeft, ChevronRight, LayoutGrid } from 'lucide-react-native'
+import { ChevronLeft, ChevronRight, Keyboard as KeyboardIcon, LayoutGrid } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 
@@ -16,10 +16,12 @@ interface ExamBottomDockProps {
   prevDisabled?: boolean
   nextLabel?: string
   nextActionEnabled?: boolean
+  keyboardVisible?: boolean
   onPrev: () => void
   onNext: () => void
   onOpenPalette: () => void
   onSelectOption: (optionKey: string) => void
+  onDismissKeyboard?: () => void
 }
 
 export function ExamBottomDock({
@@ -32,10 +34,12 @@ export function ExamBottomDock({
   prevDisabled,
   nextLabel,
   nextActionEnabled,
+  keyboardVisible = false,
   onPrev,
   onNext,
   onOpenPalette,
   onSelectOption,
+  onDismissKeyboard,
 }: ExamBottomDockProps) {
   const { colors, isDark } = useTheme()
   const { t } = useTranslation()
@@ -53,8 +57,8 @@ export function ExamBottomDock({
         borderTopWidth: 1,
         borderTopColor: colors.border,
         paddingHorizontal: 16,
-        paddingTop: 10,
-        paddingBottom: Math.max(insets.bottom, 12),
+        paddingTop: keyboardVisible ? 8 : 10,
+        paddingBottom: keyboardVisible ? 8 : Math.max(insets.bottom, 12),
         gap: 10,
         shadowColor: '#0F172A',
         shadowOffset: { width: 0, height: -5 },
@@ -126,6 +130,26 @@ export function ExamBottomDock({
             {paletteLabel}
           </Text>
         </AnimatedPressable>
+
+        {keyboardVisible && onDismissKeyboard ? (
+          <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={t('common.close')}
+            onPress={onDismissKeyboard}
+            style={{
+              width: 40,
+              minHeight: 40,
+              borderRadius: 13,
+              backgroundColor: colors.surfaceSubtle,
+              borderWidth: 1,
+              borderColor: colors.border,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <KeyboardIcon size={17} color={colors.textPrimary} />
+          </AnimatedPressable>
+        ) : null}
 
         <AnimatedPressable
           accessibilityRole="button"

@@ -17,6 +17,8 @@ import {
   Modal,
   ActivityIndicator,
   AppState,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter, usePreventRemove } from 'expo-router'
@@ -56,6 +58,7 @@ import { ExamAudioBar } from '@/components/exam/exam.audio.bar'
 import { ExamQuestionCard } from '@/components/exam/exam.question.card'
 import { ExamBottomDock } from '@/components/exam/exam.bottom.dock'
 import { ExamPaletteSheet } from '@/components/exam/exam.palette.sheet'
+import { useExamKeyboard } from '@/components/exam/use.exam.keyboard'
 import { ApiRequestError } from '@/services/api.client'
 import { getToeicQuestionId } from '@/features/toeic/lib/exam.question.id'
 import { getListeningMaskMode } from '@/lib/listening.mask'
@@ -207,6 +210,11 @@ export default function ToeicExamRoomScreen() {
   }, [currentIndex, showStageIntro])
 
   const currentQuestion = flatQuestions[currentIndex] || null
+  const isWritingQuestion = Boolean(!showStageIntro && currentQuestion?.questionType === 'WRITING')
+  const { keyboardVisible, scrollWritingIntoView, dismissKeyboard } = useExamKeyboard({
+    scrollRef,
+    isWritingActive: isWritingQuestion,
+  })
   const isListeningQuestion = Boolean(
     currentQuestion &&
       (currentQuestion.skillType === 'LISTENING' ||
@@ -493,6 +501,7 @@ export default function ToeicExamRoomScreen() {
   }
 
   const handleNext = () => {
+    dismissKeyboard()
     if (!activeStage) {
       if (currentIndex < flatQuestions.length - 1) {
         setNavDirection('next')
@@ -513,6 +522,7 @@ export default function ToeicExamRoomScreen() {
   }
 
   const handlePrev = () => {
+    dismissKeyboard()
     if (!activeStage) {
       if (currentIndex > 0) {
         setNavDirection('prev')
@@ -527,6 +537,7 @@ export default function ToeicExamRoomScreen() {
   }
 
   const handleJumpToStageLocalIndex = (localIndex: number) => {
+    dismissKeyboard()
     if (!activeStage) return
     const targetIndex = activeStage.questionIndices[localIndex]
     if (targetIndex === undefined) return
@@ -792,97 +803,115 @@ export default function ToeicExamRoomScreen() {
         />
       ) : null}
 
-      <ScrollView
-        ref={scrollRef}
+      <KeyboardAvoidingView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: 16, paddingBottom: 24 }}
-        showsVerticalScrollIndicator={false}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
       >
-        {showStageIntro && activeStage ? (
-          <ToeicStageIntroCard
-            stage={activeStage}
-            stageNumber={safeStageIndex + 1}
-            totalStages={stages.length}
-            questionCount={activeStageTotal}
-            answeredCount={activeStageAnswered}
-            isFinalStage={isFinalStage}
-            nextStageLabel={nextStageLabel || undefined}
-            onStartStage={() => setShowStageIntro(false)}
-          />
-        ) : currentQuestion ? (
-          <ExamQuestionCard
-            questionKey={`toeic-q-${currentQuestion.questionNumber}`}
-            badgeLabel={partBadgeLabel}
-            counterLabel={t('courseExam.questionCounter', {
-              current: currentQuestion.questionNumber,
-              total: totalQuestions,
-            })}
-            questionText={currentQuestion.questionText}
-            imageUrl={currentQuestion.imageUrl}
-            options={currentQuestion.options}
-            selectedOption={answers[currentQuestion.questionNumber]}
-            isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
-            questionType={currentQuestion.questionType}
-            prepTimeSeconds={currentQuestion.prepTimeSeconds}
-            responseTimeSeconds={currentQuestion.responseTimeSeconds}
-            minWords={currentQuestion.minWords}
-            listeningMaskMode={getListeningMaskMode({
-              partNumber: currentQuestion.partNumber,
-              skillType: currentQuestion.skillType,
-              hasAudio: Boolean(rawAudio),
-              hasImage: Boolean(currentQuestion.imageUrl),
-              questionText: currentQuestion.questionText,
-            })}
-            flagLabel={
-              flaggedQuestions[currentQuestion.questionNumber]
-                ? t('toeicExam.questionFlagged')
-                : t('toeic.markQuestion')
-            }
-            locked={isExamLocked}
-            navDirection={navDirection}
-            onSelectOption={handleSelectOption}
-            onToggleFlag={() => toggleFlag(currentQuestion.questionNumber)}
-          />
-        ) : (
-          <View className="p-8 items-center bg-surface rounded-3xl border border-border/80 shadow-sm">
-            <Text className="text-xs text-textSecondary text-center leading-5">
-              {t('toeicExam.questionNotReady')}
-            </Text>
-          </View>
-        )}
-      </ScrollView>
+        <ScrollView
+          ref={scrollRef}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: 16, paddingBottom: keyboardVisible ? 28 : 24 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+        >
+          {showStageIntro && activeStage ? (
+            <ToeicStageIntroCard
+              stage={activeStage}
+              stageNumber={safeStageIndex + 1}
+              totalStages={stages.length}
+              questionCount={activeStageTotal}
+              answeredCount={activeStageAnswered}
+              isFinalStage={isFinalStage}
+              nextStageLabel={nextStageLabel || undefined}
+              onStartStage={() => setShowStageIntro(false)}
+            />
+          ) : currentQuestion ? (
+            <ExamQuestionCard
+              questionKey={`toeic-q-${currentQuestion.questionNumber}`}
+              badgeLabel={partBadgeLabel}
+              counterLabel={t('courseExam.questionCounter', {
+                current: currentQuestion.questionNumber,
+                total: totalQuestions,
+              })}
+              questionText={currentQuestion.questionText}
+              imageUrl={currentQuestion.imageUrl}
+              options={currentQuestion.options}
+              selectedOption={answers[currentQuestion.questionNumber]}
+              isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
+              questionType={currentQuestion.questionType}
+              prepTimeSeconds={currentQuestion.prepTimeSeconds}
+              responseTimeSeconds={currentQuestion.responseTimeSeconds}
+              minWords={currentQuestion.minWords}
+              listeningMaskMode={getListeningMaskMode({
+                partNumber: currentQuestion.partNumber,
+                skillType: currentQuestion.skillType,
+                hasAudio: Boolean(rawAudio),
+                hasImage: Boolean(currentQuestion.imageUrl),
+                questionText: currentQuestion.questionText,
+              })}
+              flagLabel={
+                flaggedQuestions[currentQuestion.questionNumber]
+                  ? t('toeicExam.questionFlagged')
+                  : t('toeic.markQuestion')
+              }
+              locked={isExamLocked}
+              keyboardVisible={keyboardVisible}
+              navDirection={navDirection}
+              onSelectOption={handleSelectOption}
+              onToggleFlag={() => toggleFlag(currentQuestion.questionNumber)}
+              onWritingFocus={() => scrollWritingIntoView(true)}
+              onWritingContentSizeChange={() => {
+                if (keyboardVisible) scrollWritingIntoView(false, 40)
+              }}
+            />
+          ) : (
+            <View className="p-8 items-center bg-surface rounded-3xl border border-border/80 shadow-sm">
+              <Text className="text-xs text-textSecondary text-center leading-5">
+                {t('toeicExam.questionNotReady')}
+              </Text>
+            </View>
+          )}
+        </ScrollView>
 
-      {!showStageIntro ? (
-        <ExamBottomDock
-          currentIndex={activeStageLocalIndex}
-          totalQuestions={activeStageTotal || flatQuestions.length}
-          prevDisabled={isAtStageFirst}
-          nextLabel={
-            isAtStageLast
-              ? nextStage
-                ? vi
-                  ? `Sang ${nextStageLabel}`
-                  : `Next: ${nextStageLabel}`
-                : vi
-                  ? 'Nộp bài'
-                  : 'Submit'
-              : undefined
-          }
-          nextActionEnabled={isAtStageLast ? !isSubmitting : true}
-          paletteLabel={
-            vi
-              ? `Câu ${activeStageLocalIndex + 1}/${activeStageTotal}`
-              : `Q${activeStageLocalIndex + 1}/${activeStageTotal}`
-          }
-          optionKeys={currentQuestion?.options.map((opt) => opt.key) || ['A', 'B', 'C', 'D']}
-          showQuickOptions={currentQuestion?.questionType === 'MULTIPLE_CHOICE'}
-          selectedOption={currentQuestion ? answers[currentQuestion.questionNumber] : undefined}
-          onPrev={handlePrev}
-          onNext={handleNext}
-          onOpenPalette={() => setIsPaletteVisible(true)}
-          onSelectOption={handleSelectOption}
-        />
-      ) : null}
+        {!showStageIntro ? (
+          <ExamBottomDock
+            currentIndex={activeStageLocalIndex}
+            totalQuestions={activeStageTotal || flatQuestions.length}
+            prevDisabled={isAtStageFirst}
+            nextLabel={
+              isAtStageLast
+                ? nextStage
+                  ? vi
+                    ? `Sang ${nextStageLabel}`
+                    : `Next: ${nextStageLabel}`
+                  : vi
+                    ? 'Nộp bài'
+                    : 'Submit'
+                : undefined
+            }
+            nextActionEnabled={isAtStageLast ? !isSubmitting : true}
+            paletteLabel={
+              vi
+                ? `Câu ${activeStageLocalIndex + 1}/${activeStageTotal}`
+                : `Q${activeStageLocalIndex + 1}/${activeStageTotal}`
+            }
+            optionKeys={currentQuestion?.options.map((opt) => opt.key) || ['A', 'B', 'C', 'D']}
+            showQuickOptions={currentQuestion?.questionType === 'MULTIPLE_CHOICE'}
+            selectedOption={currentQuestion ? answers[currentQuestion.questionNumber] : undefined}
+            keyboardVisible={keyboardVisible}
+            onPrev={handlePrev}
+            onNext={handleNext}
+            onOpenPalette={() => {
+              dismissKeyboard()
+              setIsPaletteVisible(true)
+            }}
+            onSelectOption={handleSelectOption}
+            onDismissKeyboard={dismissKeyboard}
+          />
+        ) : null}
+      </KeyboardAvoidingView>
 
       <ExamPaletteSheet
         visible={isPaletteVisible}
