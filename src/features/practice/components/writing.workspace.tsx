@@ -522,24 +522,24 @@ export function WritingWorkspace({
     }
   }, [qc, onQueued, onBack])
 
+  const GLOBAL_MAX_WRITING_WORDS = 1000
   const submit = useCallback(async () => {
     const finalContent = snapshot.current.content.trim()
     const finalWords = finalContent ? finalContent.split(/\s+/).length : 0
-    const maxLimit = exercise.max_words ?? 0
     if (
       lock.current ||
       !ready ||
       !reviewReady ||
       !owner ||
       !finalContent ||
-      (maxLimit > 0 && finalWords > maxLimit) ||
+      finalWords > GLOBAL_MAX_WRITING_WORDS ||
       (imageRequired && !imageLoaded)
     ) {
-      if (maxLimit > 0 && finalWords > maxLimit) {
+      if (finalWords > GLOBAL_MAX_WRITING_WORDS) {
         setSubmitError(
           vi
-            ? `Bài viết đang vượt giới hạn tối đa ${maxLimit} từ (${finalWords} từ). Vui lòng rút gọn trước khi nộp.`
-            : `Your response exceeds the maximum limit of ${maxLimit} words (${finalWords} words). Please shorten it before submitting.`,
+            ? `Bài viết đang vượt giới hạn tối đa ${GLOBAL_MAX_WRITING_WORDS} từ (${finalWords} từ). Vui lòng rút gọn trước khi nộp.`
+            : `Your response exceeds the maximum limit of ${GLOBAL_MAX_WRITING_WORDS} words (${finalWords} words). Please shorten it before submitting.`,
         )
       }
       return
@@ -646,13 +646,15 @@ export function WritingWorkspace({
         : 0
 
   const wordStatusColor =
-    maxWords > 0 && words > maxWords
+    words > GLOBAL_MAX_WRITING_WORDS
       ? colors.error
-      : minWords > 0 && words >= minWords
-        ? colors.success
-        : words > 0
-          ? colors.warning
-          : colors.textSecondary
+      : maxWords > 0 && words > maxWords
+        ? colors.warning
+        : minWords > 0 && words >= minWords
+          ? colors.success
+          : words > 0
+            ? colors.warning
+            : colors.textSecondary
 
   const lowerContent = content.toLowerCase()
   const keywordStatuses = useMemo(
@@ -678,7 +680,7 @@ export function WritingWorkspace({
     !reviewReady ||
     submitting ||
     !content.trim() ||
-    (maxWords > 0 && words > maxWords) ||
+    words > GLOBAL_MAX_WRITING_WORDS ||
     (imageRequired && !imageLoaded)
 
   const isTimeUrgent = false

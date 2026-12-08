@@ -204,7 +204,7 @@ export interface ScoreDetail {
 export interface GrammarError {
   type:
     'GRAMMAR' | 'SPELLING' | 'PUNCTUATION' | 'VOCABULARY' | 'STYLE' | 'FORMAT'
-  severity: 'LOW' | 'MEDIUM' | 'HIGH'
+  severity: 'LOW' | 'MEDIUM' | 'HIGH' | 'MINOR' | 'MODERATE' | 'MAJOR'
   position?: {
     start: number
     end: number
@@ -258,9 +258,26 @@ export interface ParaphraseAnalysis {
   suggested_paraphrases?: string[]
 }
 
+export interface WritingCapReason {
+  cap: number
+  code: string
+  detail: string
+}
+
 export interface AIEvaluation {
   task_assessment?: { outcome: 'ON_TASK' | 'PARTIAL' | 'OFF_TOPIC' | 'UNGRADABLE' | 'UNCERTAIN'; reason: string }
-  score_policy?: { pre_policy_score: number; final_score: number; applied_cap: number | null }
+  score_policy?: {
+    version?: string
+    pre_policy_score: number
+    balanced_score?: number
+    final_score: number
+    applied_cap: number | null
+    scaling_mode?: 'NONE' | 'HARD_ZERO' | 'SMOOTH_BELOW_CAP'
+    smooth_floor?: number
+    reason_code?: string
+    cap_reasons?: WritingCapReason[]
+  }
+  criteria_bands?: Record<string, string | null>
   score_reason?: string
   criteria_feedback?: Record<string, { comment: string; evidence: string[] }>
   rubric_snapshot?: {
@@ -674,6 +691,7 @@ export function mapBackendToSubmission(sub: any): WritingSubmission {
     drafts: [],
     is_draft: sub.is_draft || false,
     overall_score: sub.overall_score,
+    estimated_cefr: sub.estimated_cefr || aiEval.estimated_cefr,
     task_achievement_score: sub.task_achievement_score,
     coherence_score: sub.coherence_score,
     lexical_resource_score: sub.lexical_resource_score,

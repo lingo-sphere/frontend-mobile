@@ -742,6 +742,7 @@ export function CourseSkillAssessment({
     if (busy) return null
     if (skill === 'WRITING') {
       const essayPayload = text.trim() || result?.essay_text?.trim() || ''
+      const GLOBAL_MAX_WRITING_WORDS = 1000
       const words = countAssessmentWords(essayPayload)
       if (!essayPayload) {
         showToast({
@@ -752,12 +753,12 @@ export function CourseSkillAssessment({
         })
         return null
       }
-      if (wordLimitStatus(words, profile?.min_words, profile?.max_words) === 'above') {
+      if (words > GLOBAL_MAX_WRITING_WORDS) {
         showToast({
           type: 'error',
           message: t('assessment.wordsAboveMax', {
-            max: profile?.max_words,
-            defaultValue: `Vượt quá giới hạn ${profile?.max_words} từ.`,
+            max: GLOBAL_MAX_WRITING_WORDS,
+            defaultValue: `Vượt quá giới hạn tối đa ${GLOBAL_MAX_WRITING_WORDS} từ.`,
           }),
         })
         return null
@@ -898,7 +899,7 @@ export function CourseSkillAssessment({
     !ready ||
     recording ||
     !hasSubmissionContent ||
-    (skill === 'WRITING' && writingWordStatus === 'above') ||
+    (skill === 'WRITING' && writingWords > 1000) ||
     (locked && !sent && !result)
 
   const submitButtonLabel = isTeacherWaiting

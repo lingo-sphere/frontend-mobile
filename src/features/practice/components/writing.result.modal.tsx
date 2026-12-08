@@ -105,10 +105,14 @@ interface TaskAssessmentExtended {
 }
 
 interface ScorePolicyExtended {
+  version?: string
   pre_policy_score: number
+  balanced_score?: number
   final_score: number
   applied_cap: number | null
+  scaling_mode?: 'NONE' | 'HARD_ZERO' | 'SMOOTH_BELOW_CAP'
   reason_code?: string
+  cap_reasons?: Array<{ cap: number; code: string; detail: string }>
 }
 
 type WritingCorrectionItem = GrammarError & {
@@ -782,6 +786,57 @@ export function WritingResultModal({
                   'Assignment score: 0/100. Language diagnostics are retained for learning and do not compensate for an unfulfilled task.',
                 )}
               </Text>
+            </View>
+          ) : typeof taskPolicy?.applied_cap === 'number' &&
+            taskPolicy.applied_cap > 0 ? (
+            <View
+              style={{
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: isDark ? 'rgba(245, 158, 11, 0.35)' : '#FDE68A',
+                backgroundColor: colors.warningSoft,
+                padding: 10,
+                gap: 4,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 12,
+                  fontWeight: '700',
+                  lineHeight: 18,
+                  color: colors.warning,
+                }}
+              >
+                {tr(
+                  `Áp dụng thang trần tối đa ${taskPolicy.applied_cap}/100${
+                    taskPolicy.pre_policy_score !== taskPolicy.final_score
+                      ? ` (${taskPolicy.pre_policy_score} → ${taskPolicy.final_score})`
+                      : ''
+                  }`,
+                  `Score ceiling applied: max ${taskPolicy.applied_cap}/100${
+                    taskPolicy.pre_policy_score !== taskPolicy.final_score
+                      ? ` (${taskPolicy.pre_policy_score} → ${taskPolicy.final_score})`
+                      : ''
+                  }`,
+                )}
+              </Text>
+              {Array.isArray(taskPolicy.cap_reasons) &&
+              taskPolicy.cap_reasons.length > 0 ? (
+                <View style={{ gap: 2 }}>
+                  {taskPolicy.cap_reasons.map((item, idx) => (
+                    <Text
+                      key={`${item.code}-${idx}`}
+                      style={{
+                        fontSize: 11.5,
+                        lineHeight: 17,
+                        color: colors.textSecondary,
+                      }}
+                    >
+                      • {item.detail}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
             </View>
           ) : null}
 
@@ -2383,8 +2438,8 @@ export function WritingResultModal({
                 <View className="pt-2 border-t border-border/60 gap-2">
                   <Text className="text-xs text-textSecondary leading-5">
                     {tr(
-                      'Điểm được tính theo trọng số. Với phiên bản có điều kiện đáp ứng đề, bài hoàn toàn lệch đề hoặc không thể chấm nhận điểm cuối 0. Tiêu chí không có trọng số chỉ dùng để giải thích.',
-                      'The overall score is a weighted average, rounded once at the end. Criteria without a weight provide diagnostic feedback but do not contribute to the overall score.',
+                      'Điểm được tính theo trọng số và chuẩn thang trần chống lạm phát (writing-task-gate-v2): bài lệch đề nhận 0; bài thiếu độ dài, chép đề, nhiều lỗi ngữ pháp, mâu thuẫn ảnh/lập trường, sai giọng văn email hoặc mới đạt một phần (PARTIAL) sẽ được nén mượt theo mức trần tương ứng.',
+                      'The overall score uses weighted criteria plus deterministic strict ceilings (writing-task-gate-v2): off-topic responses receive 0, while underlength, prompt copying, high error density, contradictions, email register failures, or partial fulfillment are smoothly scaled under their ceiling.',
                     )}
                   </Text>
                   <View className="gap-1.5 pt-1">
