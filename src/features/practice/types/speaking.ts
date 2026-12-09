@@ -149,9 +149,22 @@ export interface SpeakingLearningIssue {
   occurrences?: number
 }
 
+export interface SpeakingCapReason {
+  code: string
+  cap: number
+  detail: string
+}
+
 export interface AIEvaluationResult {
   task_assessment?: { outcome: 'ON_TASK' | 'PARTIAL' | 'OFF_TOPIC' | 'UNGRADABLE' | 'UNCERTAIN'; reason: string }
-  score_policy?: { pre_policy_score: number; final_score: number; applied_cap: number | null; reason_code: string }
+  score_policy?: {
+    version?: string
+    pre_policy_score: number
+    final_score: number
+    applied_cap: number | null
+    reason_code: string
+    cap_reasons?: SpeakingCapReason[]
+  }
   learning_issues?: SpeakingLearningIssue[]
   turn_evaluations?: Array<{
     turn_number: number

@@ -710,17 +710,68 @@ export function SpeakingResultView({
 
       {taskAssessment ? (
         <View className="rounded-2xl border border-border bg-surface p-4 gap-2">
-          <Text className="text-sm font-bold text-textPrimary">
-            {t('speaking.speakingTaskFulfillment')}
-          </Text>
+          <View className="flex-row items-center justify-between gap-2">
+            <Text className="text-sm font-bold text-textPrimary flex-1">
+              {t('speaking.speakingTaskFulfillment')}
+            </Text>
+            {taskAssessment.outcome ? (
+              <View
+                className="px-2.5 py-0.5 rounded-full"
+                style={{
+                  backgroundColor:
+                    taskAssessment.outcome === 'ON_TASK'
+                      ? colors.successSoft
+                      : taskAssessment.outcome === 'PARTIAL'
+                        ? colors.warningSoft
+                        : colors.errorSoft,
+                }}
+              >
+                <Text
+                  className="text-[11px] font-bold"
+                  style={{
+                    color:
+                      taskAssessment.outcome === 'ON_TASK'
+                        ? colors.success
+                        : taskAssessment.outcome === 'PARTIAL'
+                          ? colors.warning
+                          : colors.error,
+                  }}
+                >
+                  {taskAssessment.outcome === 'ON_TASK'
+                    ? vi ? 'Đúng trọng tâm' : 'On task'
+                    : taskAssessment.outcome === 'PARTIAL'
+                      ? vi ? 'Đạt một phần' : 'Partial'
+                      : taskAssessment.outcome === 'OFF_TOPIC'
+                        ? vi ? 'Lạc đề' : 'Off topic'
+                        : vi ? 'Chưa đủ dữ liệu' : 'Ungradable'}
+                </Text>
+              </View>
+            ) : null}
+          </View>
           <Text className="text-sm text-textSecondary">{taskAssessment.reason}</Text>
           {taskPolicy ? (
-            <Text className="text-sm text-textSecondary">
-              {t('speaking.scoreBeforeGate')}: {taskPolicy.pre_policy_score} ·{' '}
-              {t('speaking.finalScore')}: {taskPolicy.final_score}
-            </Text>
+            <View className="gap-1">
+              <Text className="text-sm text-textSecondary">
+                {t('speaking.scoreBeforeGate')}: {taskPolicy.pre_policy_score} ·{' '}
+                {t('speaking.finalScore')}: {taskPolicy.final_score}
+                {typeof taskPolicy.applied_cap === 'number'
+                  ? ` (${vi ? 'Trần áp dụng' : 'Cap'}: ${taskPolicy.applied_cap})`
+                  : ''}
+              </Text>
+              {Array.isArray(taskPolicy.cap_reasons) && taskPolicy.cap_reasons.length > 0 ? (
+                <View className="rounded-xl bg-surfaceSubtle border border-border/60 p-2.5 gap-1 mt-1">
+                  {taskPolicy.cap_reasons.map((cr: { code?: string; cap?: number; detail?: string }, idx: number) =>
+                    cr?.detail ? (
+                      <Text key={`${cr.code || 'cap'}-${idx}`} className="text-xs text-textPrimary leading-4">
+                        • {cr.detail}
+                      </Text>
+                    ) : null,
+                  )}
+                </View>
+              ) : null}
+            </View>
           ) : null}
-          <Text className="text-sm text-textSecondary">
+          <Text className="text-xs text-textTertiary">
             {t('speaking.taskPolicyDisclaimer')}
           </Text>
         </View>

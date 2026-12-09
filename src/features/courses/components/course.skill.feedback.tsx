@@ -234,6 +234,16 @@ export function CourseSkillFeedback({ submission }: { submission: CourseSkillSub
     taskAssessment &&
     [taskAssessment.summary, taskAssessment.reason, taskAssessment.feedback]
       .find((v): v is string => typeof v === 'string' && v.trim().length > 0)
+  const scorePolicy = asRecord(evaluation?.score_policy)
+  const policyCapReasons = Array.isArray(scorePolicy?.cap_reasons)
+    ? (scorePolicy.cap_reasons as Array<Record<string, unknown>>)
+        .map((r) => (typeof r?.detail === 'string' ? r.detail.trim() : ''))
+        .filter(Boolean)
+    : []
+  const policyAppliedCap =
+    typeof scorePolicy?.applied_cap === 'number' && Number.isFinite(scorePolicy.applied_cap)
+      ? scorePolicy.applied_cap
+      : null
 
   const teacherComments = (() => {
     const list: string[] = []
@@ -472,13 +482,27 @@ export function CourseSkillFeedback({ submission }: { submission: CourseSkillSub
         </View>
       ) : null}
 
-      {/* Task Assessment note if present */}
-      {taskAssessmentNote ? (
-        <View className="rounded-xl border border-info/30 bg-infoSoft p-3 gap-1">
-          <Text className="text-xs font-bold text-info">
-            {vi ? 'Đánh giá mức độ bám sát đề bài' : 'Task relevance assessment'}
-          </Text>
-          <Text className="text-xs text-textPrimary leading-5">{taskAssessmentNote}</Text>
+      {/* Task Assessment & Score Policy Caps if present */}
+      {taskAssessmentNote || policyCapReasons.length > 0 ? (
+        <View className="rounded-xl border border-info/30 bg-infoSoft p-3 gap-1.5">
+          <View className="flex-row items-center justify-between gap-2">
+            <Text className="text-xs font-bold text-info flex-1">
+              {vi ? 'Đánh giá mức độ bám sát đề bài' : 'Task relevance assessment'}
+            </Text>
+            {policyAppliedCap !== null ? (
+              <Text className="text-[11px] font-extrabold text-warning">
+                {vi ? `Trần ${policyAppliedCap}/100` : `Cap ${policyAppliedCap}/100`}
+              </Text>
+            ) : null}
+          </View>
+          {taskAssessmentNote ? (
+            <Text className="text-xs text-textPrimary leading-5">{taskAssessmentNote}</Text>
+          ) : null}
+          {policyCapReasons.map((reason, idx) => (
+            <Text key={`cap-${idx}`} className="text-xs text-textSecondary leading-4">
+              • {reason}
+            </Text>
+          ))}
         </View>
       ) : null}
 

@@ -165,7 +165,7 @@ export const practiceService = {
           `/practice/speaking/grading/${encodeURIComponent(String(saved.request_id))}`
         ),
       SPEAKING_FOREGROUND_GRADING_MS,
-      { intervalMs: 3000, onProgress },
+      { intervalMs: 1000, onProgress },
     )
   },
 

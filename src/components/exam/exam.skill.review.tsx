@@ -60,6 +60,17 @@ export interface ExamSkillReviewItem {
     better_alternative?: string
     mispronounced_words?: string[]
     azure_assessments?: AzureAssessmentEntry[]
+    task_assessment?: {
+      outcome?: 'ON_TASK' | 'PARTIAL' | 'OFF_TOPIC' | 'UNGRADABLE' | 'UNCERTAIN' | string
+      reason?: string
+    }
+    score_policy?: {
+      pre_policy_score?: number
+      final_score?: number
+      applied_cap?: number | null
+      reason_code?: string
+      cap_reasons?: Array<{ code?: string; cap?: number; detail?: string }>
+    }
   }
 }
 
@@ -182,6 +193,18 @@ export function ExamSkillReview({
         const vocabErrors = Array.isArray(fb.vocabulary_errors) ? fb.vocabulary_errors : []
         const azureList = Array.isArray(fb.azure_assessments) ? fb.azure_assessments : []
         const mispronounced = Array.isArray(fb.mispronounced_words) ? fb.mispronounced_words : []
+        const taskAssessment = fb.task_assessment
+        const scorePolicy = fb.score_policy
+        const capReasons = Array.isArray(scorePolicy?.cap_reasons)
+          ? scorePolicy.cap_reasons.filter((r) => Boolean(r?.detail))
+          : []
+        const outcome = String(taskAssessment?.outcome || '').toUpperCase()
+        const showTaskGateBanner =
+          Boolean(outcome && outcome !== 'ON_TASK') ||
+          capReasons.length > 0 ||
+          (typeof scorePolicy?.applied_cap === 'number' &&
+            typeof scorePolicy?.pre_policy_score === 'number' &&
+            scorePolicy.final_score !== scorePolicy.pre_policy_score)
 
         return (
           <View key={itemKey} className="bg-surface rounded-2xl p-4 border border-border/80 gap-2.5">
@@ -265,6 +288,71 @@ export function ExamSkillReview({
                     ? 'AI grading failed for this response.'
                     : 'Chưa thể chấm AI cho câu trả lời này.'}
                 </Text>
+              </View>
+            ) : null}
+
+            {showTaskGateBanner && !fb.evaluation_failed ? (
+              <View
+                className="rounded-xl p-3 gap-1.5 border"
+                style={{
+                  backgroundColor:
+                    outcome === 'OFF_TOPIC' || outcome === 'UNGRADABLE'
+                      ? colors.errorSoft
+                      : colors.warningSoft,
+                  borderColor:
+                    outcome === 'OFF_TOPIC' || outcome === 'UNGRADABLE'
+                      ? isDark ? 'rgba(244, 63, 94, 0.35)' : 'rgba(225, 29, 72, 0.25)'
+                      : isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(217, 119, 6, 0.3)',
+                }}
+              >
+                <View className="flex-row items-center justify-between gap-2">
+                  <View className="flex-row items-center gap-1.5 flex-1">
+                    <AlertTriangle
+                      size={13}
+                      color={outcome === 'OFF_TOPIC' || outcome === 'UNGRADABLE' ? colors.error : colors.warning}
+                    />
+                    <Text
+                      className="text-[11px] font-black"
+                      style={{
+                        color:
+                          outcome === 'OFF_TOPIC' || outcome === 'UNGRADABLE'
+                            ? errorTextColor
+                            : warningTextColor,
+                      }}
+                    >
+                      {outcome === 'OFF_TOPIC'
+                        ? isEn ? 'Off-topic response' : 'Trả lời lạc đề'
+                        : outcome === 'UNGRADABLE'
+                          ? isEn ? 'Insufficient speech / text' : 'Chưa đủ dữ liệu chấm điểm'
+                          : outcome === 'PARTIAL'
+                            ? isEn ? 'Partially fulfilled task' : 'Mới đáp ứng một phần đề bài'
+                            : isEn ? 'Score policy cap applied' : 'Áp dụng trần điểm theo quy chuẩn'}
+                    </Text>
+                  </View>
+                  {typeof scorePolicy?.applied_cap === 'number' ? (
+                    <Text
+                      className="text-[11px] font-extrabold"
+                      style={{
+                        color:
+                          outcome === 'OFF_TOPIC' || outcome === 'UNGRADABLE'
+                            ? errorTextColor
+                            : warningTextColor,
+                      }}
+                    >
+                      {isEn ? `Cap ${scorePolicy.applied_cap}` : `Trần ${scorePolicy.applied_cap}/100`}
+                    </Text>
+                  ) : null}
+                </View>
+                {taskAssessment?.reason ? (
+                  <Text className="text-xs text-textPrimary leading-4">
+                    {taskAssessment.reason}
+                  </Text>
+                ) : null}
+                {capReasons.map((cr, crIdx) => (
+                  <Text key={`${cr.code || 'cap'}-${crIdx}`} className="text-xs text-textSecondary leading-4">
+                    • {cr.detail}
+                  </Text>
+                ))}
               </View>
             ) : null}
 

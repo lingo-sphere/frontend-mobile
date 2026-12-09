@@ -41,6 +41,7 @@ export interface CourseSkillSubmission {
     azure_assessments?: Record<string, unknown>
     learning_issues?: Array<{ message?: string; severity?: string; word?: string; issue?: string; suggestion?: string }>
     task_assessment?: Record<string, unknown>
+    score_policy?: Record<string, unknown>
   }
 }
 export interface CourseSkillProfile {

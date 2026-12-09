@@ -27,9 +27,57 @@ export interface ParsedToeicQuestion {
 }
 
 const SPEAKING_PROMPT_RE =
-  /\b(read\s+the\s+text\s+aloud|describe\s+(the|a)\s+picture|respond\s+to\s+questions|propose\s+a\s+solution|express\s+an\s+opinion|speak\s+for)\b/i
+  /\b(read\s+the\s+text\s+aloud|read\s+a\s+text\s+aloud|describe\s+(the|a)\s+picture|respond\s+to\s+questions|propose\s+a\s+solution|express\s+an\s+opinion|speak\s+for)\b/i
+const READ_ALOUD_SPEAKING_RE =
+  /^\[?\s*read a text aloud\b|\bread the following\b[^.\n]{0,80}\baloud\b/i
 const WRITING_PROMPT_RE =
   /\b(write\s+a\s+sentence|respond\s+to\s+a\s+written\s+request|write\s+an?\s+(opinion\s+)?essay|write\s+an?\s+email)\b/i
+
+function inferMobileWritingMinWords(prompt: string, explicitMin?: unknown): number | undefined {
+  const num = Number(explicitMin)
+  if (Number.isFinite(num) && num > 0) return Math.round(num)
+  const text = (prompt || '').trim()
+  if (/^\[?\s*write a sentence based on a picture\b|\bwrite one complete sentence\b/i.test(text)) {
+    return 5
+  }
+  const match = text.match(
+    /(?:at least|minimum(?:\s+of)?|no fewer than|tối thiểu)\s+(\d{2,3})\s*(?:words|từ)|(\d{2,3})\s*[-–]\s*\d{2,3}\s*(?:words|từ)/i,
+  )
+  const parsed = Number(match?.[1] || match?.[2] || 0)
+  if (Number.isFinite(parsed) && parsed >= 5 && parsed <= 600) return parsed
+  return undefined
+}
+
+function inferMobileSpeakingTimings(
+  prompt: string,
+  explicitPrep?: unknown,
+  explicitResp?: unknown,
+): { preparationTimeSeconds?: number; responseTimeSeconds?: number } {
+  const text = (prompt || '').trim()
+  const prepNum = Number(explicitPrep)
+  const respNum = Number(explicitResp)
+  const prepMatch = text.match(/(\d{1,3})\s*seconds?\s+to\s+prepare/i)
+  const respMatch = text.match(
+    /(\d{1,3})\s*seconds?\s+to\s+(?:speak|read|respond)|respond\s+in\s+(\d{1,3})\s*seconds?/i,
+  )
+  const parsedPrep = prepMatch ? Number(prepMatch[1]) : undefined
+  const parsedResp = respMatch ? Number(respMatch[1] || respMatch[2]) : undefined
+  const responseTimeSeconds =
+    Number.isFinite(respNum) && respNum > 0
+      ? Math.round(respNum)
+      : parsedResp && Number.isFinite(parsedResp) && parsedResp > 0
+        ? parsedResp
+        : undefined
+  const preparationTimeSeconds =
+    Number.isFinite(prepNum) && prepNum > 0
+      ? Math.round(prepNum)
+      : parsedPrep && Number.isFinite(parsedPrep) && parsedPrep > 0
+        ? parsedPrep
+        : responseTimeSeconds && responseTimeSeconds <= 30
+          ? 3
+          : undefined
+  return { preparationTimeSeconds, responseTimeSeconds }
+}
 
 function resolvePartNumber(rawPart: unknown, fallback = 1): number {
   if (typeof rawPart === 'number' && Number.isFinite(rawPart) && rawPart > 0) return rawPart
@@ -113,6 +161,12 @@ export function parseToeicExamQuestions(exam: Record<string, unknown> | null | u
             ? q.media_url.trim()
             : undefined
       const rawPrep = q.prep_time_seconds ?? q.preparation_time_seconds
+      const hideReadAloudSampleAudio =
+        skillType === 'SPEAKING' && READ_ALOUD_SPEAKING_RE.test(questionText)
+      const speakingTimings =
+        skillType === 'SPEAKING'
+          ? inferMobileSpeakingTimings(questionText, rawPrep, q.response_time_seconds)
+          : undefined
 
       return {
         id: getToeicQuestionId(q, questionNumber),
@@ -123,15 +177,20 @@ export function parseToeicExamQuestions(exam: Record<string, unknown> | null | u
         questionText,
         passageText: typeof q.passage_text === 'string' ? q.passage_text : typeof q.passage === 'string' ? q.passage : undefined,
         imageUrl: rawImage,
-        audioUrl: ownAudio || (skillType === 'LISTENING' ? examAudio : undefined),
+        audioUrl: hideReadAloudSampleAudio
+          ? undefined
+          : ownAudio || (skillType === 'LISTENING' ? examAudio : undefined),
         options,
         correctAnswer: String(q.correct_answer || q.correct_option || '').trim() || undefined,
         explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
-        preparationTimeSeconds:
-          typeof rawPrep === 'number' && Number.isFinite(rawPrep) ? rawPrep : undefined,
-        responseTimeSeconds:
-          typeof q.response_time_seconds === 'number' ? q.response_time_seconds : undefined,
-        minWords: typeof q.min_words === 'number' ? q.min_words : undefined,
+        preparationTimeSeconds: speakingTimings?.preparationTimeSeconds,
+        responseTimeSeconds: speakingTimings?.responseTimeSeconds,
+        minWords:
+          skillType === 'WRITING'
+            ? inferMobileWritingMinWords(questionText, q.min_words)
+            : typeof q.min_words === 'number'
+              ? q.min_words
+              : undefined,
         maxWords: typeof q.max_words === 'number' ? q.max_words : undefined,
       }
     })
@@ -172,6 +231,12 @@ export function parseToeicExamQuestions(exam: Record<string, unknown> | null | u
               ? q.media_url.trim()
               : undefined
       const rawPrep = q.prep_time_seconds ?? q.preparation_time_seconds
+      const hideReadAloudSampleAudio =
+        skillType === 'SPEAKING' && READ_ALOUD_SPEAKING_RE.test(questionText)
+      const speakingTimings =
+        skillType === 'SPEAKING'
+          ? inferMobileSpeakingTimings(questionText, rawPrep, q.response_time_seconds)
+          : undefined
 
       result.push({
         id: getToeicQuestionId(q, questionNumber),
@@ -182,15 +247,20 @@ export function parseToeicExamQuestions(exam: Record<string, unknown> | null | u
         questionText,
         passageText: typeof q.passage_text === 'string' ? q.passage_text : typeof part.passage_text === 'string' ? part.passage_text : undefined,
         imageUrl: rawImage,
-        audioUrl: ownAudio || (skillType === 'LISTENING' ? examAudio : undefined),
+        audioUrl: hideReadAloudSampleAudio
+          ? undefined
+          : ownAudio || (skillType === 'LISTENING' ? examAudio : undefined),
         options,
         correctAnswer: String(q.correct_answer || q.correct_option || '').trim() || undefined,
         explanation: typeof q.explanation === 'string' ? q.explanation : undefined,
-        preparationTimeSeconds:
-          typeof rawPrep === 'number' && Number.isFinite(rawPrep) ? rawPrep : undefined,
-        responseTimeSeconds:
-          typeof q.response_time_seconds === 'number' ? q.response_time_seconds : undefined,
-        minWords: typeof q.min_words === 'number' ? q.min_words : undefined,
+        preparationTimeSeconds: speakingTimings?.preparationTimeSeconds,
+        responseTimeSeconds: speakingTimings?.responseTimeSeconds,
+        minWords:
+          skillType === 'WRITING'
+            ? inferMobileWritingMinWords(questionText, q.min_words)
+            : typeof q.min_words === 'number'
+              ? q.min_words
+              : undefined,
         maxWords: typeof q.max_words === 'number' ? q.max_words : undefined,
       })
     }
