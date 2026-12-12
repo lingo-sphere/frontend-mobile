@@ -8,8 +8,8 @@ import {
   mergePaymentOrderStatus,
 } from '@/features/upgrade/lib/payment.order'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native'
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ActivityIndicator, Animated, RefreshControl, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useQueryClient } from '@tanstack/react-query'
@@ -369,205 +369,268 @@ export default function CartScreen() {
     justifyContent: 'center',
   } as const
 
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+  const topBarHeight = insets.top + 56
+  const [scrollY] = useState(() => new Animated.Value(0))
+  const barBgOpacity = scrollY.interpolate({
+    inputRange: [40, 110],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  })
+  const barTitleOpacity = scrollY.interpolate({
+    inputRange: [70, 120],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  })
+  // Khi chưa có danh sách cuộn (đang tải / giỏ trống) thanh trên luôn hiện nền
+  const hasScrollableList = !isLoading && items.length > 0
+
+  const heroHeader = (
+    <View
+      style={{
+        borderBottomLeftRadius: 32,
+        borderBottomRightRadius: 32,
+        overflow: 'hidden',
+        shadowColor: '#312E81',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.25,
+        shadowRadius: 18,
+        elevation: 8,
+        backgroundColor: '#4338CA',
+      }}
+    >
+      <GradientFill colors={['#312E81', '#4F46E5', '#7C3AED']} />
+      {/* Vòng sáng trang trí */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: -60,
+          right: -40,
+          width: 180,
+          height: 180,
+          borderRadius: 90,
+          backgroundColor: 'rgba(255, 255, 255, 0.08)',
+        }}
+      />
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          bottom: -70,
+          left: -30,
+          width: 150,
+          height: 150,
+          borderRadius: 75,
+          backgroundColor: 'rgba(255, 255, 255, 0.06)',
+        }}
+      />
+
       <View
         style={{
-          borderBottomLeftRadius: 32,
-          borderBottomRightRadius: 32,
-          overflow: 'hidden',
-          shadowColor: '#312E81',
-          shadowOffset: { width: 0, height: 10 },
-          shadowOpacity: 0.25,
-          shadowRadius: 18,
-          elevation: 8,
-          backgroundColor: '#4338CA',
+          paddingHorizontal: 18,
+          paddingTop: topBarHeight + 4,
+          paddingBottom: 18,
+          gap: 16,
         }}
       >
-        <GradientFill colors={['#312E81', '#4F46E5', '#7C3AED']} />
-        {/* Vòng sáng trang trí */}
         <View
-          pointerEvents="none"
           style={{
-            position: 'absolute',
-            top: -60,
-            right: -40,
-            width: 180,
-            height: 180,
-            borderRadius: 90,
-            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            justifyContent: 'space-between',
+            gap: 12,
           }}
-        />
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            bottom: -70,
-            left: -30,
-            width: 150,
-            height: 150,
-            borderRadius: 75,
-            backgroundColor: 'rgba(255, 255, 255, 0.06)',
-          }}
-        />
-
-        <SafeAreaView edges={['top']}>
-          <View
-            style={{
-              paddingHorizontal: 18,
-              paddingTop: 6,
-              paddingBottom: 18,
-              gap: 16,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <AnimatedPressable
-                accessibilityRole="button"
-                accessibilityLabel={t('common.back')}
-                onPress={() => router.back()}
-                style={headerIconButton}
-              >
-                <ChevronLeft size={22} color="#FFFFFF" />
-              </AnimatedPressable>
-
-              <View style={{ flex: 1 }} />
-
-              <AnimatedPressable
-                accessibilityRole="button"
-                accessibilityLabel={t('wishlist.title')}
-                onPress={() => router.push('/wishlist')}
-                style={headerIconButton}
-              >
-                <Heart size={17} color="#FDA4AF" fill="#FDA4AF" />
-              </AnimatedPressable>
-
-              {items.length > 0 ? (
-                <AnimatedPressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('cart.clearCartTitle')}
-                  onPress={handleClearCart}
-                  style={headerIconButton}
-                >
-                  <Trash2 size={17} color="#FFFFFF" />
-                </AnimatedPressable>
-              ) : null}
-            </View>
-
-            <View
+        >
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text
+              accessibilityRole="header"
               style={{
-                flexDirection: 'row',
-                alignItems: 'flex-end',
-                justifyContent: 'space-between',
-                gap: 12,
+                fontSize: 26,
+                fontWeight: '900',
+                color: '#FFFFFF',
+                letterSpacing: -0.6,
               }}
             >
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text
-                  accessibilityRole="header"
-                  style={{
-                    fontSize: 26,
-                    fontWeight: '900',
-                    color: '#FFFFFF',
-                    letterSpacing: -0.6,
-                  }}
-                >
-                  {t('cart.title')}
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 13,
-                    fontWeight: '600',
-                    color: 'rgba(255, 255, 255, 0.78)',
-                  }}
-                >
-                  {items.length > 0
-                    ? t('cart.selectedCount', {
-                        selected: selectedItems.length,
-                        total: items.length,
-                      })
-                    : t('cart.coursesCount', { count: 0 })}
-                </Text>
-              </View>
+              {t('cart.title')}
+            </Text>
+            <Text
+              style={{
+                fontSize: 13,
+                fontWeight: '600',
+                color: 'rgba(255, 255, 255, 0.78)',
+              }}
+            >
+              {items.length > 0
+                ? t('cart.selectedCount', {
+                    selected: selectedItems.length,
+                    total: items.length,
+                  })
+                : t('cart.coursesCount', { count: 0 })}
+            </Text>
+          </View>
+          <View
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: 18,
+              backgroundColor: 'rgba(255, 255, 255, 0.16)',
+              borderWidth: 1,
+              borderColor: 'rgba(255, 255, 255, 0.24)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <ShoppingBag size={24} color="#FFFFFF" />
+            {items.length > 0 ? (
               <View
                 style={{
-                  width: 52,
-                  height: 52,
-                  borderRadius: 18,
-                  backgroundColor: 'rgba(255, 255, 255, 0.16)',
-                  borderWidth: 1,
-                  borderColor: 'rgba(255, 255, 255, 0.24)',
+                  position: 'absolute',
+                  top: -6,
+                  right: -6,
+                  minWidth: 22,
+                  height: 22,
+                  paddingHorizontal: 5,
+                  borderRadius: 11,
+                  backgroundColor: '#F43F5E',
+                  borderWidth: 2,
+                  borderColor: '#5B3FE0',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <ShoppingBag size={24} color="#FFFFFF" />
-                {items.length > 0 ? (
-                  <View
-                    style={{
-                      position: 'absolute',
-                      top: -6,
-                      right: -6,
-                      minWidth: 22,
-                      height: 22,
-                      paddingHorizontal: 5,
-                      borderRadius: 11,
-                      backgroundColor: '#F43F5E',
-                      borderWidth: 2,
-                      borderColor: '#5B3FE0',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 11,
-                        fontWeight: '900',
-                        color: '#FFFFFF',
-                      }}
-                    >
-                      {items.length}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </View>
-
-            {items.length > 0 ? (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {trustItems.map(({ key, icon: Icon, label }) => (
-                  <View
-                    key={key}
-                    style={{
-                      flex: 1,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 5,
-                      paddingVertical: 8,
-                      paddingHorizontal: 6,
-                      borderRadius: 12,
-                      backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                    }}
-                  >
-                    <Icon size={13} color="#A7F3D0" />
-                    <Text
-                      numberOfLines={1}
-                      style={{
-                        fontSize: 11,
-                        fontWeight: '700',
-                        color: '#FFFFFF',
-                        flexShrink: 1,
-                      }}
-                    >
-                      {label}
-                    </Text>
-                  </View>
-                ))}
+                <Text
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '900',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  {items.length}
+                </Text>
               </View>
             ) : null}
           </View>
-        </SafeAreaView>
+        </View>
+
+        {items.length > 0 ? (
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            {trustItems.map(({ key, icon: Icon, label }) => (
+              <View
+                key={key}
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 5,
+                  paddingVertical: 8,
+                  paddingHorizontal: 6,
+                  borderRadius: 12,
+                  backgroundColor: 'rgba(255, 255, 255, 0.12)',
+                }}
+              >
+                <Icon size={13} color="#A7F3D0" />
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontSize: 11,
+                    fontWeight: '700',
+                    color: '#FFFFFF',
+                    flexShrink: 1,
+                  }}
+                >
+                  {label}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </View>
+    </View>
+  )
+
+  const topBar = (
+    <View
+      pointerEvents="box-none"
+      style={{ position: 'absolute', top: 0, left: 0, right: 0, height: topBarHeight, zIndex: 20 }}
+    >
+      <Animated.View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          opacity: hasScrollableList ? barBgOpacity : 0,
+          shadowColor: '#312E81',
+          shadowOffset: { width: 0, height: 6 },
+          shadowOpacity: 0.25,
+          shadowRadius: 12,
+          elevation: 8,
+          backgroundColor: '#4338CA',
+        }}
+      >
+        <GradientFill colors={['#312E81', '#4F46E5', '#7C3AED']} direction="horizontal" />
+      </Animated.View>
+      <View
+        style={{
+          flex: 1,
+          paddingTop: insets.top,
+          paddingHorizontal: 18,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+        }}
+      >
+        <AnimatedPressable
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+          onPress={() => router.back()}
+          style={headerIconButton}
+        >
+          <ChevronLeft size={22} color="#FFFFFF" />
+        </AnimatedPressable>
+
+        <Animated.View style={{ flex: 1, opacity: hasScrollableList ? barTitleOpacity : 0 }}>
+          <Text numberOfLines={1} style={{ fontSize: 16, fontWeight: '900', color: '#FFFFFF' }}>
+            {t('cart.title')}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={{ fontSize: 11.5, fontWeight: '600', color: 'rgba(255, 255, 255, 0.8)' }}
+          >
+            {t('cart.selectedCount', { selected: selectedItems.length, total: items.length })}
+          </Text>
+        </Animated.View>
+
+        <AnimatedPressable
+          accessibilityRole="button"
+          accessibilityLabel={t('wishlist.title')}
+          onPress={() => router.push('/wishlist')}
+          style={headerIconButton}
+        >
+          <Heart size={17} color="#FDA4AF" fill="#FDA4AF" />
+        </AnimatedPressable>
+
+        {items.length > 0 ? (
+          <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={t('cart.clearCartTitle')}
+            onPress={handleClearCart}
+            style={headerIconButton}
+          >
+            <Trash2 size={17} color="#FFFFFF" />
+          </AnimatedPressable>
+        ) : null}
+      </View>
+    </View>
+  )
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      {topBar}
+      {!hasScrollableList ? heroHeader : null}
 
       {isLoading ? (
         <CartSkeletonList />
@@ -662,13 +725,17 @@ export default function CartScreen() {
         </View>
       ) : (
         <View style={{ flex: 1 }}>
-          <FlatList
+          <Animated.FlatList
             data={items}
             keyExtractor={(item) => item.course_id}
             style={{ flex: 1 }}
+            onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+              useNativeDriver: true,
+            })}
+            scrollEventThrottle={16}
             contentContainerStyle={{
               paddingHorizontal: 16,
-              paddingTop: 16,
+              paddingTop: 0,
               paddingBottom: 24,
               gap: 12,
             }}
@@ -679,84 +746,88 @@ export default function CartScreen() {
                 onRefresh={() => void onRefresh()}
                 tintColor={colors.primary}
                 colors={[colors.primary]}
+                progressViewOffset={topBarHeight}
               />
             }
             ListHeaderComponent={
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingHorizontal: 2,
-                }}
-              >
-                <AnimatedPressable
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: isAllSelected }}
-                  accessibilityLabel={t('cart.selectAll')}
-                  onPress={handleToggleSelectAll}
-                  hitSlop={8}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 10,
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 24,
-                      height: 24,
-                      borderRadius: 12,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderWidth: 2,
-                      borderColor: isAllSelected ? colors.primary : colors.border,
-                      backgroundColor: isAllSelected ? colors.primary : colors.surface,
-                    }}
-                  >
-                    {isAllSelected ? <Check size={13} color="#FFFFFF" strokeWidth={3.2} /> : null}
-                  </View>
-                  <Text
-                    style={{
-                      fontSize: 14,
-                      fontWeight: '800',
-                      color: colors.textPrimary,
-                    }}
-                  >
-                    {t('cart.selectAll')}
-                  </Text>
-                </AnimatedPressable>
-
+              <View style={{ gap: 16 }}>
+                <View style={{ marginHorizontal: -16 }}>{heroHeader}</View>
                 <View
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 4,
-                    paddingHorizontal: 10,
-                    paddingVertical: 5,
-                    borderRadius: 999,
-                    backgroundColor: isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+                    justifyContent: 'space-between',
+                    paddingHorizontal: 2,
                   }}
                 >
-                  <Text
+                  <AnimatedPressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: isAllSelected }}
+                    accessibilityLabel={t('cart.selectAll')}
+                    onPress={handleToggleSelectAll}
+                    hitSlop={8}
                     style={{
-                      fontSize: 12,
-                      fontWeight: '900',
-                      color: colors.primary,
-                      fontVariant: ['tabular-nums'],
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 10,
                     }}
                   >
-                    {selectedItems.length}/{items.length}
-                  </Text>
-                  <Text
+                    <View
+                      style={{
+                        width: 24,
+                        height: 24,
+                        borderRadius: 12,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        borderWidth: 2,
+                        borderColor: isAllSelected ? colors.primary : colors.border,
+                        backgroundColor: isAllSelected ? colors.primary : colors.surface,
+                      }}
+                    >
+                      {isAllSelected ? <Check size={13} color="#FFFFFF" strokeWidth={3.2} /> : null}
+                    </View>
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: '800',
+                        color: colors.textPrimary,
+                      }}
+                    >
+                      {t('cart.selectAll')}
+                    </Text>
+                  </AnimatedPressable>
+
+                  <View
                     style={{
-                      fontSize: 11.5,
-                      fontWeight: '700',
-                      color: colors.primary,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      paddingHorizontal: 10,
+                      paddingVertical: 5,
+                      borderRadius: 999,
+                      backgroundColor: isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
                     }}
                   >
-                    {t('cart.selectedShort')}
-                  </Text>
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '900',
+                        color: colors.primary,
+                        fontVariant: ['tabular-nums'],
+                      }}
+                    >
+                      {selectedItems.length}/{items.length}
+                    </Text>
+                    <Text
+                      style={{
+                        fontSize: 11.5,
+                        fontWeight: '700',
+                        color: colors.primary,
+                      }}
+                    >
+                      {t('cart.selectedShort')}
+                    </Text>
+                  </View>
                 </View>
               </View>
             }

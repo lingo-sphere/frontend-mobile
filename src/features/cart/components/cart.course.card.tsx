@@ -70,53 +70,60 @@ export function CartCourseCard({
       }}
     >
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <AnimatedPressable
-          accessibilityRole="button"
-          accessibilityLabel={item.title}
-          onPress={onOpenCourse}
-          style={{
-            width: 104,
-            height: 78,
-            borderRadius: 16,
-            overflow: 'hidden',
-            backgroundColor: colors.surfaceSubtle,
-          }}
-        >
-          {item.thumbnail_url ? (
-            <ExpoImage
-              source={{ uri: resolveMediaUrl(item.thumbnail_url) }}
-              style={{ width: '100%', height: '100%' }}
-              contentFit="cover"
-              transition={180}
-            />
-          ) : (
-            <View
-              style={{
-                flex: 1,
-                backgroundColor: isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <BookOpen size={24} color={colors.primary} />
-            </View>
-          )}
+        <View>
+          <AnimatedPressable
+            accessibilityRole="button"
+            accessibilityLabel={item.title}
+            onPress={onOpenCourse}
+            style={{
+              width: 104,
+              height: 78,
+              borderRadius: 16,
+              overflow: 'hidden',
+              backgroundColor: colors.surfaceSubtle,
+            }}
+          >
+            {item.thumbnail_url ? (
+              <ExpoImage
+                source={{ uri: resolveMediaUrl(item.thumbnail_url) }}
+                style={{ width: '100%', height: '100%' }}
+                contentFit="cover"
+                transition={180}
+              />
+            ) : (
+              <View
+                style={{
+                  flex: 1,
+                  backgroundColor: isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <BookOpen size={24} color={colors.primary} />
+              </View>
+            )}
+          </AnimatedPressable>
 
-          {/* Checkbox nổi góc ảnh bìa */}
-          <View
-            pointerEvents="none"
+          {/* Checkbox nổi góc ảnh bìa: vùng chạm riêng, không mở trang chi tiết */}
+          <AnimatedPressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: isSelected }}
+            accessibilityLabel={item.title}
+            onPress={onToggle}
+            hitSlop={10}
+            scaleTo={0.88}
             style={{
               position: 'absolute',
               top: 6,
               left: 6,
-              width: 24,
-              height: 24,
-              borderRadius: 12,
+              width: 26,
+              height: 26,
+              borderRadius: 13,
               alignItems: 'center',
               justifyContent: 'center',
               borderWidth: 2,
               borderColor: '#FFFFFF',
-              backgroundColor: isSelected ? colors.primary : 'rgba(15, 23, 42, 0.35)',
+              backgroundColor: isSelected ? colors.primary : 'rgba(15, 23, 42, 0.4)',
               shadowColor: '#000',
               shadowOffset: { width: 0, height: 2 },
               shadowOpacity: 0.25,
@@ -124,9 +131,9 @@ export function CartCourseCard({
               elevation: 3,
             }}
           >
-            {isSelected ? <Check size={13} color="#FFFFFF" strokeWidth={3.2} /> : null}
-          </View>
-        </AnimatedPressable>
+            {isSelected ? <Check size={14} color="#FFFFFF" strokeWidth={3.2} /> : null}
+          </AnimatedPressable>
+        </View>
 
         <View style={{ flex: 1, gap: 6, justifyContent: 'center' }}>
           {item.category ? (
