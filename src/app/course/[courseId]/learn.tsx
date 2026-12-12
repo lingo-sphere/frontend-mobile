@@ -1,10 +1,4 @@
-import { LessonPracticeQuiz } from '@/features/courses/components/lesson.practice.quiz'
-import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { progressKeys } from '@/features/progress/keys/progress.keys'
-import { courseKeys } from '@/features/courses/keys/course.keys'
-import { isChapterLocked, type CourseChapterLockState, type ModuleProgressLike } from '@/features/courses/lib/course.test.lock'
-// Màn hình học bài giảng chuyên biệt với trình phát video tùy biến hiện đại, giáo trình bài học, ghi chú và thảo luận cho ứng dụng di động
+// Màn hình học bài giảng khóa học với trình phát video toàn màn hình ổn định và bố cục thẻ hiện đại.
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -13,25 +7,20 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  TextInput,
   Linking,
   Platform,
+  KeyboardAvoidingView,
 } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useVideoPlayer } from 'expo-video'
-import { LessonVideoPlayer } from '@/features/courses/components/lesson.video.player'
+import { useVideoPlayer, type VideoPlayer } from 'expo-video'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
-  Play,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   BookOpen,
-  MessageSquare,
-  Send,
-  Plus,
-  ThumbsUp,
   Award,
   Zap,
   List,
@@ -40,8 +29,14 @@ import {
   Check,
   FileText,
   ExternalLink,
-  Trash2,
 } from 'lucide-react-native'
+import { LessonVideoPlayer } from '@/features/courses/components/lesson.video.player'
+import { LessonPracticeQuiz } from '@/features/courses/components/lesson.practice.quiz'
+import {
+  CourseLearnNotesPanel,
+  CourseLearnQnaPanel,
+  CourseLearnSyllabusPanel,
+} from '@/features/courses/components/course.learn.panels'
 import {
   useCourseDetailQuery,
   useCourseEnrollmentStatusQuery,
@@ -53,14 +48,38 @@ import {
   type CourseQnAItem,
   type QnAAnswer,
 } from '@/features/courses/services/course.service'
+import {
+  isChapterLocked,
+  type CourseChapterLockState,
+  type ModuleProgressLike,
+} from '@/features/courses/lib/course.test.lock'
+import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
+import { progressKeys } from '@/features/progress/keys/progress.keys'
+import { courseKeys } from '@/features/courses/keys/course.keys'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { resolveMediaUrl } from '@/lib/media.utils'
-import type { Lesson, CourseModule, LessonQuestion } from '@/types/api.types'
-import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
+import type { Lesson, CourseModule } from '@/types/api.types'
+
+type LearnTabKey = 'content' | 'notes' | 'qna' | 'syllabus'
+
+function syncVideoPlayerSource(target: VideoPlayer, url: string, shouldReplace: boolean) {
+  Object.assign(target, { timeUpdateEventInterval: 0.25 })
+  if (shouldReplace) {
+    target.replace(url)
+    target.play()
+  }
+}
+
+function seekVideoPlayer(target: VideoPlayer, seconds: number) {
+  Object.assign(target, { currentTime: seconds })
+}
 
 export default function CourseLearnScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
+  const { colors, isDark } = useTheme()
   const router = useRouter()
   const queryClient = useQueryClient()
   const insets = useSafeAreaInsets()
@@ -70,11 +89,12 @@ export default function CourseLearnScreen() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const { data: course, isLoading, isError } = useCourseDetailQuery(courseId)
   const { isEnrolled: checkIsEnrolledByList } = useUserEnrollments(isAuthenticated)
-  const isEnrolledInList = checkIsEnrolledByList(courseId) || (course?.slug ? checkIsEnrolledByList(course.slug) : false)
+  const isEnrolledInList =
+    checkIsEnrolledByList(courseId) || (course?.slug ? checkIsEnrolledByList(course.slug) : false)
 
   const { data: enrollmentStatusRes } = useCourseEnrollmentStatusQuery(
     courseId,
-    isAuthenticated && !isEnrolledInList
+    isAuthenticated && !isEnrolledInList,
   )
   const isEnrolled = isEnrolledInList || Boolean(enrollmentStatusRes?.is_enrolled)
 
@@ -97,8 +117,12 @@ export default function CourseLearnScreen() {
   const [activeModuleId, setActiveModuleId] = useState<string>(params.moduleId || '')
   const [completedLessons, setCompletedLessons] = useState<Set<string>>(new Set())
   const [isCompleting, setIsCompleting] = useState(false)
-  const lessonOpenedAtRef = useRef<number>(Date.now())
+  const lessonOpenedAtRef = useRef<number>(0)
   const initialLessonResolvedRef = useRef(false)
+
+  useEffect(() => {
+    lessonOpenedAtRef.current = Date.now()
+  }, [])
 
   const progressDetailQuery = useQuery({
     queryKey: progressKeys.courseDetail(courseId),
@@ -112,9 +136,9 @@ export default function CourseLearnScreen() {
   const lockState: CourseChapterLockState | null =
     progressDetailQuery.data?.lock_state || progressDetailQuery.data?.course_progress?.lock_state || null
 
-  const activeLessonId = selectedLessonId || (allLessons[0]?.lesson._id || '')
+  const activeLessonId = selectedLessonId || allLessons[0]?.lesson._id || ''
 
-  const [activeTab, setActiveTab] = useState<'content' | 'notes' | 'qna' | 'syllabus'>('content')
+  const [activeTab, setActiveTab] = useState<LearnTabKey>('content')
   const [lessonNotes, setLessonNotes] = useState<CourseNoteItem[]>([])
   const [newNoteContent, setNewNoteContent] = useState('')
   const [isAddingNote, setIsAddingNote] = useState(false)
@@ -126,7 +150,6 @@ export default function CourseLearnScreen() {
   const [replyingQnAId, setReplyingQnAId] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
   const [isSubmittingReply, setIsSubmittingReply] = useState(false)
-
 
   useEffect(() => {
     const ids = progressDetailQuery.data?.completed_lesson_ids
@@ -147,9 +170,7 @@ export default function CourseLearnScreen() {
   }, [progressDetailQuery.data, params.lessonId, allLessons])
 
   const currentLessonIndex = useMemo(() => {
-    return allLessons.findIndex(
-      (item) => item.lesson._id === activeLessonId
-    )
+    return allLessons.findIndex((item) => item.lesson._id === activeLessonId)
   }, [allLessons, activeLessonId])
 
   const currentLesson = useMemo(() => {
@@ -172,12 +193,8 @@ export default function CourseLearnScreen() {
 
   const rawVideoUrl = useMemo(() => {
     if (!currentLesson) return ''
-    return (
-      currentLesson.video_url ||
-      (currentLesson as { videoUrl?: string }).videoUrl ||
-      ''
-    ).trim()
-  }, [currentLesson?.video_url, (currentLesson as { videoUrl?: string })?.videoUrl])
+    return (currentLesson.video_url || (currentLesson as { videoUrl?: string }).videoUrl || '').trim()
+  }, [currentLesson])
 
   const effectiveVideoUrl = useMemo(() => {
     if (!rawVideoUrl) return ''
@@ -196,19 +213,18 @@ export default function CourseLearnScreen() {
 
   useEffect(() => {
     if (!player || !effectiveVideoUrl) return
-    player.timeUpdateEventInterval = 0.25
-    if (currentLoadedUrlRef.current !== effectiveVideoUrl) {
+    const shouldReplace = currentLoadedUrlRef.current !== effectiveVideoUrl
+    if (shouldReplace) {
       currentLoadedUrlRef.current = effectiveVideoUrl
-      player.replace(effectiveVideoUrl)
-      player.play()
     }
+    syncVideoPlayerSource(player, effectiveVideoUrl, shouldReplace)
   }, [player, effectiveVideoUrl])
 
   useEffect(() => {
     if (!player || !params.t) return
     const targetSec = Number(params.t)
     if (!isNaN(targetSec) && targetSec >= 0) {
-      player.currentTime = targetSec
+      seekVideoPlayer(player, targetSec)
     }
   }, [player, params.t])
 
@@ -218,11 +234,11 @@ export default function CourseLearnScreen() {
       courseService
         .getCourseNotes(courseId, lesId)
         .then(setLessonNotes)
-        .catch(() => {})
+        .catch(() => undefined)
       courseService
         .getCourseQnA(courseId, lesId)
         .then(setLessonQnA)
-        .catch(() => {})
+        .catch(() => undefined)
     }
   }, [courseId, currentLesson])
 
@@ -236,7 +252,9 @@ export default function CourseLearnScreen() {
     if (isModuleLockedById(moduleId) && !lesson.is_free_preview) {
       showToast({
         type: 'info',
-        message: 'Chương này đang bị khóa. Hãy hoàn thành bài kiểm tra chương trước để mở khóa.',
+        message: isVi
+          ? 'Chương này đang bị khóa. Hãy hoàn thành bài kiểm tra chương trước để mở khóa.'
+          : 'This chapter is locked. Complete the previous chapter test to unlock it.',
       })
       return
     }
@@ -399,9 +417,9 @@ export default function CourseLearnScreen() {
       setLessonQnA((prev) =>
         prev.map((item) =>
           item._id === qnaId
-            ? { ...item, upvotes: res.upvotes ?? (item.upvotes + 1), upvoted: res.upvoted ?? true }
-            : item
-        )
+            ? { ...item, upvotes: res.upvotes ?? item.upvotes + 1, upvoted: res.upvoted ?? true }
+            : item,
+        ),
       )
     } catch {}
   }
@@ -415,10 +433,8 @@ export default function CourseLearnScreen() {
       })) as unknown as QnAAnswer
       setLessonQnA((prev) =>
         prev.map((item) =>
-          item._id === qnaId
-            ? { ...item, answers: [...(item.answers || []), created] }
-            : item
-        )
+          item._id === qnaId ? { ...item, answers: [...(item.answers || []), created] } : item,
+        ),
       )
       setReplyText('')
       setReplyingQnAId(null)
@@ -433,11 +449,51 @@ export default function CourseLearnScreen() {
     }
   }
 
+  const handleOpenModuleAssessment = (type: 'challenge' | 'post-mini') => {
+    if (!currentModule) return
+    const isChallenge = type === 'challenge'
+    const hasQuestions = Boolean(
+      (isChallenge
+        ? Array.isArray(currentModule.challenge_questions) && currentModule.challenge_questions.length > 0
+        : Array.isArray(currentModule.post_mini_questions) && currentModule.post_mini_questions.length > 0) ||
+        (currentModule.lessons || []).some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0),
+    )
+
+    if (!hasQuestions) {
+      showToast({
+        title: isChallenge ? t('courseDetail.challengeUpdatingTitle') : t('courseDetail.postMiniTestUpdatingTitle'),
+        message: isChallenge ? t('courseDetail.challengeUpdatingMsg') : t('courseDetail.postMiniTestUpdatingMsg'),
+        type: 'info',
+      })
+      return
+    }
+
+    showConfirm({
+      title: t('courseExam.startConfirmTitle'),
+      message: t('courseExam.startConfirmMsg', {
+        title: `${isChallenge ? t('courseLearn.chapterChallenge') : 'Post-mini Test'} - ${currentModule.title}`,
+      }),
+      confirmText: t('courseExam.startConfirmBtn'),
+      cancelText: t('courseExam.startCancelBtn'),
+      variant: 'primary',
+      onConfirm: () => {
+        router.push({
+          pathname: '/course/[courseId]/exam',
+          params: {
+            courseId,
+            moduleId: currentModule._id,
+            type,
+          },
+        })
+      },
+    })
+  }
+
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center">
-        <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 shadow-sm mb-3">
-          <ActivityIndicator size="large" color={theme.colors.primary} />
+        <View className="w-14 h-14 rounded-2xl bg-surface items-center justify-center border border-border/80 mb-3">
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
         <Text className="text-textSecondary text-xs font-semibold">{t('courseLearn.preparingSpace')}</Text>
       </SafeAreaView>
@@ -448,7 +504,7 @@ export default function CourseLearnScreen() {
     return (
       <SafeAreaView className="flex-1 bg-background justify-center items-center p-6">
         <View className="w-16 h-16 rounded-3xl bg-errorSoft items-center justify-center mb-4 border border-error/20">
-          <BookOpen size={28} color={theme.colors.error} />
+          <BookOpen size={28} color={colors.error} />
         </View>
         <Text className="text-base font-bold text-textPrimary text-center mb-1">
           {t('courseLearn.lessonNotFound')}
@@ -457,7 +513,7 @@ export default function CourseLearnScreen() {
           {t('courseLearn.lessonNotFoundDesc')}
         </Text>
         <TouchableOpacity
-          className="bg-primary px-6 py-3 rounded-2xl shadow-sm"
+          className="bg-primary px-6 py-3 rounded-2xl"
           onPress={() => router.back()}
           activeOpacity={0.85}
         >
@@ -467,641 +523,511 @@ export default function CourseLearnScreen() {
     )
   }
 
-  const isCurrentLessonDone = currentLesson
-    ? completedLessons.has(currentLesson._id)
-    : false
-
+  const isCurrentLessonDone = currentLesson ? completedLessons.has(currentLesson._id) : false
   const completedCount = completedLessons.size
   const totalLessonCount = allLessons.length || 1
   const progressRatio = Math.min(100, Math.round((completedCount / totalLessonCount) * 100))
 
-  return (
-    <SafeAreaView className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'} edges={['top', 'left', 'right']}>
-      <View className="flex-row items-center justify-between px-4 py-2.5 bg-surface border-b border-border/70">
-        <TouchableOpacity
-          className="w-9 h-9 rounded-xl bg-surfaceSubtle items-center justify-center border border-border/60 shrink-0"
-          style={{ flexShrink: 0 }}
-          onPress={() => router.back()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          activeOpacity={0.7}
-        >
-          <ArrowLeft size={18} color={theme.colors.textPrimary} />
-        </TouchableOpacity>
+  const tabs: Array<{ key: LearnTabKey; label: string; badge?: number }> = [
+    { key: 'content', label: t('courseLearn.tabContent') },
+    {
+      key: 'notes',
+      label: isVi ? 'Ghi chú' : 'Notes',
+      badge: lessonNotes.length > 0 ? lessonNotes.length : undefined,
+    },
+    {
+      key: 'qna',
+      label: isVi ? 'Hỏi đáp' : 'Q&A',
+      badge: lessonQnA.length > 0 ? lessonQnA.length : undefined,
+    },
+    { key: 'syllabus', label: t('courseLearn.tabSyllabus') },
+  ]
 
-        <View className="flex-1 mx-3 min-w-0 justify-center" style={{ minWidth: 0 }}>
-          <View className="flex-row items-center gap-1.5 min-w-0" style={{ minWidth: 0 }}>
+  return (
+    <SafeAreaView
+      className={Platform.OS === 'ios' ? 'flex-1 bg-surface' : 'flex-1 bg-background'}
+      edges={['top', 'left', 'right']}
+    >
+      <View className="bg-surface border-b border-border/75">
+        <View className="flex-row items-center justify-between px-4 py-2.5 gap-2.5">
+          <TouchableOpacity
+            accessibilityRole="button"
+            className="w-9 h-9 rounded-full bg-surfaceSubtle items-center justify-center border border-border/75 shrink-0"
+            onPress={() => router.back()}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            activeOpacity={0.75}
+          >
+            <ArrowLeft size={17} color={colors.textPrimary} />
+          </TouchableOpacity>
+
+          <View className="flex-1 min-w-0 justify-center">
+            <View className="flex-row items-center gap-1.5 min-w-0">
+              <Text
+                className="text-[10.5px] font-semibold text-textTertiary flex-shrink"
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {course.title}
+              </Text>
+              <View className="bg-primarySoft px-1.5 py-0.5 rounded-full">
+                <Text
+                  className="text-[9.5px] font-extrabold text-primary"
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {progressRatio}%
+                </Text>
+              </View>
+            </View>
             <Text
-              className="text-[11px] font-semibold text-textTertiary shrink"
-              style={{ flexShrink: 1 }}
+              className="text-[13px] font-extrabold text-textPrimary mt-0.5"
               numberOfLines={1}
               ellipsizeMode="tail"
             >
-              {course.title}
-            </Text>
-            <Text className="text-[10px] text-textTertiary shrink-0" style={{ flexShrink: 0 }}>•</Text>
-            <Text className="text-[10px] font-bold text-primary shrink-0" style={{ flexShrink: 0 }}>
-              {progressRatio}%
+              {currentLesson?.title || t('courseLearn.loadingLesson')}
             </Text>
           </View>
-          <Text className="text-xs font-bold text-textPrimary" numberOfLines={1} ellipsizeMode="tail">
-            {currentLesson?.title || t('courseLearn.loadingLesson')}
-          </Text>
-        </View>
 
-        <TouchableOpacity
-          className={`w-9 h-9 rounded-xl items-center justify-center border shrink-0 ${
-            activeTab === 'syllabus'
-              ? 'bg-primary border-primary'
-              : 'bg-primarySoft/60 border-primary/20'
-          }`}
-          style={{ flexShrink: 0 }}
-          onPress={() => setActiveTab(activeTab === 'syllabus' ? 'content' : 'syllabus')}
-          activeOpacity={0.75}
-        >
-          <List size={17} color={activeTab === 'syllabus' ? '#ffffff' : theme.colors.primary} />
-        </TouchableOpacity>
-      </View>
-
-      <View className="flex-1 bg-background">
-      {!isEnrolled && currentLesson?.is_free_preview && (
-        <View className="bg-primarySoft/80 px-4 py-2 flex-row items-center justify-between border-b border-primary/20">
-          <View className="flex-row items-center gap-1.5">
-            <Sparkles size={14} color={theme.colors.primary} />
-            <Text className="text-[11px] font-bold text-primary">{t('courseLearn.trialBanner')}</Text>
-          </View>
           <TouchableOpacity
-            className="bg-primary px-3 py-1.5 rounded-lg shadow-sm"
-            onPress={() => router.push('/cart')}
-            activeOpacity={0.85}
+            accessibilityRole="button"
+            className={`w-9 h-9 rounded-full items-center justify-center border shrink-0 ${
+              activeTab === 'syllabus'
+                ? 'bg-primary border-primary'
+                : 'bg-surfaceSubtle border-border/75'
+            }`}
+            onPress={() => setActiveTab(activeTab === 'syllabus' ? 'content' : 'syllabus')}
+            activeOpacity={0.75}
           >
-            <Text className="text-[11px] font-extrabold text-primaryForeground">{t('courseLearn.enrollCourse')}</Text>
+            <List size={16} color={activeTab === 'syllabus' ? '#FFFFFF' : colors.primary} />
           </TouchableOpacity>
         </View>
-      )}
 
-      <LessonVideoPlayer
-        player={player}
-        videoUrl={effectiveVideoUrl}
-        lessonTitle={currentLesson?.title}
-        lessonNumber={currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1}
-        totalLessons={allLessons.length}
-        fallbackDuration={currentLesson?.duration_seconds || 0}
-        isFreePreview={Boolean(!isEnrolled && currentLesson?.is_free_preview)}
-        hasNextLesson={hasNextLesson}
-        onNextLesson={handleNextLesson}
-        onProgress={() => {
-          if (!isEnrolled || !courseId) return
-          const now = Date.now()
-          if (now - lastHeartbeatRef.current < 60000) return
-          lastHeartbeatRef.current = now
-          void courseService.recordVideoWatchHeartbeat(courseId).catch(() => undefined)
-        }}
-        onComplete={() => {
-          if (currentLesson) {
-            const lesId = currentLesson._id
-            if (lesId && !completedLessons.has(lesId)) {
-              handleCompleteLesson()
-            }
-          }
-        }}
-      />
-
-      <View className="flex-row items-center justify-between px-4 py-2 bg-surface border-b border-border/80 gap-2">
-        <TouchableOpacity
-          className={`flex-row items-center gap-1 px-3 py-2 rounded-xl border border-border/70 ${
-            hasPrevLesson ? 'bg-surfaceSubtle' : 'opacity-30 bg-surface'
-          }`}
-          disabled={!hasPrevLesson}
-          onPress={handlePrevLesson}
-          activeOpacity={0.7}
-        >
-          <ChevronLeft size={15} color={theme.colors.textPrimary} />
-          <Text className="text-[11px] font-bold text-textPrimary">{t('courses.reviewLesson')}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          className={`flex-1 flex-row items-center justify-center gap-1.5 py-2 px-3 rounded-xl shadow-sm ${
-            isCurrentLessonDone
-              ? 'bg-successSoft border border-success/30'
-              : 'bg-primary'
-          }`}
-          onPress={() => void handleCompleteLesson(true)}
-          disabled={isCompleting}
-          activeOpacity={0.85}
-        >
-          {isCompleting ? (
-            <ActivityIndicator size="small" color={isCurrentLessonDone ? theme.colors.success : '#ffffff'} />
-          ) : isCurrentLessonDone ? (
-            <>
-              <CheckCircle2 size={15} color={theme.colors.success} />
-              <Text className="text-[11px] font-bold text-success">{t('courses.lessonCompletedDefault')}</Text>
-            </>
-          ) : (
-            <>
-              <Check size={15} color="#ffffff" strokeWidth={2.5} />
-              <Text className="text-[11px] font-extrabold text-primaryForeground">{t('courses.lectureCompleted')}</Text>
-            </>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          className={`flex-row items-center gap-1 px-3 py-2 rounded-xl border border-border/70 ${
-            hasNextLesson ? 'bg-surfaceSubtle' : 'opacity-30 bg-surface'
-          }`}
-          disabled={!hasNextLesson}
-          onPress={handleNextLesson}
-          activeOpacity={0.7}
-        >
-          <Text className="text-[11px] font-bold text-textPrimary">{t('courses.nextLesson')}</Text>
-          <ChevronRight size={15} color={theme.colors.textPrimary} />
-        </TouchableOpacity>
+        <View className="h-[2.5px] w-full bg-border/45">
+          <View className="h-full bg-primary" style={{ width: `${progressRatio}%` }} />
+        </View>
       </View>
 
-      <View className="flex-row bg-surface border-b border-border/80 px-2 pt-1">
-        <TouchableOpacity
-          className={`flex-1 py-2.5 items-center ${
-            activeTab === 'content' ? 'border-b-2 border-primary' : ''
-          }`}
-          onPress={() => setActiveTab('content')}
-        >
-          <Text
-            className={`text-xs ${
-              activeTab === 'content' ? 'font-extrabold text-primary' : 'font-semibold text-textSecondary'
-            }`}
-          >
-            {t('courseLearn.tabContent')}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className={`flex-1 py-2.5 items-center ${
-            activeTab === 'notes' ? 'border-b-2 border-primary' : ''
-          }`}
-          onPress={() => setActiveTab('notes')}
-        >
-          <Text
-            className={`text-xs ${
-              activeTab === 'notes' ? 'font-extrabold text-primary' : 'font-semibold text-textSecondary'
-            }`}
-          >
-            {t('courseLearn.tabNotes', { count: lessonNotes.length })}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className={`flex-1 py-2.5 items-center ${
-            activeTab === 'qna' ? 'border-b-2 border-primary' : ''
-          }`}
-          onPress={() => setActiveTab('qna')}
-        >
-          <Text
-            className={`text-xs ${
-              activeTab === 'qna' ? 'font-extrabold text-primary' : 'font-semibold text-textSecondary'
-            }`}
-          >
-            {t('courseLearn.tabQna', { count: lessonQnA.length })}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          className={`flex-1 py-2.5 items-center ${
-            activeTab === 'syllabus' ? 'border-b-2 border-primary' : ''
-          }`}
-          onPress={() => setActiveTab('syllabus')}
-        >
-          <Text
-            className={`text-xs ${
-              activeTab === 'syllabus' ? 'font-extrabold text-primary' : 'font-semibold text-textSecondary'
-            }`}
-          >
-            {t('courseLearn.tabSyllabus')}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        className="flex-1 bg-background"
-        contentContainerStyle={{ padding: 16, paddingBottom: Math.max(insets.bottom, 24) }}
-        showsVerticalScrollIndicator={false}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={0}
       >
-        {activeTab === 'content' && (
-          <View className="gap-3.5">
-            <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
-              <View className="flex-row items-center justify-between mb-2">
-                <View className="bg-primarySoft/70 px-2 py-0.5 rounded-md border border-primary/20">
-                  <Text className="text-[10px] font-extrabold text-primary uppercase tracking-wide">
-                    {t('courseLearn.lessonProgress', { current: currentLessonIndex + 1, total: allLessons.length })}
-                  </Text>
+        <View className="flex-1 bg-background">
+          {!isEnrolled && currentLesson?.is_free_preview ? (
+            <View className="bg-primarySoft/90 px-4 py-2 flex-row items-center justify-between gap-2 border-b border-primary/15">
+              <View className="flex-row items-center gap-2 flex-1 min-w-0">
+                <View className="w-6 h-6 rounded-full bg-primary/15 items-center justify-center shrink-0">
+                  <Sparkles size={12} color={colors.primary} />
                 </View>
-                {currentLesson?.duration_seconds ? (
-                  <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2 py-0.5 rounded-md">
-                    <Clock size={11} color={theme.colors.textTertiary} />
-                    <Text className="text-[10px] font-semibold text-textTertiary">
-                      {t('courseDetail.minutesUnit', { count: Math.round(currentLesson.duration_seconds / 60) })}
-                    </Text>
-                  </View>
-                ) : null}
+                <Text className="text-[11px] font-bold text-primary flex-1" numberOfLines={1}>
+                  {t('courseLearn.trialBanner')}
+                </Text>
               </View>
-              <Text className="text-sm font-extrabold text-textPrimary mb-2 leading-5">
-                {currentLesson?.title}
-              </Text>
-              <Text className="text-xs text-textSecondary leading-5">
-                {currentLesson?.description ||
-                  currentLesson?.content_html ||
-                  t('courses.theoryLessonTopic')}
-              </Text>
-
-              {currentLesson?.theory_file_url ? (
-                <TouchableOpacity
-                  className="flex-row items-center gap-2 bg-primarySoft px-3.5 py-2.5 rounded-xl border border-primary/20 mt-3 self-start"
-                  onPress={() => {
-                    const url = resolveMediaUrl(currentLesson.theory_file_url)
-                    if (url) {
-                      Linking.openURL(url).catch(() => {
-                        showToast({ message: t('courseLearn.cannotOpenDoc'), type: 'error' })
-                      })
-                    }
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <FileText size={16} color={theme.colors.primary} />
-                  <Text className="text-xs font-bold text-primary">{t('courseLearn.viewTheoryDoc')}</Text>
-                  <ExternalLink size={13} color={theme.colors.primary} />
-                </TouchableOpacity>
-              ) : null}
-            </View>
-
-            {currentModule && (
-              <View className="flex-row gap-2.5">
-                <TouchableOpacity
-                  className="flex-1 bg-amber-500/10 border border-amber-500/25 p-3 rounded-2xl flex-row items-center gap-2.5"
-                  onPress={() => {
-                    const hasChallenge = Boolean(
-                      (Array.isArray(currentModule.challenge_questions) && currentModule.challenge_questions.length > 0) ||
-                      ((currentModule.lessons || []).some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
-                    )
-                    if (!hasChallenge) {
-                      showToast({
-                        title: t('courseDetail.challengeUpdatingTitle'),
-                        message: t('courseDetail.challengeUpdatingMsg'),
-                        type: 'info',
-                      })
-                      return
-                    }
-                    showConfirm({
-                      title: t('courseExam.startConfirmTitle'),
-                      message: t('courseExam.startConfirmMsg', {
-                        title: `${t('courseLearn.chapterChallenge')} - ${currentModule.title}`,
-                      }),
-                      confirmText: t('courseExam.startConfirmBtn'),
-                      cancelText: t('courseExam.startCancelBtn'),
-                      variant: 'primary',
-                      onConfirm: () => {
-                        router.push({
-                          pathname: '/course/[courseId]/exam',
-                          params: {
-                            courseId,
-                            moduleId: currentModule._id,
-                            type: 'challenge',
-                          },
-                        })
-                      },
-                    })
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <View className="w-8 h-8 rounded-xl bg-amber-500/20 items-center justify-center">
-                    <Zap size={16} color={theme.colors.warning} />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-xs font-extrabold text-amber-700 dark:text-amber-300">{t('courseLearn.chapterChallenge')}</Text>
-                    <Text className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">{t('courseLearn.testAbility')}</Text>
-                  </View>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  className="flex-1 bg-primarySoft border border-primary/20 p-3 rounded-2xl flex-row items-center gap-2.5"
-                  onPress={() => {
-                    const hasPostMini = Boolean(
-                      (Array.isArray(currentModule.post_mini_questions) && currentModule.post_mini_questions.length > 0) ||
-                      ((currentModule.lessons || []).some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
-                    )
-                    if (!hasPostMini) {
-                      showToast({
-                        title: t('courseDetail.postMiniTestUpdatingTitle'),
-                        message: t('courseDetail.postMiniTestUpdatingMsg'),
-                        type: 'info',
-                      })
-                      return
-                    }
-                    showConfirm({
-                      title: t('courseExam.startConfirmTitle'),
-                      message: t('courseExam.startConfirmMsg', {
-                        title: `Post-mini Test - ${currentModule.title}`,
-                      }),
-                      confirmText: t('courseExam.startConfirmBtn'),
-                      cancelText: t('courseExam.startCancelBtn'),
-                      variant: 'primary',
-                      onConfirm: () => {
-                        router.push({
-                          pathname: '/course/[courseId]/exam',
-                          params: {
-                            courseId,
-                            moduleId: currentModule._id,
-                            type: 'post-mini',
-                          },
-                        })
-                      },
-                    })
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <View className="w-8 h-8 rounded-xl bg-primary/10 items-center justify-center">
-                    <Award size={16} color={theme.colors.primary} />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-xs font-extrabold text-primary">Post-mini Test</Text>
-                    <Text className="text-[10px] font-semibold text-primary/70">{t('courseLearn.endOfChapterReview')}</Text>
-                  </View>
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {currentLesson?.questions?.length ? <LessonPracticeQuiz key={currentLesson._id} questions={currentLesson.questions} /> : null}
-          </View>
-        )}
-
-        {activeTab === 'notes' && (
-          <View className="gap-3.5">
-            <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
-              <View className="flex-row items-center justify-between mb-2">
-                <Text className="text-xs font-extrabold text-textPrimary">{t('courseLearn.addNoteTitle')}</Text>
-                <View className="bg-primarySoft px-2 py-0.5 rounded-md">
-                  <Text className="text-[10px] font-bold text-primary">
-                    {t('courseLearn.timestampMarker', { time: `${Math.floor((player?.currentTime || 0) / 60)}:${Math.floor((player?.currentTime || 0) % 60).toString().padStart(2, '0')}` })}
-                  </Text>
-                </View>
-              </View>
-              <TextInput
-                className="bg-surfaceSubtle border border-border/80 rounded-xl p-3 text-xs text-textPrimary h-20 mb-3"
-                placeholder={t("courseLearn.notePlaceholder")}
-                placeholderTextColor={theme.colors.textDisabled}
-                multiline
-                value={newNoteContent}
-                onChangeText={setNewNoteContent}
-              />
               <TouchableOpacity
-                className="bg-primary py-2.5 rounded-xl items-center flex-row justify-center gap-1.5 shadow-sm"
-                onPress={handleAddNote}
-                disabled={isAddingNote || !newNoteContent.trim()}
+                className="bg-primary px-3.5 py-1.5 rounded-full shrink-0"
+                onPress={() => router.push('/cart')}
                 activeOpacity={0.85}
               >
-                {isAddingNote ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
+                <Text className="text-[11px] font-extrabold text-primaryForeground">
+                  {t('courseLearn.enrollCourse')}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+
+          <LessonVideoPlayer
+            player={player}
+            videoUrl={effectiveVideoUrl}
+            lessonTitle={currentLesson?.title}
+            lessonNumber={currentLessonIndex >= 0 ? currentLessonIndex + 1 : 1}
+            totalLessons={allLessons.length}
+            fallbackDuration={currentLesson?.duration_seconds || 0}
+            isFreePreview={Boolean(!isEnrolled && currentLesson?.is_free_preview)}
+            hasNextLesson={hasNextLesson}
+            onNextLesson={handleNextLesson}
+            onProgress={() => {
+              if (!isEnrolled || !courseId) return
+              const now = Date.now()
+              if (now - lastHeartbeatRef.current < 60000) return
+              lastHeartbeatRef.current = now
+              void courseService.recordVideoWatchHeartbeat(courseId).catch(() => undefined)
+            }}
+            onComplete={() => {
+              if (currentLesson) {
+                const lesId = currentLesson._id
+                if (lesId && !completedLessons.has(lesId)) {
+                  void handleCompleteLesson()
+                }
+              }
+            }}
+          />
+
+          <View className="bg-surface px-4 py-2.5 border-b border-border/75">
+            <View className="flex-row items-center gap-2">
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={t('courses.reviewLesson')}
+                className={`w-10 h-10 rounded-xl border border-border/80 items-center justify-center ${
+                  hasPrevLesson ? 'bg-surfaceSubtle' : 'opacity-35 bg-surface'
+                }`}
+                disabled={!hasPrevLesson}
+                onPress={handlePrevLesson}
+                activeOpacity={0.75}
+              >
+                <ChevronLeft size={18} color={colors.textPrimary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                className={`flex-1 h-10 flex-row items-center justify-center gap-1.5 px-3 rounded-xl ${
+                  isCurrentLessonDone
+                    ? 'bg-successSoft border border-success/35'
+                    : 'bg-primary'
+                }`}
+                style={
+                  !isCurrentLessonDone
+                    ? {
+                        shadowColor: colors.primary,
+                        shadowOffset: { width: 0, height: 3 },
+                        shadowOpacity: isDark ? 0.3 : 0.2,
+                        shadowRadius: 8,
+                        elevation: 3,
+                      }
+                    : undefined
+                }
+                onPress={() => void handleCompleteLesson(true)}
+                disabled={isCompleting}
+                activeOpacity={0.85}
+              >
+                {isCompleting ? (
+                  <ActivityIndicator size="small" color={isCurrentLessonDone ? colors.success : '#FFFFFF'} />
+                ) : isCurrentLessonDone ? (
+                  <>
+                    <CheckCircle2 size={15} color={colors.success} />
+                    <Text className="text-xs font-extrabold text-success" numberOfLines={1}>
+                      {t('courses.lessonCompletedDefault')}
+                    </Text>
+                  </>
                 ) : (
                   <>
-                    <Plus size={15} color="#ffffff" />
-                    <Text className="text-xs font-extrabold text-primaryForeground">{t('courseLearn.saveNoteBtn')}</Text>
+                    <Check size={15} color="#FFFFFF" strokeWidth={2.75} />
+                    <Text className="text-xs font-extrabold text-primaryForeground" numberOfLines={1}>
+                      {t('courses.lectureCompleted')}
+                    </Text>
                   </>
                 )}
               </TouchableOpacity>
-            </View>
 
-            <View className="gap-2.5">
-              {lessonNotes.map((note) => (
-                <View key={note._id} className="bg-surface rounded-2xl p-3.5 border border-border/80 shadow-sm">
-                  <View className="flex-row items-center justify-between mb-1.5">
-                    <TouchableOpacity
-                      onPress={() => {
-                        if (player) {
-                          player.currentTime = note.timestamp
-                        }
-                      }}
-                      className="bg-primarySoft px-2.5 py-1 rounded-md flex-row items-center gap-1"
-                      activeOpacity={0.7}
-                    >
-                      <Clock size={11} color={theme.colors.primary} />
-                      <Text className="text-[11px] font-bold text-primary">
-                        {Math.floor(note.timestamp / 60)}:{(note.timestamp % 60).toString().padStart(2, '0')}
-                      </Text>
-                    </TouchableOpacity>
-
-                    <View className="flex-row items-center gap-2">
-                      <Text className="text-[10px] text-textTertiary font-medium">
-                        {new Date(note.created_at).toLocaleDateString('vi-VN')}
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => handleDeleteNote(note._id)}
-                        className="w-7 h-7 rounded-md bg-error/10 items-center justify-center"
-                        activeOpacity={0.7}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <Trash2 size={12} color={theme.colors.error} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                  <Text className="text-xs text-textPrimary leading-5 font-normal">{note.content}</Text>
-                </View>
-              ))}
-              {lessonNotes.length === 0 && (
-                <View className="bg-surface rounded-2xl p-6 border border-border/80 items-center justify-center">
-                  <Text className="text-xs text-textTertiary font-medium">
-                    {t('courseLearn.noNotesYet')}
-                  </Text>
-                </View>
-              )}
-            </View>
-          </View>
-        )}
-
-        {activeTab === 'qna' && (
-          <View className="gap-3.5">
-            <View className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
-              <Text className="text-xs font-extrabold text-textPrimary mb-2">{t('courseLearn.askQuestionTitle')}</Text>
-              <TextInput
-                className="bg-surfaceSubtle border border-border/80 rounded-xl px-3 py-2 text-xs text-textPrimary mb-2"
-                placeholder={t("courseLearn.questionTitlePlaceholder")}
-                placeholderTextColor={theme.colors.textDisabled}
-                value={newQnATitle}
-                onChangeText={setNewQnATitle}
-              />
-              <TextInput
-                className="bg-surfaceSubtle border border-border/80 rounded-xl p-3 text-xs text-textPrimary h-16 mb-3"
-                placeholder={t("courseLearn.questionDetailPlaceholder")}
-                placeholderTextColor={theme.colors.textDisabled}
-                multiline
-                value={newQnABody}
-                onChangeText={setNewQnABody}
-              />
               <TouchableOpacity
-                className="bg-primary py-2.5 rounded-xl items-center shadow-sm"
-                onPress={handleCreateQnA}
-                disabled={isAskingQnA || !newQnATitle.trim()}
-                activeOpacity={0.85}
+                accessibilityRole="button"
+                className={`h-10 flex-row items-center gap-1 px-3 rounded-xl border border-border/80 ${
+                  hasNextLesson ? 'bg-surfaceSubtle' : 'opacity-35 bg-surface'
+                }`}
+                disabled={!hasNextLesson}
+                onPress={handleNextLesson}
+                activeOpacity={0.75}
               >
-                {isAskingQnA ? (
-                  <ActivityIndicator size="small" color="#ffffff" />
-                ) : (
-                  <Text className="text-xs font-extrabold text-primaryForeground">{t('courseLearn.sendQuestionBtn')}</Text>
-                )}
+                <Text className="text-[11.5px] font-bold text-textPrimary" numberOfLines={1}>
+                  {t('courses.nextLesson')}
+                </Text>
+                <ChevronRight size={15} color={colors.textPrimary} />
               </TouchableOpacity>
             </View>
+          </View>
 
-            <View className="gap-3">
-              {lessonQnA.map((item) => (
-                <View key={item._id} className="bg-surface rounded-2xl p-3.5 border border-border/80 shadow-sm">
-                  <View className="flex-row items-center justify-between mb-1.5">
-                    <View className="flex-row items-center gap-1.5">
-                      <View className="w-6 h-6 rounded-full bg-primarySoft items-center justify-center">
-                        <Text className="text-[10px] font-extrabold text-primary">
-                          {(item.author_name || 'H').charAt(0).toUpperCase()}
+          <View className="px-4 pt-3 pb-1 bg-background">
+            <View className="flex-row bg-surfaceSubtle p-1 rounded-2xl border border-border/65">
+              {tabs.map((tab) => {
+                const isActive = activeTab === tab.key
+                return (
+                  <TouchableOpacity
+                    key={tab.key}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: isActive }}
+                    className={`flex-1 py-2 px-1.5 rounded-xl flex-row items-center justify-center gap-1 ${
+                      isActive ? 'bg-surface' : ''
+                    }`}
+                    style={
+                      isActive
+                        ? {
+                            shadowColor: '#0F172A',
+                            shadowOffset: { width: 0, height: 1 },
+                            shadowOpacity: isDark ? 0.25 : 0.06,
+                            shadowRadius: 4,
+                            elevation: 2,
+                          }
+                        : undefined
+                    }
+                    onPress={() => setActiveTab(tab.key)}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      className={`text-[11.5px] ${
+                        isActive ? 'font-extrabold text-primary' : 'font-semibold text-textSecondary'
+                      }`}
+                      numberOfLines={1}
+                    >
+                      {tab.label}
+                    </Text>
+                    {tab.badge !== undefined ? (
+                      <View
+                        className={`px-1.5 py-0.5 rounded-full ${
+                          isActive ? 'bg-primarySoft' : 'bg-surface'
+                        }`}
+                      >
+                        <Text
+                          className={`text-[9.5px] font-extrabold ${
+                            isActive ? 'text-primary' : 'text-textTertiary'
+                          }`}
+                          style={{ fontVariant: ['tabular-nums'] }}
+                        >
+                          {tab.badge}
                         </Text>
                       </View>
-                      <Text className="text-xs font-bold text-textPrimary">{item.author_name}</Text>
-                    </View>
-                    <TouchableOpacity
-                      className={`flex-row items-center gap-1 px-2 py-0.5 rounded-full border ${
-                        item.upvoted ? 'bg-primarySoft border-primary' : 'bg-surfaceSubtle border-border'
-                      }`}
-                      onPress={() => handleUpvoteQnA(item._id)}
-                      activeOpacity={0.7}
-                    >
-                      <ThumbsUp size={11} color={item.upvoted ? theme.colors.primary : theme.colors.textTertiary} />
-                      <Text className="text-[10px] font-bold text-textSecondary">{item.upvotes}</Text>
-                    </TouchableOpacity>
-                  </View>
-                  <Text className="text-xs font-extrabold text-textPrimary mb-1">{item.title}</Text>
-                  <Text className="text-xs text-textSecondary leading-5 mb-2">{item.body}</Text>
-
-                  {item.answers && item.answers.length > 0 && (
-                    <View className="bg-surfaceSubtle rounded-xl p-3 gap-2 mt-1 border border-border/60">
-                      {item.answers.map((ans, aIdx) => (
-                        <View key={ans._id || aIdx} className="border-b border-border/60 pb-1.5 last:border-b-0 last:pb-0">
-                          <Text className="text-[11px] font-extrabold text-primary">
-                            {ans.author || t('courseLearn.tutorOrStudent')}
-                          </Text>
-                          <Text className="text-[11px] text-textSecondary leading-4 mt-0.5">{ans.body}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-
-                  <TouchableOpacity
-                    className="mt-2.5 pt-2 border-t border-border/60 flex-row items-center gap-1.5"
-                    onPress={() => setReplyingQnAId(replyingQnAId === item._id ? null : item._id)}
-                    activeOpacity={0.7}
-                  >
-                    <MessageSquare size={12} color={theme.colors.primary} />
-                    <Text className="text-[11px] font-bold text-primary">
-                      {replyingQnAId === item._id ? t('courseLearn.closeReply') : t('courseLearn.replyDiscussion')}
-                    </Text>
+                    ) : null}
                   </TouchableOpacity>
-
-                  {replyingQnAId === item._id && (
-                    <View className="mt-2 flex-row gap-2">
-                      <TextInput
-                        className="flex-1 bg-surfaceSubtle border border-border rounded-xl px-3 py-2 text-xs text-textPrimary"
-                        placeholder={t("courseLearn.replyPlaceholder")}
-                        placeholderTextColor={theme.colors.textDisabled}
-                        value={replyText}
-                        onChangeText={setReplyText}
-                      />
-                      <TouchableOpacity
-                        className="bg-primary px-3.5 rounded-xl items-center justify-center shadow-sm"
-                        onPress={() => handleAddQnAAnswer(item._id)}
-                        disabled={isSubmittingReply || !replyText.trim()}
-                        activeOpacity={0.85}
-                      >
-                        {isSubmittingReply ? (
-                          <ActivityIndicator size="small" color="#ffffff" />
-                        ) : (
-                          <Send size={13} color="#ffffff" />
-                        )}
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
-              ))}
-              {lessonQnA.length === 0 && (
-                <View className="bg-surface rounded-2xl p-6 border border-border/80 items-center justify-center">
-                  <Text className="text-xs text-textTertiary font-medium">
-                    {t('courseLearn.noQuestionsYet')}
-                  </Text>
-                </View>
-              )}
+                )
+              })}
             </View>
           </View>
-        )}
 
-        {activeTab === 'syllabus' && (
-          <View className="gap-3">
-            {modules.map((mod, mIdx) => {
-              const modKey = mod._id
-              const modLessons = mod.lessons || []
-              return (
-                <View key={modKey} className="bg-surface rounded-2xl p-4 border border-border/80 shadow-sm">
-                  <View className="flex-row items-center justify-between mb-1">
-                    <Text className="text-xs font-extrabold text-primary">
-                      {t('courseLearn.chapterTitle', { number: mIdx + 1, title: mod.title })}
-                    </Text>
-                    <View className="bg-surfaceSubtle px-2 py-0.5 rounded-md">
-                      <Text className="text-[10px] font-semibold text-textTertiary">
-                        {t('courseLearn.lessonsCount', { count: modLessons.length })}
+          <ScrollView
+            className="flex-1 bg-background"
+            contentContainerStyle={{ padding: 16, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 24) }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          >
+            {activeTab === 'content' ? (
+              <View className="gap-4">
+                <View
+                  className="bg-surface rounded-3xl p-4 border border-border/80"
+                  style={{
+                    shadowColor: '#0F172A',
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: isDark ? 0.22 : 0.04,
+                    shadowRadius: 12,
+                    elevation: 2,
+                  }}
+                >
+                  <View className="flex-row items-center justify-between gap-2 mb-2.5">
+                    <View className="flex-row items-center gap-1.5">
+                      <View className="bg-primarySoft px-2.5 py-1 rounded-full border border-primary/20">
+                        <Text className="text-[10px] font-extrabold text-primary uppercase tracking-wider">
+                          {t('courseLearn.lessonProgress', {
+                            current: currentLessonIndex + 1,
+                            total: allLessons.length,
+                          })}
+                        </Text>
+                      </View>
+                      {isCurrentLessonDone ? (
+                        <View className="flex-row items-center gap-1 bg-successSoft px-2 py-1 rounded-full border border-success/25">
+                          <CheckCircle2 size={10} color={colors.success} />
+                          <Text className="text-[10px] font-extrabold text-success">
+                            {isVi ? 'Đã học' : 'Done'}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+
+                    {currentLesson?.duration_seconds ? (
+                      <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-full border border-border/60">
+                        <Clock size={11} color={colors.textTertiary} />
+                        <Text
+                          className="text-[10.5px] font-bold text-textSecondary"
+                          style={{ fontVariant: ['tabular-nums'] }}
+                        >
+                          {t('courseDetail.minutesUnit', {
+                            count: Math.max(1, Math.round(currentLesson.duration_seconds / 60)),
+                          })}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  <Text className="text-[15.5px] font-black text-textPrimary leading-[22px] mb-1.5">
+                    {currentLesson?.title}
+                  </Text>
+                  <Text className="text-[12.5px] text-textSecondary leading-5">
+                    {currentLesson?.description ||
+                      currentLesson?.content_html ||
+                      t('courses.theoryLessonTopic')}
+                  </Text>
+
+                  {currentLesson?.theory_file_url ? (
+                    <TouchableOpacity
+                      className="flex-row items-center justify-between gap-3 bg-primarySoft/70 px-3.5 py-3 rounded-2xl border border-primary/20 mt-3.5"
+                      onPress={() => {
+                        const url = resolveMediaUrl(currentLesson.theory_file_url)
+                        if (url) {
+                          Linking.openURL(url).catch(() => {
+                            showToast({ message: t('courseLearn.cannotOpenDoc'), type: 'error' })
+                          })
+                        }
+                      }}
+                      activeOpacity={0.8}
+                    >
+                      <View className="flex-row items-center gap-3 flex-1 min-w-0">
+                        <View className="w-9 h-9 rounded-xl bg-primary/15 items-center justify-center shrink-0">
+                          <FileText size={17} color={colors.primary} />
+                        </View>
+                        <View className="flex-1 min-w-0">
+                          <Text className="text-xs font-extrabold text-primary" numberOfLines={1}>
+                            {t('courseLearn.viewTheoryDoc')}
+                          </Text>
+                          <Text className="text-[10.5px] font-medium text-textSecondary mt-0.5" numberOfLines={1}>
+                            {isVi ? 'Mở tài liệu PDF / bài giảng chi tiết' : 'Open PDF handout & study notes'}
+                          </Text>
+                        </View>
+                      </View>
+                      <View className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-primary/15 shrink-0">
+                        <ExternalLink size={13} color={colors.primary} />
+                      </View>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+
+                {currentModule ? (
+                  <View className="gap-2.5">
+                    <View className="flex-row items-center justify-between px-0.5">
+                      <Text className="text-[11px] font-extrabold uppercase tracking-wider text-textTertiary">
+                        {isVi ? 'Kiểm tra & đánh giá chương' : 'Chapter assessments'}
+                      </Text>
+                      <Text className="text-[11px] font-semibold text-textSecondary max-w-[55%]" numberOfLines={1}>
+                        {currentModule.title}
                       </Text>
                     </View>
-                  </View>
-                  <View className="gap-1.5 mt-2.5">
-                    {modLessons.map((les, lIdx) => {
-                      const lesKey = les._id
-                      const isCurrent = lesKey === activeLessonId
-                      const isDone = completedLessons.has(lesKey)
-                      return (
-                        <TouchableOpacity
-                          key={lesKey}
-                          className={`flex-row items-center justify-between p-3 rounded-xl border ${
-                            isCurrent
-                              ? 'bg-primarySoft/80 border-primary'
-                              : 'bg-surfaceSubtle border-border/70'
-                          }`}
-                          onPress={() => handleSelectLesson(les, modKey)}
-                          activeOpacity={0.75}
-                        >
-                          <View className="flex-row items-center gap-2.5 flex-1 mr-2">
-                            {isDone ? (
-                              <View className="w-6 h-6 rounded-full bg-successSoft items-center justify-center">
-                                <CheckCircle2 size={14} color={theme.colors.success} />
-                              </View>
-                            ) : isCurrent ? (
-                              <View className="w-6 h-6 rounded-full bg-primary items-center justify-center">
-                                <Play size={12} color="#ffffff" />
-                              </View>
-                            ) : (
-                              <View className="w-6 h-6 rounded-full bg-surface items-center justify-center border border-border">
-                                <BookOpen size={12} color={theme.colors.textTertiary} />
-                              </View>
-                            )}
-                            <Text
-                              className={`text-xs ${
-                                isCurrent ? 'font-extrabold text-primary' : 'font-semibold text-textPrimary'
-                              }`}
-                              numberOfLines={1}
-                            >
-                              {lIdx + 1}. {les.title}
-                            </Text>
+
+                    <View className="flex-row gap-3">
+                      <TouchableOpacity
+                        className="flex-1 rounded-2xl p-3.5 border"
+                        style={{
+                          backgroundColor: isDark ? 'rgba(245, 158, 11, 0.12)' : '#FFFBEB',
+                          borderColor: isDark ? 'rgba(245, 158, 11, 0.3)' : '#FDE68A',
+                        }}
+                        onPress={() => handleOpenModuleAssessment('challenge')}
+                        activeOpacity={0.82}
+                      >
+                        <View className="flex-row items-center justify-between mb-2.5">
+                          <View
+                            className="w-9 h-9 rounded-xl items-center justify-center"
+                            style={{
+                              backgroundColor: isDark ? 'rgba(245, 158, 11, 0.24)' : '#FEF3C7',
+                            }}
+                          >
+                            <Zap size={17} color="#D97706" />
                           </View>
-                          {les.duration_seconds ? (
-                            <Text className="text-[10px] font-semibold text-textTertiary">
-                              {Math.round(les.duration_seconds / 60)}p
-                            </Text>
-                          ) : null}
-                        </TouchableOpacity>
-                      )
-                    })}
+                          <ChevronRight size={15} color="#D97706" />
+                        </View>
+                        <Text
+                          className="text-[12.5px] font-extrabold leading-4"
+                          style={{ color: isDark ? '#FCD34D' : '#92400E' }}
+                          numberOfLines={2}
+                        >
+                          {t('courseLearn.chapterChallenge')}
+                        </Text>
+                        <Text
+                          className="text-[10.5px] font-semibold mt-1"
+                          style={{ color: isDark ? '#FBBF24' : '#B45309' }}
+                          numberOfLines={1}
+                        >
+                          {t('courseLearn.testAbility')}
+                        </Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        className="flex-1 rounded-2xl p-3.5 border"
+                        style={{
+                          backgroundColor: isDark ? 'rgba(99, 102, 241, 0.14)' : '#EEF2FF',
+                          borderColor: isDark ? 'rgba(129, 140, 248, 0.32)' : '#C7D2FE',
+                        }}
+                        onPress={() => handleOpenModuleAssessment('post-mini')}
+                        activeOpacity={0.82}
+                      >
+                        <View className="flex-row items-center justify-between mb-2.5">
+                          <View
+                            className="w-9 h-9 rounded-xl items-center justify-center"
+                            style={{
+                              backgroundColor: isDark ? 'rgba(99, 102, 241, 0.25)' : '#E0E7FF',
+                            }}
+                          >
+                            <Award size={17} color={colors.primary} />
+                          </View>
+                          <ChevronRight size={15} color={colors.primary} />
+                        </View>
+                        <Text
+                          className="text-[12.5px] font-extrabold text-primary leading-4"
+                          numberOfLines={2}
+                        >
+                          Post-mini Test
+                        </Text>
+                        <Text
+                          className="text-[10.5px] font-semibold text-textSecondary mt-1"
+                          numberOfLines={1}
+                        >
+                          {t('courseLearn.endOfChapterReview')}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
-                </View>
-              )
-            })}
-          </View>
-        )}
-      </ScrollView>
-      </View>
+                ) : null}
+
+                {currentLesson?.questions?.length ? (
+                  <LessonPracticeQuiz key={currentLesson._id} questions={currentLesson.questions} />
+                ) : null}
+              </View>
+            ) : null}
+
+            {activeTab === 'notes' ? (
+              <CourseLearnNotesPanel
+                notes={lessonNotes}
+                currentTimestampSec={player?.currentTime || 0}
+                newNoteContent={newNoteContent}
+                isAddingNote={isAddingNote}
+                onChangeNote={setNewNoteContent}
+                onAddNote={() => void handleAddNote()}
+                onDeleteNote={handleDeleteNote}
+                onSeekToTimestamp={(seconds) => {
+                  if (player) {
+                    seekVideoPlayer(player, seconds)
+                  }
+                }}
+              />
+            ) : null}
+
+            {activeTab === 'qna' ? (
+              <CourseLearnQnaPanel
+                items={lessonQnA}
+                newTitle={newQnATitle}
+                newBody={newQnABody}
+                isAsking={isAskingQnA}
+                replyingId={replyingQnAId}
+                replyText={replyText}
+                isSubmittingReply={isSubmittingReply}
+                onChangeTitle={setNewQnATitle}
+                onChangeBody={setNewQnABody}
+                onCreateQnA={() => void handleCreateQnA()}
+                onUpvote={(id) => void handleUpvoteQnA(id)}
+                onToggleReply={(id) => setReplyingQnAId(replyingQnAId === id ? null : id)}
+                onChangeReplyText={setReplyText}
+                onSubmitReply={(id) => void handleAddQnAAnswer(id)}
+              />
+            ) : null}
+
+            {activeTab === 'syllabus' ? (
+              <CourseLearnSyllabusPanel
+                modules={modules}
+                activeLessonId={activeLessonId}
+                completedLessons={completedLessons}
+                isModuleLockedById={isModuleLockedById}
+                onSelectLesson={(les, modId) => {
+                  handleSelectLesson(les, modId)
+                  setActiveTab('content')
+                }}
+              />
+            ) : null}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   )
 }
