@@ -99,8 +99,8 @@ export function useExamHistory() {
           ? (attempt.exam_title || t('toeic.placementTestTitle'))
           : (attempt.exam_title || t('toeic.toeicTestTitle')),
         subtitle: isPlacement
-          ? (attempt.exam_code ? `${t('toeic.placementCode')}: ${attempt.exam_code}` : t('examHistory.evaluation'))
-          : (attempt.exam_code ? `${t('toeic.examCodeLabel')}: ${attempt.exam_code}` : undefined),
+          ? (attempt.exam_code ? t('toeic.placementCode', { code: attempt.exam_code }) : t('examHistory.evaluation'))
+          : (attempt.exam_code ? t('toeic.examCodeLabel', { code: attempt.exam_code }) : undefined),
         examId: attempt.exam_id || undefined,
         totalQuestions: totalQ,
         correctCount: correctQ,
@@ -126,7 +126,9 @@ export function useExamHistory() {
       if (c.test_type === 'final-test') {
         testName = t('toeic.exitTestTitle')
       } else {
-        testName = `${t('toeic.chapterTestTitle')} ${c.order_index ?? ''}`.trim()
+        testName = c.order_index != null
+          ? t('toeic.chapterTestTitle', { order: c.order_index })
+          : t('toeic.testGeneric')
       }
 
       const courseTitle = courseTitleMap[c.course_id] || t('courseExam.defaultCourseTitle')

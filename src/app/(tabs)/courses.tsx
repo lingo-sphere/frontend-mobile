@@ -1,4 +1,4 @@
-// Màn hình danh mục khóa học tối giản header cố định, tối đa không gian duyệt khóa học trên di động
+// Màn hình danh mục khóa học: header nền gradient nhẹ, tab gradient và chip danh mục có icon
 import { type RefObject, useState, useMemo } from 'react'
 import {
   View,
@@ -14,7 +14,19 @@ import {
 import { useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import { Search, X, BookOpen, AlertCircle } from 'lucide-react-native'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import {
+  Search,
+  X,
+  BookOpen,
+  AlertCircle,
+  Compass,
+  GraduationCap,
+  LayoutGrid,
+  Headphones,
+  Layers,
+  type LucideIcon,
+} from 'lucide-react-native'
 import { useAllCoursesQuery, useUserEnrollments } from '@/features/courses/hooks/use.courses.query'
 import { useQueryClient } from '@tanstack/react-query'
 import { useWishlist } from '@/features/cart/hooks/use.wishlist.query'
@@ -56,14 +68,17 @@ export default function CoursesScreen() {
     [cartData],
   )
 
-  const categories = useMemo(
+  const categories = useMemo<Array<{ id: string; label: string; Icon: LucideIcon }>>(
     () => [
-      { id: 'all', label: t('courses.catAll') },
-      { id: 'TOEIC_2_SKILLS', label: isVi ? 'TOEIC 2 kỹ năng' : '2 Skills' },
-      { id: 'TOEIC_4_SKILLS', label: isVi ? 'TOEIC 4 kỹ năng' : '4 Skills' },
+      { id: 'all', label: t('courses.catAll'), Icon: LayoutGrid },
+      { id: 'TOEIC_2_SKILLS', label: isVi ? 'TOEIC 2 kỹ năng' : '2 Skills', Icon: Headphones },
+      { id: 'TOEIC_4_SKILLS', label: isVi ? 'TOEIC 4 kỹ năng' : '4 Skills', Icon: Layers },
     ],
     [t, isVi],
   )
+
+  const gradFrom = colors.primary
+  const gradTo = isDark ? '#7C3AED' : '#8B5CF6'
 
   const queryParams = useMemo(
     () => ({
@@ -165,19 +180,33 @@ export default function CoursesScreen() {
       style={[styles.safeArea, { backgroundColor: colors.background }]}
       edges={['top', 'left', 'right']}
     >
-      <View
-        style={[
-          styles.header,
-          {
-            backgroundColor: colors.background,
-            borderBottomColor: isDark ? colors.border : '#E8ECF2',
-          },
-        ]}
-      >
+      <View style={[styles.header, { backgroundColor: colors.background }]}>
+        {/* Nền gradient rất nhẹ phía sau header */}
+        <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Defs>
+            <LinearGradient id="coursesHeaderWash" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor={gradTo} stopOpacity={isDark ? 0.18 : 0.1} />
+              <Stop offset="100%" stopColor={gradFrom} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#coursesHeaderWash)" />
+        </Svg>
+
         <View style={styles.headerTopRow}>
-          <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>
-            {t('courses.screenTitle')}
-          </Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.screenTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+              {t('courses.screenTitle')}
+            </Text>
+            <Text style={[styles.screenSubtitle, { color: colors.textTertiary }]} numberOfLines={1}>
+              {isLoading
+                ? isVi
+                  ? 'Đang tải khóa học...'
+                  : 'Loading courses...'
+                : isVi
+                  ? `${displayedCourses.length} khóa học ${activeTab === 'my-courses' ? 'của bạn' : 'đang chờ bạn khám phá'}`
+                  : `${displayedCourses.length} ${activeTab === 'my-courses' ? 'courses you own' : 'courses to explore'}`}
+            </Text>
+          </View>
 
           <View style={styles.headerActions}>
             <AnimatedHeaderWishlistButton
@@ -204,21 +233,20 @@ export default function CoursesScreen() {
             styles.searchBar,
             {
               backgroundColor: colors.surface,
-              borderColor: isSearchFocused
-                ? colors.primary
-                : isDark
-                  ? colors.border
-                  : '#E2E8F0',
-              borderWidth: isSearchFocused ? 1.5 : 1,
+              borderColor: isSearchFocused ? colors.primary : isDark ? colors.border : 'transparent',
+              shadowOpacity: isDark ? 0 : isSearchFocused ? 0.14 : 0.06,
+              shadowColor: isSearchFocused ? colors.primary : '#1E293B',
             },
           ]}
         >
-          <Search
-            size={16}
-            color={isSearchFocused ? colors.primary : colors.textTertiary}
-            strokeWidth={2}
-            style={styles.searchIcon}
-          />
+          <View
+            style={[
+              styles.searchIconTile,
+              { backgroundColor: isSearchFocused ? colors.primarySoft : colors.surfaceSubtle },
+            ]}
+          >
+            <Search size={15} color={isSearchFocused ? colors.primary : colors.textTertiary} strokeWidth={2.4} />
+          </View>
           <TextInput
             style={[styles.searchInput, { color: colors.textPrimary }]}
             placeholder={t('courses.searchPlaceholder')}
@@ -246,34 +274,37 @@ export default function CoursesScreen() {
           style={[
             styles.segmentBar,
             {
-              backgroundColor: isDark ? colors.surfaceSubtle : '#ECEFF4',
+              backgroundColor: isDark ? colors.surfaceSubtle : 'rgba(226, 232, 240, 0.7)',
             },
           ]}
         >
           {(['all', 'my-courses'] as const).map((tabKey) => {
             const active = activeTab === tabKey
+            const TabIcon = tabKey === 'all' ? Compass : GraduationCap
             return (
               <TouchableOpacity
                 key={tabKey}
                 onPress={() => setActiveTab(tabKey)}
                 activeOpacity={0.85}
-                style={[
-                  styles.segmentItem,
-                  active && {
-                    backgroundColor: colors.surface,
-                    shadowColor: '#0F172A',
-                    shadowOffset: { width: 0, height: 1 },
-                    shadowOpacity: isDark ? 0.25 : 0.06,
-                    shadowRadius: 3,
-                    elevation: 1,
-                  },
-                ]}
+                style={[styles.segmentItem, active && [styles.segmentItemActive, { shadowColor: gradFrom }]]}
               >
+                {active ? (
+                  <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+                    <Defs>
+                      <LinearGradient id={`seg-${tabKey}`} x1="0%" y1="0%" x2="100%" y2="0%">
+                        <Stop offset="0%" stopColor={gradFrom} />
+                        <Stop offset="100%" stopColor={gradTo} />
+                      </LinearGradient>
+                    </Defs>
+                    <Rect width="100%" height="100%" rx={11} ry={11} fill={`url(#seg-${tabKey})`} />
+                  </Svg>
+                ) : null}
+                <TabIcon size={14} color={active ? '#ffffff' : colors.textTertiary} strokeWidth={2.4} />
                 <Text
                   style={{
                     fontSize: 12.5,
-                    fontWeight: active ? '800' : '600',
-                    color: active ? colors.textPrimary : colors.textSecondary,
+                    fontWeight: active ? '800' : '700',
+                    color: active ? '#ffffff' : colors.textSecondary,
                   }}
                   numberOfLines={1}
                 >
@@ -295,6 +326,7 @@ export default function CoursesScreen() {
         >
           {categories.map((cat) => {
             const selected = selectedCategory === cat.id
+            const ChipIcon = cat.Icon
             return (
               <TouchableOpacity
                 key={cat.id}
@@ -303,15 +335,16 @@ export default function CoursesScreen() {
                 style={[
                   styles.filterChip,
                   {
-                    backgroundColor: selected ? colors.primary : colors.surface,
-                    borderColor: selected ? colors.primary : colors.border,
+                    backgroundColor: selected ? colors.primarySoft : colors.surface,
+                    borderColor: selected ? colors.primary : isDark ? colors.border : '#E8ECF2',
                   },
                 ]}
               >
+                <ChipIcon size={13} color={selected ? colors.primary : colors.textTertiary} strokeWidth={2.4} />
                 <Text
                   style={[
                     styles.filterChipText,
-                    { color: selected ? '#ffffff' : colors.textSecondary },
+                    { color: selected ? colors.primary : colors.textSecondary },
                   ]}
                   numberOfLines={1}
                 >
@@ -330,21 +363,28 @@ export default function CoursesScreen() {
               key={`course-skeleton-${skeletonIdx}`}
               style={{
                 backgroundColor: colors.surface,
-                borderRadius: 20,
+                borderRadius: 24,
                 borderCurve: 'continuous',
                 borderWidth: 1,
-                borderColor: colors.border,
-                padding: 14,
+                borderColor: isDark ? colors.border : 'transparent',
+                padding: 8,
                 gap: 10,
-                marginBottom: 14,
+                marginBottom: 16,
               }}
             >
-              <AnimatedSkeleton height={156} borderRadius={14} />
-              <AnimatedSkeleton width="42%" height={13} borderRadius={6} />
-              <AnimatedSkeleton width="86%" height={17} borderRadius={6} />
-              <View className="flex-row items-center justify-between pt-2">
-                <AnimatedSkeleton width={96} height={20} borderRadius={8} />
-                <AnimatedSkeleton width={104} height={36} borderRadius={12} />
+              <AnimatedSkeleton height={176} borderRadius={18} />
+              <View style={{ paddingHorizontal: 8, gap: 9 }}>
+                <AnimatedSkeleton width="86%" height={17} borderRadius={6} />
+                <AnimatedSkeleton width="64%" height={12} borderRadius={6} />
+                <View className="flex-row gap-1.5">
+                  <AnimatedSkeleton width={58} height={22} borderRadius={8} />
+                  <AnimatedSkeleton width={74} height={22} borderRadius={8} />
+                  <AnimatedSkeleton width={80} height={22} borderRadius={8} />
+                </View>
+                <View className="flex-row items-center justify-between pt-2 pb-1">
+                  <AnimatedSkeleton width={96} height={22} borderRadius={8} />
+                  <AnimatedSkeleton width={128} height={42} borderRadius={14} />
+                </View>
               </View>
             </View>
           ))}
@@ -416,22 +456,26 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 18,
-    paddingTop: 11,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    gap: 11,
+    paddingTop: 10,
+    paddingBottom: 12,
+    gap: 12,
   },
   headerTopRow: {
-    height: 44,
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
   },
   screenTitle: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '900',
-    letterSpacing: -0.4,
+    letterSpacing: -0.6,
+  },
+  screenSubtitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginTop: 1,
   },
   headerActions: {
     flexDirection: 'row',
@@ -441,13 +485,23 @@ const styles = StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
+    borderRadius: 16,
     borderCurve: 'continuous',
-    paddingHorizontal: 12,
-    height: 42,
+    borderWidth: 1.5,
+    paddingLeft: 6,
+    paddingRight: 12,
+    height: 48,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 12,
+    elevation: 2,
   },
-  searchIcon: {
-    marginRight: 8,
+  searchIconTile: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 9,
   },
   searchInput: {
     flex: 1,
@@ -465,26 +519,37 @@ const styles = StyleSheet.create({
   },
   segmentBar: {
     flexDirection: 'row',
-    borderRadius: 12,
+    borderRadius: 14,
     borderCurve: 'continuous',
-    padding: 3,
+    padding: 4,
     gap: 4,
   },
   segmentItem: {
     flex: 1,
-    paddingVertical: 7,
-    borderRadius: 9,
+    flexDirection: 'row',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: 11,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  segmentItemActive: {
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 3,
   },
   filterScroll: {
     gap: 8,
     paddingVertical: 1,
   },
   filterChip: {
-    paddingHorizontal: 13,
-    paddingVertical: 6.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
   },
@@ -493,8 +558,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   listContent: {
-    paddingHorizontal: 18,
-    paddingTop: 14,
+    paddingHorizontal: 16,
+    paddingTop: 6,
     paddingBottom: 28,
   },
   stateContainer: {

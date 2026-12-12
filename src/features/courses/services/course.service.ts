@@ -68,6 +68,7 @@ export interface CourseAssessmentSession {
 export interface CourseWrongQuestion {
   question_number: number; question_text: string; user_selected_answer: string
   correct_answer: string; explanation?: string; category?: string
+  question_id?: string; context_id?: string
 }
 export interface CourseAssessmentReply {
   passing_score?: number

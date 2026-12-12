@@ -7,13 +7,14 @@ import {
   missingRequiredAssessmentSkills,
   requiredAssessmentSkills,
   sharedAssessmentAudio,
-  skillFloorRows,
   skillLabel,
 } from '@/features/courses/lib/assessment.lifecycle'
 import { courseEffectivePrice } from '@/features/courses/lib/course.display'
 import { courseKeys } from '@/features/courses/keys/course.keys'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { CourseSkillFeedback } from '@/features/courses/components/course.skill.feedback'
+import { CourseExamResultView } from '@/features/courses/components/course.exam.result.view'
+import { CourseAiExplainModal, type AiMistakeExplanationResult } from '@/features/courses/components/course.ai.explain.modal'
 import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 // Màn hình thi tốt nghiệp, kiểm tra vượt cấp và làm bài Post-mini Test cuối chương kèm trợ lý AI giải thích lỗi sai
 import {
@@ -46,10 +47,6 @@ import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import {
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
-  XCircle,
-  Sparkles,
-  Bot,
   BookOpen,
   Lock,
   Send,
@@ -63,7 +60,6 @@ import {
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { courseService } from '@/features/courses/services/course.service'
 import { useTheme } from '@/contexts/theme.context'
-import { AppModal } from '@/components/ui/modal/app.modal'
 import { ExamRoomHeader } from '@/components/exam/exam.room.header'
 import { ExamAudioBar } from '@/components/exam/exam.audio.bar'
 import { ExamQuestionCard } from '@/components/exam/exam.question.card'
@@ -132,7 +128,6 @@ export default function CourseExamScreen() {
   const [wrongQuestions, setWrongQuestions] = useState<CourseWrongQuestion[]>([])
   const [gradedQuestions, setGradedQuestions] = useState<Array<Record<string, unknown>>>([])
   const [attemptHistory, setAttemptHistory] = useState<Array<Record<string, unknown>>>([])
-  const [showHistoryModal, setShowHistoryModal] = useState(false)
   const [syncError, setSyncError] = useState('')
   const [sessionError, setSessionError] = useState('')
   const [initVersion, setInitVersion] = useState(0)
@@ -342,21 +337,7 @@ export default function CourseExamScreen() {
   }, [courseId, moduleId, examType, hasAccess, isLoading, isAuthenticated, initVersion])
 
   const [isLoadingAi, setIsLoadingAi] = useState(false)
-  const [aiExplanations, setAiExplanations] = useState<{
-    summary?: string
-    overall_advice?: string
-    explanations: Array<{
-      question_number: number
-      question_text: string
-      user_selected: string
-      correct_answer: string
-      why_wrong: string
-      why_correct: string
-      recommended_topic: string
-      study_focus?: string
-      trap_identified?: string
-    }>
-  } | null>(null)
+  const [aiExplanations, setAiExplanations] = useState<AiMistakeExplanationResult | null>(null)
   const [isAiModalVisible, setIsAiModalVisible] = useState(false)
 
   const { playUrl, stop, status: audioStatus, isPlaying: isAudioPlaying } = useImperativeAudioPlayer()
@@ -452,7 +433,6 @@ export default function CourseExamScreen() {
       setAiExplanations(null)
       setIsAiModalVisible(false)
       setAttemptHistory([])
-      setShowHistoryModal(false)
       setActiveStageIndex(0)
       setShowStageIntro(false)
     }
@@ -825,305 +805,57 @@ export default function CourseExamScreen() {
   }
 
   if (examResult) {
-    const wrongCount = examResult.totalQuestions - examResult.correctCount
-    const sortedAttempts = [...attemptHistory].sort((a, b) => {
-      const timeA = Date.parse(String(a.submitted_at || ''))
-      const timeB = Date.parse(String(b.submitted_at || ''))
-      return (Number.isFinite(timeB) ? timeB : 0) - (Number.isFinite(timeA) ? timeA : 0)
-    })
+    const resultSubtitle =
+      examType === 'post-mini'
+        ? t('courseExam.postMiniResultTitle')
+        : examType === 'challenge'
+          ? t('courseExam.challengeResultTitle')
+          : isExerciseMode
+            ? activeModule?.title || (isVi ? 'Kết quả bài tập luyện tập' : 'Practice exercise result')
+            : t('courseExam.finalExamResultTitle')
 
     return (
-      <SafeAreaView className="flex-1 bg-background">
-        <ScrollView contentContainerClassName="p-5 flex-grow justify-center" showsVerticalScrollIndicator={false}>
-          <View className="bg-surface rounded-3xl p-6 items-center border border-border/80 shadow-sm">
-            <View
-              className={`w-20 h-20 rounded-full items-center justify-center mb-4 ${
-                examResult.passed ? 'bg-successSoft border border-success/30' : 'bg-errorSoft border border-error/30'
-              }`}
-            >
-              {examResult.passed ? (
-                <CheckCircle2 size={44} color={colors.success} />
-              ) : (
-                <XCircle size={44} color={colors.error} />
-              )}
-            </View>
+      <>
+        <CourseExamResultView
+          result={examResult}
+          title={examResult.passed ? t('courseExam.passedCongrat') : t('courseExam.notPassed')}
+          subtitle={resultSubtitle}
+          passingScore={passingScore}
+          skillScores={skillScores}
+          minimumScores={minimumScores}
+          attempts={attemptHistory}
+          gradedQuestions={gradedQuestions}
+          fallbackQuestionText={(idx) => questions[idx]?.questionText || ''}
+          skillFeedback={
+            skillSubmissions.length > 0
+              ? skillSubmissions.map((item) => <CourseSkillFeedback key={item._id || item.skill} submission={item} />)
+              : null
+          }
+          isLoadingAi={isLoadingAi}
+          onExplainMistakes={handleExplainMistakes}
+          onOpenMistakeVault={() => router.push('/practice/mistakes')}
+          onRetry={() =>
+            showConfirm({
+              title: t('courseExam.startConfirmTitle'),
+              message: t('courseExam.retryConfirmMsg'),
+              confirmText: t('courseExam.startConfirmBtn'),
+              cancelText: t('courseExam.startCancelBtn'),
+              variant: 'primary',
+              onConfirm: restartAssessment,
+            })
+          }
+          onBack={() => router.back()}
+          isRetryDisabled={isSubmitting}
+        />
 
-            <Text className="text-xl font-black text-textPrimary mb-1 text-center">
-              {examResult.passed ? t('courseExam.passedCongrat') : t('courseExam.notPassed')}
-            </Text>
-            <Text className="text-xs text-textSecondary mb-6 text-center">
-              {examType === 'post-mini'
-                ? t('courseExam.postMiniResultTitle')
-                : examType === 'challenge'
-                  ? t('courseExam.challengeResultTitle')
-                  : isExerciseMode
-                    ? activeModule?.title || (isVi ? 'Kết quả bài tập luyện tập' : 'Practice exercise result')
-                    : t('courseExam.finalExamResultTitle')}
-            </Text>
-
-            <View className="flex-row w-full bg-surfaceSubtle rounded-2xl py-4 mb-6 border border-border/60">
-              <View className="flex-1 items-center">
-                <Text className="text-2xl font-black text-primary">{examResult.score}%</Text>
-                <Text className="text-xs text-textSecondary">{t('courseExam.internalScore')}</Text>
-                {Object.entries(skillScores).map(([skill, score]) => (
-                  <Text key={skill} className="text-xs text-textSecondary">
-                    {skillLabel(skill, isVi)}: {score}/100
-                  </Text>
-                ))}
-                <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">{t('courseExam.scoreLabel')}</Text>
-              </View>
-              <View className="w-[1px] bg-border" />
-              <View className="flex-1 items-center">
-                <Text className="text-2xl font-black text-textPrimary">
-                  {examResult.correctCount}/{examResult.totalQuestions}
-                </Text>
-                <Text className="text-[11px] font-semibold text-textSecondary mt-0.5">{t('courseExam.correctAnswersCount')}</Text>
-              </View>
-            </View>
-
-            {passingScore != null ? (
-              <Text className="text-textSecondary mb-3">
-                {t('courseExam.passingScore')}: {passingScore}/100
-              </Text>
-            ) : null}
-            {sortedAttempts.length > 0 ? (
-              <TouchableOpacity
-                onPress={() => setShowHistoryModal((v) => !v)}
-                className="w-full bg-surfaceSubtle border border-border rounded-2xl px-4 py-2.5 mb-3 flex-row items-center justify-between"
-              >
-                <Text className="text-xs font-bold text-textPrimary">
-                  {isVi ? `Lịch sử các lần làm bài (${sortedAttempts.length})` : `Attempt history (${sortedAttempts.length})`}
-                </Text>
-                <Text className="text-xs font-black text-primary">
-                  {showHistoryModal ? (isVi ? 'Ẩn' : 'Hide') : isVi ? 'Xem' : 'View'}
-                </Text>
-              </TouchableOpacity>
-            ) : null}
-            {showHistoryModal && sortedAttempts.length > 0 ? (
-              <View className="w-full gap-2 mb-3">
-                {sortedAttempts.map((att, idx) => {
-                  const submittedAtRaw = typeof att.submitted_at === 'string' ? att.submitted_at : ''
-                  const parsedDate = submittedAtRaw ? new Date(submittedAtRaw) : null
-                  const formattedDate =
-                    parsedDate && !Number.isNaN(parsedDate.getTime())
-                      ? parsedDate.toLocaleString(isVi ? 'vi-VN' : 'en-US', {
-                          day: '2-digit',
-                          month: '2-digit',
-                          year: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
-                      : ''
-                  const attSkillScores =
-                    att.skill_scores && typeof att.skill_scores === 'object' && !Array.isArray(att.skill_scores)
-                      ? Object.entries(att.skill_scores as Record<string, unknown>).filter(
-                          ([, val]) => typeof val === 'number' && Number.isFinite(val),
-                        )
-                      : []
-                  const passedAttempt = Boolean(att.is_passed)
-
-                  return (
-                    <View
-                      key={String(att.attempt_id || att._id || idx)}
-                      className="bg-surfaceSubtle border border-border/70 rounded-xl p-3 gap-1.5"
-                    >
-                      <View className="flex-row justify-between items-center gap-2">
-                        <Text className="text-xs font-bold text-textPrimary">
-                          {isVi ? 'Lần' : 'Attempt'} {sortedAttempts.length - idx}: {String(att.score ?? 0)}%
-                        </Text>
-                        <View
-                          className={`rounded-full border px-2 py-0.5 ${
-                            passedAttempt
-                              ? 'bg-successSoft border-success/30'
-                              : 'bg-errorSoft border-error/30'
-                          }`}
-                        >
-                          <Text
-                            className={`text-[10px] font-bold ${
-                              passedAttempt ? 'text-success' : 'text-error'
-                            }`}
-                          >
-                            {passedAttempt ? (isVi ? 'Đạt' : 'Passed') : isVi ? 'Chưa đạt' : 'Not passed'}
-                          </Text>
-                        </View>
-                      </View>
-                      {formattedDate ? (
-                        <Text className="text-[11px] text-textMuted">{formattedDate}</Text>
-                      ) : null}
-                      {attSkillScores.length > 0 ? (
-                        <Text className="text-[11px] text-textSecondary">
-                          {attSkillScores
-                            .map(([k, v]) => `${skillLabel(k, isVi)}: ${String(v)}/100`)
-                            .join(' · ')}
-                        </Text>
-                      ) : null}
-                    </View>
-                  )
-                })}
-              </View>
-            ) : null}
-            {gradedQuestions.length > 0 ? (
-              <View className="w-full gap-2 mb-4">
-                <Text className="text-xs font-black text-textPrimary uppercase">
-                  {isVi ? `Xem lại từng câu (${gradedQuestions.length})` : `Review questions (${gradedQuestions.length})`}
-                </Text>
-                {gradedQuestions.map((gq, idx) => {
-                  const ok = Boolean(gq.is_correct)
-                  return (
-                    <View
-                      key={idx}
-                      className={`p-3 rounded-2xl border ${ok ? 'bg-successSoft border-success/30' : 'bg-errorSoft border-error/30'}`}
-                    >
-                      <Text className="text-xs font-bold text-textPrimary">
-                        {isVi ? 'Câu' : 'Q'} {Number(gq.question_index ?? idx) + 1}: {String(gq.question_text || questions[idx]?.questionText || '')}
-                      </Text>
-                      <Text className={`text-[11px] font-bold mt-1 ${ok ? 'text-success' : 'text-error'}`}>
-                        {ok
-                          ? isVi
-                            ? '✓ Đúng'
-                            : '✓ Correct'
-                          : isVi
-                            ? `✗ Chọn: ${String(gq.selected_option || '—')} · Đáp án: ${String(gq.correct_answer || '—')}`
-                            : `✗ Picked: ${String(gq.selected_option || '—')} · Answer: ${String(gq.correct_answer || '—')}`}
-                      </Text>
-                      {gq.explanation ? (
-                        <Text className="text-[11px] text-textSecondary mt-1">{String(gq.explanation)}</Text>
-                      ) : null}
-                    </View>
-                  )
-                })}
-              </View>
-            ) : null}
-            {skillFloorRows(skillScores, minimumScores).map((row) => (
-              <Text
-                key={row.skill}
-                className={`text-xs mb-1 ${row.met === false ? 'text-error font-bold' : row.met ? 'text-success' : 'text-textSecondary'}`}
-              >
-                {skillLabel(row.skill, isVi)}: {row.score ?? '—'} / {t('courseExam.minimumShort')} {row.floor}/100{' '}
-                {row.met === null ? '' : row.met ? '✓' : '✗'}
-              </Text>
-            ))}
-            {skillSubmissions.length > 0 ? (
-              <View className="w-full gap-3 my-3">
-                {skillSubmissions.map((item) => (
-                  <CourseSkillFeedback key={item._id || item.skill} submission={item} />
-                ))}
-              </View>
-            ) : null}
-            {wrongCount > 0 && (
-              <>
-                <TouchableOpacity
-                  className="flex-row items-center justify-center bg-primary px-5 py-3.5 rounded-2xl w-full mb-3 gap-2 shadow-sm"
-                  onPress={handleExplainMistakes}
-                  disabled={isLoadingAi}
-                  activeOpacity={0.85}
-                >
-                  {isLoadingAi ? (
-                    <ActivityIndicator size="small" color={colors.primaryForeground} />
-                  ) : (
-                    <>
-                      <Sparkles size={17} color={colors.primaryForeground} />
-                      <Text className="text-primaryForeground text-xs font-bold">
-                        {t('courseExam.aiTutorExplainMistakes', { count: wrongCount })}
-                      </Text>
-                    </>
-                  )}
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  className="flex-row items-center justify-center bg-warningSoft border border-warning/30 px-5 py-3.5 rounded-2xl w-full mb-3 gap-2"
-                  onPress={() => router.push('/practice/mistakes')}
-                  activeOpacity={0.85}
-                >
-                  <Text className="text-warning text-xs font-bold">
-                    {t('courseExam.openMistakeVault')}
-                  </Text>
-                </TouchableOpacity>
-              </>
-            )}
-
-            <TouchableOpacity
-              accessibilityRole="button"
-              className="bg-surfaceSubtle border border-border px-6 py-3.5 rounded-2xl w-full items-center mb-3"
-              onPress={() =>
-                showConfirm({
-                  title: t('courseExam.startConfirmTitle'),
-                  message: t('courseExam.retryConfirmMsg'),
-                  confirmText: t('courseExam.startConfirmBtn'),
-                  cancelText: t('courseExam.startCancelBtn'),
-                  variant: 'primary',
-                  onConfirm: restartAssessment,
-                })
-              }
-              activeOpacity={0.85}
-              disabled={isSubmitting}
-            >
-              <Text className="text-textPrimary text-xs font-bold">{t('courseExam.retryTest')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              className="bg-primary px-6 py-3.5 rounded-2xl w-full items-center shadow-sm"
-              onPress={() => router.back()}
-              activeOpacity={0.85}
-            >
-              <Text className="text-primaryForeground text-xs font-bold">{t('courseExam.backToLesson')}</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-
-        {aiExplanations && (
-          <AppModal
+        {aiExplanations ? (
+          <CourseAiExplainModal
             visible={isAiModalVisible}
             onClose={() => setIsAiModalVisible(false)}
-            title={t('courseExam.aiTutorModalTitle')}
-            subtitle={t('courseExam.aiTutorModalSubtitle')}
-            icon={<Bot size={18} color={colors.ai} />}
-          >
-            <View className="gap-3.5 pb-2">
-              {aiExplanations.overall_advice && (
-                <View className="bg-aiSoft border border-ai/30 rounded-2xl p-4">
-                  <Text className="text-xs font-extrabold text-ai mb-1">{t('courseExam.adviceHeader')}</Text>
-                  <Text className="text-xs text-textPrimary leading-5">
-                    {aiExplanations.overall_advice}
-                  </Text>
-                </View>
-              )}
-
-              {aiExplanations.explanations?.map((item, idx) => (
-                <View key={idx} className="bg-surfaceSubtle rounded-2xl p-4 border border-border gap-2">
-                  <Text className="text-xs font-extrabold text-primary leading-5">
-                    {t('toeicExam.question')} {item.question_number}: {item.question_text}
-                  </Text>
-                  <View className="flex-row gap-3 py-1">
-                    <Text className="text-xs text-error font-bold">
-                      {t('courseExam.yourChoice')}{item.user_selected}
-                    </Text>
-                    <Text className="text-xs text-success font-bold">
-                      {t('courseExam.correctChoice')}{item.correct_answer}
-                    </Text>
-                  </View>
-                  <View className="bg-errorSoft p-3 rounded-xl border border-error/25">
-                    <Text className="text-[11px] text-textPrimary leading-4">
-                      <Text className="font-extrabold text-error">{t('courseExam.whyWrong')}</Text>
-                      {item.why_wrong}
-                    </Text>
-                  </View>
-                  <View className="bg-successSoft p-3 rounded-xl border border-success/25">
-                    <Text className="text-[11px] text-textPrimary leading-4">
-                      <Text className="font-extrabold text-success">{t('courseExam.correctExplanation')}</Text>
-                      {item.why_correct}
-                    </Text>
-                  </View>
-                  {item.recommended_topic ? (
-                    <Text className="text-[11px] text-textTertiary italic">
-                      {t('courseExam.recommendedTopic')}{item.recommended_topic}
-                    </Text>
-                  ) : null}
-                </View>
-              ))}
-            </View>
-          </AppModal>
-        )}
-      </SafeAreaView>
+            data={aiExplanations}
+          />
+        ) : null}
+      </>
     )
   }
 
