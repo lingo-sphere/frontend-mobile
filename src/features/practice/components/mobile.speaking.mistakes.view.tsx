@@ -9,7 +9,7 @@ import {
   TextInput,
   ActivityIndicator,
 } from 'react-native'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 import {
   Mic,
   Calendar,
@@ -29,8 +29,74 @@ import { useSpeakingMistakesQuery } from '@/features/practice/hooks/use.mistake.
 import { SpeakingGrammarActions } from '@/features/practice/components/speaking.grammar.actions'
 import { SpeakingVocabularySaveSheet } from '@/features/practice/components/speaking.vocabulary.save.sheet'
 import type { SpeakingWordTarget } from '@/features/practice/services/speaking.vocabulary.service'
+import type {
+  SpeakingLearningIssue,
+  SpeakingSrsSourceMeta,
+  SpeakingSrsSourceType,
+} from '@/features/practice/types/mistake'
 
 type SubTab = 'DUE' | 'WORDS' | 'PHONEMES' | 'GRAMMAR' | 'CONTEXT'
+
+function mobileSpeakingSourceBadge(
+  sourceType: SpeakingSrsSourceType | undefined,
+  isVi: boolean,
+) {
+  if (sourceType === 'EXAM') {
+    return {
+      label: isVi ? 'Bài thi TOEIC' : 'TOEIC Exam',
+      containerClass: 'bg-successSoft border-success/25',
+      textClass: 'text-success',
+    }
+  }
+  if (sourceType === 'COURSE') {
+    return {
+      label: isVi ? 'Kiểm tra khóa học' : 'Course Test',
+      containerClass: 'bg-primarySoft border-primary/25',
+      textClass: 'text-primary',
+    }
+  }
+  return {
+    label: isVi ? 'Luyện nói' : 'Speaking Practice',
+    containerClass: 'bg-surfaceSubtle border-border/60',
+    textClass: 'text-textTertiary',
+  }
+}
+
+function mobileSpeakingSourceLink(
+  sourceType: SpeakingSrsSourceType | undefined,
+  meta: SpeakingSrsSourceMeta | null | undefined,
+  isVi: boolean,
+): { href: Href; label: string } | null {
+  if (sourceType === 'EXAM' && meta?.attempt_id) {
+    return {
+      href: `/exam-history/${encodeURIComponent(meta.attempt_id)}` as Href,
+      label: isVi ? 'Xem kết quả bài thi' : 'View exam result',
+    }
+  }
+  if (sourceType === 'COURSE' && meta?.course_id) {
+    return {
+      href: `/course/${encodeURIComponent(meta.course_id)}` as Href,
+      label: isVi ? 'Xem bài kiểm tra khóa học' : 'View course test',
+    }
+  }
+  return null
+}
+
+function mobileSpeakingPracticeHref(
+  exerciseId: string | undefined,
+  sourceType: SpeakingSrsSourceType | undefined,
+  recommendedExerciseId: string | null | undefined,
+): Href {
+  const targetId =
+    (sourceType || 'PRACTICE') === 'PRACTICE'
+      ? exerciseId
+      : recommendedExerciseId || undefined
+  return (
+    targetId
+      ? `/practice/speaking?exercise_id=${encodeURIComponent(targetId)}`
+      : '/practice/speaking'
+  ) as Href
+}
 
 export function MobileSpeakingMistakesView() {
   const { t, i18n } = useTranslation()
@@ -98,16 +164,7 @@ export function MobileSpeakingMistakesView() {
     )
   }
 
-  const learningIssues = ((data as any)?.learning_issues || []) as Array<{
-    attempt_id?: string
-    exercise_id?: string
-    turn_number?: number
-    kind?: string
-    category?: string
-    original?: string
-    corrected?: string
-    why?: string
-  }>
+  const learningIssues: SpeakingLearningIssue[] = data?.learning_issues || []
 
   return (
     <View className="gap-4">
@@ -117,15 +174,43 @@ export function MobileSpeakingMistakesView() {
           <Text className="text-xs font-black text-primary uppercase">
             {isVi ? 'Điểm cần cải thiện gần đây' : 'Recent Learning Feedback'}
           </Text>
-          {learningIssues.slice(0, 3).map((issue, idx) => (
+          {learningIssues.slice(0, 3).map((issue, idx) => {
+            const isPracticeIssue =
+              (issue.source_type || 'PRACTICE') === 'PRACTICE' &&
+              Boolean(issue.attempt_id)
+            const sourceBadge = mobileSpeakingSourceBadge(issue.source_type, isVi)
+            const sourceLink = mobileSpeakingSourceLink(
+              issue.source_type,
+              issue.source_meta,
+              isVi,
+            )
+            return (
             <View key={idx} className="bg-surfaceSubtle p-2.5 rounded-xl border border-border/60 gap-1">
+              {(issue.source_type === 'EXAM' || issue.source_type === 'COURSE') ? (
+                <View className="flex-row items-center gap-1.5 mb-0.5">
+                  <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
+                    <Text className={`text-[9px] font-extrabold ${sourceBadge.textClass}`}>
+                      {sourceBadge.label}
+                    </Text>
+                  </View>
+                  {issue.exercise_title ? (
+                    <Text className="text-[10px] text-textTertiary flex-1" numberOfLines={1}>
+                      {issue.exercise_title}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
               <Text className="text-xs font-bold text-textPrimary">
                 {issue.original || issue.category || 'Speaking'}
                 {issue.corrected ? ' → ' + issue.corrected : ''}
               </Text>
-              {issue.why ? <Text className="text-[11px] text-textSecondary">{issue.why}</Text> : null}
+              {(issue.why || issue.explanation) ? (
+                <Text className="text-[11px] text-textSecondary">
+                  {issue.why || issue.explanation}
+                </Text>
+              ) : null}
               <View className="flex-row flex-wrap items-center gap-2 mt-1">
-                {issue.kind === 'PRONUNCIATION' && issue.original ? (
+                {isPracticeIssue && issue.kind === 'PRONUNCIATION' && issue.original ? (
                   <TouchableOpacity
                     onPress={() =>
                       setWordTarget({
@@ -144,9 +229,11 @@ export function MobileSpeakingMistakesView() {
                 <TouchableOpacity
                   onPress={() =>
                     router.push(
-                      issue.exercise_id
-                        ? `/practice/speaking?exercise_id=${encodeURIComponent(issue.exercise_id)}`
-                        : '/practice/speaking',
+                      mobileSpeakingPracticeHref(
+                        issue.exercise_id,
+                        issue.source_type,
+                        issue.recommended_exercise_id,
+                      ),
                     )
                   }
                   activeOpacity={0.8}
@@ -157,9 +244,21 @@ export function MobileSpeakingMistakesView() {
                     {isVi ? 'Luyện ngay' : 'Practice now'}
                   </Text>
                 </TouchableOpacity>
+                {sourceLink ? (
+                  <TouchableOpacity
+                    onPress={() => router.push(sourceLink.href)}
+                    activeOpacity={0.8}
+                    className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-border/80"
+                  >
+                    <Text className="text-[10px] font-bold text-textSecondary">
+                      {sourceLink.label}
+                    </Text>
+                    <ExternalLink size={9} color={colors.textSecondary} />
+                  </TouchableOpacity>
+                ) : null}
               </View>
             </View>
-          ))}
+          )})}
         </View>
       ) : null}
       
@@ -198,7 +297,15 @@ export function MobileSpeakingMistakesView() {
 
         {summary.total_due_today > 0 && dueExercises.length > 0 && (
           <TouchableOpacity
-            onPress={() => router.push(`/practice/speaking?exercise_id=${dueExercises[0].exercise_id}`)}
+            onPress={() =>
+              router.push(
+                mobileSpeakingPracticeHref(
+                  dueExercises[0].exercise_id,
+                  dueExercises[0].source_type,
+                  dueExercises[0].recommended_exercise_id,
+                ),
+              )
+            }
             className="flex-row items-center justify-center gap-2 bg-primary py-2.5 px-4 rounded-xl mt-3 shadow-sm"
             activeOpacity={0.85}
           >
@@ -363,13 +470,27 @@ export function MobileSpeakingMistakesView() {
               </TouchableOpacity>
             </View>
           ) : (
-            displayedExercises.map((ex) => (
+            displayedExercises.map((ex) => {
+              const sourceBadge = mobileSpeakingSourceBadge(ex.source_type, isVi)
+              const sourceLink = mobileSpeakingSourceLink(
+                ex.source_type,
+                ex.source_meta,
+                isVi,
+              )
+              const isExternal =
+                ex.source_type === 'EXAM' || ex.source_type === 'COURSE'
+              return (
               <View
                 key={ex.srs_id}
                 className="bg-surface p-4 rounded-2xl border border-border/80 shadow-sm gap-2 mb-3"
               >
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-1.5">
+                <View className="flex-row items-center justify-between gap-2">
+                  <View className="flex-row flex-wrap items-center gap-1.5 flex-1">
+                    <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
+                      <Text className={`text-[10px] font-extrabold ${sourceBadge.textClass}`}>
+                        {sourceBadge.label}
+                      </Text>
+                    </View>
                     <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
                       <Text className="text-[10px] font-extrabold text-primary">{ex.exercise_type}</Text>
                     </View>
@@ -399,8 +520,8 @@ export function MobileSpeakingMistakesView() {
                   </Text>
                 ) : null}
 
-                <View className="flex-row items-center justify-between pt-1 border-t border-border/60 mt-1">
-                  <View className="flex-row items-center gap-2">
+                <View className="flex-row items-center justify-between pt-1 border-t border-border/60 mt-1 gap-2">
+                  <View className="flex-row items-center gap-2 flex-1">
                     {ex.last_score != null && (
                       <Text className="text-xs text-textSecondary font-semibold">
                         {t('speakingMistakes.lastAttempt')}
@@ -415,16 +536,43 @@ export function MobileSpeakingMistakesView() {
                   </View>
 
                   <TouchableOpacity
-                    onPress={() => router.push(`/practice/speaking?exercise_id=${ex.exercise_id}`)}
+                    onPress={() =>
+                      router.push(
+                        mobileSpeakingPracticeHref(
+                          ex.exercise_id,
+                          ex.source_type,
+                          ex.recommended_exercise_id,
+                        ),
+                      )
+                    }
                     className="flex-row items-center gap-1 bg-primary px-3 py-1.5 rounded-xl"
                     activeOpacity={0.8}
                   >
                     <Mic size={12} color="#ffffff" />
-                    <Text className="text-[11px] font-bold text-white">{t('speakingMistakes.practiceAgain')}</Text>
+                    <Text className="text-[11px] font-bold text-white">
+                      {isExternal
+                        ? isVi
+                          ? 'Luyện bài tương tự'
+                          : 'Practice similar'
+                        : t('speakingMistakes.practiceAgain')}
+                    </Text>
                   </TouchableOpacity>
                 </View>
+
+                {sourceLink ? (
+                  <TouchableOpacity
+                    onPress={() => router.push(sourceLink.href)}
+                    className="flex-row items-center justify-center gap-1.5 bg-surfaceSubtle border border-border/80 py-1.5 rounded-xl"
+                    activeOpacity={0.75}
+                  >
+                    <Text className="text-[11px] font-bold text-textSecondary">
+                      {sourceLink.label}
+                    </Text>
+                    <ExternalLink size={11} color={colors.textSecondary} />
+                  </TouchableOpacity>
+                ) : null}
               </View>
-            ))
+            )})
           )}
         </View>
       )}
@@ -453,7 +601,17 @@ export function MobileSpeakingMistakesView() {
               </Text>
             </View>
           ) : (
-            filteredWords.map((item, idx) => (
+            filteredWords.map((item, idx) => {
+              const isPracticeWord =
+                (item.source_type || 'PRACTICE') === 'PRACTICE' &&
+                Boolean(item.last_attempt_id)
+              const sourceBadge = mobileSpeakingSourceBadge(item.source_type, isVi)
+              const sourceLink = mobileSpeakingSourceLink(
+                item.source_type,
+                item.source_meta,
+                isVi,
+              )
+              return (
               <View
                 key={`${item.word}-${idx}`}
                 className="bg-surface p-4 rounded-2xl border border-border/80 shadow-sm gap-2 mb-2.5"
@@ -469,20 +627,22 @@ export function MobileSpeakingMistakesView() {
                     >
                       <Volume2 size={13} color={colors.primary} />
                     </TouchableOpacity>
-                    <TouchableOpacity
-                      onPress={() =>
-                        setWordTarget({
-                          attempt_id: String((item as { last_attempt_id?: string }).last_attempt_id || ''),
-                          turn_number: (item as { last_turn_number?: number }).last_turn_number ?? 0,
-                          word: item.word,
-                        })
-                      }
-                      className="px-2 py-0.5 rounded-md bg-primarySoft border border-primary/20"
-                    >
-                      <Text className="text-[10px] font-bold text-primary">
-                        {isVi ? 'Lưu từ' : 'Save'}
-                      </Text>
-                    </TouchableOpacity>
+                    {isPracticeWord ? (
+                      <TouchableOpacity
+                        onPress={() =>
+                          setWordTarget({
+                            attempt_id: String(item.last_attempt_id || ''),
+                            turn_number: item.last_turn_number ?? 0,
+                            word: item.word,
+                          })
+                        }
+                        className="px-2 py-0.5 rounded-md bg-primarySoft border border-primary/20"
+                      >
+                        <Text className="text-[10px] font-bold text-primary">
+                          {isVi ? 'Lưu từ' : 'Save'}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
                   </View>
                   <View className="bg-warningSoft px-2 py-0.5 rounded-md border border-warning/25">
                     <Text className="text-[10px] font-extrabold text-warning">
@@ -490,6 +650,16 @@ export function MobileSpeakingMistakesView() {
                     </Text>
                   </View>
                 </View>
+
+                {(item.source_type === 'EXAM' || item.source_type === 'COURSE') ? (
+                  <View className="flex-row items-center gap-1.5">
+                    <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
+                      <Text className={`text-[9px] font-extrabold ${sourceBadge.textClass}`}>
+                        {sourceBadge.label}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
 
                 <View className="bg-surfaceSubtle p-2.5 rounded-xl border border-border/60 gap-1">
                   {item.phonetic_expected ? (
@@ -518,17 +688,29 @@ export function MobileSpeakingMistakesView() {
                     </Text>
                   ) : <View />}
 
-                  <TouchableOpacity
-                    onPress={() => router.push('/vocabulary/ipa')}
-                    className="flex-row items-center gap-1"
-                    activeOpacity={0.7}
-                  >
-                    <Text className="text-[11px] font-bold text-primary">{t('speakingMistakes.practiceInIpa')}</Text>
-                    <ExternalLink size={10} color={colors.primary} />
-                  </TouchableOpacity>
+                  <View className="flex-row items-center gap-3">
+                    {sourceLink ? (
+                      <TouchableOpacity
+                        onPress={() => router.push(sourceLink.href)}
+                        className="flex-row items-center gap-1"
+                        activeOpacity={0.7}
+                      >
+                        <Text className="text-[11px] font-bold text-textSecondary">{sourceLink.label}</Text>
+                        <ExternalLink size={10} color={colors.textSecondary} />
+                      </TouchableOpacity>
+                    ) : null}
+                    <TouchableOpacity
+                      onPress={() => router.push('/vocabulary/ipa')}
+                      className="flex-row items-center gap-1"
+                      activeOpacity={0.7}
+                    >
+                      <Text className="text-[11px] font-bold text-primary">{t('speakingMistakes.practiceInIpa')}</Text>
+                      <ExternalLink size={10} color={colors.primary} />
+                    </TouchableOpacity>
+                  </View>
                 </View>
               </View>
-            ))
+            )})
           )}
         </View>
       )}
@@ -648,14 +830,33 @@ export function MobileSpeakingMistakesView() {
               </Text>
             </View>
           ) : (
-            grammarErrors.map((ge, idx) => (
+            grammarErrors.map((ge, idx) => {
+              const isPracticeGrammar =
+                (ge.source_type || 'PRACTICE') === 'PRACTICE' &&
+                Boolean(ge.attempt_id)
+              const sourceBadge = mobileSpeakingSourceBadge(ge.source_type, isVi)
+              const sourceLink = mobileSpeakingSourceLink(
+                ge.source_type,
+                ge.source_meta,
+                isVi,
+              )
+              return (
               <View
                 key={`grammar-err-${idx}`}
                 className="bg-surface p-4 rounded-2xl border border-border/80 shadow-sm gap-2 mb-2.5"
               >
-                <View className="flex-row items-center justify-between">
-                  <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
-                    <Text className="text-[10px] font-extrabold text-primary">{ge.error_category}</Text>
+                <View className="flex-row items-center justify-between gap-2">
+                  <View className="flex-row flex-wrap items-center gap-1.5">
+                    {(ge.source_type === 'EXAM' || ge.source_type === 'COURSE') ? (
+                      <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
+                        <Text className={`text-[9px] font-extrabold ${sourceBadge.textClass}`}>
+                          {sourceBadge.label}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
+                      <Text className="text-[10px] font-extrabold text-primary">{ge.error_category}</Text>
+                    </View>
                   </View>
                   {ge.exercise_title ? (
                     <Text className="text-[10px] text-textTertiary flex-1 text-right ml-2" numberOfLines={1}>
@@ -689,19 +890,30 @@ export function MobileSpeakingMistakesView() {
                     </Text>
                   </View>
                 ) : null}
-                {(ge as { attempt_id?: string }).attempt_id ? (
+                {isPracticeGrammar ? (
                   <SpeakingGrammarActions
-                    attemptId={String((ge as { attempt_id?: string }).attempt_id)}
+                    attemptId={String(ge.attempt_id)}
                     issue={{
-                      turn_number: (ge as { turn_number?: number }).turn_number ?? 0,
+                      turn_number: ge.turn_number ?? 0,
                       category: ge.error_category || 'GRAMMAR',
                       original: ge.original_phrase,
                       corrected: ge.corrected_phrase,
                     }}
                   />
+                ) : sourceLink ? (
+                  <TouchableOpacity
+                    onPress={() => router.push(sourceLink.href)}
+                    className="flex-row items-center justify-center gap-1.5 bg-surfaceSubtle border border-border/80 py-1.5 rounded-xl"
+                    activeOpacity={0.75}
+                  >
+                    <Text className="text-[11px] font-bold text-textSecondary">
+                      {sourceLink.label}
+                    </Text>
+                    <ExternalLink size={11} color={colors.textSecondary} />
+                  </TouchableOpacity>
                 ) : null}
               </View>
-            ))
+            )})
           )}
         </View>
       )}

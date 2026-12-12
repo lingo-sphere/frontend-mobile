@@ -54,3 +54,8 @@ tests/
 /test/
 test/
 
+# Keep assessment parity regression coverage versioned.
+!/tests/
+/tests/*
+!/tests/mobile-assessment-parity.test.cjs
+

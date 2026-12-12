@@ -2,12 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
 import { remainingAssessmentSeconds } from '../lib/assessment.lifecycle'
 
-export function useAssessmentCountdown(deadline: string | null, enabled: boolean, onExpire: () => void): number {
+export function useAssessmentCountdown(deadline: string | null, enabled: boolean, onExpire: () => void, submittedAt?: string | null): number {
   const [tickState, setTickState] = useState<{ deadline: string | null; seconds: number }>(() => ({
     deadline,
     seconds: remainingAssessmentSeconds(deadline),
   }))
   const callback = useRef(onExpire)
+  const enabledRef = useRef(enabled)
+  useLayoutEffect(() => { enabledRef.current = enabled })
   useLayoutEffect(() => { callback.current = onExpire })
   const expired = useRef<string | null>(null)
 
@@ -29,6 +31,7 @@ export function useAssessmentCountdown(deadline: string | null, enabled: boolean
   useEffect(() => {
     if (!deadline || !enabled) return
     const update = () => {
+      if (!enabledRef.current) return
       const next = remainingAssessmentSeconds(deadline)
       setTickState((prev) =>
         prev.deadline === deadline && prev.seconds === next ? prev : { deadline, seconds: next },
@@ -49,5 +52,5 @@ export function useAssessmentCountdown(deadline: string | null, enabled: boolean
     }
   }, [deadline, enabled])
 
-  return currentSeconds
+  return submittedAt ? remainingAssessmentSeconds(deadline, Date.parse(submittedAt)) : currentSeconds
 }

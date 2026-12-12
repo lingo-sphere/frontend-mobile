@@ -21,6 +21,7 @@ import {
 import { useTheme } from '@/contexts/theme.context'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import {
+  courseGradingNotice,
   countAssessmentWords,
   skillLabel,
   skillStatusLabel,
@@ -112,9 +113,9 @@ export function CourseSkillFeedback({ submission }: { submission: CourseSkillSub
   const upperStatus = String(submission.status || '').toUpperCase()
   const isSpeaking = String(submission.skill || '').toUpperCase() === 'SPEAKING'
   const isWriting = String(submission.skill || '').toUpperCase() === 'WRITING'
-  const isFailed = upperStatus === 'GRADING_FAILED' || upperStatus === 'FAILED'
+  const isFailed = upperStatus === 'FAILED'
   const isGraded = upperStatus === 'AI_GRADED' || upperStatus === 'TEACHER_REVIEWED'
-  const isTeacherWaiting = ['WAITING_TEACHER', 'TEACHER_GRADING', 'REVIEW_REQUIRED'].includes(upperStatus)
+  const isTeacherWaiting = upperStatus === 'TEACHER_GRADING'
 
   const evaluation = submission.ai_evaluation
   const aiFeedback = submission.ai_feedback
@@ -378,7 +379,7 @@ export function CourseSkillFeedback({ submission }: { submission: CourseSkillSub
                   : 'Grading notice'}
             </Text>
             <Text className="text-xs text-textPrimary leading-5">
-              {submission.grading_error}
+              {courseGradingNotice(submission, vi)}
             </Text>
           </View>
         </View>

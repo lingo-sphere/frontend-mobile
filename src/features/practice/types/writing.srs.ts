@@ -1,8 +1,22 @@
 import { z } from 'zod'
 const id = z.string().regex(/^[a-f\d]{24}$/i)
+const refId = z.string().min(1)
 const date = z.string().datetime({ offset: true })
 const count = z.number().int().nonnegative()
 const kind = z.enum(['GRAMMAR', 'VOCABULARY', 'COMMUNICATION'])
+const sourceType = z.enum(['PRACTICE', 'EXAM', 'COURSE'])
+const sourceMeta = z
+  .object({
+    exam_id: z.string().optional(),
+    attempt_id: z.string().optional(),
+    question_number: z.number().optional(),
+    course_id: z.string().optional(),
+    session_id: z.string().optional(),
+    test_type: z.string().optional(),
+  })
+  .passthrough()
+  .nullable()
+  .optional()
 const contextStat = z.object({
   context_id: z.string(),
   name: z.string(),
@@ -31,9 +45,13 @@ export const writingSrsItemSchema = z
         applied_count: count,
         independent_successes: count,
         last_exercise_title: z.string(),
-        last_submission_id: id,
-        last_error_submission_id: id.optional(),
+        last_submission_id: refId,
+        last_source_type: sourceType.optional(),
+        last_source_meta: sourceMeta,
+        last_error_submission_id: refId.optional(),
         last_error_exercise_title: z.string().optional(),
+        last_error_source_type: sourceType.optional(),
+        last_error_source_meta: sourceMeta,
         last_observed_at: date,
         context_stats: z.array(contextStat),
       })
@@ -66,8 +84,10 @@ export const writingSrsDetailSchema = z.object({
   ),
   history: z.array(
     z.object({
-      submission_id: id,
-      exercise_id: id,
+      submission_id: refId,
+      exercise_id: refId,
+      source_type: sourceType.optional(),
+      source_meta: sourceMeta,
       created_at: date,
       observations: z.array(
         z.object({

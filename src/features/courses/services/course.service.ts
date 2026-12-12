@@ -56,6 +56,7 @@ export interface CourseSkillProfile {
   prompt_file_url?: string
 }
 export interface CourseAssessmentSession {
+  submitted_at?: string
   session_id: string; status: string; expires_at: string
   questions: Array<Record<string, unknown>>
   passing_score: number
@@ -71,6 +72,7 @@ export interface CourseWrongQuestion {
   question_id?: string; context_id?: string
 }
 export interface CourseAssessmentReply {
+  submitted_at?: string
   passing_score?: number
   wrong_questions?: CourseWrongQuestion[]
   graded_questions?: Array<Record<string, unknown>>

@@ -19,6 +19,8 @@ interface Draft {
   answers: Record<string, string>
   revision: number
   pending?: SubmitReadingAttemptPayload
+  submitted_elapsed_seconds?: number
+  submitted_remaining_seconds?: number
 }
 const message = (error: unknown) =>
   error instanceof Error ? error.message : rt('Không kết nối được máy chủ')
@@ -70,6 +72,7 @@ export function useReadingSession(
   const revisionRef = useRef(session?.revision || 0)
   const pendingRef = useRef<SubmitReadingAttemptPayload | undefined>(undefined)
   const frozenRef = useRef(Boolean(initial))
+  const submittedClockRef = useRef<{ elapsed: number; remaining: number } | undefined>(undefined)
   const submittingRef = useRef(false)
   const dirtyRef = useRef(false)
   const completedRef = useRef(Boolean(initial))
@@ -87,6 +90,8 @@ export function useReadingSession(
       answers: answersRef.current,
       revision: revisionRef.current,
       pending: pendingRef.current,
+      submitted_elapsed_seconds: submittedClockRef.current?.elapsed,
+      submitted_remaining_seconds: submittedClockRef.current?.remaining,
     }
     localQueueRef.current = localQueueRef.current
       .catch(() => {})
@@ -145,6 +150,12 @@ export function useReadingSession(
           setUserAnswers(local.answers)
           setPending(Boolean(local.pending))
           dirtyRef.current = !local.pending
+          if (local.pending) {
+            const elapsed = local.submitted_elapsed_seconds ?? 0
+            const remaining = local.submitted_remaining_seconds ?? 0
+            submittedClockRef.current = { elapsed, remaining }
+            setElapsedSeconds(elapsed); setRemaining(remaining)
+          }
           if (local.pending)
             setError(
               rt('Bản nộp trước chưa nhận được kết quả. Hãy thử gửi lại cùng lượt.'),
@@ -164,16 +175,17 @@ export function useReadingSession(
   }, [key, session, initial, save])
 
   useEffect(() => {
-    if (!session || isSubmitted) return
+    if (!session || !ready || isSubmitted || isSubmitting || pending || frozenRef.current) return
     const timer = setInterval(
       () => {
+        if (frozenRef.current) return
         setRemaining(Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0)
         setElapsedSeconds(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)))
       },
       1000,
     )
     return () => clearInterval(timer)
-  }, [session, deadline, startedAt, isSubmitted])
+  }, [session, deadline, startedAt, ready, isSubmitted, isSubmitting, pending])
   useEffect(() => {
     const listener = AppState.addEventListener('change', (status) => {
       if (status !== 'active') {
@@ -206,6 +218,11 @@ export function useReadingSession(
 
   const submit = useCallback(async () => {
     if (!session || !ready || submittingRef.current || isSubmitted) return
+    submittedClockRef.current ??= {
+      elapsed: Math.max(0, Math.floor((Date.now() - startedAt) / 1000)),
+      remaining: Number.isFinite(deadline) ? Math.max(0, Math.ceil((deadline - Date.now()) / 1000)) : 0,
+    }
+    setElapsedSeconds(submittedClockRef.current.elapsed); setRemaining(submittedClockRef.current.remaining)
     submittingRef.current = true
     frozenRef.current = true
     setIsSubmitting(true)
@@ -265,7 +282,7 @@ export function useReadingSession(
       submittingRef.current = false
       setIsSubmitting(false)
     }
-  }, [session, ready, isSubmitted, passage, persist, key])
+  }, [session, ready, isSubmitted, passage, persist, key, startedAt, deadline, queryClient])
   useEffect(() => {
     if (session?.deadline_at && ready && remaining === 0 && !pending && !isSubmitted)
       void submit()

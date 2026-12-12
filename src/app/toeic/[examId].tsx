@@ -5,6 +5,7 @@ import { parseToeicExamQuestions } from '@/features/toeic/lib/exam.question.pars
 import { examScoreSummary, resolveExamResultStats } from '@/features/toeic/lib/exam.review'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useAssessmentCountdown } from '@/features/courses/hooks/use.assessment.countdown'
+import { isSavedExamResultFinal } from '@/features/toeic/lib/exam.submission'
 import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 // Màn hình phòng thi TOEIC 120 phút với bảng câu hỏi Floating Answer Palette và chấm điểm 990
 import { useState, useEffect, useMemo, useLayoutEffect, useRef, type ComponentRef } from 'react'
@@ -119,8 +120,11 @@ export default function ToeicExamRoomScreen() {
   const [attemptId, setAttemptId] = useState<string | null>(null)
   const [isPaletteVisible, setIsPaletteVisible] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [resumedGrading, setResumedGrading] = useState(false)
+  const [submittedAt, setSubmittedAt] = useState<string | null>(null)
   const [showBackgroundExitOption, setShowBackgroundExitOption] = useState(false)
   const submissionPending = useRef(false)
+  const serverGrading = useRef(false)
   const mountedRef = useRef(true)
   const backgroundedSubmitRef = useRef(false)
   const submitExamRef = useRef<(options?: { silent?: boolean; background?: boolean }) => Promise<boolean>>(async () => false)
@@ -247,12 +251,12 @@ export default function ToeicExamRoomScreen() {
   })
   const playerStatus = useAudioPlayerStatus(player)
 
-  const timeLeft = useAssessmentCountdown(deadline, Boolean(attemptId) && !examResult,
-    () => { void submitExamRef.current() })
+  const timeLeft = useAssessmentCountdown(deadline, Boolean(attemptId) && !examResult && !isSubmitting && !resumedGrading,
+    () => { void submitExamRef.current() }, submittedAt)
   const isTimerReady = Boolean(deadline && attemptId && Number.isFinite(Date.parse(deadline)))
 
   useEffect(() => {
-    if (!deadline || !attemptId || examResult || timeLeft <= 0) return
+    if (!deadline || !attemptId || examResult || isSubmitting || resumedGrading || timeLeft <= 0) return
     if (timeLeft <= 60 && !warnedOneMinRef.current) {
       warnedOneMinRef.current = true
       warnedFiveMinRef.current = true
@@ -275,7 +279,7 @@ export default function ToeicExamRoomScreen() {
         durationMs: 4000,
       })
     }
-  }, [deadline, attemptId, examResult, timeLeft, vi])
+  }, [deadline, attemptId, examResult, timeLeft, vi, isSubmitting, resumedGrading])
 
   const initialized = useRef<string | null>(null)
   useEffect(() => {
@@ -341,6 +345,13 @@ export default function ToeicExamRoomScreen() {
         startedAt.current = opened.started_at ? Date.parse(opened.started_at) : Date.now()
         setAttemptId(opened.attempt_id)
         setDeadline(opened.expires_at)
+        if (opened.is_submitting) {
+          serverGrading.current = true
+          submissionPending.current = true
+          setSubmittedAt(opened.submitted_at || opened.expires_at)
+          setResumedGrading(true)
+          setIsSubmitting(true)
+        }
       } catch (error) {
         if (active) { initialized.current = null; setSyncError(error instanceof Error ? error.message : t('toeic.cannotInitAttempt')) }
       }
@@ -350,6 +361,34 @@ export default function ToeicExamRoomScreen() {
     // Start once per loaded exam, not on query refetches.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [examId, Boolean(exam), flatQuestions.length, initVersion])
+
+  useEffect(() => {
+    if (!resumedGrading || !attemptId || !examId) return
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const poll = async () => {
+      try {
+        const active = await examService.getActiveExamAttempt(examId)
+        if (cancelled) return
+        if (!active || active.attempt_id !== attemptId || active.is_expired) {
+          setIsLeavingAfterSubmit(true)
+          router.replace(`/toeic/attempt/${attemptId}` as never)
+          return
+        }
+        if (!active.is_submitting) {
+          serverGrading.current = false
+          submissionPending.current = false
+          setSubmittedAt(null)
+          setResumedGrading(false)
+          setIsSubmitting(false)
+          return
+        }
+      } catch { /* Status errors do not resume the exam clock or submit the answers again. */ }
+      if (!cancelled) timer = setTimeout(poll, 3000)
+    }
+    void poll()
+    return () => { cancelled = true; if (timer) clearTimeout(timer) }
+  }, [resumedGrading, attemptId, examId, router])
 
   const totalQuestions = flatQuestions.length || (exam?.total_questions ?? 200)
   const is4SkillsExam = Boolean(
@@ -376,7 +415,7 @@ export default function ToeicExamRoomScreen() {
   }, [isSubmitting, is4SkillsExam])
 
   const answeredCount = Object.values(answers).filter((v) => String(v || '').trim().length > 0).length
-  const shouldPreventRemove = !examResult && !isLeavingAfterSubmit && flatQuestions.length > 0
+  const shouldPreventRemove = !examResult && !isLeavingAfterSubmit && !resumedGrading && flatQuestions.length > 0
   usePreventRemove(shouldPreventRemove, ({ repeat }) => {
     const hasAnswered = answeredCount > 0
     showConfirm({
@@ -411,11 +450,12 @@ export default function ToeicExamRoomScreen() {
   })
 
   const flushDraft = () => {
-    if (!attemptId || examResult) return Promise.resolve()
+    if (!attemptId || examResult || submissionPending.current) return Promise.resolve()
     const value = { ...latestAnswers.current }
     const id = attemptId
     const payload = buildDraftPayload(flatQuestions, value)
     syncQueue.current = syncQueue.current.catch(() => {}).then(async () => {
+      if (submissionPending.current) return
       await AsyncStorage.setItem(`exam-draft:${user?.user_id || user?.id}:${id}`, JSON.stringify(withoutAudioAnswers(value)))
       const result = await examService.syncExamAnswers(id, payload, Math.max(0, Math.floor((Date.now() - startedAt.current) / 1000)))
       if (!result.success) throw new Error(result.message || t('toeic.submitFailed'))
@@ -593,6 +633,7 @@ export default function ToeicExamRoomScreen() {
   }
 
   const confirmSubmit = () => {
+    if (isSubmitting || resumedGrading || submissionPending.current) return
     const unanswered = Math.max(0, totalQuestions - answeredCount)
     showConfirm({
       title: t('toeic.submitExamTitle'),
@@ -694,9 +735,16 @@ export default function ToeicExamRoomScreen() {
       try {
         res = await examService.submitExamAttempt(resolvedAttemptId, formattedAnswers, Math.max(0, timeSpent))
       } catch (submitErr) {
+        const active = examId ? await examService.getActiveExamAttempt(examId).catch(() => null) : null
+        if (active?.attempt_id === resolvedAttemptId && active.is_submitting) {
+          serverGrading.current = true
+          setSubmittedAt(active.submitted_at || active.expires_at || new Date().toISOString())
+          setResumedGrading(true)
+          return true
+        }
         // Nếu yêu cầu quá thời gian chờ hoặc bài đã kịp chốt ở máy chủ, thử lấy lại kết quả đã lưu thay vì báo lỗi.
         const recovered = await examService.getExamAttemptResult(resolvedAttemptId).catch(() => null)
-        if (recovered && (recovered.attempt_id || recovered.total_scaled_score != null || recovered.listening_scaled_score != null)) {
+        if (recovered && isSavedExamResultFinal(recovered)) {
           res = recovered
         } else {
           throw submitErr
@@ -743,8 +791,10 @@ export default function ToeicExamRoomScreen() {
       })
       return false
     } finally {
-      submissionPending.current = false
-      if (mountedRef.current) setIsSubmitting(false)
+      if (!serverGrading.current) {
+        submissionPending.current = false
+        if (mountedRef.current) setIsSubmitting(false)
+      }
     }
   }
 
@@ -859,12 +909,14 @@ export default function ToeicExamRoomScreen() {
       <ExamRoomHeader
         title={exam.title || 'TOEIC Exam'}
         timerText={isTimerReady ? formatTimer(timeLeft) : '--:--'}
-        isUrgent={isTimerReady && timeLeft <= 300}
-        isCritical={isTimerReady && timeLeft <= 60}
+        isUrgent={isTimerReady && !isSubmitting && timeLeft <= 300}
+        isCritical={isTimerReady && !isSubmitting && timeLeft <= 60}
         answeredCount={answeredCount}
         totalQuestions={totalQuestions}
         submitLabel={t('toeic.submitExam')}
         isSubmitting={isSubmitting}
+        timerPaused={isSubmitting || resumedGrading}
+        submitDisabled={resumedGrading}
         onBack={() => router.back()}
         onSubmit={confirmSubmit}
       />

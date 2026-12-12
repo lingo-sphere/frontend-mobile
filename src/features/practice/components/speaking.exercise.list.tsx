@@ -75,15 +75,17 @@ export function SpeakingExerciseList({
                 ? 'Thử một từ khóa khác hoặc xóa bộ lọc để khám phá thêm bài luyện nói.'
                 : 'Try another search or reset the filters to find more speaking exercises.'}
             </Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              onPress={filters.resetFilters}
-              className="mt-1 min-h-11 items-center justify-center rounded-xl bg-primary px-5 py-3"
-            >
-              <Text className="text-sm font-bold text-white">
-                {vi ? 'Xem tất cả bài tập' : 'View all exercises'}
-              </Text>
-            </TouchableOpacity>
+            {filters.hasFilters ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={filters.resetFilters}
+                className="mt-1 min-h-11 items-center justify-center rounded-xl bg-primary px-5 py-3"
+              >
+                <Text className="text-sm font-bold text-white">
+                  {vi ? 'Xóa bộ lọc' : 'Reset filters'}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         }
       />

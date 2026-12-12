@@ -1,7 +1,7 @@
 export function remainingAssessmentSeconds(deadline: string | null, now = Date.now()) {
   if (!deadline) return 0
   const end = Date.parse(deadline)
-  return Number.isFinite(end) ? Math.max(0, Math.ceil((end - now) / 1000)) : 0
+  return Number.isFinite(end) && Number.isFinite(now) ? Math.max(0, Math.ceil((end - now) / 1000)) : 0
 }
 
 export type AssessmentSkill = 'SPEAKING' | 'WRITING'
@@ -161,15 +161,24 @@ const SKILL_STATUS_LABELS: Record<string, { vi: string; en: string }> = {
   PENDING: { vi: 'Đang chờ chấm', en: 'Waiting to be graded' },
   PROCESSING: { vi: 'AI đang chấm', en: 'AI is grading' },
   AI_GRADED: { vi: 'AI đã chấm', en: 'Graded by AI' },
-  WAITING_TEACHER: { vi: 'Đang chờ giáo viên', en: 'Waiting for a teacher' },
+  WAITING_TEACHER: { vi: 'AI đang tiếp tục chấm', en: 'AI grading is resuming' },
   TEACHER_GRADING: { vi: 'Giáo viên đang chấm', en: 'A teacher is grading' },
-  REVIEW_REQUIRED: { vi: 'Cần giáo viên duyệt', en: 'Teacher review required' },
+  REVIEW_REQUIRED: { vi: 'AI đang kiểm tra lại', en: 'AI grading is retrying' },
   TEACHER_REVIEWED: { vi: 'Giáo viên đã duyệt', en: 'Reviewed by a teacher' },
-  GRADING_FAILED: { vi: 'Chấm AI thất bại', en: 'AI grading failed' },
+  GRADING_FAILED: { vi: 'AI đang thử chấm lại', en: 'AI grading is retrying' },
   FAILED: { vi: 'Chấm AI thất bại', en: 'AI grading failed' },
 }
 
 export function skillStatusLabel(status: string, vi: boolean): string {
   const entry = SKILL_STATUS_LABELS[String(status).toUpperCase()]
   return entry ? (vi ? entry.vi : entry.en) : status
+}
+
+export function courseGradingNotice(submission: { status: string; grading_error?: string }, vi: boolean): string {
+  if (['PENDING', 'PROCESSING', 'WAITING_TEACHER', 'REVIEW_REQUIRED', 'GRADING_FAILED'].includes(submission.status)) {
+    return vi
+      ? 'AI đang chấm hoặc thử lại bài đã nộp. Kết quả tự cập nhật khi hoàn tất; giáo viên có thể xem lại và điều chỉnh sau.'
+      : 'AI is grading or retrying your saved submission. Results update automatically; a teacher can review and adjust them later.'
+  }
+  return submission.grading_error || ''
 }

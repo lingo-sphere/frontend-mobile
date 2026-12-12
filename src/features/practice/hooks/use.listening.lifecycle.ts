@@ -68,7 +68,7 @@ export function useListeningLifecycle(
   }, [backupKey])
   const elapsed = useCallback(() => {
     const target = sessionRef.current
-    if (!target || finished.current) return draftRef.current.elapsed_seconds
+    if (!target || finished.current || finalizing.current || pendingSubmitRef.current) return draftRef.current.elapsed_seconds
     const now = Date.now(),
       delta = Math.max(0, (now - started.current) / 1000)
     started.current = now
@@ -113,6 +113,7 @@ export function useListeningLifecycle(
           const version = generation.current
           const seconds = elapsed()
           const payload = { ...draftRef.current, elapsed_seconds: seconds }
+          delete payload.submission_pending
           if (mounted.current) setSaveStatus('saving')
           try {
             const next = await service.save(kind, target.id, payload)
@@ -200,8 +201,9 @@ export function useListeningLifecycle(
       draftRef.current = restored
       started.current = Date.now()
       finished.current = progress.status === 'COMPLETED'
-      pendingSubmitRef.current = false
-      setPendingSubmit(false)
+      pendingSubmitRef.current = Boolean(restored.submission_pending && !finished.current)
+      finalizing.current = pendingSubmitRef.current
+      setPendingSubmit(pendingSubmitRef.current)
       savedGeneration.current = -1
       setSession(next)
       setDraft(restored)
@@ -253,6 +255,7 @@ export function useListeningLifecycle(
   useEffect(() => {
     if (!session || result) return
     const timer = setInterval(() => {
+      if (finalizing.current || pendingSubmitRef.current || finished.current) return
       elapsed()
       setRemaining(groupRemaining())
       setDraft((previous) => ({
@@ -341,6 +344,11 @@ export function useListeningLifecycle(
     mutationLock.current = true
     setBusy(true)
     setError('')
+    elapsed()
+    draftRef.current = { ...draftRef.current, submission_pending: true }
+    setDraft(draftRef.current)
+    setRemaining(groupRemaining())
+    backup()
     try {
       finalizing.current = true
       pendingSubmitRef.current = true
@@ -379,7 +387,7 @@ export function useListeningLifecycle(
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : lt('Không nộp được bài'))
     } finally {
-      finalizing.current = false
+      finalizing.current = pendingSubmitRef.current
       mutationLock.current = false
       setBusy(false)
     }
@@ -404,13 +412,14 @@ export function useListeningLifecycle(
         service.get(kind, id),
         service.progress(kind, id),
       ])
-      await writeSkillDraft(backupKey(id), undefined)
+      if (!pendingSubmitRef.current || progress.status === 'COMPLETED') await writeSkillDraft(backupKey(id), undefined)
       await install(next, progress)
       setError('')
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : lt('Không tải lại được phiên'))
     } finally {
-      finalizing.current = false
+      finalizing.current = pendingSubmitRef.current
+      started.current = Date.now()
       mutationLock.current = false
       setBusy(false)
     }
@@ -424,7 +433,9 @@ export function useListeningLifecycle(
   }
   const check = async () => {
     const target = sessionRef.current
-    if (!target || mutationLock.current) return
+    if (!target || mutationLock.current || pendingSubmitRef.current) return
+    elapsed()
+    finalizing.current = true
     mutationLock.current = true
     setBusy(true)
     setError('')
@@ -439,6 +450,8 @@ export function useListeningLifecycle(
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : lt('Không kiểm tra được đoạn'))
     } finally {
+      finalizing.current = pendingSubmitRef.current
+      started.current = Date.now()
       mutationLock.current = false
       setBusy(false)
     }

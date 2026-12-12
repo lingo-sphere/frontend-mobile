@@ -74,6 +74,7 @@ import {
 } from '@/components/ui/motion/motion.tokens'
 
 const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
+const WRITING_TYPE_ORDER = ['DESCRIBE_PICTURE', 'WRITE_EMAIL', 'EXPRESS_OPINION'] as const
 type CefrFilter = 'all' | (typeof CEFR_LEVELS)[number]
 
 function InlineBanner({
@@ -295,22 +296,37 @@ export default function WritingPracticeScreen() {
     return map
   }, [exercises.data])
 
-  const types = useMemo(
-    () => [...new Set(exercises.data?.map((row) => row.exercise_type) || [])],
+  const types = useMemo<string[]>(
+    () =>
+      [...new Set(exercises.data?.map((row) => String(row.exercise_type || '')).filter(Boolean) || [])].sort(
+        (a, b) => {
+          const idxA = WRITING_TYPE_ORDER.indexOf(a as (typeof WRITING_TYPE_ORDER)[number])
+          const idxB = WRITING_TYPE_ORDER.indexOf(b as (typeof WRITING_TYPE_ORDER)[number])
+          if (idxA !== -1 && idxB !== -1) return idxA - idxB
+          if (idxA !== -1) return -1
+          if (idxB !== -1) return 1
+          return a.localeCompare(b)
+        },
+      ),
     [exercises.data],
   )
+
+  const activeType = useMemo(() => {
+    if (type && types.includes(type)) return type
+    return types[0] ?? ''
+  }, [type, types])
 
   const matching = useMemo(
     () =>
       (exercises.data || []).filter(
         (row) =>
-          (!type || row.exercise_type === type) &&
+          (!activeType || row.exercise_type === activeType) &&
           (!search ||
             `${row.title} ${row.title_vi || ''} ${row.description || ''}`
               .toLowerCase()
               .includes(search.trim().toLowerCase())),
       ),
-    [exercises.data, type, search],
+    [exercises.data, activeType, search],
   )
 
   const matchingByCefr = useMemo(
@@ -398,7 +414,7 @@ export default function WritingPracticeScreen() {
     (cefr !== 'all' ? 1 : 0) +
     (Boolean(contextId) ? 1 : 0)
   const activeFilterCount =
-    drawerFilterCount + (type ? 1 : 0) + (search.trim() ? 1 : 0)
+    drawerFilterCount + (search.trim() ? 1 : 0)
   const filterButtonActive = drawerFilterCount > 0 || filtersOpen
 
   const refresh = () => {
@@ -426,7 +442,6 @@ export default function WritingPracticeScreen() {
 
   const handleResetFilters = () => {
     setSearch('')
-    setType('')
     setDifficulty('all')
     setCefr('all')
     setSelectedContext('')
@@ -1227,65 +1242,63 @@ export default function WritingPracticeScreen() {
               </AnimatedCollapsible>
             </View>
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8, paddingRight: 8 }}
-            >
-              {['', ...types].map((key) => {
-                const meta = getWritingFormatMeta(key, isVi)
-                const Icon = meta.icon
-                const isActive = type === key
-                const count = key
-                  ? typeCounts[key] || 0
-                  : exercises.data?.length || 0
-                const pillLabel = !key
-                  ? `${meta.shortLabel} (${count})`
-                  : typeToeicPart[key]
+            {types.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 8, paddingRight: 8 }}
+              >
+                {types.map((key) => {
+                  const meta = getWritingFormatMeta(key, isVi)
+                  const Icon = meta.icon
+                  const isActive = activeType === key
+                  const count = typeCounts[key] || 0
+                  const pillLabel = typeToeicPart[key]
                     ? `Part ${typeToeicPart[key]} · ${meta.shortLabel} (${count})`
                     : `${meta.shortLabel} (${count})`
-                const activeBg = key ? meta.accent : colors.primary
+                  const activeBg = meta.accent
 
-                return (
-                  <AnimatedPressable
-                    key={key || 'all'}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: isActive }}
-                    accessibilityLabel={pillLabel}
-                    onPress={() => {
-                      setType(key)
-                      setPage(1)
-                    }}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 6,
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: 999,
-                      backgroundColor: isActive ? activeBg : colors.surface,
-                      borderWidth: 1,
-                      borderColor: isActive ? activeBg : colors.border,
-                    }}
-                  >
-                    <Icon
-                      size={13}
-                      color={isActive ? '#FFFFFF' : meta.accent}
-                    />
-                    <Text
-                      numberOfLines={1}
+                  return (
+                    <AnimatedPressable
+                      key={key}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: isActive }}
+                      accessibilityLabel={pillLabel}
+                      onPress={() => {
+                        setType(key)
+                        setPage(1)
+                      }}
                       style={{
-                        fontSize: 12.5,
-                        fontWeight: '700',
-                        color: isActive ? '#FFFFFF' : colors.textPrimary,
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 6,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        borderRadius: 999,
+                        backgroundColor: isActive ? activeBg : colors.surface,
+                        borderWidth: 1,
+                        borderColor: isActive ? activeBg : colors.border,
                       }}
                     >
-                      {pillLabel}
-                    </Text>
-                  </AnimatedPressable>
-                )
-              })}
-            </ScrollView>
+                      <Icon
+                        size={13}
+                        color={isActive ? '#FFFFFF' : meta.accent}
+                      />
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: '700',
+                          color: isActive ? '#FFFFFF' : colors.textPrimary,
+                        }}
+                      >
+                        {pillLabel}
+                      </Text>
+                    </AnimatedPressable>
+                  )
+                })}
+              </ScrollView>
+            ) : null}
 
             <View
               style={{

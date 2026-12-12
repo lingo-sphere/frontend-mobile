@@ -152,15 +152,16 @@ export function useGrammarSession(session: GrammarSession, userId?: string) {
     }
   }, [key, session, save])
   useEffect(() => {
-    if (!ready || paused || result || pending || submitting) return
+    if (!ready || paused || result || pending || submitting || checking) return
     const timer = setInterval(() => {
+      if (busy.current || complete.current || data.current.pending) return
       data.current.seconds++
       setSeconds(data.current.seconds)
       dirty.current = true
       if (data.current.seconds % 5 === 0) scheduleSave()
     }, 1000)
     return () => clearInterval(timer)
-  }, [ready, paused, result, pending, submitting, scheduleSave])
+  }, [ready, paused, result, pending, submitting, checking, scheduleSave])
   useEffect(() => {
     const listener = AppState.addEventListener('change', (status) => {
       if (status !== 'active') {

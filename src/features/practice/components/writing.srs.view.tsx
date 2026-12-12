@@ -128,6 +128,40 @@ export function WritingSrsView() {
       IMPROVING: tr('Đang cải thiện', 'Improving'),
       STABLE: tr('Vận dụng ổn định', 'Stable application'),
     })[key] || key
+  const sourceName = (sourceType?: string) =>
+    sourceType === 'EXAM'
+      ? tr('Bài thi TOEIC', 'TOEIC Exam')
+      : sourceType === 'COURSE'
+        ? tr('Kiểm tra khóa học', 'Course Test')
+        : tr('Luyện viết', 'Writing Practice')
+  const resolveSourceRoute = (writing: WritingSrsItem['writing']) => {
+    const sourceType =
+      writing.last_error_source_type || writing.last_source_type || 'PRACTICE'
+    const meta = writing.last_error_source_meta || writing.last_source_meta
+    if (sourceType === 'EXAM' && meta?.attempt_id) {
+      return {
+        href: `/exam-history/${meta.attempt_id}` as Href,
+        label: tr('Xem kết quả bài thi', 'View exam result'),
+        sourceType,
+      }
+    }
+    if (sourceType === 'COURSE' && meta?.course_id) {
+      return {
+        href: `/course/${meta.course_id}` as Href,
+        label: tr('Xem bài kiểm tra khóa học', 'View course test'),
+        sourceType,
+      }
+    }
+    const id = writing.last_error_submission_id || writing.last_submission_id
+    return {
+      href:
+        id && /^[a-f\d]{24}$/i.test(id)
+          ? (`/practice/writing-result?submission_id=${id}` as Href)
+          : null,
+      label: tr('Xem bài nộp nguồn', 'View source submission'),
+      sourceType,
+    }
+  }
   const reason = (key: string) =>
     ({
       ERROR: tr('Lỗi còn xuất hiện', 'Error observed'),
@@ -374,7 +408,11 @@ export function WritingSrsView() {
           <WritingSection>
             <View className="flex-row justify-between gap-2">
               <Text className="flex-1 text-xs font-bold text-primary">
-                {kindName(item.writing.kind)}
+                {kindName(item.writing.kind)} ·{' '}
+                {sourceName(
+                  item.writing.last_error_source_type ||
+                    item.writing.last_source_type,
+                )}
               </Text>
               <Text className="text-xs text-textSecondary">
                 {item.status === 'PAUSED'
@@ -586,24 +624,28 @@ export function WritingSrsView() {
                     <Text selectable className="text-sm text-textSecondary">
                       {detail.data.item.writing.explanation}
                     </Text>
-                    <Text className="text-xs text-textSecondary">
-                      {tr('Nguồn', 'Source')}:{' '}
-                      {detail.data.item.writing.last_error_exercise_title ||
-                        detail.data.item.writing.last_exercise_title}
-                    </Text>
-                    <WritingAction
-                      secondary
-                      label={tr('Xem bài nộp nguồn', 'View source submission')}
-                      onPress={() => {
-                        const id =
-                          detail.data!.item.writing.last_error_submission_id ||
-                          detail.data!.item.writing.last_submission_id
-                        setDetailId(null)
-                        router.push(
-                          `/practice/writing-result?submission_id=${id}` as Href,
-                        )
-                      }}
-                    />
+                    {(() => {
+                      const src = resolveSourceRoute(detail.data.item.writing)
+                      return (
+                        <>
+                          <Text className="text-xs text-textSecondary">
+                            {tr('Nguồn', 'Source')}: {sourceName(src.sourceType)} ·{' '}
+                            {detail.data.item.writing.last_error_exercise_title ||
+                              detail.data.item.writing.last_exercise_title}
+                          </Text>
+                          {src.href ? (
+                            <WritingAction
+                              secondary
+                              label={src.label}
+                              onPress={() => {
+                                setDetailId(null)
+                                router.push(src.href!)
+                              }}
+                            />
+                          ) : null}
+                        </>
+                      )
+                    })()}
                     {(() => {
                       const itemKind = detail.data.item.writing.kind
                       if (itemKind !== 'GRAMMAR' && itemKind !== 'VOCABULARY') return null
@@ -652,10 +694,23 @@ export function WritingSrsView() {
                     />
                     {!detail.data.can_rewrite && (
                       <Text className="text-sm text-textSecondary">
-                        {tr(
-                          'Bài gốc không còn khả dụng hoặc thiếu dữ kiện để chấm.',
-                          'The original task is unavailable or lacks grading context.',
-                        )}
+                        {(detail.data.item.writing.last_error_source_type ||
+                          detail.data.item.writing.last_source_type) === 'EXAM'
+                          ? tr(
+                              'Lỗi này ghi nhận từ bài thi TOEIC nên không sửa trực tiếp đề thi gốc. Hãy chọn một bài viết mới bên dưới để luyện vận dụng độc lập (SRS).',
+                              'This error came from a TOEIC Exam, so the original test cannot be revised inline. Choose a new practice task below to confirm independent transfer.',
+                            )
+                          : (detail.data.item.writing.last_error_source_type ||
+                                detail.data.item.writing.last_source_type) ===
+                              'COURSE'
+                            ? tr(
+                                'Lỗi này ghi nhận từ bài kiểm tra khóa học nên không sửa trực tiếp bài gốc. Hãy chọn một bài viết mới bên dưới để luyện vận dụng độc lập (SRS).',
+                                'This error came from a course test, so the original prompt cannot be revised inline. Choose a new practice task below to confirm independent transfer.',
+                              )
+                            : tr(
+                                'Bài gốc không còn khả dụng hoặc thiếu dữ kiện để chấm.',
+                                'The original task is unavailable or lacks grading context.',
+                              )}
                       </Text>
                     )}
                     {detail.data.candidates.length ? (
@@ -709,7 +764,7 @@ export function WritingSrsView() {
                         className="gap-2 py-2 border-b border-border"
                       >
                         <Text className="text-xs text-textSecondary">
-                          {date(entry.created_at)}
+                          {date(entry.created_at)} · {sourceName(entry.source_type)}
                         </Text>
                         {entry.observations.map((ob, index) => (
                           <View key={index} className="gap-1">

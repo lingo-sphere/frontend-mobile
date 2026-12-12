@@ -47,6 +47,7 @@ export const READING_SKILL_LABELS: Record<string, string> = {
   TASK_CONSTRAINTS: 'Ràng buộc nhiệm vụ',
   READING_COMPREHENSION: 'Đọc hiểu',
   INFO_MATCHING: 'Nối thông tin',
+  PARAGRAPH_MATCHING: 'Nối thông tin',
 }
 
 export const READING_SKILL_LABELS_EN: Record<string, string> = {
@@ -78,6 +79,7 @@ export const READING_SKILL_LABELS_EN: Record<string, string> = {
   TASK_CONSTRAINTS: 'Task Constraints',
   READING_COMPREHENSION: 'Reading Comprehension',
   INFO_MATCHING: 'Information Matching',
+  PARAGRAPH_MATCHING: 'Information Matching',
 }
 
 export const READING_TYPE_LABELS: Record<ReadingType, string> = {
@@ -96,8 +98,9 @@ export const READING_TYPE_LABELS_EN: Record<ReadingType, string> = {
 
 export function formatReadingSkillLabel(exerciseType?: string, isVi = true): string {
   if (!exerciseType) return isVi ? 'Câu hỏi đọc hiểu' : 'Reading Question'
+  const normalized = exerciseType.trim().toUpperCase().replace(/[\s-]+/g, '_')
   const dict = isVi ? READING_SKILL_LABELS : READING_SKILL_LABELS_EN
-  if (dict[exerciseType]) return dict[exerciseType]
+  if (dict[normalized]) return dict[normalized]
   return exerciseType
     .toLowerCase()
     .replace(/_/g, ' ')
@@ -106,8 +109,10 @@ export function formatReadingSkillLabel(exerciseType?: string, isVi = true): str
 
 export function formatReadingTypeLabel(readingType?: string, isVi = true): string {
   if (!readingType) return 'Reading'
+  const normalized = readingType.trim().toUpperCase().replace(/[\s-]+/g, '_')
+  const canonical = normalized === 'PARAGRAPH_MATCHING' ? 'INFO_MATCHING' : normalized
   const dict = isVi ? READING_TYPE_LABELS : READING_TYPE_LABELS_EN
-  if (readingType in dict) return dict[readingType as ReadingType]
+  if (canonical in dict) return dict[canonical as ReadingType]
   return readingType.replace(/_/g, ' ')
 }
 

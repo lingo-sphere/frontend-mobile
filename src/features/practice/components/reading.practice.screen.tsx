@@ -37,6 +37,7 @@ import {
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useTheme } from '@/contexts/theme.context'
+import { formatDimensionLabel } from '@/features/progress/utils/progress.sync.utils'
 import { readingPracticeService as service } from '@/features/practice/services/reading.practice.service'
 import type {
   ReadingAttemptResult,
@@ -921,9 +922,21 @@ export default function ReadingPracticeScreen() {
                 }}
               >
                 <Text style={{ flex: 1, fontSize: 12, fontWeight: '700', color: colors.primary }}>
-                  {isVi
-                    ? `Đang lọc theo gợi ý: ${[paramTopicName, cefr !== 'all' ? `CEFR ${cefr}` : '', difficulty !== 'all' ? difficulty : ''].filter(Boolean).join(' · ') || 'Ngữ cảnh bài học'}`
-                    : `Filtered by suggestion: ${[paramTopicName, cefr !== 'all' ? `CEFR ${cefr}` : '', difficulty !== 'all' ? difficulty : ''].filter(Boolean).join(' · ') || 'Lesson context'}`}
+                  {(() => {
+                    const formattedTopic = paramTopicName
+                      ? formatDimensionLabel(paramTopicName, isVi) || paramTopicName
+                      : ''
+                    const parts = [
+                      formattedTopic,
+                      cefr !== 'all' ? `CEFR ${cefr}` : '',
+                      difficulty !== 'all' ? difficulty : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                    return isVi
+                      ? `Đang lọc theo gợi ý: ${parts || 'Ngữ cảnh bài học'}`
+                      : `Filtered by suggestion: ${parts || 'Lesson context'}`
+                  })()}
                 </Text>
                 <AnimatedPressable
                   onPress={() => {

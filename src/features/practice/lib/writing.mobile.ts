@@ -60,6 +60,7 @@ export function writingStats(submissions: WritingSubmission[]): WritingStats {
   }
 }
 export interface MobileWritingDraft {
+  submission_pending?: boolean
   time_limit_seconds?: number
   content: string
   elapsed_seconds: number

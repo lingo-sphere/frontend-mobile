@@ -7,36 +7,14 @@ import {
   Flame,
   Gauge,
   Image,
-  Layers,
   Lightbulb,
-  ListChecks,
   MessagesSquare,
   Mic,
   Sprout,
   type LucideIcon,
 } from 'lucide-react-native'
 
-export const speakingParts = [
-  { id: 'ALL', vi: 'Tất cả Parts', en: 'All parts', icon: Layers },
-  { id: 1, vi: 'Đọc to văn bản', en: 'Read aloud', icon: BookOpen },
-  { id: 2, vi: 'Miêu tả tranh', en: 'Describe a picture', icon: Image },
-  {
-    id: 3,
-    vi: 'Trả lời câu hỏi',
-    en: 'Answer questions',
-    icon: MessagesSquare,
-  },
-  {
-    id: 4,
-    vi: 'Thông tin cho trước',
-    en: 'Provided information',
-    icon: ListChecks,
-  },
-  { id: 5, vi: 'Bày tỏ quan điểm', en: 'Express an opinion', icon: Lightbulb },
-] as const
-
 export const speakingTypes = [
-  { id: 'ALL', vi: 'Tất cả dạng bài', en: 'All types', icon: Layers },
   { id: 'READ_ALOUD', vi: 'Đọc to', en: 'Read aloud', icon: BookOpen },
   { id: 'DESCRIBE_PICTURE', vi: 'Tả tranh', en: 'Picture', icon: Image },
   {
@@ -56,6 +34,8 @@ export const speakingTypes = [
   },
   { id: 'PRONUNCIATION', vi: 'Phát âm', en: 'Pronunciation', icon: Mic },
   { id: 'SHADOWING', vi: 'Nói đuổi', en: 'Shadowing', icon: AudioLines },
+  { id: 'REPEAT_AFTER_AUDIO', vi: 'Nghe & nhắc lại', en: 'Repeat', icon: AudioLines },
+  { id: 'SHADOW_SPEAKING', vi: 'Luyện nói đuổi', en: 'Shadow speaking', icon: AudioLines },
 ] as const
 
 export const speakingDifficulties = [
@@ -75,8 +55,7 @@ export const speakingCefrLevels = [
   { id: 'C2', vi: 'C2', en: 'C2' },
 ] as const
 
-export type SpeakingPartFilter = (typeof speakingParts)[number]['id']
-export type SpeakingTypeFilter = (typeof speakingTypes)[number]['id']
+export type SpeakingTypeFilter = string
 export type SpeakingLevelFilter = (typeof speakingDifficulties)[number]['id']
 export type SpeakingCefrFilter = (typeof speakingCefrLevels)[number]['id']
 

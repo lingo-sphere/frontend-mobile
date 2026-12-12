@@ -15,6 +15,8 @@ interface ExamRoomHeaderProps {
   totalQuestions: number
   submitLabel: string
   isSubmitting?: boolean
+  submitDisabled?: boolean
+  timerPaused?: boolean
   onBack: () => void
   onSubmit: () => void
 }
@@ -28,6 +30,8 @@ export function ExamRoomHeader({
   totalQuestions,
   submitLabel,
   isSubmitting = false,
+  submitDisabled = false,
+  timerPaused = false,
   onBack,
   onSubmit,
 }: ExamRoomHeaderProps) {
@@ -122,7 +126,7 @@ export function ExamRoomHeader({
                   fontVariant: ['tabular-nums'],
                 }}
               >
-                {timerText}
+                {timerText}{timerPaused ? ` · ${t('examUi.timerStopped', { defaultValue: 'Đã dừng giờ' })}` : ''}
               </Text>
             </View>
           </View>
@@ -130,7 +134,7 @@ export function ExamRoomHeader({
           <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={submitLabel}
-            disabled={isSubmitting}
+            disabled={isSubmitting || submitDisabled}
             onPress={onSubmit}
             style={{
               minHeight: 38,
@@ -146,7 +150,7 @@ export function ExamRoomHeader({
               shadowOpacity: 0.15,
               shadowRadius: 6,
               elevation: 3,
-              opacity: isSubmitting ? 0.65 : 1,
+              opacity: isSubmitting || submitDisabled ? 0.65 : 1,
             }}
           >
             {isSubmitting ? (

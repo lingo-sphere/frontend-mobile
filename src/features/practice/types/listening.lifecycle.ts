@@ -72,6 +72,7 @@ export interface ListeningPracticeSession {
   }
 }
 export interface ListeningDraft {
+  submission_pending?: boolean
   revision: number
   answers: Record<string, string>
   current_index: number

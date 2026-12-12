@@ -140,6 +140,37 @@ export interface TopicDrillResponse {
 }
 
 
+export type SpeakingSrsSourceType = 'PRACTICE' | 'EXAM' | 'COURSE'
+
+export interface SpeakingSrsSourceMeta {
+  exam_id?: string
+  attempt_id?: string
+  question_number?: number
+  course_id?: string
+  session_id?: string
+  test_type?: string
+}
+
+export interface SpeakingLearningIssue {
+  attempt_id?: string
+  exercise_id?: string
+  exercise_title?: string
+  turn_number?: number
+  kind?: string
+  category?: string
+  original?: string
+  corrected?: string
+  explanation?: string
+  practice?: string
+  why?: string
+  occurred_at?: string
+  review_due_at?: string
+  occurrences?: number
+  source_type?: SpeakingSrsSourceType
+  source_meta?: SpeakingSrsSourceMeta | null
+  recommended_exercise_id?: string | null
+}
+
 export interface SpeakingSrsDueExercise {
   srs_id: string
   exercise_id: string
@@ -157,9 +188,14 @@ export interface SpeakingSrsDueExercise {
   last_pronunciation_score?: number | null
   last_practiced_at?: string | null
   is_due: boolean
+  source_type?: SpeakingSrsSourceType
+  source_meta?: SpeakingSrsSourceMeta | null
+  recommended_exercise_id?: string | null
 }
 
 export interface SpeakingMispronouncedWord {
+  last_attempt_id?: string
+  last_turn_number?: number
   word: string
   phonetic_expected?: string
   phonetic_actual?: string
@@ -168,6 +204,9 @@ export interface SpeakingMispronouncedWord {
   last_exercise_id?: string
   last_exercise_title?: string
   last_occurred_at: string
+  source_type?: SpeakingSrsSourceType
+  source_meta?: SpeakingSrsSourceMeta | null
+  recommended_exercise_id?: string | null
 }
 
 export interface SpeakingPhonemeError {
@@ -180,6 +219,8 @@ export interface SpeakingPhonemeError {
 }
 
 export interface SpeakingGrammarError {
+  attempt_id?: string
+  turn_number?: number
   error_category: string
   original_phrase: string
   corrected_phrase: string
@@ -187,6 +228,9 @@ export interface SpeakingGrammarError {
   exercise_id?: string
   exercise_title?: string
   occurred_at: string
+  source_type?: SpeakingSrsSourceType
+  source_meta?: SpeakingSrsSourceMeta | null
+  recommended_exercise_id?: string | null
 }
 
 export interface SpeakingContextImprovement {
@@ -198,6 +242,7 @@ export interface SpeakingContextImprovement {
 }
 
 export interface SpeakingMistakesResponse {
+  learning_issues?: SpeakingLearningIssue[]
   summary: {
     total_due_today: number
     total_scheduled: number

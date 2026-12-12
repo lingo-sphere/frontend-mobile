@@ -16,6 +16,9 @@ const clean = (input?: string | null) => {
 }
 
 export function resolveNotificationRoute(item: NotificationRouteInput): string | null {
+  if (item.notification_type === 'COURSE_GRADE_ADJUSTED' && typeof item.data?.course_id === 'string') {
+    return `/course/${encodeURIComponent(item.data.course_id)}`
+  }
   if (item.notification_type === 'PRACTICE_REVIEW_RESOLVED' && item.source_id) {
     const screen = item.data?.skill === 'SPEAKING' ? 'speaking-result' : 'writing-result'
     return `/practice/${screen}?submission_id=${encodeURIComponent(item.source_id)}`

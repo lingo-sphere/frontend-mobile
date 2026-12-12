@@ -274,6 +274,7 @@ export function WritingWorkspace({
   const [saved, setSaved] = useState(false)
   const [showExit, setShowExit] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [pendingClock, setPendingClock] = useState(false)
   const [imageLoaded, setImageLoaded] = useState(false)
   const [imageError, setImageError] = useState(false)
   const [imageAttempt, setImageAttempt] = useState(0)
@@ -383,6 +384,7 @@ export function WritingWorkspace({
 
   const paused =
     showExit ||
+    pendingClock ||
     submitting ||
     hint.isPending ||
     !reviewReady ||
@@ -428,6 +430,7 @@ export function WritingWorkspace({
           snapshot.current = draft
           setContent(draft.content)
           setElapsed(draft.elapsed_seconds)
+          setPendingClock(Boolean(draft.submission_pending))
           clock.current = { base: draft.elapsed_seconds, anchor: Date.now() }
         } else {
           clock.current = { base: 0, anchor: Date.now() }
@@ -473,6 +476,7 @@ export function WritingWorkspace({
     }
     if (paused) return
     const tick = () => {
+      if (lock.current || snapshot.current.submission_pending) return
       const seconds =
         clock.current.base +
         Math.floor((Date.now() - clock.current.anchor) / 1000)
@@ -548,6 +552,8 @@ export function WritingWorkspace({
     backgroundedRef.current = false
     lock.current = true
     setSubmitting(true)
+    setPendingClock(true)
+    snapshot.current.submission_pending = true
     setSubmitError('')
     if (
       snapshot.current.request_content !== finalContent ||
@@ -669,6 +675,8 @@ export function WritingWorkspace({
 
   const updateContent = (value: string) => {
     if (lock.current) return
+    snapshot.current.submission_pending = false
+    setPendingClock(false)
     dirty.current = true
     snapshot.current.content = value
     setContent(value)

@@ -17,6 +17,11 @@ import { resolveExamResultStats } from '@/features/toeic/lib/exam.review'
 export type { BackendToeicExam, ExamResult, ExamHistoryItem, ToeicLearningProfile }
 
 function normalizeExamResult(result: ExamResult): ExamResult {
+  const attempt = result.attempt
+  if (attempt && typeof attempt === 'object') {
+    const saved = attempt as Record<string, unknown>
+    result = { ...result, ...saved, attempt_id: result.attempt_id || String(saved._id || '') } as ExamResult
+  }
   const stats = resolveExamResultStats(result as unknown as Record<string, unknown>)
   return {
     ...result,
@@ -72,6 +77,9 @@ export const examService = {
   ): Promise<{
     attempt_id: string
     started_at?: string
+    submitted_at?: string
+    is_submitting?: boolean
+    status?: string
     expires_at?: string
     interim_answers?: Array<{
       question_id: string
@@ -102,6 +110,8 @@ export const examService = {
   async getActiveExamAttempt(examId: string): Promise<{
     attempt_id: string
     started_at?: string
+    submitted_at?: string
+    is_submitting?: boolean
     expires_at?: string
     total_time_seconds?: number
     interim_answers?: Array<{

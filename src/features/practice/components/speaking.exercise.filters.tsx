@@ -15,8 +15,6 @@ import { ContextFilter } from '@/features/practice/components/context.filter'
 import {
   speakingCefrLevels,
   speakingDifficulties,
-  speakingParts,
-  speakingTypes,
 } from '@/features/practice/lib/speaking.catalog'
 import type { useSpeakingExerciseFilters } from '@/features/practice/hooks/use.speaking.exercise.filters'
 
@@ -29,8 +27,8 @@ export function SpeakingExerciseFilters({ filters }: Props) {
   const { i18n } = useTranslation()
   const vi = i18n.language.startsWith('vi')
   const { colors } = useTheme()
-  const selectedPart = speakingParts.find(
-    (part) => part.id === filters.selectedPart,
+  const selectedTypeItem = filters.availableTypes.find(
+    (type) => type.id === filters.selectedType,
   )
 
   return (
@@ -67,8 +65,8 @@ export function SpeakingExerciseFilters({ filters }: Props) {
           accessibilityRole="button"
           accessibilityLabel={
             vi
-              ? 'Bộ lọc dạng bài, trình độ và độ khó'
-              : 'Exercise type, CEFR and difficulty filters'
+              ? 'Bộ lọc ngữ cảnh, trình độ và độ khó'
+              : 'Context, CEFR and difficulty filters'
           }
           accessibilityState={{ expanded }}
           onPress={() => setExpanded((value) => !value)}
@@ -89,30 +87,30 @@ export function SpeakingExerciseFilters({ filters }: Props) {
         </TouchableOpacity>
       </View>
 
-      {selectedPart ? (
+      {selectedTypeItem ? (
         <Text className="text-[11px] font-bold text-textSecondary">
-          {vi ? selectedPart.vi : selectedPart.en}
+          {vi ? selectedTypeItem.vi : selectedTypeItem.en}
         </Text>
       ) : null}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8, paddingBottom: 2 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {speakingParts.map((part) => (
-          <AnimatedSelectionChip
-            key={part.id}
-            label={
-              part.id === 'ALL' ? (vi ? part.vi : part.en) : `Part ${part.id}`
-            }
-            icon={part.icon}
-            selected={filters.selectedPart === part.id}
-            onPress={() => filters.setSelectedPart(part.id)}
-            pill={false}
-          />
-        ))}
-      </ScrollView>
+      {filters.availableTypes.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, paddingBottom: 2 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {filters.availableTypes.map((type) => (
+            <AnimatedSelectionChip
+              key={type.id}
+              label={`${vi ? type.vi : type.en} (${type.count})`}
+              icon={type.icon}
+              selected={filters.selectedType === type.id}
+              onPress={() => filters.setSelectedType(type.id)}
+              pill={false}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
 
       {expanded ? (
         <View className="gap-3 border-t border-border pt-3">
@@ -121,25 +119,6 @@ export function SpeakingExerciseFilters({ filters }: Props) {
             value={filters.selectedContext}
             onChange={filters.setSelectedContext}
           />
-          <Text className="text-[10px] font-bold uppercase tracking-wider text-textTertiary">
-            {vi ? 'Dạng bài luyện' : 'Exercise type'}
-          </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8, paddingBottom: 2 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            {speakingTypes.map((type) => (
-              <AnimatedSelectionChip
-                key={type.id}
-                label={vi ? type.vi : type.en}
-                icon={type.icon}
-                selected={filters.selectedType === type.id}
-                onPress={() => filters.setSelectedType(type.id)}
-              />
-            ))}
-          </ScrollView>
           <Text className="text-[10px] font-bold uppercase tracking-wider text-textTertiary">
             {vi ? 'Trình độ CEFR' : 'CEFR level'}
           </Text>

@@ -145,6 +145,7 @@ export default function CourseExamScreen() {
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [exerciseReady, setExerciseReady] = useState(false)
   const [awaitingGrading, setAwaitingGrading] = useState(false)
+  const [submittedAt, setSubmittedAt] = useState<string | null>(null)
   const [skillSubmissions, setSkillSubmissions] = useState<CourseSkillSubmission[]>([])
   const [skillPrompts, setSkillPrompts] = useState<{ speaking?: string; writing?: string }>({})
   const [skillScores, setSkillScores] = useState<Record<string, number>>({})
@@ -176,8 +177,9 @@ export default function CourseExamScreen() {
   })
   const timeLeft = useAssessmentCountdown(
     deadline,
-    Boolean(sessionId) && !examResult && !awaitingGrading && !isExerciseMode,
+    Boolean(sessionId) && !examResult && !awaitingGrading && !isSubmitting && !isExerciseMode,
     () => { void submitRef.current({ timeout: true }) },
+    submittedAt,
   )
   const isTimerReady = Boolean(deadline && sessionId && !isExerciseMode)
   const owner = useAuthStore(state => state.user?.user_id || state.user?.id)
@@ -188,7 +190,7 @@ export default function CourseExamScreen() {
 
   // Real-exam 1-time countdown warnings at 5 minutes and 1 minute remaining.
   useEffect(() => {
-    if (!isTimerReady || examResult || awaitingGrading) return
+    if (!isTimerReady || examResult || awaitingGrading || isSubmitting) return
     if (timerWarnedRef.current.deadline !== deadline) {
       timerWarnedRef.current = { deadline, fiveMin: false, oneMin: false }
     }
@@ -215,7 +217,7 @@ export default function CourseExamScreen() {
         durationMs: 4000,
       })
     }
-  }, [timeLeft, deadline, isTimerReady, examResult, awaitingGrading, isVi])
+  }, [timeLeft, deadline, isTimerReady, examResult, awaitingGrading, isSubmitting, isVi])
 
   const applySession = (session: CourseAssessmentSession, persistedStageIndex = 0) => {
     if (!session.questions?.length) throw new Error(t('courseExam.openSessionError'))
@@ -264,6 +266,7 @@ export default function CourseExamScreen() {
     setSessionId(session.session_id)
     setSessionQuestions(assessmentQuestions(session.questions))
     setDeadline(session.expires_at)
+    setSubmittedAt(session.status === 'IN_PROGRESS' ? null : session.submitted_at || session.expires_at)
     setPassingScore(session.passing_score)
     setMinimumScores(session.minimum_scores || {})
     setSkillProfiles(session.skill_profiles || {})
@@ -551,6 +554,7 @@ export default function CourseExamScreen() {
       if (typeof result.passing_score === 'number') setPassingScore(result.passing_score)
       refreshAfterActivity(queryClient)
       if (result.assessment_status === 'AWAITING_GRADING') {
+        setSubmittedAt(result.submitted_at || new Date().toISOString())
         setShowStageIntro(false)
         setAwaitingGrading(true)
         showToast({ type: 'info', message: result.message })
@@ -935,7 +939,7 @@ export default function CourseExamScreen() {
   const displayMissingSkills =
     missingSkills.length > 0 ? missingSkills : ungradedRequiredSkills
   const hasTeacherHandoff = skillSubmissions.some((item) =>
-    ['REVIEW_REQUIRED', 'WAITING_TEACHER', 'TEACHER_GRADING'].includes(item.status),
+    item.status === 'TEACHER_GRADING',
   )
 
   const handleAdvanceFromMcq = () => {
@@ -998,6 +1002,7 @@ export default function CourseExamScreen() {
   }
 
   const handleConfirmSubmit = () => {
+    if (awaitingGrading || isSubmitting) return
     if (questions.length === 0 || !hasAccess || isSubmitting || (!isExerciseMode && !sessionId)) return
     const missing = missingRequiredAssessmentSkills(skillPrompts, skillSubmissions).filter((skill) => {
       const handle = skill === 'SPEAKING' ? speakingSubmitRef.current : writingSubmitRef.current
@@ -1081,11 +1086,13 @@ export default function CourseExamScreen() {
       <ExamRoomHeader
         title={examTitle}
         timerText={isTimerReady ? formatTimer(timeLeft) : '--:--'}
-        isUrgent={isTimerReady && timeLeft <= 300}
-        isCritical={isTimerReady && timeLeft <= 60}
+        isUrgent={isTimerReady && !awaitingGrading && !isSubmitting && timeLeft <= 300}
+        isCritical={isTimerReady && !awaitingGrading && !isSubmitting && timeLeft <= 60}
         answeredCount={answeredCount}
         totalQuestions={questions.length}
-        submitLabel={t('courseExam.submitExamBtn')}
+        submitLabel={awaitingGrading ? (isVi ? 'Đã nộp bài' : 'Submitted') : t('courseExam.submitExamBtn')}
+        submitDisabled={awaitingGrading}
+        timerPaused={awaitingGrading || isSubmitting}
         isSubmitting={isSubmitting}
         onBack={() => router.back()}
         onSubmit={handleConfirmSubmit}
@@ -1134,7 +1141,7 @@ export default function CourseExamScreen() {
                 </View>
                 <Text className="text-xs text-textSecondary leading-5">
                   {isVi
-                    ? 'Bài thi được giữ ở trạng thái chờ cho đến khi các kỹ năng bắt buộc có điểm hợp lệ. Kết quả tổng sẽ tự cập nhật khi đủ điểm.'
+                    ? 'AI đang chấm các kỹ năng đã nộp. Kết quả tổng và tiến độ khóa học tự cập nhật khi đủ điểm; giáo viên có thể xem lại và điều chỉnh sau.'
                     : 'Your exam is pending until required skills have valid scores. Your overall result will update automatically.'}
                 </Text>
                 {displayMissingSkills.length > 0 ? (
@@ -1148,7 +1155,7 @@ export default function CourseExamScreen() {
                 {hasTeacherHandoff ? (
                   <Text className="text-xs text-textSecondary leading-5">
                     {isVi
-                      ? 'Một phần bài nộp đã chuyển sang giảng viên chấm. Bạn có thể rời trang và sẽ nhận thông báo khi có đủ điểm.'
+                      ? 'Giáo viên đang xem lại bài. Bạn có thể rời trang và sẽ nhận thông báo khi có đủ điểm.'
                       : 'A skill submission has been handed off to a teacher for grading. You can leave this screen and will be notified once graded.'}
                   </Text>
                 ) : null}

@@ -26,7 +26,7 @@ import {
   Platform,
 } from 'react-native'
 import { Image as ExpoImage } from 'expo-image'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   ArrowLeft,
@@ -127,6 +127,10 @@ export default function CourseDetailScreen() {
     enabled: Boolean(courseId && isAuthenticated && isEnrolled),
     staleTime: 15 * 1000,
   })
+  const refetchProgress = progressQuery.refetch
+  useFocusEffect(useCallback(() => {
+    if (courseId && isAuthenticated && isEnrolled) void refetchProgress()
+  }, [courseId, isAuthenticated, isEnrolled, refetchProgress]))
   const reviewsQuery = useQuery({
     queryKey: ['course-reviews', courseId],
     queryFn: () => courseService.getCourseReviews(courseId),

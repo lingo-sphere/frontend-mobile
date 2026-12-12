@@ -19,6 +19,7 @@ export interface ModuleProgressLike {
   is_passed_by_challenge?: boolean
   is_locked_by_reminder?: boolean
   status?: string
+  next_chapter_unlocked_at?: string | Date
   attempts?: Array<{
     attempt_id?: string
     test_type?: string
@@ -112,6 +113,10 @@ export function isChapterLocked(
   if (!isEnrolled) return false
   if (isChapterLockedByReminder(chapters[index], index, progress, lockState)) return true
   if (index <= 0 || !progress) return false
+  const current = findModuleProgress(chapters[index], index, progress)
+  const previous = findModuleProgress(chapters[index - 1], index - 1, progress)
+  if (['IN_PROGRESS', 'COMPLETED', 'SKIPPED_BY_CHALLENGE'].includes(current?.status || '')) return false
+  if (previous?.next_chapter_unlocked_at && Number.isFinite(new Date(previous.next_chapter_unlocked_at).getTime())) return false
   return !isChapterPassed(chapters[index - 1], index - 1, progress, completedLessonIds)
 }
 
