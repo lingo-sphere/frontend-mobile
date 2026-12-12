@@ -1717,6 +1717,11 @@
     "mutedNotice": "You have been muted in the chat room until {{time}}"
   },
   "courseDetail": {
+    "testTaken": "Taken",
+    "testBestScore": "Taken · Best {{score}}%",
+    "testAttempts": "{{count}} attempts",
+    "testPassed": "Passed",
+    "testNotPassed": "Not passed",
     "back": "Back",
     "share": "Share",
     "reviews": "Reviews",
@@ -1975,6 +1980,7 @@
     "passingScore": "Passing score",
     "openMistakeVault": "Review wrong answers in the notebook (SRS)",
     "minimumShort": "minimum",
+    "passMarkLabel": "Pass mark: {{score}}/100",
     "retryConfirmMsg": "Start a new attempt? Your best score is kept.",
     "retryTest": "Retake test",
     "startConfirmMsg": "You are about to start \"{{title}}\". The timer will begin as soon as you enter the exam room. Are you ready?",

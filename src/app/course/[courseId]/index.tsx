@@ -5,8 +5,10 @@ import { RichTextContent } from '@/components/ui/rich.text.content'
 // Màn hình chi tiết khóa học và thanh toán trực tiếp cho ứng dụng di động
 import { courseEffectivePrice, courseRatingValue } from '@/features/courses/lib/course.display'
 import {
+  getChapterTestStatus,
   isChapterLocked,
   isFinalTestUnlocked,
+  type ChapterTestStatus,
   type ModuleProgressLike,
 } from '@/features/courses/lib/course.test.lock'
 import { type RefObject, useState, useEffect, useMemo, useRef, useCallback } from 'react'
@@ -1054,6 +1056,8 @@ export default function CourseDetailScreen() {
           const isExpanded = expandedModules[modKey] === true
           const lessons: Lesson[] = module.lessons || []
           const chapterLocked = isChapterLocked(modules, mIdx, modulesProgress, isEnrolled, completedLessons, lockState)
+          const challengeStatus = isEnrolled ? getChapterTestStatus(module, mIdx, modulesProgress, 'challenge') : null
+          const postMiniStatus = isEnrolled ? getChapterTestStatus(module, mIdx, modulesProgress, 'post-mini') : null
 
           return (
             <View key={modKey} className="bg-surface rounded-3xl border border-border mb-3 overflow-hidden shadow-xs">
@@ -1135,7 +1139,11 @@ export default function CourseDetailScreen() {
                     }}
                   >
                     <Zap size={15} color={theme.colors.warning} />
-                    <Text className="text-xs font-bold text-warning flex-1">{t('courseDetail.takeChallenge')}</Text>
+                    <View className="flex-1">
+                      <Text className="text-xs font-bold text-warning">{t('courseDetail.takeChallenge')}</Text>
+                      <ChapterTestStatusLine status={challengeStatus} />
+                    </View>
+                    <ChapterTestStatusBadge status={challengeStatus} />
                     {isEnrolled ? (
                       <ArrowRight size={13} color={theme.colors.warning} />
                     ) : (
@@ -1199,7 +1207,11 @@ export default function CourseDetailScreen() {
                     }}
                   >
                     <Award size={15} color={theme.colors.primary} />
-                    <Text className="text-xs font-bold text-primary flex-1">{t('courseDetail.takePostMiniTest')}</Text>
+                    <View className="flex-1">
+                      <Text className="text-xs font-bold text-primary">{t('courseDetail.takePostMiniTest')}</Text>
+                      <ChapterTestStatusLine status={postMiniStatus} />
+                    </View>
+                    <ChapterTestStatusBadge status={postMiniStatus} />
                     {isEnrolled ? (
                       <ArrowRight size={13} color={theme.colors.primary} />
                     ) : (
@@ -1556,5 +1568,35 @@ export default function CourseDetailScreen() {
         courseTargetScore={course?.target_score}
       />
     </SafeAreaView>
+  )
+}
+
+// Dòng phụ dưới tên bài kiểm tra chương: điểm cao nhất và số lần đã làm
+function ChapterTestStatusLine({ status }: { status: ChapterTestStatus | null }) {
+  const { t } = useTranslation()
+  if (!status?.taken) return null
+  return (
+    <Text className="text-[10.5px] font-semibold text-textSecondary mt-0.5">
+      {status.bestScore !== null
+        ? t('courseDetail.testBestScore', { score: status.bestScore })
+        : t('courseDetail.testTaken')}
+      {status.attemptCount > 0 ? ` · ${t('courseDetail.testAttempts', { count: status.attemptCount })}` : ''}
+    </Text>
+  )
+}
+
+// Huy hiệu Đạt / Chưa đạt cho bài kiểm tra chương đã làm
+function ChapterTestStatusBadge({ status }: { status: ChapterTestStatus | null }) {
+  const { t } = useTranslation()
+  if (!status?.taken) return null
+  return status.passed ? (
+    <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-full bg-successSoft border border-success/30">
+      <CheckCircle2 size={11} color={theme.colors.success} />
+      <Text className="text-[10px] font-extrabold text-success">{t('courseDetail.testPassed')}</Text>
+    </View>
+  ) : (
+    <View className="flex-row items-center gap-1 px-2 py-0.5 rounded-full bg-errorSoft border border-error/30">
+      <Text className="text-[10px] font-extrabold text-error">{t('courseDetail.testNotPassed')}</Text>
+    </View>
   )
 }

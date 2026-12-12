@@ -1717,6 +1717,11 @@
     "mutedNotice": "Bạn vừa bị cấm phát ngôn trong phòng chat đến {{time}}"
   },
   "courseDetail": {
+    "testTaken": "Đã làm",
+    "testBestScore": "Đã làm · Cao nhất {{score}}%",
+    "testAttempts": "{{count}} lần",
+    "testPassed": "Đã đạt",
+    "testNotPassed": "Chưa đạt",
     "back": "Quay lại",
     "share": "Chia sẻ",
     "reviews": "Đánh giá",
@@ -1975,6 +1980,7 @@
     "passingScore": "Điểm đạt",
     "openMistakeVault": "Ôn câu sai trong Sổ tay (SRS)",
     "minimumShort": "tối thiểu",
+    "passMarkLabel": "Điểm chuẩn để đạt: {{score}}/100",
     "retryConfirmMsg": "Bắt đầu một lượt làm mới? Điểm cao nhất của bạn vẫn được giữ.",
     "retryTest": "Làm lại bài kiểm tra",
     "startConfirmMsg": "Bạn sắp bắt đầu \"{{title}}\". Thời gian làm bài sẽ được tính ngay khi vào phòng thi. Bạn đã sẵn sàng chưa?",

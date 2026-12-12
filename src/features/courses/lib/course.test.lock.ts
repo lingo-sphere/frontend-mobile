@@ -35,6 +35,7 @@ export interface ChapterLike {
   id?: string
   order_index?: number
   challenge_passing_score?: number
+  post_mini_passing_score?: number
   challengeTest?: { passingScore?: number; questionsCount?: number }
   challenge_questions?: unknown[]
   lessons?: Array<{ _id?: string; id?: string }>
@@ -140,4 +141,43 @@ export function isFinalTestUnlocked(input: {
   return (
     hasCompleted || allChaptersPassed(input.chapters, input.progress, input.completedLessonIds)
   )
+}
+
+export interface ChapterTestStatus {
+  taken: boolean
+  bestScore: number | null
+  attemptCount: number
+  passed: boolean
+  passingScore: number
+}
+
+/** Trạng thái bài kiểm tra chương (đã làm chưa, điểm cao nhất, đạt hay chưa) để hiển thị trên giáo trình. */
+export function getChapterTestStatus(
+  chapter: ChapterLike,
+  index: number,
+  progress: ModuleProgressLike[] | null | undefined,
+  testType: 'challenge' | 'post-mini',
+): ChapterTestStatus {
+  const passingScore =
+    testType === 'challenge'
+      ? chapter.challengeTest?.passingScore || chapter.challenge_passing_score || 80
+      : chapter.post_mini_passing_score ?? 60
+  const row = progress ? findModuleProgress(chapter, index, progress) : undefined
+  const attempts = (row?.attempts || []).filter((a) => a.test_type === testType)
+  const attemptScores = attempts
+    .map((a) => (typeof a.score === 'number' ? a.score : null))
+    .filter((v): v is number => v !== null)
+  const storedScore = testType === 'challenge' ? row?.challenge_score : row?.post_mini_score
+  const storedTaken =
+    testType === 'challenge'
+      ? Boolean(row?.challenge_taken)
+      : typeof storedScore === 'number' && storedScore > 0
+  const taken = attempts.length > 0 || storedTaken
+  const scores = [...attemptScores, ...(taken && typeof storedScore === 'number' ? [storedScore] : [])]
+  const bestScore = taken && scores.length > 0 ? Math.max(...scores) : null
+  const passed =
+    attempts.some((a) => a.is_passed === true) ||
+    (testType === 'challenge' && Boolean(row?.is_passed_by_challenge)) ||
+    (bestScore !== null && bestScore >= passingScore)
+  return { taken, bestScore, attemptCount: attempts.length, passed, passingScore }
 }

@@ -186,7 +186,7 @@ export function CourseExamResultView({
               <View className="flex-row items-center gap-1 mt-2 px-3 py-1 rounded-full bg-white/20">
                 <Target size={12} color="#ffffff" strokeWidth={2.6} />
                 <Text className="text-white text-[11px] font-extrabold">
-                  {t('courseExam.passingScore')}: {passingScore}/100
+                  {t('courseExam.passMarkLabel', { score: passingScore })}
                 </Text>
               </View>
             ) : null}
