@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { useAllCoursesQuery, useEnrolledCoursesQuery } from '@/features/courses/hooks/use.courses.query'
 import { pickContinueCourse } from '@/features/courses/lib/continue.course'
+import { stripHtmlTags } from '@/lib/html.utils'
 import {
   useCoursesProgressQuery,
   useGamificationProfileQuery,
@@ -110,7 +111,7 @@ export default function DashboardScreen() {
       return {
         id: picked.id,
         title: picked.title || t('dashboard.studyContinue'),
-        description: picked.description || t('dashboard.continueCourseTitle'),
+        description: stripHtmlTags(picked.description) || t('dashboard.continueCourseTitle'),
         progress: picked.progress,
       }
     }
@@ -119,7 +120,7 @@ export default function DashboardScreen() {
       return {
         id: course._id,
         title: course.title,
-        description: course.description || t('courses.screenSubtitle'),
+        description: stripHtmlTags(course.description) || t('courses.screenSubtitle'),
         progress: 0,
       }
     }

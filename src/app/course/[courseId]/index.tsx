@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Linking } from 'react-native'
 import { progressKeys } from '@/features/progress/keys/progress.keys'
+import { RichTextContent } from '@/components/ui/rich.text.content'
 // Màn hình chi tiết khóa học và thanh toán trực tiếp cho ứng dụng di động
 import { courseEffectivePrice, courseRatingValue } from '@/features/courses/lib/course.display'
 import {
@@ -685,9 +686,13 @@ export default function CourseDetailScreen() {
           </View>
 
           <Text className="text-lg font-extrabold text-textPrimary mb-1.5 leading-6">{course.title}</Text>
-          <Text className="text-xs text-textSecondary leading-5 mb-4">
-            {course.description || t('courseDetail.courseDefaultDesc')}
-          </Text>
+          <View className="mb-4">
+            <RichTextContent
+              html={course.description}
+              fallback={t('courseDetail.courseDefaultDesc')}
+              baseFontSize={12.5}
+            />
+          </View>
 
           <View className="flex-row items-center gap-3 mb-3.5">
             <View className="flex-row items-center gap-1 bg-surfaceSubtle px-2.5 py-1 rounded-md">

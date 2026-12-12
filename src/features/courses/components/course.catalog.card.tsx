@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { BookOpen, Star, CheckCircle2 } from 'lucide-react-native'
 import type { Course } from '@/types/api.types'
 import { resolveMediaUrl } from '@/lib/media.utils'
+import { stripHtmlTags } from '@/lib/html.utils'
 import { AnimatedHeartButton } from '@/components/ui/animated.heart.button'
 import { AnimatedCartButton } from '@/components/ui/animated.cart.button'
 import { useTheme } from '@/contexts/theme.context'
@@ -151,7 +152,7 @@ export function CourseCatalogCard({
           style={[styles.description, { color: colors.textSecondary }]}
           numberOfLines={2}
         >
-          {course.description || t('courses.screenSubtitle')}
+          {stripHtmlTags(course.description) || t('courses.screenSubtitle')}
         </Text>
 
         <View style={styles.metaRow}>
