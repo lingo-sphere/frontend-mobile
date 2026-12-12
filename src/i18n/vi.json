@@ -999,7 +999,13 @@
     "dateOfBirthLabel": "Ngày sinh (YYYY-MM-DD)",
     "dateOfBirthInvalid": "Ngày sinh cần đúng định dạng YYYY-MM-DD (ví dụ: 2002-08-15).",
     "bioLabel": "Giới thiệu bản thân",
-    "bioPlaceholder": "Mục tiêu học tập, ngành nghề hoặc sở thích..."
+    "bioPlaceholder": "Mục tiêu học tập, ngành nghề hoặc sở thích...",
+    "editSectionBasic": "Thông tin cơ bản",
+    "editSectionAbout": "Về bạn",
+    "dateOfBirthShort": "Ngày sinh",
+    "dateOfBirthDmyInvalid": "Ngày sinh không hợp lệ. Nhập theo dạng DD/MM/YYYY (ví dụ: 15/08/2002).",
+    "ageYears": "{{count}} tuổi",
+    "tapToChangeAvatar": "Chạm vào ảnh để thay đổi"
   },
   "settings": {
     "title": "Cài đặt hệ thống",

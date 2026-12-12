@@ -82,7 +82,7 @@ export default function CourseLearnScreen() {
   const router = useRouter()
   const queryClient = useQueryClient()
   const insets = useSafeAreaInsets()
-  const params = useLocalSearchParams<{ courseId: string; lessonId?: string; moduleId?: string; t?: string }>()
+  const params = useLocalSearchParams<{ courseId: string; lessonId?: string; moduleId?: string; t?: string; tab?: string }>()
   const courseId = params.courseId || ''
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
@@ -137,7 +137,9 @@ export default function CourseLearnScreen() {
 
   const activeLessonId = selectedLessonId || allLessons[0]?.lesson._id || ''
 
-  const [activeTab, setActiveTab] = useState<LearnTabKey>('content')
+  const [activeTab, setActiveTab] = useState<LearnTabKey>(() =>
+    params.tab === 'notes' || params.tab === 'qna' || params.tab === 'syllabus' ? params.tab : 'content'
+  )
   const [lessonNotes, setLessonNotes] = useState<CourseNoteItem[]>([])
   const [newNoteContent, setNewNoteContent] = useState('')
   const [isAddingNote, setIsAddingNote] = useState(false)

@@ -7,9 +7,13 @@ import {
   Modal,
   TouchableOpacity,
   ScrollView,
+  type ScrollViewInstance,
+  type ViewInstance,
   StyleSheet,
   KeyboardAvoidingView,
+  Keyboard,
   Platform,
+  TextInput,
   useWindowDimensions,
 } from 'react-native'
 import Animated, {
@@ -69,10 +73,56 @@ export function AppModal({
   const scale = useSharedValue(0.94)
   const translateY = useSharedValue(14)
 
-  const maxModalHeight = Math.min(
-    Math.round((screenHeight - insets.top - insets.bottom) * maxHeightRatio),
-    680,
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
+  const scrollRef = useRef<ScrollViewInstance>(null)
+  const contentRef = useRef<ViewInstance>(null)
+
+  // iOS: KeyboardAvoidingView chỉ đẩy khung lên, không thu nhỏ -> modal cao bị tràn khỏi mép trên
+  // và ô đang nhập bị bàn phím/footer che. Giới hạn chiều cao theo vùng còn lại phía trên bàn phím.
+  const keyboardOffset = Platform.OS === 'ios' ? keyboardHeight : 0
+  const availableHeight =
+    screenHeight - insets.top - (keyboardOffset > 0 ? keyboardOffset : insets.bottom) - 32
+  const maxModalHeight = Math.max(
+    220,
+    Math.min(
+      Math.round((screenHeight - insets.top - insets.bottom) * maxHeightRatio),
+      680,
+      availableHeight,
+    ),
   )
+
+  const scrollFocusedInputIntoView = useCallback(() => {
+    const input = TextInput.State.currentlyFocusedInput()
+    const content = contentRef.current
+    if (!input || !content || !scrollRef.current) return
+    input.measureLayout(
+      content,
+      (_x, y) => {
+        scrollRef.current?.scrollTo({ y: Math.max(0, y - 72), animated: true })
+      },
+      () => undefined,
+    )
+  }, [])
+
+  useEffect(() => {
+    if (!visible) return
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
+    let scrollTimer: ReturnType<typeof setTimeout> | null = null
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardHeight(e.endCoordinates.height)
+      if (scrollTimer) clearTimeout(scrollTimer)
+      // Chờ modal co lại theo chiều cao mới rồi mới cuộn tới ô đang nhập
+      scrollTimer = setTimeout(scrollFocusedInputIntoView, Platform.OS === 'ios' ? 280 : 80)
+    })
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0))
+    return () => {
+      showSub.remove()
+      hideSub.remove()
+      if (scrollTimer) clearTimeout(scrollTimer)
+      setKeyboardHeight(0)
+    }
+  }, [visible, scrollFocusedInputIntoView])
 
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -250,13 +300,17 @@ export function AppModal({
 
           {scrollable ? (
             <ScrollView
+              ref={scrollRef}
               style={{ flexGrow: 0, flexShrink: 1 }}
               contentContainerStyle={{ padding: 18 }}
               showsVerticalScrollIndicator={false}
               bounces={false}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="interactive"
             >
-              {children}
+              <View ref={contentRef} collapsable={false}>
+                {children}
+              </View>
             </ScrollView>
           ) : (
             <View className="p-4 flex-shrink">{children}</View>

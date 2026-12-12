@@ -999,7 +999,13 @@
     "dateOfBirthLabel": "Date of Birth (YYYY-MM-DD)",
     "dateOfBirthInvalid": "Date of birth must use YYYY-MM-DD format (e.g. 2002-08-15).",
     "bioLabel": "Bio",
-    "bioPlaceholder": "Study goals, profession, or interests..."
+    "bioPlaceholder": "Study goals, profession, or interests...",
+    "editSectionBasic": "Basic info",
+    "editSectionAbout": "About you",
+    "dateOfBirthShort": "Date of birth",
+    "dateOfBirthDmyInvalid": "Invalid date of birth. Use DD/MM/YYYY (e.g. 15/08/2002).",
+    "ageYears": "{{count}} years old",
+    "tapToChangeAvatar": "Tap the photo to change it"
   },
   "settings": {
     "title": "System Settings",

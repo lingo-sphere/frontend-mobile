@@ -144,7 +144,7 @@ export default function CourseDetailScreen() {
     staleTime: 30 * 1000,
   })
   const notesQuery = useQuery({
-    queryKey: ['course-notes', courseId],
+    queryKey: courseKeys.notes(courseId),
     queryFn: () => courseService.getCourseNotes(courseId),
     enabled: Boolean(courseId && isAuthenticated && detailTab === 'notes'),
     staleTime: 30 * 1000,
@@ -398,6 +398,43 @@ export default function CourseDetailScreen() {
     setPaymentOrder(null)
     setIsPaid(false)
     setIsPaymentExpired(false)
+  }
+
+  const [newQnATitle, setNewQnATitle] = useState('')
+  const [newQnABody, setNewQnABody] = useState('')
+  const [isAskingQnA, setIsAskingQnA] = useState(false)
+
+  const handleCreateQnA = async () => {
+    const title = newQnATitle.trim()
+    if (!title || isAskingQnA) return
+    setIsAskingQnA(true)
+    try {
+      await courseService.createCourseQnA(courseId, { title, body: newQnABody.trim() || undefined })
+      setNewQnATitle('')
+      setNewQnABody('')
+      await qnaQuery.refetch()
+      showToast({ type: 'success', message: isVi ? 'Đã gửi câu hỏi' : 'Question posted' })
+    } catch (err: unknown) {
+      showToast({
+        type: 'error',
+        message: err instanceof Error ? err.message : isVi ? 'Không thể gửi câu hỏi' : 'Failed to post question',
+      })
+    } finally {
+      setIsAskingQnA(false)
+    }
+  }
+
+  // Ghi chú gắn với bài học + mốc thời gian video nên phải tạo trong màn hình học
+  const handleOpenLearnTab = (tab: 'notes' | 'qna', lessonId?: string, timestamp?: number) => {
+    router.push({
+      pathname: '/course/[courseId]/learn',
+      params: {
+        courseId,
+        tab,
+        ...(lessonId ? { lessonId } : {}),
+        ...(timestamp != null ? { t: String(Math.floor(timestamp)) } : {}),
+      },
+    })
   }
 
   const handleOpenLesson = (lesson: Lesson, moduleId: string) => {
@@ -904,7 +941,14 @@ export default function CourseDetailScreen() {
               return mats.map((m, idx) => (
                 <TouchableOpacity
                   key={idx}
-                  onPress={() => void Linking.openURL(m.url)}
+                  onPress={() => {
+                    // URL tài liệu lưu dạng đường dẫn tương đối, cần ghép với host media trước khi mở
+                    const url = resolveMediaUrl(m.url)
+                    if (!url) return
+                    Linking.openURL(url).catch(() => {
+                      showToast({ message: t('courseLearn.cannotOpenDoc'), type: 'error' })
+                    })
+                  }}
                   className="flex-row items-center justify-between p-3 rounded-2xl bg-surfaceSubtle border border-border/60"
                 >
                   <View className="flex-1 mr-2">
@@ -920,6 +964,42 @@ export default function CourseDetailScreen() {
 
         {detailTab === 'qna' ? (
           <View className="bg-surface rounded-3xl p-4 border border-border mb-4 gap-2.5">
+            {isEnrolled ? (
+              <View className="gap-2 pb-2.5 mb-0.5 border-b border-border/60">
+                <TextInput
+                  value={newQnATitle}
+                  onChangeText={setNewQnATitle}
+                  placeholder={isVi ? 'Tiêu đề câu hỏi...' : 'Question title...'}
+                  placeholderTextColor={theme.colors.textDisabled}
+                  maxLength={200}
+                  className="px-3 py-2.5 rounded-xl bg-surfaceSubtle border border-border text-xs text-textPrimary"
+                />
+                <TextInput
+                  value={newQnABody}
+                  onChangeText={setNewQnABody}
+                  placeholder={isVi ? 'Mô tả chi tiết (không bắt buộc)' : 'Details (optional)'}
+                  placeholderTextColor={theme.colors.textDisabled}
+                  multiline
+                  textAlignVertical="top"
+                  className="px-3 py-2.5 rounded-xl bg-surfaceSubtle border border-border text-xs text-textPrimary min-h-[72px]"
+                />
+                <TouchableOpacity
+                  onPress={() => void handleCreateQnA()}
+                  disabled={!newQnATitle.trim() || isAskingQnA}
+                  className={`self-end px-4 py-2 rounded-xl bg-primary ${!newQnATitle.trim() || isAskingQnA ? 'opacity-50' : ''}`}
+                >
+                  {isAskingQnA ? (
+                    <ActivityIndicator size="small" color="#fff" />
+                  ) : (
+                    <Text className="text-xs font-bold text-white">{isVi ? 'Gửi câu hỏi' : 'Post question'}</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <Text className="text-[11px] text-textTertiary text-center pb-1">
+                {isVi ? 'Đăng ký khóa học để đặt câu hỏi.' : 'Enroll in this course to ask questions.'}
+              </Text>
+            )}
             {(qnaQuery.data || []).length === 0 ? (
               <Text className="text-xs text-textTertiary text-center py-4">{isVi ? 'Chưa có câu hỏi thảo luận nào.' : 'No discussion questions yet.'}</Text>
             ) : (
@@ -938,14 +1018,32 @@ export default function CourseDetailScreen() {
 
         {detailTab === 'notes' ? (
           <View className="bg-surface rounded-3xl p-4 border border-border mb-4 gap-2.5">
+            {isEnrolled ? (
+              <TouchableOpacity
+                onPress={() => handleOpenLearnTab('notes')}
+                className="flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl bg-primarySoft border border-primary/20"
+              >
+                <Text className="text-xs font-bold text-primary">
+                  {isVi ? '+ Thêm ghi chú khi học video' : '+ Add a note while watching'}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <Text className="text-[11px] text-textTertiary text-center pb-1">
+                {isVi ? 'Đăng ký khóa học để ghi chú bài học.' : 'Enroll in this course to take notes.'}
+              </Text>
+            )}
             {(notesQuery.data || []).length === 0 ? (
               <Text className="text-xs text-textTertiary text-center py-4">{isVi ? 'Chưa có ghi chú nào trong khóa học này.' : 'No notes in this course yet.'}</Text>
             ) : (
               (notesQuery.data || []).map((n) => (
-                <View key={n._id} className="p-3 rounded-2xl bg-surfaceSubtle border border-border/60 gap-1">
+                <TouchableOpacity
+                  key={n._id}
+                  onPress={() => handleOpenLearnTab('notes', n.lesson_id, n.timestamp)}
+                  className="p-3 rounded-2xl bg-surfaceSubtle border border-border/60 gap-1"
+                >
                   <Text className="text-xs font-bold text-textPrimary">{n.lesson_title || (isVi ? 'Ghi chú bài học' : 'Lesson note')}</Text>
                   <Text className="text-xs text-textSecondary">{n.content}</Text>
-                </View>
+                </TouchableOpacity>
               ))
             )}
           </View>
@@ -953,7 +1051,7 @@ export default function CourseDetailScreen() {
 
         {modules.map((module, mIdx) => {
           const modKey = module._id
-          const isExpanded = expandedModules[modKey] !== false
+          const isExpanded = expandedModules[modKey] === true
           const lessons: Lesson[] = module.lessons || []
           const chapterLocked = isChapterLocked(modules, mIdx, modulesProgress, isEnrolled, completedLessons, lockState)
 

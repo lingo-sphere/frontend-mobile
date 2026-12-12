@@ -2,7 +2,6 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react'
 import {
   View,
-  type ViewInstance,
   Text,
   TouchableOpacity,
   Pressable,
@@ -84,7 +83,7 @@ export function LessonVideoPlayer({
   const [hasEnded, setHasEnded] = useState(false)
   const [isMuted, setIsMuted] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const [seekFeedback, setSeekFeedback] = useState<{ type: 'rewind' | 'forward'; id: number } | null>(null)
+  const [seekFeedback, setSeekFeedback] = useState<{ type: 'rewind' | 'forward'; amount: number } | null>(null)
   const [containerWidth, setContainerWidth] = useState(0)
   const [barWidth, setBarWidth] = useState(1)
 
@@ -94,8 +93,11 @@ export function LessonVideoPlayer({
   const fullscreenGuardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const enteredNativeFullscreenRef = useRef(false)
   const lastTapRef = useRef<{ time: number; x: number }>({ time: 0, x: 0 })
-  const barPageXRef = useRef(0)
-  const barMeasureRef = useRef<ViewInstance>(null)
+  const scrubStartXRef = useRef(0)
+  const scrubLastSeekAtRef = useRef(0)
+  const scrubWasPlayingRef = useRef(false)
+  // Sau khi seek, player có thể còn phát vài sự kiện timeUpdate với mốc cũ -> bỏ qua để thanh tiến trình không giật ngược
+  const pendingSeekRef = useRef<{ target: number; at: number } | null>(null)
 
   const playingEvent = useEvent(player, 'playingChange', { isPlaying: player.playing })
   const isPlaying = playingEvent?.isPlaying ?? player.playing
@@ -128,8 +130,30 @@ export function LessonVideoPlayer({
     }
   }, [])
 
+  const acceptTimeUpdate = useCallback((time: number) => {
+    if (isScrubbingRef.current) return false
+    const pending = pendingSeekRef.current
+    if (pending) {
+      if (Date.now() - pending.at < 1200 && Math.abs(time - pending.target) > 1) return false
+      pendingSeekRef.current = null
+    }
+    return true
+  }, [])
+
+  const seekTo = useCallback(
+    (time: number) => {
+      const d = durationRef.current
+      const target = Math.max(0, d > 0 ? Math.min(d, time) : time)
+      pendingSeekRef.current = { target, at: Date.now() }
+      updateVideoPlayerState(player, { currentTime: target })
+      setInternalCurrentTime(target)
+      return target
+    },
+    [player],
+  )
+
   useEventListener(player, 'timeUpdate', (payload) => {
-    if (!isScrubbingRef.current && typeof payload.currentTime === 'number') {
+    if (typeof payload.currentTime === 'number' && acceptTimeUpdate(payload.currentTime)) {
       setInternalCurrentTime(payload.currentTime)
     }
   })
@@ -152,7 +176,7 @@ export function LessonVideoPlayer({
   useEffect(() => {
     if (!isPlaying) return
     const interval = setInterval(() => {
-      if (!isScrubbingRef.current && typeof player.currentTime === 'number') {
+      if (typeof player.currentTime === 'number' && acceptTimeUpdate(player.currentTime)) {
         setInternalCurrentTime(player.currentTime)
       }
       if (player.duration && player.duration > 0 && player.duration !== internalDuration) {
@@ -161,7 +185,7 @@ export function LessonVideoPlayer({
       }
     }, 250)
     return () => clearInterval(interval)
-  }, [isPlaying, player, internalDuration])
+  }, [isPlaying, player, internalDuration, acceptTimeUpdate])
 
   const duration = internalDuration > 0 ? internalDuration : fallbackDuration > 0 ? fallbackDuration : 0
 
@@ -228,27 +252,25 @@ export function LessonVideoPlayer({
     }
   }
 
+  // Bấm liên tiếp cùng chiều sẽ cộng dồn hiển thị (-10s, -20s, ...)
   const triggerFeedback = (type: 'rewind' | 'forward') => {
-    setSeekFeedback({ type, id: Date.now() })
+    setSeekFeedback((prev) => ({ type, amount: prev?.type === type ? prev.amount + 10 : 10 }))
     if (seekFeedbackTimeoutRef.current) clearTimeout(seekFeedbackTimeoutRef.current)
     seekFeedbackTimeoutRef.current = setTimeout(() => {
       setSeekFeedback(null)
-    }, 600)
+    }, 700)
   }
 
-  const handleRewind10 = () => {
-    player.seekBy(-10)
-    setInternalCurrentTime((prev) => Math.max(0, prev - 10))
-    triggerFeedback('rewind')
+  const seekRelative = (delta: number) => {
+    const base = pendingSeekRef.current?.target ?? internalCurrentTime
+    seekTo(base + delta)
+    triggerFeedback(delta < 0 ? 'rewind' : 'forward')
     resetControlsTimeout()
   }
 
-  const handleForward10 = () => {
-    player.seekBy(10)
-    setInternalCurrentTime((prev) => Math.min(duration, prev + 10))
-    triggerFeedback('forward')
-    resetControlsTimeout()
-  }
+  const handleRewind10 = () => seekRelative(-10)
+
+  const handleForward10 = () => seekRelative(10)
 
   const handleCycleSpeed = () => {
     const currentIdx = SPEED_OPTIONS.indexOf(playbackRate)
@@ -360,84 +382,68 @@ export function LessonVideoPlayer({
     resetControlsTimeout()
   }
 
-  const updateScrubFromEvent = useCallback((pageX: number, locationX?: number) => {
-    const d = durationRef.current
+  const ratioFromX = (x: number) => {
     const bw = barWidthRef.current
-    if (d <= 0 || bw <= 0) return
+    return bw > 0 ? Math.max(0, Math.min(1, x / bw)) : 0
+  }
 
-    let elementOriginX = barPageXRef.current
-    if (typeof locationX === 'number' && locationX >= 0) {
-      elementOriginX = pageX - locationX
-      barPageXRef.current = elementOriginX
-    }
+  const handleScrubStart = (x: number) => {
+    if (durationRef.current <= 0) return
+    isScrubbingRef.current = true
+    scrubStartXRef.current = x
+    scrubWasPlayingRef.current = player.playing
+    if (player.playing) player.pause()
+    if (hideTimeoutRef.current) clearTimeout(hideTimeoutRef.current)
+    setShowControls(true)
+    setIsScrubbing(true)
+    setScrubPosition(ratioFromX(x) * durationRef.current)
+  }
 
-    const relX = pageX - elementOriginX
-    const ratio = Math.max(0, Math.min(1, relX / bw))
-    const target = ratio * d
+  const handleScrubMove = (dx: number) => {
+    if (!isScrubbingRef.current) return
+    const target = ratioFromX(scrubStartXRef.current + dx) * durationRef.current
     setScrubPosition(target)
-    setInternalCurrentTime(target)
-  }, [])
+    // Seek xem trước khung hình nhưng giới hạn tần suất để không nghẽn decoder
+    const now = Date.now()
+    if (now - scrubLastSeekAtRef.current > 120) {
+      scrubLastSeekAtRef.current = now
+      updateVideoPlayerState(player, { currentTime: target })
+    }
+  }
 
-  const handleScrubGrant = useCallback(
-    (pageX: number, locationX?: number) => {
-      isScrubbingRef.current = true
-      setIsScrubbing(true)
-      updateScrubFromEvent(pageX, locationX)
-      resetControlsTimeout()
-    },
-    [resetControlsTimeout, updateScrubFromEvent],
-  )
-
-  const handleScrubMove = useCallback(
-    (pageX: number) => {
-      updateScrubFromEvent(pageX)
-      resetControlsTimeout()
-    },
-    [resetControlsTimeout, updateScrubFromEvent],
-  )
-
-  const handleScrubRelease = useCallback(
-    (pageX: number) => {
-      const d = durationRef.current
-      const bw = barWidthRef.current
-      if (d > 0 && bw > 0) {
-        const relX = pageX - barPageXRef.current
-        const ratio = Math.max(0, Math.min(1, relX / bw))
-        const seekTime = ratio * d
-        updateVideoPlayerState(player, { currentTime: seekTime })
-        setInternalCurrentTime(seekTime)
-      }
-      isScrubbingRef.current = false
-      setIsScrubbing(false)
-      resetControlsTimeout()
-    },
-    [player, resetControlsTimeout],
-  )
-
-  const handleScrubTerminate = useCallback(() => {
+  const handleScrubEnd = (dx: number) => {
+    if (!isScrubbingRef.current) return
+    const target = ratioFromX(scrubStartXRef.current + dx) * durationRef.current
     isScrubbingRef.current = false
+    seekTo(target)
     setIsScrubbing(false)
-  }, [])
+    if (scrubWasPlayingRef.current) player.play()
+    resetControlsTimeout()
+  }
+
+  // Giữ handler mới nhất trong ref để PanResponder chỉ tạo một lần, không bị thay giữa chừng cử chỉ
+  const scrubHandlersRef = useRef<{
+    handleScrubStart: (x: number) => void
+    handleScrubMove: (dx: number) => void
+    handleScrubEnd: (dx: number) => void
+  } | null>(null)
+  useLayoutEffect(() => {
+    scrubHandlersRef.current = { handleScrubStart, handleScrubMove, handleScrubEnd }
+  })
 
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: (evt) => {
-          handleScrubGrant(evt.nativeEvent.pageX, evt.nativeEvent.locationX)
-        },
-        onPanResponderMove: (evt) => {
-          handleScrubMove(evt.nativeEvent.pageX)
-        },
-        onPanResponderRelease: (evt) => {
-          handleScrubRelease(evt.nativeEvent.pageX)
-        },
-        onPanResponderTerminate: () => {
-          handleScrubTerminate()
-        },
+        onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => true,
+        onPanResponderGrant: (evt) => scrubHandlersRef.current?.handleScrubStart(evt.nativeEvent.locationX),
+        onPanResponderMove: (_evt, g) => scrubHandlersRef.current?.handleScrubMove(g.dx),
+        onPanResponderRelease: (_evt, g) => scrubHandlersRef.current?.handleScrubEnd(g.dx),
+        onPanResponderTerminate: (_evt, g) => scrubHandlersRef.current?.handleScrubEnd(g.dx),
       }),
-    [handleScrubGrant, handleScrubMove, handleScrubRelease, handleScrubTerminate],
+    [],
   )
 
   if (!videoUrl) {
@@ -457,7 +463,9 @@ export function LessonVideoPlayer({
   }
 
   const isBuffering = status === 'loading' && !isPlaying
-  const thumbLeft = Math.max(0, Math.min(barWidth - 16, barWidth * progressRatio - 8))
+  const thumbSize = isScrubbing ? 18 : 14
+  const thumbLeft = Math.max(0, Math.min(barWidth - thumbSize, barWidth * progressRatio - thumbSize / 2))
+  const bubbleLeft = Math.max(0, Math.min(barWidth - 56, barWidth * progressRatio - 28))
   const controlsVisible = !isFullscreen && showControls && !hasEnded
 
   return (
@@ -508,11 +516,11 @@ export function LessonVideoPlayer({
           {seekFeedback.type === 'rewind' ? (
             <>
               <RotateCcw size={15} color="#A5B4FC" />
-              <Text className="text-white text-xs font-extrabold">-10s</Text>
+              <Text className="text-white text-xs font-extrabold">-{seekFeedback.amount}s</Text>
             </>
           ) : (
             <>
-              <Text className="text-white text-xs font-extrabold">+10s</Text>
+              <Text className="text-white text-xs font-extrabold">+{seekFeedback.amount}s</Text>
               <RotateCw size={15} color="#A5B4FC" />
             </>
           )}
@@ -605,20 +613,12 @@ export function LessonVideoPlayer({
             </View>
           </View>
 
-          <View pointerEvents="box-none" className="flex-row items-center justify-center gap-7">
-            <TouchableOpacity
-              accessibilityRole="button"
-              className="w-11 h-11 rounded-full bg-slate-950/60 border border-white/20 items-center justify-center"
-              onPress={handleRewind10}
-              activeOpacity={0.75}
-            >
-              <RotateCcw size={17} color="#FFFFFF" />
-              <Text className="text-[8.5px] font-black text-white/95 -mt-0.5">10</Text>
-            </TouchableOpacity>
+          <View pointerEvents="box-none" className="flex-row items-center justify-center gap-9">
+            <SeekButton direction="rewind" onPress={handleRewind10} />
 
             <TouchableOpacity
               accessibilityRole="button"
-              className="w-14 h-14 rounded-full bg-white items-center justify-center"
+              className="w-[60px] h-[60px] rounded-full bg-white/95 items-center justify-center"
               style={{
                 shadowColor: '#000000',
                 shadowOffset: { width: 0, height: 6 },
@@ -632,95 +632,89 @@ export function LessonVideoPlayer({
               {isBuffering ? (
                 <ActivityIndicator size="small" color={colors.primary} />
               ) : isPlaying ? (
-                <Pause size={24} color={colors.primary} fill={colors.primary} />
+                <Pause size={26} color={colors.primary} fill={colors.primary} />
               ) : (
-                <Play size={24} color={colors.primary} fill={colors.primary} style={{ marginLeft: 3 }} />
+                <Play size={26} color={colors.primary} fill={colors.primary} style={{ marginLeft: 3 }} />
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity
-              accessibilityRole="button"
-              className="w-11 h-11 rounded-full bg-slate-950/60 border border-white/20 items-center justify-center"
-              onPress={handleForward10}
-              activeOpacity={0.75}
-            >
-              <RotateCw size={17} color="#FFFFFF" />
-              <Text className="text-[8.5px] font-black text-white/95 -mt-0.5">10</Text>
-            </TouchableOpacity>
+            <SeekButton direction="forward" onPress={handleForward10} />
           </View>
 
-          <View pointerEvents="box-none" className="w-full">
-            <View className="flex-row items-center justify-between mb-1">
-              <View className="flex-row items-center gap-1 bg-slate-950/55 px-2 py-0.5 rounded-md">
-                <Text
-                  className="text-white text-[11px] font-extrabold"
-                  style={{ fontVariant: ['tabular-nums'] }}
-                >
-                  {formatTime(displayTime)}
-                </Text>
-                <Text className="text-white/50 text-[10px] font-bold">/</Text>
-                <Text
-                  className="text-white/80 text-[11px] font-semibold"
-                  style={{ fontVariant: ['tabular-nums'] }}
-                >
-                  {formatTime(duration)}
-                </Text>
-              </View>
-
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={isFullscreen ? t('common.close') : t('examUi.expand')}
-                className="w-8 h-8 rounded-full bg-slate-950/65 border border-white/20 items-center justify-center"
-                onPress={handleToggleFullscreen}
-                activeOpacity={0.75}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                {isFullscreen ? (
-                  <Minimize2 size={14} color="#FFFFFF" />
-                ) : (
-                  <Maximize2 size={14} color="#FFFFFF" />
-                )}
-              </TouchableOpacity>
-            </View>
+          <View pointerEvents="box-none" className="w-full flex-row items-center gap-2.5">
+            <Text
+              className="text-white text-[11px] font-bold min-w-[38px]"
+              style={{ fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}
+            >
+              {formatTime(displayTime)}
+            </Text>
 
             <View
-              ref={barMeasureRef}
               collapsable={false}
               {...panResponder.panHandlers}
-              className="h-7 justify-center w-full"
+              hitSlop={{ top: 10, bottom: 10 }}
+              className="flex-1 h-8 justify-center"
               onLayout={(e) => {
                 const w = e.nativeEvent.layout.width
                 if (w > 0) {
                   setBarWidth(w)
                   barWidthRef.current = w
                 }
-                barMeasureRef.current?.measureInWindow((x: number, _y: number, width: number) => {
-                  if (x !== undefined && !isNaN(x)) barPageXRef.current = x
-                  if (width > 0) {
-                    setBarWidth(width)
-                    barWidthRef.current = width
-                  }
-                })
               }}
             >
-              <View
-                className={`w-full bg-white/30 rounded-full overflow-hidden relative ${
-                  isScrubbing ? 'h-2' : 'h-1.5'
-                }`}
-              >
+              {/* Con của thanh không nhận chạm để locationX luôn tính theo thanh, tránh nhảy vị trí khi chạm trúng nút tròn */}
+              {isScrubbing ? (
                 <View
-                  className="absolute left-0 top-0 bottom-0 bg-primary rounded-full"
-                  style={{ width: `${Math.round(progressRatio * 100)}%` }}
-                />
+                  pointerEvents="none"
+                  className="absolute -top-7 w-14 items-center py-1 rounded-lg bg-slate-950/90 border border-white/15"
+                  style={{ left: bubbleLeft }}
+                >
+                  <Text className="text-white text-[11px] font-extrabold" style={{ fontVariant: ['tabular-nums'] }}>
+                    {formatTime(displayTime)}
+                  </Text>
+                </View>
+              ) : null}
+              <View
+                pointerEvents="none"
+                className={`w-full bg-white/25 rounded-full overflow-hidden ${isScrubbing ? 'h-[5px]' : 'h-[3px]'}`}
+              >
+                <View className="h-full bg-primary rounded-full" style={{ width: `${progressRatio * 100}%` }} />
               </View>
               <View
-                className="absolute w-4 h-4 rounded-full bg-white border-2 border-primary"
+                pointerEvents="none"
+                className="absolute rounded-full bg-white"
                 style={{
+                  width: thumbSize,
+                  height: thumbSize,
                   left: thumbLeft,
-                  transform: [{ scale: isScrubbing ? 1.2 : 1 }],
+                  borderWidth: isScrubbing ? 4 : 3,
+                  borderColor: colors.primary,
+                  shadowColor: '#000000',
+                  shadowOpacity: 0.3,
+                  shadowRadius: 4,
+                  shadowOffset: { width: 0, height: 1 },
+                  elevation: 3,
                 }}
               />
             </View>
+
+            <Text
+              className="text-white/75 text-[11px] font-semibold min-w-[38px] text-right"
+              style={{ fontVariant: ['tabular-nums'], textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3 }}
+            >
+              {formatTime(duration)}
+            </Text>
+
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={isFullscreen ? t('common.close') : t('examUi.expand')}
+              className="w-8 h-8 rounded-full items-center justify-center"
+              onPress={handleToggleFullscreen}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              {isFullscreen ? <Minimize2 size={16} color="#FFFFFF" /> : <Maximize2 size={16} color="#FFFFFF" />}
+            </TouchableOpacity>
           </View>
         </View>
       ) : null}
@@ -734,5 +728,26 @@ export function LessonVideoPlayer({
         </View>
       ) : null}
     </View>
+  )
+}
+
+function SeekButton({ direction, onPress }: { direction: 'rewind' | 'forward'; onPress: () => void }) {
+  const Icon = direction === 'rewind' ? RotateCcw : RotateCw
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={direction === 'rewind' ? 'Rewind 10 seconds' : 'Forward 10 seconds'}
+      className="w-12 h-12 rounded-full bg-black/35 items-center justify-center"
+      onPress={onPress}
+      activeOpacity={0.6}
+      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+    >
+      <Icon size={34} color="#FFFFFF" strokeWidth={1.75} />
+      <View pointerEvents="none" style={StyleSheet.absoluteFill} className="items-center justify-center">
+        <Text className="text-white text-[10px] font-black" style={{ marginTop: 2, fontVariant: ['tabular-nums'] }}>
+          10
+        </Text>
+      </View>
+    </TouchableOpacity>
   )
 }
