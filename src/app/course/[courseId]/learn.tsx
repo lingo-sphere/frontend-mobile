@@ -31,7 +31,6 @@ import {
   ExternalLink,
 } from 'lucide-react-native'
 import { LessonVideoPlayer } from '@/features/courses/components/lesson.video.player'
-import { LessonPracticeQuiz } from '@/features/courses/components/lesson.practice.quiz'
 import {
   CourseLearnNotesPanel,
   CourseLearnQnaPanel,
@@ -453,10 +452,9 @@ export default function CourseLearnScreen() {
     if (!currentModule) return
     const isChallenge = type === 'challenge'
     const hasQuestions = Boolean(
-      (isChallenge
+      isChallenge
         ? Array.isArray(currentModule.challenge_questions) && currentModule.challenge_questions.length > 0
-        : Array.isArray(currentModule.post_mini_questions) && currentModule.post_mini_questions.length > 0) ||
-        (currentModule.lessons || []).some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0),
+        : Array.isArray(currentModule.post_mini_questions) && currentModule.post_mini_questions.length > 0,
     )
 
     if (!hasQuestions) {
@@ -852,50 +850,50 @@ export default function CourseLearnScreen() {
                       currentLesson?.content_html ||
                       t('courses.theoryLessonTopic')}
                   </Text>
-
-                  {currentLesson?.theory_file_url ? (
-                    <TouchableOpacity
-                      className="flex-row items-center justify-between gap-3 bg-primarySoft/70 px-3.5 py-3 rounded-2xl border border-primary/20 mt-3.5"
-                      onPress={() => {
-                        const url = resolveMediaUrl(currentLesson.theory_file_url)
-                        if (url) {
-                          Linking.openURL(url).catch(() => {
-                            showToast({ message: t('courseLearn.cannotOpenDoc'), type: 'error' })
-                          })
-                        }
-                      }}
-                      activeOpacity={0.8}
-                    >
-                      <View className="flex-row items-center gap-3 flex-1 min-w-0">
-                        <View className="w-9 h-9 rounded-xl bg-primary/15 items-center justify-center shrink-0">
-                          <FileText size={17} color={colors.primary} />
-                        </View>
-                        <View className="flex-1 min-w-0">
-                          <Text className="text-xs font-extrabold text-primary" numberOfLines={1}>
-                            {t('courseLearn.viewTheoryDoc')}
-                          </Text>
-                          <Text className="text-[10.5px] font-medium text-textSecondary mt-0.5" numberOfLines={1}>
-                            {isVi ? 'Mở tài liệu PDF / bài giảng chi tiết' : 'Open PDF handout & study notes'}
-                          </Text>
-                        </View>
-                      </View>
-                      <View className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-primary/15 shrink-0">
-                        <ExternalLink size={13} color={colors.primary} />
-                      </View>
-                    </TouchableOpacity>
-                  ) : null}
                 </View>
 
                 {currentModule ? (
                   <View className="gap-2.5">
                     <View className="flex-row items-center justify-between px-0.5">
                       <Text className="text-[11px] font-extrabold uppercase tracking-wider text-textTertiary">
-                        {isVi ? 'Kiểm tra & đánh giá chương' : 'Chapter assessments'}
+                        {isVi ? 'Tài liệu & kiểm tra chương' : 'Chapter materials & assessments'}
                       </Text>
                       <Text className="text-[11px] font-semibold text-textSecondary max-w-[55%]" numberOfLines={1}>
                         {currentModule.title}
                       </Text>
                     </View>
+
+                    {currentModule.theory_file_url ? (
+                      <TouchableOpacity
+                        className="flex-row items-center justify-between gap-3 bg-primarySoft/70 px-3.5 py-3 rounded-2xl border border-primary/20"
+                        onPress={() => {
+                          const url = resolveMediaUrl(currentModule.theory_file_url)
+                          if (url) {
+                            Linking.openURL(url).catch(() => {
+                              showToast({ message: t('courseLearn.cannotOpenDoc'), type: 'error' })
+                            })
+                          }
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <View className="flex-row items-center gap-3 flex-1 min-w-0">
+                          <View className="w-9 h-9 rounded-xl bg-primary/15 items-center justify-center shrink-0">
+                            <FileText size={17} color={colors.primary} />
+                          </View>
+                          <View className="flex-1 min-w-0">
+                            <Text className="text-xs font-extrabold text-primary" numberOfLines={1}>
+                              {currentModule.theory_file_name || t('courseLearn.viewTheoryDoc')}
+                            </Text>
+                            <Text className="text-[10.5px] font-medium text-textSecondary mt-0.5" numberOfLines={1}>
+                              {isVi ? 'Tài liệu lý thuyết tổng hợp của chương' : 'Chapter theory & study guide'}
+                            </Text>
+                          </View>
+                        </View>
+                        <View className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-primary/15 shrink-0">
+                          <ExternalLink size={13} color={colors.primary} />
+                        </View>
+                      </TouchableOpacity>
+                    ) : null}
 
                     <View className="flex-row gap-3">
                       <TouchableOpacity
@@ -969,10 +967,6 @@ export default function CourseLearnScreen() {
                       </TouchableOpacity>
                     </View>
                   </View>
-                ) : null}
-
-                {currentLesson?.questions?.length ? (
-                  <LessonPracticeQuiz key={currentLesson._id} questions={currentLesson.questions} />
                 ) : null}
               </View>
             ) : null}

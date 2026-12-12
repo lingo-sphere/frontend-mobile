@@ -292,32 +292,14 @@ export default function CourseExamScreen() {
       : undefined
     const rawRows: Array<Record<string, unknown>> = []
     if (targetModule) {
-      for (const lesson of targetModule.lessons || []) {
-        if (Array.isArray(lesson.questions)) {
-          for (const q of lesson.questions) {
-            rawRows.push(q as unknown as Record<string, unknown>)
-          }
-        }
-      }
-      if (rawRows.length === 0 && Array.isArray(targetModule.post_mini_questions)) {
+      if (Array.isArray(targetModule.post_mini_questions)) {
         rawRows.push(...targetModule.post_mini_questions)
       }
       if (rawRows.length === 0 && Array.isArray(targetModule.challenge_questions)) {
         rawRows.push(...targetModule.challenge_questions)
       }
-    } else {
-      for (const mod of modules) {
-        for (const lesson of mod.lessons || []) {
-          if (Array.isArray(lesson.questions)) {
-            for (const q of lesson.questions) {
-              rawRows.push(q as unknown as Record<string, unknown>)
-            }
-          }
-        }
-      }
-      if (rawRows.length === 0 && Array.isArray(course?.final_test_questions)) {
-        rawRows.push(...course.final_test_questions)
-      }
+    } else if (Array.isArray(course?.final_test_questions)) {
+      rawRows.push(...course.final_test_questions)
     }
     setSessionQuestions(assessmentQuestions(rawRows))
     setPassingScore(

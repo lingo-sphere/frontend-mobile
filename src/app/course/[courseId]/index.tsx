@@ -727,10 +727,7 @@ export default function CourseDetailScreen() {
                 return
               }
               const hasFinalQuestions = Boolean(
-                (Array.isArray(course?.final_test_questions) && course.final_test_questions.length > 0) ||
-                ((course?.curriculum || course?.modules || []).some((m) =>
-                  (m.lessons || []).some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0)
-                ))
+                Array.isArray(course?.final_test_questions) && course.final_test_questions.length > 0
               )
               if (!hasFinalQuestions) {
                 showToast({
@@ -895,12 +892,6 @@ export default function CourseDetailScreen() {
                 if (typeof rm.theory_file_url === 'string' && rm.theory_file_url) {
                   mats.push({ title: String(rm.theory_file_name || (isVi ? `Tài liệu chương ${idx + 1}` : `Chapter ${idx + 1} material`)), url: rm.theory_file_url, tag: isVi ? `Chương ${idx + 1}` : `Chapter ${idx + 1}` })
                 }
-                ;(m.lessons || []).forEach((l) => {
-                  const rl = l as unknown as Record<string, unknown>
-                  if (typeof rl.theory_file_url === 'string' && rl.theory_file_url) {
-                    mats.push({ title: String(rl.theory_file_name || l.title), url: rl.theory_file_url, tag: isVi ? 'Bài giảng' : 'Lesson' })
-                  }
-                })
               })
               if (!mats.length) {
                 return <Text className="text-xs text-textTertiary text-center py-4">{isVi ? 'Chưa có tài liệu đính kèm.' : 'No attached materials yet.'}</Text>
@@ -995,8 +986,7 @@ export default function CourseDetailScreen() {
                           return
                         }
                         const hasChallengeQuestions = Boolean(
-                          (Array.isArray(module.challenge_questions) && module.challenge_questions.length > 0) ||
-                          (lessons.some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
+                          Array.isArray(module.challenge_questions) && module.challenge_questions.length > 0
                         )
                         if (!hasChallengeQuestions) {
                           showToast({
@@ -1060,8 +1050,7 @@ export default function CourseDetailScreen() {
                           return
                         }
                         const hasPostMiniQuestions = Boolean(
-                          (Array.isArray(module.post_mini_questions) && module.post_mini_questions.length > 0) ||
-                          (lessons.some((l: Lesson) => Array.isArray(l.questions) && l.questions.length > 0))
+                          Array.isArray(module.post_mini_questions) && module.post_mini_questions.length > 0
                         )
                         if (!hasPostMiniQuestions) {
                           showToast({
