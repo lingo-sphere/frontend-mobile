@@ -1203,6 +1203,7 @@
     "stage5Action": "Enter Full Test Room"
   },
   "examHistory": {
+    "yourChoiceTag": "Your choice",
     "title": "Exam History",
     "subtitle": "Total {{count}} test attempts",
     "searchPlaceholder": "Search tests, exams...",
@@ -1290,7 +1291,11 @@
     "addShort": "Add to cart",
     "wishlistAdded": "Added to wishlist",
     "wishlistRemoved": "Removed from wishlist",
-    "wishlistError": "Failed to update wishlist"
+    "wishlistError": "Failed to update wishlist",
+    "trustSecure": "Secure",
+    "trustInstant": "Instant 24/7",
+    "trustLifetime": "Lifetime",
+    "selectedShort": "selected"
   },
   "paymentQr": {
     "expiresIn": "Expires in {{time}} (at {{at}})",
@@ -1318,6 +1323,12 @@
     "checkStatusError": "Unable to check payment status right now."
   },
   "wishlist": {
+    "statSaved": "Saved",
+    "statInCart": "In cart",
+    "statOwned": "Owned",
+    "inCartShort": "In cart",
+    "ownedHint": "You own this course",
+    "unownedCount": "{{count}} not purchased",
     "title": "Saved Courses",
     "savedCount": "{{count}} saved courses",
     "loading": "Loading wishlist...",
@@ -1433,6 +1444,7 @@
     "cannotConnectTutor": "Cannot connect to AI Tutor. Please try again."
   },
   "toeicExam": {
+    "stopAudio": "Stop audio",
     "historyTitle": "TOEIC Exam History",
     "historySubtitle": "{{count}} attempts",
     "highestScore": "Max score",
@@ -1661,6 +1673,12 @@
     "replyA11y": "Reply to message",
     "forwardA11y": "Forward message",
     "deleteA11y": "Delete message",
+    "actionReact": "React",
+    "actionReply": "Reply",
+    "actionPin": "Pin",
+    "actionUnpin": "Unpin",
+    "actionDelete": "Delete",
+    "sendA11y": "Send message",
     "messageRemoved": "Message has been removed",
     "defaultCommunityRoom": "Community Study Room",
     "onlineStudents": "{{count}} students online",

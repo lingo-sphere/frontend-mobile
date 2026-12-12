@@ -1203,6 +1203,7 @@
     "stage5Action": "Vào phòng thi Full Test"
   },
   "examHistory": {
+    "yourChoiceTag": "Bạn đã chọn",
     "title": "Lịch sử bài kiểm tra",
     "subtitle": "Tổng cộng {{count}} lượt làm bài",
     "searchPlaceholder": "Tìm bài kiểm tra, đề thi...",
@@ -1290,7 +1291,11 @@
     "addShort": "Thêm giỏ",
     "wishlistAdded": "Đã thêm vào danh sách yêu thích",
     "wishlistRemoved": "Đã xóa khỏi danh sách yêu thích",
-    "wishlistError": "Không thể cập nhật danh sách yêu thích"
+    "wishlistError": "Không thể cập nhật danh sách yêu thích",
+    "trustSecure": "Bảo mật",
+    "trustInstant": "Kích hoạt 24/7",
+    "trustLifetime": "Học trọn đời",
+    "selectedShort": "đã chọn"
   },
   "paymentQr": {
     "expiresIn": "Hết hạn sau {{time}} (lúc {{at}})",
@@ -1318,6 +1323,12 @@
     "checkStatusError": "Không thể kiểm tra trạng thái thanh toán lúc này."
   },
   "wishlist": {
+    "statSaved": "Đã lưu",
+    "statInCart": "Trong giỏ",
+    "statOwned": "Đã sở hữu",
+    "inCartShort": "Trong giỏ",
+    "ownedHint": "Bạn đã sở hữu khóa này",
+    "unownedCount": "{{count}} khóa chưa mua",
     "title": "Khóa học yêu thích",
     "savedCount": "{{count}} khóa học đã lưu",
     "loading": "Đang tải danh sách yêu thích...",
@@ -1433,6 +1444,7 @@
     "cannotConnectTutor": "Không thể kết nối đến Gia sư AI. Vui lòng thử lại."
   },
   "toeicExam": {
+    "stopAudio": "Dừng audio",
     "historyTitle": "Lịch sử thi TOEIC",
     "historySubtitle": "{{count}} lượt làm bài",
     "highestScore": "Điểm max",
@@ -1661,6 +1673,12 @@
     "replyA11y": "Trả lời tin nhắn",
     "forwardA11y": "Chuyển tiếp tin nhắn",
     "deleteA11y": "Xóa tin nhắn",
+    "actionReact": "Bày tỏ",
+    "actionReply": "Trả lời",
+    "actionPin": "Ghim",
+    "actionUnpin": "Bỏ ghim",
+    "actionDelete": "Xóa",
+    "sendA11y": "Gửi tin nhắn",
     "messageRemoved": "Tin nhắn đã bị gỡ bỏ",
     "defaultCommunityRoom": "Phòng học cộng đồng",
     "onlineStudents": "{{count}} học viên trực tuyến",

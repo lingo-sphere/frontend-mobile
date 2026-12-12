@@ -95,6 +95,8 @@ export default function CommunityScreen() {
   const [inputText, setInputText] = useState('')
   const [isKeyboardVisible, setIsKeyboardVisible] = useState(false)
   const [activeReaction, setActiveReaction] = useState<ActiveReactionState | null>(null)
+  // Tin đang được chạm chọn để hiện thanh thao tác (bày tỏ, trả lời, ghim, xóa)
+  const [selectedMessageId, setSelectedMessageId] = useState<string | null>(null)
   const [reactionDetailMessage, setReactionDetailMessage] = useState<ChatMessage | null>(null)
   const [isRoomInfoVisible, setIsRoomInfoVisible] = useState(false)
   const [isPickerVisible, setIsPickerVisible] = useState(false)
@@ -293,6 +295,7 @@ export default function CommunityScreen() {
     align: 'left' | 'right',
   ) => {
     const userReaction = item.reactions?.find((r) => r.user_ids?.includes(myUserId || ''))?.emoji
+    setSelectedMessageId(null)
     setActiveReaction({
       messageId: item._id,
       touchY: e.nativeEvent.pageY,
@@ -326,6 +329,7 @@ export default function CommunityScreen() {
         showSenderHeader={showSenderHeader}
         showAvatar={!isGroupedBelow}
         isGroupedBelow={isGroupedBelow}
+        isSelected={selectedMessageId === item._id}
         onReply={setReplyTo}
         onDelete={handleDeleteMessage}
         onPin={pinMessage}
@@ -335,7 +339,11 @@ export default function CommunityScreen() {
         onOpenReactionDetails={setReactionDetailMessage}
         onOpenImageViewer={handleOpenImageViewer}
         onPressBubble={() => {
-          if (activeReaction) setActiveReaction(null)
+          if (activeReaction) {
+            setActiveReaction(null)
+            return
+          }
+          setSelectedMessageId((prev) => (prev === item._id ? null : item._id))
         }}
       />
     )
@@ -397,8 +405,10 @@ export default function CommunityScreen() {
                 onEndReached={loadMoreMessages}
                 onEndReachedThreshold={0.2}
                 keyboardShouldPersistTaps="handled"
+                extraData={selectedMessageId}
                 onScrollBeginDrag={() => {
                   if (activeReaction) setActiveReaction(null)
+                  if (selectedMessageId) setSelectedMessageId(null)
                 }}
                 ListFooterComponent={
                   isLoadingMore ? (

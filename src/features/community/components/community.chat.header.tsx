@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronLeft, Info, MessagesSquare, Pin, RotateCw, X } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import type { ChatMessage, ChatRoom } from '@/features/community/types/community.types'
+import { GradientFill } from '@/components/ui/gradient.fill'
 
 export interface CommunityChatHeaderProps {
   room: ChatRoom | null
@@ -31,84 +32,113 @@ export function CommunityChatHeader({
   onRefresh,
 }: CommunityChatHeaderProps) {
   const { t } = useTranslation()
-  const { colors } = useTheme()
+  const { colors, isDark } = useTheme()
+
+  const statusColor = isConnected ? '#10B981' : '#F59E0B'
 
   return (
     <View>
       <View
-        className="flex-row items-center justify-between px-4 py-3 bg-surface border-b border-border"
+        className="flex-row items-center justify-between px-3.5 py-2.5 bg-surface"
         style={{
-          shadowColor: '#000000',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.06,
-          shadowRadius: 8,
-          elevation: 2,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
+          shadowColor: '#0F172A',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: isDark ? 0.3 : 0.05,
+          shadowRadius: 10,
+          elevation: 3,
         }}
       >
-        <View className="flex-row items-center gap-3 flex-1 mr-2">
+        <View className="flex-row items-center gap-2.5 flex-1 mr-2">
           <TouchableOpacity
             onPress={onBack}
-            className="w-9 h-9 rounded-full items-center justify-center bg-surfaceSubtle"
-            activeOpacity={0.75}
+            className="w-9 h-9 rounded-full items-center justify-center"
+            activeOpacity={0.7}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <ChevronLeft size={21} color={colors.textPrimary} strokeWidth={2.2} />
+            <ChevronLeft size={24} color={colors.textPrimary} strokeWidth={2.3} />
           </TouchableOpacity>
 
-          <View className="relative">
-            <View
-              className="w-10 h-10 rounded-2xl items-center justify-center"
-              style={{
-                backgroundColor: colors.primary,
-                shadowColor: colors.primary,
-                shadowOffset: { width: 0, height: 3 },
-                shadowOpacity: 0.25,
-                shadowRadius: 6,
-                elevation: 3,
-              }}
-            >
-              <MessagesSquare size={19} color="#ffffff" strokeWidth={2.1} />
-            </View>
-            <View
-              className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-surface ${
-                isConnected ? 'bg-emerald-500' : 'bg-amber-400'
-              }`}
-            />
-          </View>
-
-          <View className="flex-1">
-            <Text className="text-[15px] font-black text-textPrimary tracking-tight" numberOfLines={1}>
-              {room?.title || t('communityExtra.defaultCommunityRoom')}
-            </Text>
-            <View className="flex-row items-center gap-1.5 mt-0.5">
+          <TouchableOpacity
+            activeOpacity={onOpenRoomInfo ? 0.75 : 1}
+            onPress={onOpenRoomInfo}
+            disabled={!onOpenRoomInfo}
+            className="flex-row items-center gap-2.5 flex-1"
+          >
+            <View>
               <View
-                className={`w-1.5 h-1.5 rounded-full ${
-                  isConnected ? 'bg-emerald-500' : 'bg-amber-400'
-                }`}
+                className="w-11 h-11 rounded-full items-center justify-center overflow-hidden"
+                style={{
+                  shadowColor: '#4F46E5',
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.3,
+                  shadowRadius: 8,
+                  elevation: 3,
+                }}
+              >
+                <GradientFill colors={['#4F46E5', '#7C3AED', '#C026D3']} />
+                <MessagesSquare size={20} color="#ffffff" strokeWidth={2.1} />
+              </View>
+              <View
+                className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full"
+                style={{ backgroundColor: statusColor, borderWidth: 2.5, borderColor: colors.surface }}
               />
-              <Text className="text-[11px] text-textSecondary font-semibold" numberOfLines={1}>
-                {isConnected
-                  ? t('communityExtra.onlineStudents', { count: onlineCount })
-                  : t('communityExtra.reconnecting')}
-              </Text>
             </View>
-          </View>
+
+            <View className="flex-1">
+              <Text
+                className="text-[16px] font-black text-textPrimary"
+                style={{ letterSpacing: -0.3 }}
+                numberOfLines={1}
+              >
+                {room?.title || t('communityExtra.defaultCommunityRoom')}
+              </Text>
+              <View className="flex-row items-center gap-1 mt-0.5">
+                <View
+                  className="flex-row items-center gap-1 px-1.5 py-[1px] rounded-full"
+                  style={{
+                    backgroundColor: isConnected
+                      ? isDark
+                        ? 'rgba(16, 185, 129, 0.16)'
+                        : '#ECFDF5'
+                      : isDark
+                        ? 'rgba(245, 158, 11, 0.16)'
+                        : '#FFFBEB',
+                  }}
+                >
+                  <View className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: statusColor }} />
+                  <Text
+                    className="text-[11px] font-bold"
+                    style={{ color: isConnected ? '#059669' : '#D97706' }}
+                    numberOfLines={1}
+                  >
+                    {isConnected
+                      ? t('communityExtra.onlineStudents', { count: onlineCount })
+                      : t('communityExtra.reconnecting')}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          </TouchableOpacity>
         </View>
 
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row items-center gap-1.5">
           {onOpenRoomInfo ? (
             <TouchableOpacity
               onPress={onOpenRoomInfo}
-              className="w-9 h-9 rounded-full bg-surfaceSubtle items-center justify-center"
+              className="w-9 h-9 rounded-full items-center justify-center"
+              style={{ backgroundColor: colors.surfaceSubtle }}
               activeOpacity={0.75}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             >
-              <Info size={16} color={colors.textSecondary} strokeWidth={2.1} />
+              <Info size={17} color={colors.textSecondary} strokeWidth={2.1} />
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
             onPress={onRefresh}
-            className="w-9 h-9 rounded-full bg-surfaceSubtle items-center justify-center"
+            className="w-9 h-9 rounded-full items-center justify-center"
+            style={{ backgroundColor: colors.surfaceSubtle }}
             activeOpacity={0.75}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
@@ -118,9 +148,19 @@ export function CommunityChatHeader({
       </View>
 
       {pinnedMessages.length > 0 && (
-        <View className="mx-3 mt-2.5 bg-surface px-3.5 py-2.5 rounded-2xl border border-warning/30 flex-row items-center gap-2.5 shadow-2xs">
-          <View className="w-7 h-7 rounded-xl bg-warningSoft items-center justify-center border border-warning/25">
-            <Pin size={13} color="#D97706" strokeWidth={2.2} />
+        <View
+          className="mx-3 mt-2.5 bg-surface pl-2 pr-3 py-2 rounded-2xl flex-row items-center gap-2.5"
+          style={{
+            shadowColor: '#0F172A',
+            shadowOffset: { width: 0, height: 3 },
+            shadowOpacity: isDark ? 0.3 : 0.06,
+            shadowRadius: 8,
+            elevation: 2,
+          }}
+        >
+          <View className="w-1 self-stretch rounded-full bg-amber-400" />
+          <View className="w-8 h-8 rounded-xl bg-warningSoft items-center justify-center">
+            <Pin size={14} color="#D97706" strokeWidth={2.2} />
           </View>
           <View className="flex-1">
             <Text className="text-[11px] font-extrabold text-warning" numberOfLines={1}>

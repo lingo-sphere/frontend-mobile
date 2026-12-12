@@ -3,7 +3,7 @@ import { examScoreSummary, extractQuestionMediaUrls, isExamSkillAnswer } from '@
 import { CourseSkillFeedback } from '@/features/courses/components/course.skill.feedback'
 import type { CourseSkillSubmission } from '@/features/courses/services/course.service'
 // Màn hình xem lại chi tiết kết quả bài kiểm tra khóa học và bài thi TOEIC chuẩn ETS cho ứng dụng di động
-import { useState, useMemo, useRef, useCallback, type ComponentRef } from 'react'
+import { useState, useMemo, useRef, useCallback, useEffect, type ComponentRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -31,6 +31,7 @@ import {
   Check,
   X,
   Volume2,
+  Square,
   Headphones,
   BookOpen,
   MessageCircle,
@@ -53,6 +54,26 @@ interface NormalizedQuestion {
   explanation?: string
   imageUrl?: string
   audioUrl?: string
+}
+
+// Quy đổi đáp án (chỉ số, chữ cái hoặc nội dung) về key của phương án tương ứng
+function resolveOptionKey(
+  options: Array<{ key: string; text: string }>,
+  index: unknown,
+  value: unknown,
+): string | undefined {
+  if (typeof index === 'number' && index >= 0 && options[index]) return options[index].key
+  if (value === undefined || value === null) return undefined
+  const raw = String(value).trim()
+  if (!raw) return undefined
+  const upper = raw.toUpperCase()
+  const byKey = options.find((o) => o.key.toUpperCase() === upper)
+  if (byKey) return byKey.key
+  const lower = raw.toLowerCase()
+  const byText = options.find((o) => o.text.trim().toLowerCase() === lower)
+  if (byText) return byText.key
+  if (/^\d+$/.test(raw) && options[Number(raw)]) return options[Number(raw)].key
+  return upper.length === 1 ? upper : undefined
 }
 
 export default function ExamAttemptDetailScreen() {
@@ -79,13 +100,39 @@ export default function ExamAttemptDetailScreen() {
   const isExplicitCourse = explicitSource === 'COURSE' || attemptId.startsWith('att')
   const isExplicitToeic = explicitSource === 'TOEIC'
   const [filterStatus, setFilterStatus] = useState<'ALL' | 'CORRECT' | 'INCORRECT' | 'SKIPPED'>('ALL')
-  const { playUrl } = useImperativeAudioPlayer()
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView> | null>(null)
   const questionsContainerYRef = useRef(0)
   const questionOffsetsRef = useRef<Record<number, number>>({})
 
-  const handlePlayAudio = (url?: string) => {
+  const { playUrl, stop: stopAudio, isPlaying: isAudioPlaying, status: audioStatus } = useImperativeAudioPlayer()
+  // Câu đang phát audio; null khi không phát
+  const [playingQuestion, setPlayingQuestion] = useState<number | null>(null)
+  const audioStartedRef = useRef(false)
+
+  useEffect(() => {
+    if (playingQuestion === null) return
+    if (isAudioPlaying) {
+      audioStartedRef.current = true
+      return
+    }
+    // Đã từng phát mà giờ dừng (hết bài / lỗi) thì trả nút về trạng thái nghe
+    if (audioStartedRef.current || audioStatus.didJustFinish) {
+      audioStartedRef.current = false
+      setPlayingQuestion(null)
+    }
+  }, [isAudioPlaying, audioStatus.didJustFinish, playingQuestion])
+
+  const handleToggleAudio = (questionNumber: number, url?: string) => {
     if (!url) return
+    if (playingQuestion === questionNumber) {
+      stopAudio()
+      audioStartedRef.current = false
+      setPlayingQuestion(null)
+      return
+    }
+    stopAudio()
+    audioStartedRef.current = false
+    setPlayingQuestion(questionNumber)
     void playUrl(url)
   }
 
@@ -152,19 +199,10 @@ export default function ExamAttemptDetailScreen() {
           })
         }
 
-        let userAns: string | undefined = undefined
-        if (typeof qRecord.selected_option === 'string' && qRecord.selected_option.trim()) {
-          userAns = qRecord.selected_option.trim().toUpperCase()
-        } else if (typeof qRecord.selected_index === 'number' && qRecord.selected_index >= 0) {
-          userAns = letters[qRecord.selected_index] || String(qRecord.selected_index + 1)
-        }
-
-        let correctAns = 'A'
-        if (typeof qRecord.correct_answer === 'string' && qRecord.correct_answer.trim()) {
-          correctAns = qRecord.correct_answer.trim().toUpperCase()
-        } else if (typeof qRecord.correct_index === 'number' && qRecord.correct_index >= 0) {
-          correctAns = letters[qRecord.correct_index] || String(qRecord.correct_index + 1)
-        }
+        // Backend lưu selected_option là NỘI DUNG đáp án (không phải chữ cái) nên phải quy đổi về key A/B/C/D
+        const userAns = resolveOptionKey(formattedOptions, qRecord.selected_index, qRecord.selected_option)
+        const correctAns =
+          resolveOptionKey(formattedOptions, qRecord.correct_index, qRecord.correct_answer) || 'A'
 
         const isCorrect = typeof qRecord.is_correct === 'boolean'
           ? qRecord.is_correct
@@ -207,12 +245,9 @@ export default function ExamAttemptDetailScreen() {
               text: String(o.text_en || o.text || ''),
             }))
           : []
-        const correctAns = String(ans.correct_option || qObj.correct_option || 'A').toUpperCase()
-        const rawUserAns =
-          ans.selected_option !== undefined && ans.selected_option !== null
-            ? String(ans.selected_option).trim().toUpperCase()
-            : ''
-        const userAns = rawUserAns || undefined
+        const correctAns =
+          resolveOptionKey(options, undefined, ans.correct_option ?? qObj.correct_option) || 'A'
+        const userAns = resolveOptionKey(options, undefined, ans.selected_option)
         const isSkipped = !userAns
         const isCorrect =
           typeof ans.is_correct === 'boolean' ? ans.is_correct : Boolean(userAns && userAns === correctAns)
@@ -663,16 +698,74 @@ export default function ExamAttemptDetailScreen() {
                     </View>
                   ) : null}
 
-                  {q.audioUrl ? (
-                    <TouchableOpacity
-                      className="flex-row items-center bg-primarySoft px-3 py-1.5 rounded-xl border border-primary/20 gap-1.5 self-start mb-3"
-                      onPress={() => handlePlayAudio(q.audioUrl)}
-                      activeOpacity={0.7}
+                  {q.audioUrl ? (() => {
+                    const isThisPlaying = playingQuestion === q.questionNumber
+                    const duration = audioStatus.duration || 0
+                    const progress =
+                      isThisPlaying && duration > 0 ? Math.min(1, (audioStatus.currentTime || 0) / duration) : 0
+                    return (
+                      <TouchableOpacity
+                        className={`flex-row items-center px-3 py-2 rounded-xl border gap-2 self-start mb-3 overflow-hidden ${
+                          isThisPlaying ? 'bg-primary border-primary' : 'bg-primarySoft border-primary/20'
+                        }`}
+                        onPress={() => handleToggleAudio(q.questionNumber, q.audioUrl)}
+                        activeOpacity={0.75}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          isThisPlaying ? t('toeicExam.stopAudio') : t('toeicExam.listenQuestionAudio')
+                        }
+                      >
+                        {isThisPlaying ? (
+                          <View
+                            pointerEvents="none"
+                            style={{
+                              position: 'absolute',
+                              left: 0,
+                              top: 0,
+                              bottom: 0,
+                              width: `${progress * 100}%`,
+                              backgroundColor: 'rgba(255, 255, 255, 0.18)',
+                            }}
+                          />
+                        ) : null}
+                        {isThisPlaying ? (
+                          <Square size={13} color="#FFFFFF" fill="#FFFFFF" />
+                        ) : (
+                          <Volume2 size={15} color={colors.primary} />
+                        )}
+                        <Text className={`text-xs font-bold ${isThisPlaying ? 'text-white' : 'text-primary'}`}>
+                          {isThisPlaying ? t('toeicExam.stopAudio') : t('toeicExam.listenQuestionAudio')}
+                        </Text>
+                      </TouchableOpacity>
+                    )
+                  })() : null}
+
+                  <View className="flex-row flex-wrap items-center gap-2 mb-3">
+                    <View
+                      className={`flex-row items-center gap-1 px-2.5 py-1 rounded-lg border ${
+                        q.isSkipped
+                          ? 'bg-surfaceSubtle border-border'
+                          : q.isCorrect
+                            ? 'bg-successSoft border-success/30'
+                            : 'bg-errorSoft border-error/30'
+                      }`}
                     >
-                      <Volume2 size={15} color={colors.primary} />
-                      <Text className="text-xs font-bold text-primary">{t('toeicExam.listenQuestionAudio')}</Text>
-                    </TouchableOpacity>
-                  ) : null}
+                      <Text className="text-[11px] font-semibold text-textSecondary">{t('toeic.yourAnswer')}:</Text>
+                      <Text
+                        className={`text-[11px] font-black ${
+                          q.isSkipped ? 'text-textSecondary' : q.isCorrect ? 'text-success' : 'text-error'
+                        }`}
+                      >
+                        {q.selectedKey || t('toeic.notAnswered')}
+                      </Text>
+                    </View>
+                    {!q.isCorrect ? (
+                      <View className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg border bg-successSoft border-success/30">
+                        <Text className="text-[11px] font-semibold text-textSecondary">{t('toeic.correctAnswer')}:</Text>
+                        <Text className="text-[11px] font-black text-success">{q.correctKey}</Text>
+                      </View>
+                    ) : null}
+                  </View>
 
                   <View className="gap-2 mb-3">
                     {q.options.map((opt) => {
@@ -704,9 +797,18 @@ export default function ExamAttemptDetailScreen() {
                           <View className={`w-6 h-6 rounded-lg items-center justify-center mr-2.5 ${badgeContainerStyle}`}>
                             <Text className={`text-[11px] font-black ${badgeTextStyle}`}>{opt.key}</Text>
                           </View>
-                          <Text className={`flex-1 text-xs ${textStyle}`}>
-                            {opt.text}
-                          </Text>
+                          <View className="flex-1">
+                            <Text className={`text-xs ${textStyle}`}>{opt.text}</Text>
+                            {isUserChoice ? (
+                              <Text
+                                className={`text-[10px] font-black mt-0.5 ${
+                                  q.isCorrect ? 'text-success' : 'text-error'
+                                }`}
+                              >
+                                {t('examHistory.yourChoiceTag')}
+                              </Text>
+                            ) : null}
+                          </View>
                           {isCorrectAnswer ? (
                             <CheckCircle2 size={16} color={colors.success} />
                           ) : isUserChoice && !q.isCorrect ? (

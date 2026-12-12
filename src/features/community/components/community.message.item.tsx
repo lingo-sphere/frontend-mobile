@@ -1,4 +1,5 @@
-// Component hiển thị từng tin nhắn cộng đồng có gom nhóm người gửi, reaction badge gọn gàng và các nút thao tác hiện đại
+// Tin nhắn cộng đồng: bong bóng gradient cho tin của mình, gom nhóm người gửi, reaction badge và thanh thao tác chỉ hiện khi chạm vào tin
+import type { ReactNode } from 'react'
 import { View, Text, TouchableOpacity, type GestureResponderEvent } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { Image as ExpoImage } from 'expo-image'
@@ -13,27 +14,31 @@ import {
   Trash2,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
+import { useTheme } from '@/contexts/theme.context'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import type { ChatMessage } from '@/features/community/types/community.types'
 import { CommunityImageGrid } from '@/features/community/components/community.image.grid'
+import { GradientFill } from '@/components/ui/gradient.fill'
 
-const AVATAR_PALETTE = [
-  '#2B35CE',
-  '#4F46E5',
-  '#0284C7',
-  '#7C3AED',
-  '#D97706',
-  '#E11D48',
-  '#0D9488',
-  '#2563EB',
+const MY_BUBBLE_GRADIENT = ['#4F46E5', '#6D28D9']
+
+const AVATAR_GRADIENTS: [string, string][] = [
+  ['#4F46E5', '#7C3AED'],
+  ['#0284C7', '#06B6D4'],
+  ['#D97706', '#F43F5E'],
+  ['#E11D48', '#DB2777'],
+  ['#0D9488', '#10B981'],
+  ['#2563EB', '#4F46E5'],
+  ['#7C3AED', '#C026D3'],
+  ['#EA580C', '#F59E0B'],
 ]
 
-function getAvatarBg(key: string): string {
+function getAvatarGradient(key: string): [string, string] {
   let hash = 0
   for (let i = 0; i < key.length; i++) {
     hash = (hash << 5) - hash + key.charCodeAt(i)
   }
-  return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length]
+  return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length]
 }
 
 export interface CommunityMessageItemProps {
@@ -46,6 +51,8 @@ export interface CommunityMessageItemProps {
   showSenderHeader: boolean
   showAvatar: boolean
   isGroupedBelow: boolean
+  /** Tin đang được chọn: hiện thanh thao tác bên dưới bong bóng */
+  isSelected?: boolean
   onReply: (item: ChatMessage) => void
   onDelete: (messageId: string) => void
   onPin?: (messageId: string) => void
@@ -61,33 +68,60 @@ function SenderRoleBadge({ badge, studentLabel }: { badge: string; studentLabel:
   switch (badge) {
     case 'ADMIN':
       return (
-        <View className="flex-row items-center bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200/80 gap-1">
-          <Crown size={10} color="#E11D48" strokeWidth={2.2} />
-          <Text className="text-[10px] font-black text-rose-600 tracking-wide">ADMIN</Text>
+        <View className="flex-row items-center bg-rose-50 px-1.5 py-0.5 rounded-md gap-1">
+          <Crown size={9} color="#E11D48" strokeWidth={2.4} />
+          <Text className="text-[9px] font-black text-rose-600 tracking-wider">ADMIN</Text>
         </View>
       )
     case 'MODERATOR':
       return (
-        <View className="flex-row items-center bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200/80 gap-1">
-          <ShieldCheck size={10} color="#4F46E5" strokeWidth={2.2} />
-          <Text className="text-[10px] font-black text-indigo-600 tracking-wide">MOD</Text>
+        <View className="flex-row items-center bg-indigo-50 px-1.5 py-0.5 rounded-md gap-1">
+          <ShieldCheck size={9} color="#4F46E5" strokeWidth={2.4} />
+          <Text className="text-[9px] font-black text-indigo-600 tracking-wider">MOD</Text>
         </View>
       )
     case 'PRO':
       return (
-        <View className="flex-row items-center bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/80 gap-1">
-          <Sparkles size={10} color="#D97706" strokeWidth={2.2} />
-          <Text className="text-[10px] font-black text-amber-700 tracking-wide">VIP PRO</Text>
+        <View className="flex-row items-center bg-amber-50 px-1.5 py-0.5 rounded-md gap-1">
+          <Sparkles size={9} color="#D97706" strokeWidth={2.4} />
+          <Text className="text-[9px] font-black text-amber-700 tracking-wider">VIP PRO</Text>
         </View>
       )
     default:
       return (
-        <View className="flex-row items-center bg-indigo-50/80 px-2 py-0.5 rounded-full border border-indigo-100 gap-1">
-          <GraduationCap size={10} color={theme.colors.primary} strokeWidth={2.2} />
-          <Text className="text-[10px] font-bold text-primary">{studentLabel}</Text>
+        <View className="flex-row items-center px-1 gap-0.5">
+          <GraduationCap size={10} color={theme.colors.textTertiary} strokeWidth={2.2} />
+          <Text className="text-[10px] font-semibold text-textTertiary">{studentLabel}</Text>
         </View>
       )
   }
+}
+
+function ActionChip({
+  icon,
+  label,
+  tone = 'default',
+  onPress,
+}: {
+  icon: ReactNode
+  label: string
+  tone?: 'default' | 'danger' | 'warning'
+  onPress: (e: GestureResponderEvent) => void
+}) {
+  const textClass =
+    tone === 'danger' ? 'text-rose-600' : tone === 'warning' ? 'text-amber-600' : 'text-textSecondary'
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityLabel={label}
+      hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
+      className="flex-row items-center gap-1 px-2.5 py-1.5 rounded-full"
+    >
+      {icon}
+      <Text className={`text-[11px] font-bold ${textClass}`}>{label}</Text>
+    </TouchableOpacity>
+  )
 }
 
 export function CommunityMessageItem({
@@ -100,6 +134,7 @@ export function CommunityMessageItem({
   showSenderHeader,
   showAvatar,
   isGroupedBelow,
+  isSelected = false,
   onReply,
   onDelete,
   onPin,
@@ -111,9 +146,10 @@ export function CommunityMessageItem({
   onPressBubble,
 }: CommunityMessageItemProps) {
   const { t } = useTranslation()
+  const { colors, isDark } = useTheme()
 
   const avatarInitial = item.sender_name ? item.sender_name.charAt(0).toUpperCase() : 'U'
-  const avatarBg = getAvatarBg(item.sender_id || item.sender_name)
+  const avatarGradient = getAvatarGradient(item.sender_id || item.sender_name || 'U')
 
   const hasAttachments = Boolean(item.attachments && item.attachments.length > 0)
   const hasContent = Boolean(item.content && item.content.trim())
@@ -133,78 +169,217 @@ export function CommunityMessageItem({
   const canDelete = !item.is_deleted && (isMe || canDeleteOthers)
   const align: 'left' | 'right' = isMe ? 'right' : 'left'
 
-  const bubbleRadius = isMe
-    ? showSenderHeader
-      ? 'rounded-[22px] rounded-br-md'
-      : 'rounded-[22px] rounded-tr-md rounded-br-md'
-    : showSenderHeader
-      ? 'rounded-[22px] rounded-bl-md'
-      : 'rounded-[22px] rounded-tl-md rounded-bl-md'
+  // Bo góc kiểu iMessage: góc phía người gửi nhỏ lại khi tin nằm giữa nhóm
+  const big = 22
+  const small = 6
+  const bubbleShape = isMe
+    ? {
+        borderTopLeftRadius: big,
+        borderBottomLeftRadius: big,
+        borderTopRightRadius: showSenderHeader ? big : small,
+        borderBottomRightRadius: isGroupedBelow ? small : big,
+      }
+    : {
+        borderTopRightRadius: big,
+        borderBottomRightRadius: big,
+        borderTopLeftRadius: showSenderHeader ? big : small,
+        borderBottomLeftRadius: isGroupedBelow ? small : big,
+      }
 
-  const actionButtons = !item.is_deleted ? (
-    <View className="flex-row items-center gap-1 self-center">
-      <TouchableOpacity
-        onPress={(e) => onOpenReactionPicker(item, e, align)}
-        className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-border"
-        hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-        activeOpacity={0.7}
-      >
-        <SmilePlus size={13} color="#64748B" strokeWidth={2} />
-      </TouchableOpacity>
+  const bubbleShadow = isMe
+    ? {
+        shadowColor: '#4F46E5',
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: isDark ? 0.4 : 0.22,
+        shadowRadius: 10,
+        elevation: 3,
+      }
+    : {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: isDark ? 0.3 : 0.06,
+        shadowRadius: 6,
+        elevation: 1,
+      }
 
-      <TouchableOpacity
-        onPress={() => onReply(item)}
-        className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-border"
-        hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-        activeOpacity={0.7}
-        accessibilityLabel={t('communityExtra.replyA11y')}
-      >
-        <CornerUpLeft size={13} color="#64748B" strokeWidth={2.1} />
-      </TouchableOpacity>
+  const bubbleBg = isMe ? undefined : isDark ? colors.surface : '#FFFFFF'
+  const timeColor = isMe ? 'rgba(255, 255, 255, 0.72)' : colors.textTertiary
 
-      {canPin && (onPin || onUnpin) ? (
-        <TouchableOpacity
-          onPress={() => (item.is_pinned ? onUnpin?.(item._id) : onPin?.(item._id))}
-          className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-border"
-          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-          activeOpacity={0.7}
-          accessibilityLabel={item.is_pinned ? 'Unpin' : 'Pin'}
-        >
-          <Pin size={13} color={item.is_pinned ? '#D97706' : '#64748B'} strokeWidth={2} />
-        </TouchableOpacity>
-      ) : null}
-
-      {canDelete ? (
-        <TouchableOpacity
-          onPress={() => onDelete(item._id)}
-          className="w-7 h-7 rounded-full bg-surface items-center justify-center border border-border"
-          hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-          activeOpacity={0.7}
-          accessibilityLabel={t('communityExtra.deleteA11y')}
-        >
-          <Trash2 size={13} color="#E11D48" strokeWidth={2} />
-        </TouchableOpacity>
-      ) : null}
+  const timeRow = (
+    <View className={`flex-row items-center gap-1 ${isMe ? 'justify-end' : 'justify-start'}`}>
+      {item.is_pinned ? <Pin size={10} color={isMe ? '#FDE68A' : '#D97706'} /> : null}
+      <Text style={{ fontSize: 10, fontWeight: '600', color: timeColor }}>{timeText}</Text>
     </View>
-  ) : null
+  )
+
+  const actionBar =
+    isSelected && !item.is_deleted ? (
+      <View
+        className={`flex-row items-center mt-1.5 rounded-full border border-border ${isMe ? 'self-end' : 'self-start'}`}
+        style={{
+          backgroundColor: isDark ? colors.surface : '#FFFFFF',
+          paddingHorizontal: 2,
+          shadowColor: '#0F172A',
+          shadowOffset: { width: 0, height: 3 },
+          shadowOpacity: isDark ? 0.3 : 0.08,
+          shadowRadius: 8,
+          elevation: 3,
+        }}
+      >
+        <ActionChip
+          icon={<SmilePlus size={13} color={colors.textSecondary} strokeWidth={2.1} />}
+          label={t('communityExtra.actionReact')}
+          onPress={(e) => onOpenReactionPicker(item, e, align)}
+        />
+        <ActionChip
+          icon={<CornerUpLeft size={13} color={colors.textSecondary} strokeWidth={2.1} />}
+          label={t('communityExtra.actionReply')}
+          onPress={() => {
+            onReply(item)
+            onPressBubble()
+          }}
+        />
+        {canPin && (onPin || onUnpin) ? (
+          <ActionChip
+            icon={<Pin size={13} color="#D97706" strokeWidth={2.1} />}
+            label={item.is_pinned ? t('communityExtra.actionUnpin') : t('communityExtra.actionPin')}
+            tone="warning"
+            onPress={() => {
+              if (item.is_pinned) onUnpin?.(item._id)
+              else onPin?.(item._id)
+              onPressBubble()
+            }}
+          />
+        ) : null}
+        {canDelete ? (
+          <ActionChip
+            icon={<Trash2 size={13} color="#E11D48" strokeWidth={2.1} />}
+            label={t('communityExtra.actionDelete')}
+            tone="danger"
+            onPress={() => {
+              onDelete(item._id)
+              onPressBubble()
+            }}
+          />
+        ) : null}
+      </View>
+    ) : null
+
+  const renderBubbleBody = () => {
+    if (item.is_deleted) {
+      return (
+        <View
+          className="px-3.5 py-2.5 border border-dashed border-border"
+          style={{ borderRadius: big, backgroundColor: 'transparent' }}
+        >
+          <Text className="text-xs italic text-textTertiary">{t('communityExtra.messageRemoved')}</Text>
+        </View>
+      )
+    }
+
+    if (isImageOnly) {
+      return (
+        <View
+          className="overflow-hidden"
+          style={[{ borderRadius: 20, opacity: isSelected ? 0.9 : 1 }, bubbleShadow]}
+        >
+          <CommunityImageGrid
+            attachments={item.attachments || []}
+            onPressImage={(imgIdx) => onOpenImageViewer(item.attachments || [], imgIdx)}
+            onLongPress={(e) => onOpenReactionPicker(item, e, align)}
+          />
+          <TouchableOpacity
+            onPress={onPressBubble}
+            activeOpacity={0.8}
+            className="absolute bottom-2 right-2 bg-black/55 px-2 py-0.5 rounded-full flex-row items-center gap-1"
+          >
+            {item.is_pinned ? <Pin size={9} color="#FBBF24" /> : null}
+            <Text className="text-[10px] text-white font-semibold">{timeText}</Text>
+          </TouchableOpacity>
+        </View>
+      )
+    }
+
+    return (
+      <View style={[bubbleShape, bubbleShadow, { backgroundColor: bubbleBg }]}>
+        <TouchableOpacity
+          activeOpacity={0.9}
+          delayLongPress={260}
+          onLongPress={(e) => onOpenReactionPicker(item, e, align)}
+          onPress={onPressBubble}
+          style={[
+            bubbleShape,
+            {
+              overflow: 'hidden',
+              minWidth: 64,
+              borderWidth: !isMe && isSelected ? 1.5 : 0,
+              borderColor: colors.primary,
+            },
+          ]}
+        >
+          {isMe ? (
+            <GradientFill colors={isSelected ? ['#4338CA', '#5B21B6'] : MY_BUBBLE_GRADIENT} />
+          ) : null}
+
+          {hasAttachments ? (
+            <>
+              <View className="px-3.5 pt-2.5 pb-1.5">
+                <Text
+                  style={{
+                    fontSize: 15,
+                    lineHeight: 21,
+                    color: isMe ? '#FFFFFF' : colors.textPrimary,
+                  }}
+                >
+                  {item.content}
+                </Text>
+              </View>
+              <View className="px-1.5">
+                <CommunityImageGrid
+                  attachments={item.attachments || []}
+                  onPressImage={(imgIdx) => onOpenImageViewer(item.attachments || [], imgIdx)}
+                  onLongPress={(e) => onOpenReactionPicker(item, e, align)}
+                />
+              </View>
+              <View className="px-3.5 pt-1 pb-2">{timeRow}</View>
+            </>
+          ) : (
+            <View className="px-3.5 pt-2 pb-1.5">
+              <Text
+                style={{
+                  fontSize: 15,
+                  lineHeight: 21,
+                  color: isMe ? '#FFFFFF' : colors.textPrimary,
+                }}
+              >
+                {item.content}
+              </Text>
+              <View className="mt-0.5">{timeRow}</View>
+            </View>
+          )}
+        </TouchableOpacity>
+      </View>
+    )
+  }
 
   return (
-    <View className={hasReactions ? 'mb-5' : isGroupedBelow ? 'mb-1.5' : 'mb-3.5'}>
+    <View className={hasReactions ? 'mb-5' : isGroupedBelow ? 'mb-1' : 'mb-3'}>
       {dateLabel ? (
-        <View className="flex-row items-center my-4 px-2 gap-3">
-          <View className="flex-1 h-[1px] bg-border" />
-          <View className="bg-surface px-3 py-1 rounded-full border border-border shadow-2xs">
-            <Text className="text-[11px] font-bold text-textSecondary">{dateLabel}</Text>
+        <View className="items-center my-4">
+          <View
+            className="px-3 py-1 rounded-full"
+            style={{ backgroundColor: isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(15, 23, 42, 0.06)' }}
+          >
+            <Text className="text-[11px] font-bold text-textSecondary tracking-wide">{dateLabel}</Text>
           </View>
-          <View className="flex-1 h-[1px] bg-border" />
         </View>
       ) : null}
 
       <View className={`flex-row items-end ${isMe ? 'justify-end' : 'justify-start'}`}>
         {!isMe ? (
-          <View className="w-8 mr-2">
+          <View className="w-8 mr-2" style={{ marginBottom: hasReactions ? 0 : 1 }}>
             {showAvatar ? (
-              <View className="w-8 h-8 rounded-full overflow-hidden border border-border shadow-2xs">
+              <View className="w-8 h-8 rounded-full overflow-hidden items-center justify-center">
                 {item.sender_avatar ? (
                   <ExpoImage
                     source={{ uri: resolveMediaUrl(item.sender_avatar) }}
@@ -213,12 +388,10 @@ export function CommunityMessageItem({
                     cachePolicy="memory-disk"
                   />
                 ) : (
-                  <View
-                    className="w-full h-full items-center justify-center"
-                    style={{ backgroundColor: avatarBg }}
-                  >
+                  <>
+                    <GradientFill colors={avatarGradient} />
                     <Text className="text-xs font-black text-white">{avatarInitial}</Text>
-                  </View>
+                  </>
                 )}
               </View>
             ) : null}
@@ -227,8 +400,8 @@ export function CommunityMessageItem({
 
         <View className={`flex-1 ${isMe ? 'items-end' : 'items-start'}`}>
           {!isMe && showSenderHeader ? (
-            <View className="flex-row items-center gap-1.5 mb-1.5 ml-1">
-              <Text className="text-xs font-extrabold text-textPrimary tracking-tight">
+            <View className="flex-row items-center gap-1.5 mb-1 ml-2">
+              <Text className="text-[12px] font-extrabold text-textPrimary tracking-tight">
                 {item.sender_name}
               </Text>
               <SenderRoleBadge
@@ -240,208 +413,71 @@ export function CommunityMessageItem({
 
           {item.reply_to ? (
             <View
-              className={`max-w-[78%] px-3 py-1.5 rounded-2xl mb-1 border-l-[3px] flex-row items-center gap-1.5 ${
-                isMe
-                  ? 'bg-primarySoft border-primary self-end'
-                  : 'bg-surfaceSubtle border-textTertiary self-start'
+              className={`max-w-[78%] flex-row items-stretch gap-2 mb-1 px-3 py-1.5 rounded-2xl ${
+                isMe ? 'self-end' : 'self-start'
               }`}
+              style={{ backgroundColor: isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(79, 70, 229, 0.07)' }}
             >
-              <CornerUpLeft size={11} color={isMe ? theme.colors.primary : '#64748B'} />
-              <View className="flex-1">
-                <Text
-                  className={`text-[11px] font-extrabold ${
-                    isMe ? 'text-primary' : 'text-textPrimary'
-                  }`}
-                  numberOfLines={1}
-                >
-                  {item.reply_to.sender_name}
-                </Text>
-                <Text className="text-[11px] text-textSecondary" numberOfLines={1}>
+              <View className="w-[3px] rounded-full" style={{ backgroundColor: colors.primary }} />
+              <View className="flex-shrink">
+                <View className="flex-row items-center gap-1">
+                  <CornerUpLeft size={10} color={colors.primary} strokeWidth={2.4} />
+                  <Text className="text-[11px] font-extrabold text-primary" numberOfLines={1}>
+                    {item.reply_to.sender_name}
+                  </Text>
+                </View>
+                <Text className="text-[11.5px] text-textSecondary" numberOfLines={1}>
                   {item.reply_to.content}
                 </Text>
               </View>
             </View>
           ) : null}
 
-          <View
-            className={`flex-row items-center gap-2 ${
-              isMe ? 'justify-end' : 'justify-start'
-            }`}
-          >
-            {isMe ? actionButtons : null}
+          <View className="relative max-w-[78%]">
+            {renderBubbleBody()}
 
-            <View className="relative max-w-[76%]">
-              {item.is_deleted ? (
-                <View className="px-3.5 py-2.5 bg-surfaceSubtle rounded-2xl border border-border">
-                  <Text className="text-xs italic text-textTertiary">
-                    {t('communityExtra.messageRemoved')}
-                  </Text>
+            {!item.is_deleted && hasReactions ? (
+              <TouchableOpacity
+                onPress={() => (onOpenReactionDetails ? onOpenReactionDetails(item) : onQuickLike(item))}
+                onLongPress={(e) => onOpenReactionPicker(item, e, align)}
+                delayLongPress={240}
+                activeOpacity={0.8}
+                hitSlop={{ top: 6, bottom: 8, left: 6, right: 6 }}
+                className={`absolute -bottom-3.5 ${isMe ? 'right-3' : 'left-3'} rounded-full px-1.5 py-0.5 flex-row items-center gap-1 z-20`}
+                style={{
+                  backgroundColor: userReaction
+                    ? isDark
+                      ? '#312E81'
+                      : '#EEF2FF'
+                    : isDark
+                      ? colors.surface
+                      : '#FFFFFF',
+                  borderWidth: 2,
+                  borderColor: isDark ? colors.background : '#F3F5FA',
+                  shadowColor: '#000000',
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.1,
+                  shadowRadius: 4,
+                  elevation: 2,
+                }}
+              >
+                <View className="flex-row items-center">
+                  {topEmojis.map((emoji) => (
+                    <Text key={emoji} style={{ fontSize: 13, lineHeight: 18, includeFontPadding: false }}>
+                      {emoji}
+                    </Text>
+                  ))}
                 </View>
-              ) : isImageOnly ? (
-                <View className="relative overflow-hidden rounded-2xl border border-border shadow-xs">
-                  <CommunityImageGrid
-                    attachments={item.attachments || []}
-                    onPressImage={(imgIdx) => onOpenImageViewer(item.attachments || [], imgIdx)}
-                    onLongPress={(e) => onOpenReactionPicker(item, e, align)}
-                  />
-                  <View className="absolute bottom-2 right-2 bg-black/55 px-2 py-0.5 rounded-full flex-row items-center gap-1">
-                    <Text className="text-[10px] text-white font-semibold">{timeText}</Text>
-                    {item.is_pinned ? <Pin size={9} color="#FBBF24" /> : null}
-                  </View>
-                </View>
-              ) : hasAttachments && hasContent ? (
-                <TouchableOpacity
-                  activeOpacity={0.92}
-                  delayLongPress={260}
-                  onLongPress={(e) => onOpenReactionPicker(item, e, align)}
-                  onPress={onPressBubble}
-                  className={`overflow-hidden ${bubbleRadius} ${
-                    isMe ? 'bg-primary' : 'bg-surface border border-border'
-                  }`}
-                  style={
-                    isMe
-                      ? {
-                          shadowColor: theme.colors.primary,
-                          shadowOffset: { width: 0, height: 3 },
-                          shadowOpacity: 0.18,
-                          shadowRadius: 8,
-                          elevation: 2,
-                        }
-                      : {
-                          shadowColor: '#000000',
-                          shadowOffset: { width: 0, height: 1 },
-                          shadowOpacity: 0.06,
-                          shadowRadius: 4,
-                          elevation: 1,
-                        }
-                  }
+                <Text
+                  className={`text-[11px] font-extrabold ${userReaction ? 'text-primary' : 'text-textSecondary'}`}
                 >
-                  <View className="px-3.5 pt-3 pb-2">
-                    <Text
-                      className={`text-[15px] leading-[22px] ${
-                        isMe ? 'text-white' : 'text-textPrimary'
-                      }`}
-                    >
-                      {item.content}
-                    </Text>
-                  </View>
-
-                  <View className="px-2 pb-2">
-                    <CommunityImageGrid
-                      attachments={item.attachments || []}
-                      onPressImage={(imgIdx) => onOpenImageViewer(item.attachments || [], imgIdx)}
-                      onLongPress={(e) => onOpenReactionPicker(item, e, align)}
-                    />
-                  </View>
-
-                  <View
-                    className={`flex-row items-center gap-1 px-3.5 pb-2.5 ${
-                      isMe ? 'justify-end' : 'justify-start'
-                    }`}
-                  >
-                    <Text className={`text-[10px] font-medium ${isMe ? 'text-indigo-200' : 'text-textTertiary'}`}>
-                      {timeText}
-                    </Text>
-                    {item.is_pinned ? (
-                      <Pin size={10} color={isMe ? '#FDE68A' : '#D97706'} />
-                    ) : null}
-                  </View>
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity
-                  activeOpacity={0.92}
-                  delayLongPress={260}
-                  onLongPress={(e) => onOpenReactionPicker(item, e, align)}
-                  onPress={onPressBubble}
-                  className={`px-4 py-2.5 min-w-[68px] ${bubbleRadius} ${
-                    isMe ? 'bg-primary' : 'bg-surface border border-border'
-                  }`}
-                  style={
-                    isMe
-                      ? {
-                          shadowColor: theme.colors.primary,
-                          shadowOffset: { width: 0, height: 3 },
-                          shadowOpacity: 0.18,
-                          shadowRadius: 8,
-                          elevation: 2,
-                        }
-                      : {
-                          shadowColor: '#000000',
-                          shadowOffset: { width: 0, height: 1 },
-                          shadowOpacity: 0.06,
-                          shadowRadius: 4,
-                          elevation: 1,
-                        }
-                  }
-                >
-                  <Text
-                    className={`text-[15px] leading-[22px] ${
-                      isMe ? 'text-white' : 'text-textPrimary'
-                    }`}
-                  >
-                    {item.content}
-                  </Text>
-
-                  <View
-                    className={`flex-row items-center gap-1 mt-1 ${
-                      isMe ? 'justify-end' : 'justify-start'
-                    }`}
-                  >
-                    <Text className={`text-[10px] font-medium ${isMe ? 'text-indigo-200' : 'text-textTertiary'}`}>
-                      {timeText}
-                    </Text>
-                    {item.is_pinned ? (
-                      <Pin size={10} color={isMe ? '#FDE68A' : '#D97706'} />
-                    ) : null}
-                  </View>
-                </TouchableOpacity>
-              )}
-
-              {!item.is_deleted && hasReactions ? (
-                <TouchableOpacity
-                  onPress={() => (onOpenReactionDetails ? onOpenReactionDetails(item) : onQuickLike(item))}
-                  onLongPress={(e) => onOpenReactionPicker(item, e, align)}
-                  delayLongPress={240}
-                  activeOpacity={0.8}
-                  hitSlop={{ top: 6, bottom: 8, left: 6, right: 6 }}
-                  className={`absolute -bottom-3.5 ${
-                    isMe ? 'right-2' : 'left-2'
-                  } rounded-full px-2 py-0.5 border flex-row items-center gap-1 z-20 ${
-                    userReaction
-                      ? 'bg-primarySoft border-primary/40'
-                      : 'bg-surface border-border'
-                  }`}
-                  style={{
-                    shadowColor: '#000000',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.08,
-                    shadowRadius: 4,
-                    elevation: 2,
-                  }}
-                >
-                  <View className="flex-row items-center">
-                    {topEmojis.map((emoji) => (
-                      <Text
-                        key={emoji}
-                        style={{ fontSize: 13, lineHeight: 18, includeFontPadding: false }}
-                      >
-                        {emoji}
-                      </Text>
-                    ))}
-                  </View>
-                  <Text
-                    className={`text-[11px] font-extrabold ${
-                      userReaction ? 'text-primary' : 'text-textPrimary'
-                    }`}
-                  >
-                    {totalReactionCount}
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
-
-            {!isMe ? actionButtons : null}
+                  {totalReactionCount}
+                </Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
+
+          {actionBar ? <View className={hasReactions ? 'mt-3' : ''}>{actionBar}</View> : null}
         </View>
       </View>
     </View>

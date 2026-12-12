@@ -13,6 +13,7 @@ import { useAddToCartWithFly } from '@/features/cart/hooks/use.add.to.cart.with.
 import { filterRecommendedCourses } from '@/features/cart/lib/cart.display'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { GradientFill } from '@/components/ui/gradient.fill'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 import type { Course } from '@/types/api.types'
 
@@ -82,19 +83,48 @@ export function CartRecommendedSection({
   }
 
   return (
-    <View style={{ marginTop: 6, gap: 10 }}>
-      <View style={{ gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Sparkles size={15} color={colors.primary} />
-          <Text style={{ fontSize: 14, fontWeight: '800', color: colors.textPrimary }}>
-            {t('cart.recommendedTitle', { defaultValue: 'Khóa học đề xuất cho bạn' })}
+    <View style={{ marginTop: 8, gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 11,
+            overflow: 'hidden',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <GradientFill colors={['#F59E0B', '#F43F5E']} borderRadius={11} />
+          <Sparkles size={16} color="#FFFFFF" />
+        </View>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text
+            style={{
+              fontSize: 15,
+              fontWeight: '800',
+              color: colors.textPrimary,
+              letterSpacing: -0.2,
+            }}
+          >
+            {t('cart.recommendedTitle', {
+              defaultValue: 'Khóa học đề xuất cho bạn',
+            })}
+          </Text>
+          <Text
+            numberOfLines={2}
+            style={{
+              fontSize: 11.5,
+              lineHeight: 16,
+              color: colors.textSecondary,
+            }}
+          >
+            {t('cart.recommendedDesc', {
+              defaultValue:
+                'Học viên khác thường kết hợp các khóa học này để bứt phá điểm số nhanh hơn.',
+            })}
           </Text>
         </View>
-        <Text style={{ fontSize: 11.5, color: colors.textSecondary }}>
-          {t('cart.recommendedDesc', {
-            defaultValue: 'Học viên khác thường kết hợp các khóa học này để bứt phá điểm số nhanh hơn.',
-          })}
-        </Text>
       </View>
 
       <ScrollView
@@ -116,13 +146,17 @@ export function CartRecommendedSection({
               style={{
                 width: 220,
                 backgroundColor: colors.surface,
-                borderRadius: 20,
+                borderRadius: 22,
                 borderWidth: 1,
                 borderColor: colors.border,
-                overflow: 'hidden',
                 padding: 10,
                 justifyContent: 'space-between',
-                gap: 8,
+                gap: 10,
+                shadowColor: '#0F172A',
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: isDark ? 0.2 : 0.05,
+                shadowRadius: 10,
+                elevation: 1,
               }}
             >
               <AnimatedPressable
@@ -133,8 +167,8 @@ export function CartRecommendedSection({
               >
                 <View
                   style={{
-                    height: 104,
-                    borderRadius: 14,
+                    height: 112,
+                    borderRadius: 16,
                     overflow: 'hidden',
                     backgroundColor: colors.surfaceSubtle,
                   }}
@@ -166,10 +200,18 @@ export function CartRecommendedSection({
                         paddingHorizontal: 7,
                         paddingVertical: 2,
                         borderRadius: 6,
-                        backgroundColor: 'rgba(15, 23, 42, 0.72)',
+                        backgroundColor: 'rgba(15, 23, 42, 0.6)',
+                        borderWidth: 1,
+                        borderColor: 'rgba(255, 255, 255, 0.25)',
                       }}
                     >
-                      <Text style={{ fontSize: 9.5, fontWeight: '800', color: '#FFFFFF' }}>
+                      <Text
+                        style={{
+                          fontSize: 9.5,
+                          fontWeight: '800',
+                          color: '#FFFFFF',
+                        }}
+                      >
                         {course.category.replace(/_/g, ' ')}
                       </Text>
                     </View>
@@ -188,17 +230,40 @@ export function CartRecommendedSection({
                   {course.title}
                 </Text>
 
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 6,
+                  }}
+                >
                   <Text
                     numberOfLines={1}
-                    style={{ flex: 1, fontSize: 10.5, color: colors.textTertiary }}
+                    style={{
+                      flex: 1,
+                      fontSize: 10.5,
+                      color: colors.textTertiary,
+                    }}
                   >
                     {course.instructor_name || course.author_name || 'LingoSphere'}
                   </Text>
                   {rating > 0 ? (
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 3,
+                      }}
+                    >
                       <Star size={11} color="#F59E0B" fill="#F59E0B" />
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#D97706' }}>
+                      <Text
+                        style={{
+                          fontSize: 11,
+                          fontWeight: '800',
+                          color: '#D97706',
+                        }}
+                      >
                         {rating}
                       </Text>
                     </View>
@@ -208,9 +273,6 @@ export function CartRecommendedSection({
 
               <View
                 style={{
-                  borderTopWidth: 1,
-                  borderTopColor: colors.border,
-                  paddingTop: 8,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -218,7 +280,14 @@ export function CartRecommendedSection({
                 }}
               >
                 <View>
-                  <Text style={{ fontSize: 13, fontWeight: '900', color: '#10B981' }}>
+                  <Text
+                    style={{
+                      fontSize: 14,
+                      fontWeight: '900',
+                      color: colors.textPrimary,
+                      letterSpacing: -0.2,
+                    }}
+                  >
                     {pricing.isFree
                       ? t('courses.freeCourse')
                       : `${pricing.price.toLocaleString(locale)} ${currency}`}
@@ -245,21 +314,30 @@ export function CartRecommendedSection({
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 4,
-                    paddingHorizontal: 10,
-                    paddingVertical: 6,
-                    borderRadius: 10,
-                    backgroundColor: isDark ? 'rgba(99, 102, 241, 0.2)' : '#EEF2FF',
-                    borderWidth: 1,
-                    borderColor: isDark ? 'rgba(129, 140, 248, 0.35)' : '#C7D2FE',
+                    paddingHorizontal: 12,
+                    height: 32,
+                    borderRadius: 16,
+                    overflow: 'hidden',
                     opacity: isAdding ? 0.6 : 1,
                   }}
                 >
+                  <GradientFill
+                    colors={['#4F46E5', '#7C3AED']}
+                    direction="horizontal"
+                    borderRadius={16}
+                  />
                   {isAdding ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
+                    <ActivityIndicator size="small" color="#FFFFFF" />
                   ) : (
                     <>
-                      <Plus size={12} color={colors.primary} />
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: colors.primary }}>
+                      <Plus size={13} color="#FFFFFF" strokeWidth={2.8} />
+                      <Text
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: '800',
+                          color: '#FFFFFF',
+                        }}
+                      >
                         {t('cart.addShort', { defaultValue: 'Thêm giỏ' })}
                       </Text>
                     </>
