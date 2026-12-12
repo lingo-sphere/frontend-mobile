@@ -90,8 +90,23 @@ export default function CoursesScreen() {
 
   const { data: courses = [], isLoading, isError, refetch } = useAllCoursesQuery(queryParams)
 
+  const isOwnedCourse = useMemo(
+    () => (c: { _id: string; slug?: string }) =>
+      isEnrolled(c._id) || (c.slug ? isEnrolled(c.slug) : false),
+    [isEnrolled],
+  )
+
+  // Số khóa đã mua bị ẩn khỏi tab Khám phá (đã chuyển sang tab Khóa học của tôi)
+  const hiddenOwnedCount = useMemo(
+    () => (user ? courses.filter((c) => isOwnedCourse(c)).length : 0),
+    [courses, user, isOwnedCourse],
+  )
+
   const displayedCourses = useMemo(() => {
-    if (activeTab !== 'my-courses') return courses
+    if (activeTab !== 'my-courses') {
+      // Khám phá chỉ hiện khóa chưa mua; khóa đã mua nằm ở tab Khóa học của tôi
+      return user ? courses.filter((c) => !isOwnedCourse(c)) : courses
+    }
     if (!user) return []
     const hasVip = hasCourseAccessPrivileges(user)
     return courses.filter(
@@ -100,7 +115,7 @@ export default function CoursesScreen() {
         isEnrolled(c._id) ||
         (c.slug ? isEnrolled(c.slug) : false),
     )
-  }, [activeTab, courses, user, isEnrolled])
+  }, [activeTab, courses, user, isEnrolled, isOwnedCourse])
 
   const onRefresh = async () => {
     setRefreshing(true)
@@ -433,14 +448,22 @@ export default function CoursesScreen() {
                   ? isVi
                     ? 'Bạn chưa đăng ký khóa học nào'
                     : 'No enrolled courses yet'
-                  : t('common.noResults')}
+                  : hiddenOwnedCount > 0 && hiddenOwnedCount === courses.length
+                    ? isVi
+                      ? 'Bạn đã sở hữu tất cả khóa học'
+                      : 'You own every course here'
+                    : t('common.noResults')}
               </Text>
               <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
                 {activeTab === 'my-courses'
                   ? isVi
                     ? 'Chuyển sang tab Khám phá để chọn khóa học phù hợp với mục tiêu của bạn.'
                     : 'Switch to Explore to find a course matching your goal.'
-                  : t('common.tryAnotherSearch')}
+                  : hiddenOwnedCount > 0 && hiddenOwnedCount === courses.length
+                    ? isVi
+                      ? 'Các khóa học đã mua nằm trong tab Khóa học của tôi.'
+                      : 'Your purchased courses are in the My courses tab.'
+                    : t('common.tryAnotherSearch')}
               </Text>
             </View>
           }
