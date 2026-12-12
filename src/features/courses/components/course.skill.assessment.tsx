@@ -38,6 +38,7 @@ import {
   Volume2,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
+import { RichTextContent } from '@/components/ui/rich.text.content'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { audioFromUri } from '@/features/practice/lib/speaking.audio'
 import {
@@ -942,9 +943,7 @@ export function CourseSkillAssessment({
           ) : null}
         </View>
 
-        <Text className="text-sm leading-6 text-textPrimary font-medium">
-          {prompt}
-        </Text>
+        <RichTextContent html={prompt} baseFontSize={14} />
 
         {profile?.instruction ? (
           <Text className="text-xs leading-5 text-textSecondary">
