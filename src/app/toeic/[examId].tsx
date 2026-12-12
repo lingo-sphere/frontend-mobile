@@ -47,6 +47,7 @@ import { buildDraftPayload, withoutAudioAnswers } from '@/features/toeic/lib/exa
 import {
   buildScoreUpgradeData,
   currentPlacementScores,
+  isDifferentPlacement,
   isHigherPlacement,
   placementProfilePayload,
   type ScoreUpgrade,
@@ -619,7 +620,11 @@ export default function ToeicExamRoomScreen() {
     )
     const next = buildScoreUpgradeData(result as Record<string, unknown>, is4Skills)
     const current = currentPlacementScores(user, is4Skills ? '4SKILLS' : '2SKILLS')
-    if (isHigherPlacement(next, current)) {
+    // Bài test đầu vào phản ánh trình độ hiện tại nên luôn đề xuất cập nhật (kể cả khi thấp hơn)
+    const shouldOffer = isPlacementView
+      ? isDifferentPlacement(next, current)
+      : isHigherPlacement(next, current)
+    if (shouldOffer) {
       setUpgradeData(next)
       setShowUpgradeModal(true)
     }
@@ -1233,6 +1238,7 @@ export default function ToeicExamRoomScreen() {
         <UserScoreUpgradeModal
           visible={showUpgradeModal}
           onClose={() => setShowUpgradeModal(false)}
+          variant={isPlacementView ? 'placement' : 'record'}
           examTitle={exam?.title || t('toeic.toeicTestTitle')}
           currentScores={currentPlacementScores(user, upgradeData.is4Skills ? '4SKILLS' : '2SKILLS')}
           newScores={{

@@ -1089,6 +1089,10 @@
     "updateProfileScore": "Update profile",
     "newRecord": "New personal best!",
     "newRecordDesc": "This exam result is higher than the current score in your profile.",
+    "placementResult": "Placement test result",
+    "placementLowerDesc": "This result is lower than your current profile score. Update it so your study path matches your actual level.",
+    "placementHigherDesc": "This result is higher than your current profile score. Update your profile to reflect your new level.",
+    "placementSameDesc": "Update your profile with your latest placement result.",
     "currentProfile": "Current profile",
     "newExamScore": "New exam",
     "targetSurpassed": "New score reached or surpassed your target ({{target}} pts). The system will automatically advance your goal!"

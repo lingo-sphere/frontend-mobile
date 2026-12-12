@@ -1089,6 +1089,10 @@
     "updateProfileScore": "Cập nhật hồ sơ",
     "newRecord": "Kỷ lục năng lực mới!",
     "newRecordDesc": "Kết quả bài thi này cao hơn điểm hiện tại trong hồ sơ năng lực của bạn.",
+    "placementResult": "Kết quả bài test đầu vào",
+    "placementLowerDesc": "Kết quả lần này thấp hơn điểm hồ sơ hiện tại. Cập nhật để lộ trình và khóa học gợi ý sát với trình độ thực tế của bạn.",
+    "placementHigherDesc": "Kết quả lần này cao hơn điểm hồ sơ hiện tại. Cập nhật để hồ sơ phản ánh đúng trình độ mới.",
+    "placementSameDesc": "Cập nhật để hồ sơ phản ánh đúng kết quả bài test đầu vào mới nhất.",
     "currentProfile": "Hồ sơ hiện tại",
     "newExamScore": "Bài thi mới",
     "targetSurpassed": "Điểm mới đã đạt hoặc vượt mục tiêu cũ ({{target}}đ). Hệ thống sẽ tự động tịnh tiến mục tiêu mới cho bạn!"

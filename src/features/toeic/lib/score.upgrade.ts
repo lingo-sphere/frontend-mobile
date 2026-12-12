@@ -141,14 +141,28 @@ export function isHigherPlacement(
   current: ReturnType<typeof currentPlacementScores>,
 ): boolean {
   const hasAnyScore = next.newLrTotal > 0 || (next.is4Skills && next.newSwTotal > 0)
+  // So sánh theo TỔNG điểm (L&R, và S&W với đề 4 kỹ năng), không theo từng kỹ năng lẻ
   return (
     hasAnyScore &&
-    (next.newLrTotal > current.lrTotal ||
-      next.newListening > current.listening ||
-      next.newReading > current.reading ||
-      (next.is4Skills && next.newSwTotal > current.swTotal) ||
-      (next.is4Skills && next.newSpeaking > current.speaking) ||
-      (next.is4Skills && next.newWriting > current.writing))
+    (next.newLrTotal > current.lrTotal || (next.is4Skills && next.newSwTotal > current.swTotal))
+  )
+}
+
+/** Điểm mới có khác điểm hồ sơ hay không (dùng cho bài test đầu vào: cập nhật cả khi thấp hơn). */
+export function isDifferentPlacement(
+  next: ScoreUpgrade,
+  current: ReturnType<typeof currentPlacementScores>,
+): boolean {
+  const hasAnyScore = next.newLrTotal > 0 || (next.is4Skills && next.newSwTotal > 0)
+  return (
+    hasAnyScore &&
+    (next.newLrTotal !== current.lrTotal ||
+      next.newListening !== current.listening ||
+      next.newReading !== current.reading ||
+      (next.is4Skills &&
+        (next.newSwTotal !== current.swTotal ||
+          next.newSpeaking !== current.speaking ||
+          next.newWriting !== current.writing)))
   )
 }
 

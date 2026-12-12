@@ -1,4 +1,4 @@
-// Modal xác nhận cập nhật điểm số mới cao hơn vào hồ sơ năng lực học viên trên ứng dụng di động
+// Modal xác nhận cập nhật điểm số mới (kỷ lục mới hoặc kết quả test đầu vào) vào hồ sơ năng lực học viên trên ứng dụng di động
 import { useState } from 'react'
 import {
   View,
@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native'
-import { Award, Sparkles, TrendingUp, Check } from 'lucide-react-native'
+import { Award, Sparkles, TrendingUp, TrendingDown, Check, ClipboardCheck } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { theme } from '@/styles/theme'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
@@ -28,6 +28,8 @@ export interface UserScoreUpgradeModalProps {
   newScores: ScoreBreakdown
   currentTargetScore?: number
   onConfirm: () => Promise<void> | void
+  /** record: điểm cao hơn hồ sơ; placement: kết quả test đầu vào (có thể cao hoặc thấp hơn) */
+  variant?: 'record' | 'placement'
 }
 
 export function UserScoreUpgradeModal({
@@ -38,6 +40,7 @@ export function UserScoreUpgradeModal({
   newScores,
   currentTargetScore,
   onConfirm,
+  variant = 'record',
 }: UserScoreUpgradeModalProps) {
   const { t } = useTranslation()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -54,6 +57,16 @@ export function UserScoreUpgradeModal({
     newScores.skillsType === '4SKILLS' ||
     currentScores.skillsType === '4SKILLS' ||
     Boolean(newScores.speaking || newScores.writing)
+
+  const diffSw = diffSpeaking + diffWriting
+  const isImproved = diffTotal > 0 || (is4Skills && diffSw > 0 && diffTotal >= 0)
+  const isLower = !isImproved && (diffTotal < 0 || (is4Skills && diffSw < 0))
+  const isRecord = variant === 'record' && isImproved
+  const placementDesc = isLower
+    ? t('modals.placementLowerDesc')
+    : isImproved
+      ? t('modals.placementHigherDesc')
+      : t('modals.placementSameDesc')
 
   const handleConfirmClick = async () => {
     try {
@@ -101,22 +114,45 @@ export function UserScoreUpgradeModal({
       }
     >
       <View className="gap-3.5 pb-2">
-        <View className="flex-row items-center gap-3 p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-2xl">
-          <View className="w-10 h-10 rounded-xl bg-amber-500/20 items-center justify-center">
-            <Award size={22} color={theme.colors.warning} />
-          </View>
-          <View className="flex-1">
-            <View className="flex-row items-center gap-1.5">
-              <Text className="text-xs font-extrabold text-amber-700 dark:text-amber-400">
-                {t('modals.newRecord')}
-              </Text>
-              <TrendingUp size={13} color={theme.colors.warning} />
+        {isRecord ? (
+          <View className="flex-row items-center gap-3 p-3.5 bg-amber-500/10 border border-amber-500/20 rounded-2xl">
+            <View className="w-10 h-10 rounded-xl bg-amber-500/20 items-center justify-center">
+              <Award size={22} color={theme.colors.warning} />
             </View>
-            <Text className="text-[11px] text-textSecondary leading-4 mt-0.5">
-              {t('modals.newRecordDesc')}
-            </Text>
+            <View className="flex-1">
+              <View className="flex-row items-center gap-1.5">
+                <Text className="text-xs font-extrabold text-amber-700 dark:text-amber-400">
+                  {t('modals.newRecord')}
+                </Text>
+                <TrendingUp size={13} color={theme.colors.warning} />
+              </View>
+              <Text className="text-[11px] text-textSecondary leading-4 mt-0.5">
+                {t('modals.newRecordDesc')}
+              </Text>
+            </View>
           </View>
-        </View>
+        ) : (
+          <View className="flex-row items-center gap-3 p-3.5 bg-primary/10 border border-primary/20 rounded-2xl">
+            <View className="w-10 h-10 rounded-xl bg-primary/15 items-center justify-center">
+              <ClipboardCheck size={22} color={theme.colors.primary} />
+            </View>
+            <View className="flex-1">
+              <View className="flex-row items-center gap-1.5">
+                <Text className="text-xs font-extrabold text-primary">
+                  {t('modals.placementResult')}
+                </Text>
+                {isLower ? (
+                  <TrendingDown size={13} color={theme.colors.error} />
+                ) : isImproved ? (
+                  <TrendingUp size={13} color={theme.colors.primary} />
+                ) : null}
+              </View>
+              <Text className="text-[11px] text-textSecondary leading-4 mt-0.5">
+                {placementDesc}
+              </Text>
+            </View>
+          </View>
+        )}
 
         <View className="flex-row gap-2.5">
           <View className="flex-1 bg-surfaceSubtle/60 border border-border rounded-2xl p-3.5">
@@ -178,6 +214,13 @@ export function UserScoreUpgradeModal({
                   </Text>
                 </View>
               )}
+              {diffTotal < 0 && (
+                <View className="bg-rose-500/15 px-1.5 py-0.5 rounded-md">
+                  <Text className="text-[10px] font-extrabold text-rose-600 dark:text-rose-400">
+                    {diffTotal}
+                  </Text>
+                </View>
+              )}
             </View>
             <View className="items-baseline flex-row gap-1">
               <Text className="text-2xl font-black text-primary">
@@ -199,6 +242,11 @@ export function UserScoreUpgradeModal({
                         +{diffListening}
                       </Text>
                     )}
+                    {diffListening < 0 && (
+                      <Text className="text-[9px] font-bold text-rose-600 dark:text-rose-400">
+                        {diffListening}
+                      </Text>
+                    )}
                   </View>
                 </View>
               )}
@@ -212,6 +260,11 @@ export function UserScoreUpgradeModal({
                     {diffReading > 0 && (
                       <Text className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
                         +{diffReading}
+                      </Text>
+                    )}
+                    {diffReading < 0 && (
+                      <Text className="text-[9px] font-bold text-rose-600 dark:text-rose-400">
+                        {diffReading}
                       </Text>
                     )}
                   </View>
@@ -229,6 +282,11 @@ export function UserScoreUpgradeModal({
                         +{diffSpeaking}
                       </Text>
                     )}
+                    {diffSpeaking < 0 && (
+                      <Text className="text-[9px] font-bold text-rose-600 dark:text-rose-400">
+                        {diffSpeaking}
+                      </Text>
+                    )}
                   </View>
                 </View>
               )}
@@ -242,6 +300,11 @@ export function UserScoreUpgradeModal({
                     {diffWriting > 0 && (
                       <Text className="text-[9px] font-bold text-emerald-600 dark:text-emerald-400">
                         +{diffWriting}
+                      </Text>
+                    )}
+                    {diffWriting < 0 && (
+                      <Text className="text-[9px] font-bold text-rose-600 dark:text-rose-400">
+                        {diffWriting}
                       </Text>
                     )}
                   </View>
