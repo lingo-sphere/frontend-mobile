@@ -471,7 +471,7 @@ export default function DashboardScreen() {
                 {isVi ? 'Tiếp tục học' : 'Continue Learning'}
               </Text>
               <TouchableOpacity
-                onPress={() => router.push('/(tabs)/courses')}
+                onPress={() => router.push({ pathname: '/(tabs)/courses', params: { tab: 'my-courses', at: String(Date.now()) } })}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}
                 activeOpacity={0.7}
               >

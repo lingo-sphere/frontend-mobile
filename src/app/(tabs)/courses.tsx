@@ -11,7 +11,7 @@ import {
   FlatList,
   StyleSheet,
 } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
@@ -51,7 +51,15 @@ export default function CoursesScreen() {
   const { colors, isDark } = useTheme()
   const user = useAuthStore((s) => s.user)
 
-  const [activeTab, setActiveTab] = useState<'all' | 'my-courses'>('all')
+  // ?tab=my-courses (kèm at=timestamp) để màn khác mở thẳng tab "Khóa học của tôi"
+  const params = useLocalSearchParams<{ tab?: string; at?: string }>()
+  const requestedTab = params.tab === 'my-courses' ? 'my-courses' : params.tab === 'all' ? 'all' : null
+  const [activeTab, setActiveTab] = useState<'all' | 'my-courses'>(requestedTab ?? 'all')
+  const [handledTabRequest, setHandledTabRequest] = useState(params.at ?? null)
+  if (requestedTab && params.at && params.at !== handledTabRequest) {
+    setHandledTabRequest(params.at)
+    setActiveTab(requestedTab)
+  }
   const [selectedCategory, setSelectedCategory] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchFocused, setIsSearchFocused] = useState(false)

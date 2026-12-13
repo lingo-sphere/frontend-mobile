@@ -266,7 +266,7 @@ export default function NotesScreen() {
             {t('notes.emptyDesc')}
           </Text>
           <TouchableOpacity
-            onPress={() => router.push('/(tabs)/courses')}
+            onPress={() => router.push({ pathname: '/(tabs)/courses', params: { tab: 'my-courses', at: String(Date.now()) } })}
             className="mt-6 flex-row items-center gap-2 bg-primary px-5 py-3 rounded-2xl shadow-xs"
             activeOpacity={0.85}
           >
