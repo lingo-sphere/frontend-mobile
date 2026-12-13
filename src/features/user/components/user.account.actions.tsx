@@ -29,11 +29,12 @@ export function UserAccountActions() {
 
   const handleDeleteAccount = () => {
     showConfirm({
-      title: isEnglish ? 'Delete Account' : 'Xóa vĩnh viễn tài khoản',
+      title: isEnglish ? 'Delete your account?' : 'Xóa tài khoản của bạn?',
+      // Xóa mềm: dữ liệu được giữ lại, bộ phận hỗ trợ có thể khôi phục
       message: isEnglish
-        ? 'Are you sure you want to delete your account? All your study progress, exams history, streak and certificates will be permanently erased. This action cannot be undone.'
-        : 'Bạn có chắc chắn muốn xóa tài khoản này không? Toàn bộ tiến độ học tập, lịch sử thi thử, chuỗi streak và chứng chỉ của bạn sẽ bị xóa vĩnh viễn và không thể khôi phục.',
-      confirmText: isEnglish ? 'Delete Permanently' : 'Xóa vĩnh viễn',
+        ? 'Your account will be deactivated immediately and signed out on all devices. Your progress, exam history and certificates are kept — contact support if you want to restore it.'
+        : 'Tài khoản sẽ bị vô hiệu hóa ngay và đăng xuất khỏi mọi thiết bị. Tiến độ học, lịch sử thi và chứng chỉ vẫn được lưu giữ — liên hệ bộ phận hỗ trợ nếu muốn khôi phục.',
+      confirmText: isEnglish ? 'Delete account' : 'Xóa tài khoản',
       cancelText: t('common.cancel'),
       variant: 'destructive',
       onConfirm: async () => {
