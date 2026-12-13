@@ -1,5 +1,6 @@
 // Custom hook quản lý trạng thái kết nối socket và tin nhắn phòng chat cộng đồng trên ứng dụng di động
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AppState } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { io, Socket } from 'socket.io-client'
 import { API_CONFIG } from '@/config/api.config'
@@ -13,6 +14,17 @@ import type {
   EligibilityResponse,
   MessageReaction,
 } from '@/features/community/types/community.types'
+
+function normalizePinnedIds(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .map((item) =>
+      item && typeof item === 'object' && '_id' in (item as Record<string, unknown>)
+        ? String((item as { _id: unknown })._id)
+        : String(item ?? ''),
+    )
+    .filter(Boolean)
+}
 
 export function useCommunityChat() {
   const { t } = useTranslation()
@@ -65,6 +77,52 @@ export function useCommunityChat() {
       setIsLoading(false)
     }
   }, [isAuthenticated])
+
+  // Đồng bộ lại im lặng (không hiện loading) sau khi socket kết nối lại hoặc app quay về foreground,
+  // để không bỏ sót thao tác của quản trị viên (ghim, xóa, khóa phòng...) phát ra lúc mất kết nối
+  const resyncSilently = useCallback(async () => {
+    if (!isAuthenticated) return
+    const [roomData, pinsData, msgData, elig] = await Promise.all([
+      communityService.getRoom().catch(() => null),
+      communityService.getPinnedMessages().catch(() => null),
+      communityService.getMessages(50).catch(() => null),
+      communityService.getEligibility().catch(() => null),
+    ])
+    if (roomData) setRoom(roomData)
+    if (pinsData) setPinnedMessages(pinsData)
+    if (elig) setEligibility(elig)
+    if (msgData?.messages?.length) {
+      const latest = msgData.messages
+      const latestIds = new Set(latest.map((m) => m._id))
+      const oldestLatestTime = new Date(latest[0].created_at).getTime()
+      setMessages((prev) => [
+        // giữ các tin cũ hơn trang mới nhất (đã tải thêm trước đó), thay trang mới nhất bằng dữ liệu server
+        ...prev.filter((m) => !latestIds.has(m._id) && new Date(m.created_at).getTime() < oldestLatestTime),
+        ...latest,
+      ])
+    }
+  }, [isAuthenticated])
+
+  const resyncRef = useRef(resyncSilently)
+  useEffect(() => {
+    resyncRef.current = resyncSilently
+  }, [resyncSilently])
+
+  useEffect(() => {
+    let wasBackground = false
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background' || state === 'inactive') {
+        wasBackground = true
+        return
+      }
+      if (state === 'active' && wasBackground) {
+        wasBackground = false
+        if (socketRef.current && !socketRef.current.connected) socketRef.current.connect()
+        void resyncRef.current()
+      }
+    })
+    return () => sub.remove()
+  }, [])
 
   useEffect(() => {
     let isMounted = true
@@ -151,10 +209,14 @@ export function useCommunityChat() {
       })
 
       socketRef.current = socket
+      let hasConnectedBefore = false
 
       socket.on('connect', () => {
         setIsConnected(true)
         setErrorBanner(null)
+        // Lần kết nối lại: lấy lại trạng thái đã bỏ lỡ trong lúc mất kết nối
+        if (hasConnectedBefore) void resyncRef.current()
+        hasConnectedBefore = true
       })
 
       socket.on('disconnect', (reason) => {
@@ -211,30 +273,39 @@ export function useCommunityChat() {
         setPinnedMessages((prev) => prev.filter((m) => m._id !== data.message_id))
       })
 
-      socket.on('message:pinned', (data: { message_id: string; pinned_message_ids: string[]; message?: ChatMessage }) => {
+      // pinned_message_ids là nguồn sự thật (tối đa 3, theo thứ tự ghim). Ghim tin thứ 4 sẽ đẩy tin cũ nhất ra.
+      const applyPinnedIds = (rawIds: unknown, fresh?: ChatMessage) => {
+        const ids = normalizePinnedIds(rawIds)
         setMessages((prev) =>
-          prev.map((m) => (m._id === data.message_id ? { ...m, is_pinned: true } : m)),
+          prev.map((m) => {
+            const pinned = ids.includes(m._id)
+            return m.is_pinned === pinned ? m : { ...m, is_pinned: pinned }
+          }),
         )
-        setRoom((prev) => (prev ? { ...prev, pinned_message_ids: data.pinned_message_ids } : prev))
-        if (data.message) {
-          setPinnedMessages((prev) => {
-            const exists = prev.some((p) => p._id === data.message?._id)
-            if (exists) {
-              return prev.map((p) => (p._id === data.message?._id ? data.message! : p))
-            }
-            return [...prev, data.message!]
+        setRoom((prev) => (prev ? { ...prev, pinned_message_ids: ids } : prev))
+        let missing = false
+        setPinnedMessages((prev) => {
+          const byId = new Map(prev.map((p) => [p._id, p]))
+          if (fresh?._id) byId.set(fresh._id, { ...fresh, is_pinned: true })
+          const next: ChatMessage[] = []
+          ids.forEach((id) => {
+            const msg = byId.get(id)
+            if (msg) next.push(msg)
+            else missing = true
           })
-        } else {
+          return next
+        })
+        if (missing) {
           communityService.getPinnedMessages().then(setPinnedMessages).catch(() => null)
         }
+      }
+
+      socket.on('message:pinned', (data: { message_id: string; pinned_message_ids: unknown; message?: ChatMessage }) => {
+        applyPinnedIds(data.pinned_message_ids, data.message)
       })
 
-      socket.on('message:unpinned', (data: { message_id: string; pinned_message_ids: string[] }) => {
-        setMessages((prev) =>
-          prev.map((m) => (m._id === data.message_id ? { ...m, is_pinned: false } : m)),
-        )
-        setRoom((prev) => (prev ? { ...prev, pinned_message_ids: data.pinned_message_ids } : prev))
-        setPinnedMessages((prev) => prev.filter((m) => m._id !== data.message_id))
+      socket.on('message:unpinned', (data: { message_id: string; pinned_message_ids: unknown }) => {
+        applyPinnedIds(data.pinned_message_ids)
       })
 
       socket.on('message:reaction', (data: { message_id: string; reactions: MessageReaction[] }) => {

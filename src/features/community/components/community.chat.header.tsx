@@ -36,6 +36,9 @@ export function CommunityChatHeader({
 
   const statusColor = isConnected ? '#10B981' : '#F59E0B'
 
+  // Tin ghim xếp theo thứ tự ghim (cũ → mới): hiện tin vừa ghim gần nhất
+  const latestPinned = pinnedMessages.length > 0 ? pinnedMessages[pinnedMessages.length - 1] : null
+
   return (
     <View>
       <View
@@ -147,7 +150,7 @@ export function CommunityChatHeader({
         </View>
       </View>
 
-      {pinnedMessages.length > 0 && (
+      {latestPinned && (
         <View
           className="mx-3 mt-2.5 bg-surface pl-2 pr-3 py-2 rounded-2xl flex-row items-center gap-2.5"
           style={{
@@ -164,15 +167,16 @@ export function CommunityChatHeader({
           </View>
           <View className="flex-1">
             <Text className="text-[11px] font-extrabold text-warning" numberOfLines={1}>
-              {pinnedMessages[0]?.sender_name}
+              {latestPinned.sender_name}
+              {pinnedMessages.length > 1 ? ` · ${pinnedMessages.length}` : ''}
             </Text>
             <Text className="text-xs text-textSecondary font-medium" numberOfLines={1}>
-              {pinnedMessages[0]?.content}
+              {latestPinned.content || (latestPinned.attachments?.length ? '📎' : '')}
             </Text>
           </View>
-          {canPin && onUnpin && pinnedMessages[0]?._id ? (
+          {canPin && onUnpin && latestPinned._id ? (
             <TouchableOpacity
-              onPress={() => onUnpin(pinnedMessages[0]._id)}
+              onPress={() => onUnpin(latestPinned._id)}
               className="w-7 h-7 rounded-full bg-surfaceSubtle items-center justify-center border border-border"
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
