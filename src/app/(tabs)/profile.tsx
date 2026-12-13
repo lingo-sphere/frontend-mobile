@@ -30,7 +30,6 @@ import {
 } from 'lucide-react-native'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import { changeLanguage } from '@/i18n/i18n.config'
-import { getAppVersion } from '@/lib/app.version'
 import { useTheme } from '@/contexts/theme.context'
 import { UserEditModal } from '@/features/user/components/user.edit.modal'
 import { UserAccountActions } from '@/features/user/components/user.account.actions'
@@ -61,7 +60,7 @@ function ProfileMenuRow({ icon: Icon, label, subtitle, badge, isLast = false, on
         alignItems: 'center',
         justifyContent: 'space-between',
         paddingHorizontal: 15,
-        paddingVertical: 13,
+        paddingVertical: 12,
         gap: 12,
       }}
     >
@@ -178,7 +177,15 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 18, paddingTop: 14, paddingBottom: 30, gap: 18 }}
+        // Giãn đều các khối để lấp đầy màn hình; màn nhỏ thì vẫn cuộn được
+        contentContainerStyle={{
+          flexGrow: 1,
+          justifyContent: 'space-between',
+          paddingHorizontal: 18,
+          paddingTop: 10,
+          paddingBottom: 20,
+          gap: 12,
+        }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
@@ -195,7 +202,8 @@ export default function ProfileScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: 16,
+              paddingHorizontal: 16,
+              paddingVertical: 13,
               gap: 12,
             }}
           >
@@ -323,7 +331,7 @@ export default function ProfileScreen() {
         </View>
 
         <View style={cardSurface}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11 }}>
             <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 6 }}>
               <Text
                 style={{
@@ -403,7 +411,7 @@ export default function ProfileScreen() {
               alignItems: 'center',
               justifyContent: 'space-between',
               paddingHorizontal: 15,
-              paddingVertical: 10,
+              paddingVertical: 8,
               borderTopWidth: 1,
               borderTopColor: colors.borderLight,
               backgroundColor: colors.surfaceSubtle,
@@ -486,7 +494,7 @@ export default function ProfileScreen() {
               fontWeight: '800',
               color: colors.textPrimary,
               letterSpacing: -0.2,
-              marginBottom: 8,
+              marginBottom: 6,
             }}
           >
             {isVi ? 'Học tập' : 'Learning'}
@@ -524,7 +532,7 @@ export default function ProfileScreen() {
               fontWeight: '800',
               color: colors.textPrimary,
               letterSpacing: -0.2,
-              marginBottom: 8,
+              marginBottom: 6,
             }}
           >
             {isVi ? 'Cài đặt' : 'Preferences'}
@@ -542,7 +550,7 @@ export default function ProfileScreen() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 paddingHorizontal: 15,
-                paddingVertical: 11,
+                paddingVertical: 9.5,
                 gap: 12,
               }}
             >
@@ -582,7 +590,7 @@ export default function ProfileScreen() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 paddingHorizontal: 15,
-                paddingVertical: 11,
+                paddingVertical: 9.5,
                 gap: 12,
               }}
             >
@@ -632,10 +640,6 @@ export default function ProfileScreen() {
         </View>
 
         <UserAccountActions />
-
-        <Text style={{ fontSize: 11, color: colors.textTertiary, textAlign: 'center', marginTop: 2 }}>
-          {t('profile.versionInfo', { version: getAppVersion().version ?? t('systemSettings.unknown'), build: getAppVersion().build ?? '—' })}
-        </Text>
       </ScrollView>
 
       {user ? (

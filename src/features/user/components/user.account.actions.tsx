@@ -52,9 +52,9 @@ export function UserAccountActions() {
   }
 
   return (
-    <View className="gap-3">
+    <View className="flex-row gap-2.5">
       <AnimatedPressable
-        className="flex-row items-center justify-center bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/40 py-3.5 rounded-2xl shadow-xs"
+        className="flex-1 flex-row items-center justify-center bg-rose-50/80 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-900/40 py-3 rounded-2xl shadow-xs"
         onPress={handleLogout}
       >
         <LogOut size={16} color={colors.error} style={{ marginRight: 8 }} />
@@ -62,7 +62,7 @@ export function UserAccountActions() {
       </AnimatedPressable>
 
       <AnimatedPressable
-        className="flex-row items-center justify-center bg-surfaceSubtle border border-rose-300/40 dark:border-rose-800/30 py-3 rounded-2xl"
+        className="flex-1 flex-row items-center justify-center bg-surfaceSubtle border border-rose-300/40 dark:border-rose-800/30 py-3 rounded-2xl"
         onPress={handleDeleteAccount}
       >
         <Trash2 size={15} color={colors.error} style={{ marginRight: 8 }} />

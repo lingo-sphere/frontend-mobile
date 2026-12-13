@@ -988,7 +988,7 @@
     "changePassword": "Đổi mật khẩu",
     "displayLanguage": "Ngôn ngữ hiển thị",
     "helpAndSupport": "Trợ giúp & Hỗ trợ",
-    "logoutButton": "Đăng xuất khỏi tài khoản",
+    "logoutButton": "Đăng xuất",
     "logoutConfirmTitle": "Đăng xuất",
     "logoutConfirmMessage": "Bạn có chắc chắn muốn đăng xuất khỏi tài khoản LingoSphere?",
     "versionInfo": "LingoSphere Mobile · {{version}} · Build {{build}}",
