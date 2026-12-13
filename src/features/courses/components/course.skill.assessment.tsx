@@ -72,6 +72,7 @@ interface Props {
   courseId: string
   sessionId: string
   skill: 'SPEAKING' | 'WRITING'
+  taskIndex?: number
   prompt: string
   profile?: CourseSkillProfileWithTimers
   initial?: CourseSkillSubmission
@@ -119,6 +120,7 @@ export function CourseSkillAssessment({
   courseId,
   sessionId,
   skill,
+  taskIndex = 0,
   prompt,
   profile,
   initial,
@@ -193,7 +195,7 @@ export function CourseSkillAssessment({
     lockedRef.current = locked
   })
 
-  const key = `course-skill:${sessionId}:${skill}`
+  const key = `course-skill:${sessionId}:${skill}${taskIndex ? `:t${taskIndex}` : ''}`
   const graded =
     result?.status === 'AI_GRADED' || result?.status === 'TEACHER_REVIEWED'
   const isPending = Boolean(result && PENDING_STATUSES.includes(result.status))
@@ -236,7 +238,7 @@ export function CourseSkillAssessment({
     let active = true
     const startedAt = generationRef.current
     void courseService
-      .getSkillSubmission(courseId, sessionId, skill)
+      .getSkillSubmission(courseId, sessionId, skill, taskIndex)
       .then((serverSubmission) => {
         if (!active || !serverSubmission || generationRef.current !== startedAt) return
         serverLoadedRef.current = true
@@ -261,7 +263,7 @@ export function CourseSkillAssessment({
     return () => {
       active = false
     }
-  }, [courseId, sessionId, skill, key])
+  }, [courseId, sessionId, skill, taskIndex, key])
 
   // Hydrate lightweight draft (text or local file URI only — never multi-MB base64) without overwriting server state.
   useEffect(() => {
@@ -701,6 +703,7 @@ export function CourseSkillAssessment({
           courseId,
           sessionId,
           skill,
+          taskIndex,
         )
         if (!active) return
         nextStatus = next.status
@@ -736,7 +739,7 @@ export function CourseSkillAssessment({
       active = false
       clearTimeout(timer)
     }
-  }, [courseId, sessionId, skill, result?.status, key])
+  }, [courseId, sessionId, skill, taskIndex, result?.status, key])
 
   const submit = async (): Promise<CourseSkillSubmission | null> => {
     if (busy) return null
@@ -799,12 +802,14 @@ export function CourseSkillAssessment({
           session_id: sessionId,
           audio_url: audioPayload,
           audio_mime_type: audioMimeType,
+          task_index: taskIndex,
         })
       } else {
         const essayToSubmit = text.trim() || result?.essay_text || ''
         response = await courseService.submitCourseWriting(courseId, {
           session_id: sessionId,
           essay_text: essayToSubmit,
+          task_index: taskIndex,
         })
       }
 

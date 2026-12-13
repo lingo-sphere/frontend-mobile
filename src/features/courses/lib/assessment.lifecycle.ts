@@ -21,26 +21,50 @@ export function requiredAssessmentSkills(prompts: {
   return required
 }
 
-/** Danh sách kỹ năng bắt buộc chưa được nộp bài (tránh chặn khi đề chỉ có Speaking hoặc chỉ có Writing). */
+export type AssessmentTaskCounts = { speaking?: number; writing?: number }
+
+const taskCountFor = (skill: AssessmentSkill, counts?: AssessmentTaskCounts) =>
+  Math.max(1, Math.floor(Number((skill === 'SPEAKING' ? counts?.speaking : counts?.writing) || 1)))
+
+/** Số câu (task) khác nhau của một kỹ năng đã có bài nộp, tuỳ chọn lọc theo trạng thái. */
+export function countSkillTaskSubmissions(
+  submissions: Array<{ skill: string; status?: string; task_index?: number | null }>,
+  skill: AssessmentSkill,
+  statuses?: string[],
+): number {
+  const indexes = new Set<number>()
+  for (const item of submissions) {
+    if (item.skill !== skill) continue
+    if (statuses && !statuses.includes(String(item.status))) continue
+    indexes.add(Number(item.task_index || 0))
+  }
+  return indexes.size
+}
+
+/** Danh sách kỹ năng bắt buộc chưa nộp đủ tất cả các câu (tránh chặn khi đề chỉ có Speaking hoặc chỉ có Writing). */
 export function missingRequiredAssessmentSkills(
   prompts: { speaking?: string | null; writing?: string | null },
-  submissions: Array<{ skill: string }>,
+  submissions: Array<{ skill: string; task_index?: number | null }>,
+  taskCounts?: AssessmentTaskCounts,
 ): AssessmentSkill[] {
   const required = requiredAssessmentSkills(prompts)
-  return required.filter((skill) => !submissions.some((item) => item.skill === skill))
+  return required.filter(
+    (skill) => countSkillTaskSubmissions(submissions, skill) < taskCountFor(skill, taskCounts),
+  )
 }
 
 /** Kiểm tra tất cả kỹ năng bắt buộc trong bài thi đã chấm xong (AI hoặc giáo viên). */
 export function areRequiredAssessmentSkillsGraded(
   prompts: { speaking?: string | null; writing?: string | null },
-  submissions: Array<{ skill: string; status: string }>,
+  submissions: Array<{ skill: string; status: string; task_index?: number | null }>,
+  taskCounts?: AssessmentTaskCounts,
 ): boolean {
   const required = requiredAssessmentSkills(prompts)
   if (required.length === 0) return false
-  return required.every((skill) =>
-    submissions.some(
-      (item) => item.skill === skill && (item.status === 'AI_GRADED' || item.status === 'TEACHER_REVIEWED'),
-    ),
+  return required.every(
+    (skill) =>
+      countSkillTaskSubmissions(submissions, skill, ['AI_GRADED', 'TEACHER_REVIEWED']) >=
+      taskCountFor(skill, taskCounts),
   )
 }
 

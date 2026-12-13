@@ -9,6 +9,8 @@ export interface CourseSkillSubmission {
   _id: string
   skill: string
   status: string
+  task_index?: number
+  task_key?: string
   ai_score: number | null
   final_score?: number | null
   audio_url?: string
@@ -54,6 +56,12 @@ export interface CourseSkillProfile {
   min_words?: number
   max_words?: number
   prompt_file_url?: string
+  prompt_audio_url?: string
+  prep_time_seconds?: number
+  response_time_seconds?: number
+  task_index?: number
+  task_key?: string
+  exercise_type?: string
 }
 export interface CourseAssessmentSession {
   submitted_at?: string
@@ -65,6 +73,7 @@ export interface CourseAssessmentSession {
   interim_answers?: CourseTestAnswerPayload[]
   skill_submissions?: CourseSkillSubmission[]
   skill_profiles?: { speaking?: CourseSkillProfile; writing?: CourseSkillProfile }
+  skill_tasks?: { speaking?: CourseSkillProfile[]; writing?: CourseSkillProfile[] }
 }
 export interface CourseWrongQuestion {
   question_number: number; question_text: string; user_selected_answer: string
@@ -187,24 +196,26 @@ export const courseService = {
   async startCourseAssessment(courseId: string, moduleId: string, testType: string, retry = false): Promise<CourseAssessmentSession> {
     return api.post(`/progress/courses/${courseId}/modules/${moduleId || 'final'}/session/start`, { test_type: testType, retry })
   },
-  async getSkillSubmission(courseId: string, sessionId: string, skill: 'SPEAKING' | 'WRITING'): Promise<CourseSkillSubmission> {
-    return api.get(`/progress/courses/${encodeURIComponent(courseId)}/skills/${encodeURIComponent(sessionId)}/${skill}`)
+  async getSkillSubmission(courseId: string, sessionId: string, skill: 'SPEAKING' | 'WRITING', taskIndex = 0): Promise<CourseSkillSubmission> {
+    const suffix = taskIndex > 0 ? `?task=${taskIndex}` : ''
+    return api.get(`/progress/courses/${encodeURIComponent(courseId)}/skills/${encodeURIComponent(sessionId)}/${skill}${suffix}`)
   },
   async syncCourseAssessment(sessionId: string, answers: CourseTestAnswerPayload[]) {
     return api.put(`/progress/session/${sessionId}/sync-answers`, { answers })
   },
   async submitCourseSpeaking(
     courseId: string,
-    data: { session_id: string; audio_url: string; audio_mime_type?: string },
+    data: { session_id: string; audio_url: string; audio_mime_type?: string; task_index?: number },
   ): Promise<CourseSkillSubmission> {
     return api.post(`/progress/courses/${courseId}/speaking`, {
       session_id: data.session_id,
       audio_url: data.audio_url,
       audio_mime_type: data.audio_mime_type,
+      task_index: data.task_index ?? 0,
       async_grading: true,
     })
   },
-  async submitCourseWriting(courseId: string, data: { session_id: string; essay_text: string }): Promise<CourseSkillSubmission> {
+  async submitCourseWriting(courseId: string, data: { session_id: string; essay_text: string; task_index?: number }): Promise<CourseSkillSubmission> {
     return api.post(`/progress/courses/${courseId}/writing`, { ...data, async_grading: true })
   },
   async getRecommendedCourses(params: {

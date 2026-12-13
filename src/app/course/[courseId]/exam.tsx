@@ -4,6 +4,7 @@ import {
   areRequiredAssessmentSkillsGraded,
   assessmentQuestions,
   assessmentAnswers,
+  countSkillTaskSubmissions,
   missingRequiredAssessmentSkills,
   requiredAssessmentSkills,
   sharedAssessmentAudio,
@@ -48,6 +49,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  CheckCircle2,
   Lock,
   Send,
   Clock,
@@ -153,8 +155,31 @@ export default function CourseExamScreen() {
   const [activeStageIndex, setActiveStageIndex] = useState(0)
   const [showStageIntro, setShowStageIntro] = useState(false)
   const scrollViewRef = useRef<ComponentRef<typeof ScrollView> | null>(null)
-  const speakingSubmitRef = useRef<CourseSkillSubmitHandle | null>(null)
-  const writingSubmitRef = useRef<CourseSkillSubmitHandle | null>(null)
+  const [skillTasks, setSkillTasks] = useState<{ speaking: CourseSkillProfile[]; writing: CourseSkillProfile[] }>({
+    speaking: [],
+    writing: [],
+  })
+  const [activeSkillTask, setActiveSkillTask] = useState<{ SPEAKING: number; WRITING: number }>({ SPEAKING: 0, WRITING: 0 })
+  const skillTaskCounts = {
+    speaking: Math.max(1, skillTasks.speaking.length),
+    writing: Math.max(1, skillTasks.writing.length),
+  }
+  const skillHandleRefs = useRef<Record<string, { current: CourseSkillSubmitHandle | null }>>({})
+  const skillHandleRef = (skill: 'SPEAKING' | 'WRITING', index: number) => {
+    const refKey = `${skill}:${index}`
+    if (!skillHandleRefs.current[refKey]) skillHandleRefs.current[refKey] = { current: null }
+    return skillHandleRefs.current[refKey]
+  }
+  const findTaskSubmission = (list: CourseSkillSubmission[], skill: string, index: number) =>
+    list.find((item) => item.skill === skill && Number(item.task_index || 0) === index)
+  const upsertSkillSubmission = (result: CourseSkillSubmission) =>
+    setSkillSubmissions((previous) => [
+      ...previous.filter(
+        (item) =>
+          !(item.skill === result.skill && Number(item.task_index || 0) === Number(result.task_index || 0)),
+      ),
+      result,
+    ])
   const writingStageKeys: CourseExamStageKey[] = ['MCQ']
   if (!isExerciseMode && sessionId && skillPrompts.speaking?.trim()) writingStageKeys.push('SPEAKING')
   if (!isExerciseMode && sessionId && skillPrompts.writing?.trim()) writingStageKeys.push('WRITING')
@@ -232,14 +257,32 @@ export default function CourseExamScreen() {
       writing: session.skill_profiles?.writing?.task_prompt,
     }
     const nextSubs = session.skill_submissions || []
+    const nextTasks = {
+      speaking: session.skill_tasks?.speaking?.length
+        ? session.skill_tasks.speaking
+        : session.skill_profiles?.speaking
+          ? [session.skill_profiles.speaking]
+          : [],
+      writing: session.skill_tasks?.writing?.length
+        ? session.skill_tasks.writing
+        : session.skill_profiles?.writing
+          ? [session.skill_profiles.writing]
+          : [],
+    }
+    const firstOpenTask = (skill: 'SPEAKING' | 'WRITING', tasks: CourseSkillProfile[]) => {
+      const index = tasks.findIndex((_, i) => !findTaskSubmission(nextSubs, skill, i))
+      return index < 0 ? 0 : index
+    }
     const nextHasSpeaking = Boolean(nextPrompts.speaking?.trim())
     const nextHasWriting = Boolean(nextPrompts.writing?.trim())
     const nextStages: CourseExamStageKey[] = ['MCQ']
     if (nextHasSpeaking) nextStages.push('SPEAKING')
     if (nextHasWriting) nextStages.push('WRITING')
 
-    const hasSubmittedSpeaking = nextSubs.some((item) => item.skill === 'SPEAKING')
-    const hasSubmittedWriting = nextSubs.some((item) => item.skill === 'WRITING')
+    const hasSubmittedSpeaking =
+      countSkillTaskSubmissions(nextSubs, 'SPEAKING') >= Math.max(1, nextTasks.speaking.length)
+    const hasSubmittedWriting =
+      countSkillTaskSubmissions(nextSubs, 'WRITING') >= Math.max(1, nextTasks.writing.length)
     const allPresentSkillsSubmitted =
       (nextHasSpeaking || nextHasWriting) &&
       (!nextHasSpeaking || hasSubmittedSpeaking) &&
@@ -273,6 +316,11 @@ export default function CourseExamScreen() {
     setAwaitingGrading(session.status !== 'IN_PROGRESS')
     setSkillSubmissions(nextSubs)
     setSkillPrompts(nextPrompts)
+    setSkillTasks(nextTasks)
+    setActiveSkillTask({
+      SPEAKING: firstOpenTask('SPEAKING', nextTasks.speaking),
+      WRITING: firstOpenTask('WRITING', nextTasks.writing),
+    })
     setMissingSkills([])
     setActiveStageIndex(resumeStageIndex)
     setShowStageIntro(
@@ -511,21 +559,26 @@ export default function CourseExamScreen() {
     let effectiveSkillSubmissions = skillSubmissions
     if (!options?.silent && !options?.timeout && (!isTimerReady || timeLeft > 0) && !awaitingGrading) {
       // Nếu học viên đã thu âm Speaking hoặc viết Writing nhưng bấm thẳng nút "Nộp bài" trên header, tự động gửi bài kỹ năng đó trước.
-      const pendingBeforeSubmit = missingRequiredAssessmentSkills(skillPrompts, effectiveSkillSubmissions)
+      const pendingBeforeSubmit = missingRequiredAssessmentSkills(skillPrompts, effectiveSkillSubmissions, skillTaskCounts)
       for (const skill of pendingBeforeSubmit) {
-        const handle = skill === 'SPEAKING' ? speakingSubmitRef.current : writingSubmitRef.current
-        if (handle?.hasDraft()) {
+        const count = skill === 'SPEAKING' ? skillTaskCounts.speaking : skillTaskCounts.writing
+        for (let index = 0; index < count; index += 1) {
+          if (findTaskSubmission(effectiveSkillSubmissions, skill, index)) continue
+          const handle = skillHandleRef(skill, index).current
+          if (!handle?.hasDraft()) continue
           const submittedSkill = await handle.submit()
           if (submittedSkill) {
             effectiveSkillSubmissions = [
-              ...effectiveSkillSubmissions.filter((item) => item.skill !== skill),
-              submittedSkill,
+              ...effectiveSkillSubmissions.filter(
+                (item) => !(item.skill === skill && Number(item.task_index || 0) === index),
+              ),
+              { ...submittedSkill, task_index: submittedSkill.task_index ?? index },
             ]
           }
         }
       }
     }
-    const missingForSubmit = missingRequiredAssessmentSkills(skillPrompts, effectiveSkillSubmissions)
+    const missingForSubmit = missingRequiredAssessmentSkills(skillPrompts, effectiveSkillSubmissions, skillTaskCounts)
     if (!options?.silent && !options?.timeout && (!isTimerReady || timeLeft > 0) && !awaitingGrading && missingForSubmit.length > 0) {
       const missingNames = missingForSubmit.map((s) => skillLabel(s, isVi)).join(', ')
       showToast({
@@ -579,10 +632,10 @@ export default function CourseExamScreen() {
 
   useEffect(() => {
     if (!awaitingGrading || examResult || !sessionId) return
-    if (areRequiredAssessmentSkillsGraded(skillPrompts, skillSubmissions)) {
+    if (areRequiredAssessmentSkillsGraded(skillPrompts, skillSubmissions, skillTaskCounts)) {
       void submitRef.current({ timeout: true })
     }
-  }, [awaitingGrading, examResult, sessionId, skillPrompts, skillSubmissions])
+  }, [awaitingGrading, examResult, sessionId, skillPrompts, skillSubmissions, skillTaskCounts.speaking, skillTaskCounts.writing])
 
   const shouldPreventRemove = !examResult && !awaitingGrading && !isLeavingAfterSubmit
   usePreventRemove(shouldPreventRemove, ({ repeat }) => {
@@ -876,11 +929,26 @@ export default function CourseExamScreen() {
   const hasWriting = Boolean(skillPrompts.writing?.trim())
   const hasSkillSection = Boolean(!isExerciseMode && sessionId && (hasSpeaking || hasWriting))
 
-  const speakingSub = skillSubmissions.find((item) => item.skill === 'SPEAKING')
-  const writingSub = skillSubmissions.find((item) => item.skill === 'WRITING')
-  const speakingProfileWithTimers = skillProfiles.speaking as
+  const speakingSubmittedCount = countSkillTaskSubmissions(skillSubmissions, 'SPEAKING')
+  const writingSubmittedCount = countSkillTaskSubmissions(skillSubmissions, 'WRITING')
+  const speakingDone = speakingSubmittedCount >= skillTaskCounts.speaking
+  const writingDone = writingSubmittedCount >= skillTaskCounts.writing
+  const speakingProfileWithTimers = (skillTasks.speaking[activeSkillTask.SPEAKING] || skillProfiles.speaking) as
     | CourseSkillProfileWithTimers
     | undefined
+  const writingProfileForIntro = skillTasks.writing[activeSkillTask.WRITING] || skillProfiles.writing
+  const skillProgressText = (done: boolean, submitted: number, total: number) =>
+    total > 1
+      ? isVi
+        ? `Đã nộp ${submitted}/${total} câu`
+        : `Submitted ${submitted}/${total}`
+      : done
+        ? isVi
+          ? 'Đã nộp'
+          : 'Submitted'
+        : isVi
+          ? 'Đang làm'
+          : 'In progress'
 
   const stageKeys: CourseExamStageKey[] = ['MCQ']
   if (hasSpeaking) stageKeys.push('SPEAKING')
@@ -906,35 +974,20 @@ export default function CourseExamScreen() {
       return {
         key,
         label: 'Speaking',
-        progressText: speakingSub
-          ? isVi
-            ? 'Đã nộp'
-            : 'Submitted'
-          : isVi
-            ? 'Đang làm'
-            : 'In progress',
+        progressText: skillProgressText(speakingDone, speakingSubmittedCount, skillTaskCounts.speaking),
       }
     }
     return {
       key,
       label: 'Writing',
-      progressText: writingSub
-        ? isVi
-          ? 'Đã nộp'
-          : 'Submitted'
-        : isVi
-          ? 'Đang làm'
-          : 'In progress',
+      progressText: skillProgressText(writingDone, writingSubmittedCount, skillTaskCounts.writing),
     }
   })
 
   const ungradedRequiredSkills = requiredAssessmentSkills(skillPrompts).filter(
     (skill) =>
-      !skillSubmissions.some(
-        (item) =>
-          item.skill === skill &&
-          (item.status === 'AI_GRADED' || item.status === 'TEACHER_REVIEWED'),
-      ),
+      countSkillTaskSubmissions(skillSubmissions, skill, ['AI_GRADED', 'TEACHER_REVIEWED']) <
+      (skill === 'SPEAKING' ? skillTaskCounts.speaking : skillTaskCounts.writing),
   )
   const displayMissingSkills =
     missingSkills.length > 0 ? missingSkills : ungradedRequiredSkills
@@ -981,7 +1034,7 @@ export default function CourseExamScreen() {
   }
 
   const handleAdvanceFromSpeaking = () => {
-    if (!hasWriting || !speakingSub || awaitingGrading) return
+    if (!hasWriting || !speakingDone || awaitingGrading) return
     showConfirm({
       title: isVi ? 'Chuyển sang phần Writing?' : 'Proceed to Writing?',
       message: isVi
@@ -1004,9 +1057,13 @@ export default function CourseExamScreen() {
   const handleConfirmSubmit = () => {
     if (awaitingGrading || isSubmitting) return
     if (questions.length === 0 || !hasAccess || isSubmitting || (!isExerciseMode && !sessionId)) return
-    const missing = missingRequiredAssessmentSkills(skillPrompts, skillSubmissions).filter((skill) => {
-      const handle = skill === 'SPEAKING' ? speakingSubmitRef.current : writingSubmitRef.current
-      return !handle?.hasDraft()
+    const missing = missingRequiredAssessmentSkills(skillPrompts, skillSubmissions, skillTaskCounts).filter((skill) => {
+      const count = skill === 'SPEAKING' ? skillTaskCounts.speaking : skillTaskCounts.writing
+      for (let index = 0; index < count; index += 1) {
+        if (findTaskSubmission(skillSubmissions, skill, index)) continue
+        if (!skillHandleRef(skill, index).current?.hasDraft()) return true
+      }
+      return false
     })
     if (!isExerciseMode && (!isTimerReady || timeLeft > 0) && !awaitingGrading && missing.length > 0) {
       const missingNames = missing.map((s) => skillLabel(s, isVi)).join(', ')
@@ -1017,7 +1074,7 @@ export default function CourseExamScreen() {
         guidanceMsg = isVi
           ? `Hãy hoàn thành Trắc nghiệm và bấm "Hoàn thành Trắc nghiệm & sang ${nextStageDisplayName}" để làm tiếp phần ${missingNames}.`
           : `Finish MCQ and tap "Complete Quiz & Go to ${nextStageDisplayName}" to complete ${missingNames} first.`
-      } else if (activeStageKey === 'SPEAKING' && speakingSub && hasWriting && !writingSub) {
+      } else if (activeStageKey === 'SPEAKING' && speakingDone && hasWriting && !writingDone) {
         guidanceMsg = isVi
           ? 'Hãy bấm "Hoàn thành Speaking & sang Writing" để hoàn tất phần Writing trước khi nộp bài.'
           : 'Tap "Complete Speaking & Go to Writing" to finish Writing before submitting.'
@@ -1227,8 +1284,8 @@ export default function CourseExamScreen() {
             totalStages={stageKeys.length}
             prepTimeSeconds={speakingProfileWithTimers?.prep_time_seconds}
             responseTimeSeconds={speakingProfileWithTimers?.response_time_seconds}
-            minWords={skillProfiles.writing?.min_words}
-            maxWords={skillProfiles.writing?.max_words}
+            minWords={writingProfileForIntro?.min_words}
+            maxWords={writingProfileForIntro?.max_words}
             isVi={isVi}
             onStart={() => setShowStageIntro(false)}
           />
@@ -1238,29 +1295,60 @@ export default function CourseExamScreen() {
           <>
             {hasSpeaking && skillPrompts.speaking ? (
               <View style={{ display: showSpeakingStage ? 'flex' : 'none' }}>
-                <CourseSkillAssessment
-                  key={`${sessionId}:SPEAKING`}
-                  courseId={courseId}
-                  sessionId={sessionId}
+                <SkillTaskTabs
                   skill="SPEAKING"
-                  prompt={skillPrompts.speaking}
-                  profile={speakingProfileWithTimers}
-                  initial={speakingSub}
-                  locked={awaitingGrading || (isTimerReady && timeLeft <= 0)}
-                  isActive={!awaitingGrading && activeStageKey === 'SPEAKING' && !showStageIntro}
-                  submitHandleRef={speakingSubmitRef}
-                  onResult={(result) =>
-                    setSkillSubmissions((previous) => [
-                      ...previous.filter((item) => item.skill !== 'SPEAKING'),
-                      result,
-                    ])
-                  }
+                  total={skillTaskCounts.speaking}
+                  active={activeSkillTask.SPEAKING}
+                  isVi={isVi}
+                  isSubmitted={(index) => Boolean(findTaskSubmission(skillSubmissions, 'SPEAKING', index))}
+                  onSelect={(index) => setActiveSkillTask((prev) => ({ ...prev, SPEAKING: index }))}
                 />
+                {(skillTasks.speaking.length ? skillTasks.speaking : [skillProfiles.speaking]).map((task, index) => {
+                  const taskIndex = Number(task?.task_index ?? index)
+                  const visible = awaitingGrading || index === activeSkillTask.SPEAKING
+                  return (
+                    <View key={`${sessionId}:SPEAKING:${taskIndex}`} style={{ display: visible ? 'flex' : 'none' }}>
+                      <CourseSkillAssessment
+                        courseId={courseId}
+                        sessionId={sessionId}
+                        skill="SPEAKING"
+                        taskIndex={taskIndex}
+                        prompt={task?.task_prompt || skillPrompts.speaking || ''}
+                        profile={task as CourseSkillProfileWithTimers | undefined}
+                        initial={findTaskSubmission(skillSubmissions, 'SPEAKING', taskIndex)}
+                        locked={awaitingGrading || (isTimerReady && timeLeft <= 0)}
+                        isActive={
+                          !awaitingGrading &&
+                          activeStageKey === 'SPEAKING' &&
+                          !showStageIntro &&
+                          index === activeSkillTask.SPEAKING
+                        }
+                        submitHandleRef={skillHandleRef('SPEAKING', taskIndex)}
+                        onResult={(result) => upsertSkillSubmission({ ...result, task_index: result.task_index ?? taskIndex })}
+                      />
+                    </View>
+                  )
+                })}
+                {!awaitingGrading &&
+                !showStageIntro &&
+                activeStageKey === 'SPEAKING' &&
+                !speakingDone &&
+                findTaskSubmission(skillSubmissions, 'SPEAKING', activeSkillTask.SPEAKING) ? (
+                  <NextSkillTaskButton
+                    isVi={isVi}
+                    onPress={() =>
+                      setActiveSkillTask((prev) => ({
+                        ...prev,
+                        SPEAKING: nextOpenTask(skillSubmissions, 'SPEAKING', skillTaskCounts.speaking, prev.SPEAKING),
+                      }))
+                    }
+                  />
+                ) : null}
 
                 {!awaitingGrading &&
                 !showStageIntro &&
                 activeStageKey === 'SPEAKING' &&
-                speakingSub != null ? (
+                speakingDone ? (
                   hasWriting ? (
                     <View className="mt-2 rounded-2xl border border-success/35 bg-successSoft p-4 gap-3">
                       <Text className="text-xs font-bold text-success leading-5">
@@ -1317,35 +1405,66 @@ export default function CourseExamScreen() {
 
             {hasWriting && skillPrompts.writing ? (
               <View style={{ display: showWritingStage ? 'flex' : 'none' }}>
-                <CourseSkillAssessment
-                  key={`${sessionId}:WRITING`}
-                  courseId={courseId}
-                  sessionId={sessionId}
+                <SkillTaskTabs
                   skill="WRITING"
-                  prompt={skillPrompts.writing}
-                  profile={skillProfiles.writing}
-                  initial={writingSub}
-                  locked={awaitingGrading || (isTimerReady && timeLeft <= 0)}
-                  isActive={!awaitingGrading && activeStageKey === 'WRITING' && !showStageIntro}
-                  submitHandleRef={writingSubmitRef}
-                  keyboardVisible={keyboardVisible}
-                  onWritingFocus={() => scrollWritingIntoView(true)}
-                  onWritingContentSizeChange={() => {
-                    if (keyboardVisible) scrollWritingIntoView(false, 40)
-                  }}
-                  onDismissKeyboard={dismissKeyboard}
-                  onResult={(result) =>
-                    setSkillSubmissions((previous) => [
-                      ...previous.filter((item) => item.skill !== 'WRITING'),
-                      result,
-                    ])
-                  }
+                  total={skillTaskCounts.writing}
+                  active={activeSkillTask.WRITING}
+                  isVi={isVi}
+                  isSubmitted={(index) => Boolean(findTaskSubmission(skillSubmissions, 'WRITING', index))}
+                  onSelect={(index) => setActiveSkillTask((prev) => ({ ...prev, WRITING: index }))}
                 />
+                {(skillTasks.writing.length ? skillTasks.writing : [skillProfiles.writing]).map((task, index) => {
+                  const taskIndex = Number(task?.task_index ?? index)
+                  const visible = awaitingGrading || index === activeSkillTask.WRITING
+                  const taskActive =
+                    !awaitingGrading &&
+                    activeStageKey === 'WRITING' &&
+                    !showStageIntro &&
+                    index === activeSkillTask.WRITING
+                  return (
+                    <View key={`${sessionId}:WRITING:${taskIndex}`} style={{ display: visible ? 'flex' : 'none' }}>
+                      <CourseSkillAssessment
+                        courseId={courseId}
+                        sessionId={sessionId}
+                        skill="WRITING"
+                        taskIndex={taskIndex}
+                        prompt={task?.task_prompt || skillPrompts.writing || ''}
+                        profile={task}
+                        initial={findTaskSubmission(skillSubmissions, 'WRITING', taskIndex)}
+                        locked={awaitingGrading || (isTimerReady && timeLeft <= 0)}
+                        isActive={taskActive}
+                        submitHandleRef={skillHandleRef('WRITING', taskIndex)}
+                        keyboardVisible={taskActive && keyboardVisible}
+                        onWritingFocus={() => scrollWritingIntoView(true)}
+                        onWritingContentSizeChange={() => {
+                          if (keyboardVisible) scrollWritingIntoView(false, 40)
+                        }}
+                        onDismissKeyboard={dismissKeyboard}
+                        onResult={(result) => upsertSkillSubmission({ ...result, task_index: result.task_index ?? taskIndex })}
+                      />
+                    </View>
+                  )
+                })}
+                {!awaitingGrading &&
+                !showStageIntro &&
+                activeStageKey === 'WRITING' &&
+                !writingDone &&
+                findTaskSubmission(skillSubmissions, 'WRITING', activeSkillTask.WRITING) ? (
+                  <NextSkillTaskButton
+                    isVi={isVi}
+                    onPress={() =>
+                      setActiveSkillTask((prev) => ({
+                        ...prev,
+                        WRITING: nextOpenTask(skillSubmissions, 'WRITING', skillTaskCounts.writing, prev.WRITING),
+                      }))
+                    }
+                  />
+                ) : null}
 
                 {!awaitingGrading &&
                 !showStageIntro &&
                 activeStageKey === 'WRITING' &&
-                writingSub != null ? (
+                writingDone ? (
                   <View className="mt-2 rounded-2xl border border-success/35 bg-successSoft p-4 gap-3">
                     <Text className="text-xs font-bold text-success leading-5">
                       {isVi
@@ -1493,6 +1612,92 @@ export default function CourseExamScreen() {
         }}
         onSelectIndex={handleJumpToQuestion}
       />
+    </View>
+  )
+}
+
+function nextOpenTask(
+  submissions: CourseSkillSubmission[],
+  skill: 'SPEAKING' | 'WRITING',
+  total: number,
+  current: number,
+): number {
+  for (let step = 1; step <= total; step += 1) {
+    const index = (current + step) % total
+    if (!submissions.some((item) => item.skill === skill && Number(item.task_index || 0) === index)) return index
+  }
+  return current
+}
+
+function SkillTaskTabs({
+  skill,
+  total,
+  active,
+  isVi,
+  isSubmitted,
+  onSelect,
+}: {
+  skill: 'SPEAKING' | 'WRITING'
+  total: number
+  active: number
+  isVi: boolean
+  isSubmitted: (index: number) => boolean
+  onSelect: (index: number) => void
+}) {
+  const { colors } = useTheme()
+  if (total <= 1) return null
+  const label = skill === 'SPEAKING' ? (isVi ? 'Câu Nói' : 'Speaking') : isVi ? 'Câu Viết' : 'Writing'
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
+      {Array.from({ length: total }, (_, index) => {
+        const selected = index === active
+        const done = isSubmitted(index)
+        return (
+          <TouchableOpacity
+            key={index}
+            accessibilityRole="button"
+            accessibilityState={{ selected }}
+            activeOpacity={0.85}
+            onPress={() => onSelect(index)}
+            className={`flex-row items-center gap-1.5 rounded-full border px-3.5 py-2 ${
+              selected ? 'border-primary bg-primary' : done ? 'border-success/40 bg-successSoft' : 'border-border bg-card'
+            }`}
+          >
+            {done ? <CheckCircle2 size={13} color={selected ? colors.primaryForeground : colors.success} /> : null}
+            <Text
+              className={`text-xs font-bold ${
+                selected ? 'text-primaryForeground' : done ? 'text-success' : 'text-foreground'
+              }`}
+            >
+              {label} {index + 1}
+            </Text>
+          </TouchableOpacity>
+        )
+      })}
+    </ScrollView>
+  )
+}
+
+function NextSkillTaskButton({ isVi, onPress }: { isVi: boolean; onPress: () => void }) {
+  const { colors } = useTheme()
+  return (
+    <View className="mt-2 rounded-2xl border border-primary/30 bg-card p-4 gap-3">
+      <Text className="text-xs font-bold text-foreground leading-5">
+        {isVi
+          ? 'Đã ghi nhận câu này. Hãy làm tiếp các câu còn lại của phần thi.'
+          : 'This task is recorded. Continue with the remaining tasks.'}
+      </Text>
+      <TouchableOpacity
+        accessibilityRole="button"
+        activeOpacity={0.85}
+        onPress={onPress}
+        className="flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5"
+      >
+        <Text className="text-xs font-extrabold text-primaryForeground">
+          {isVi ? 'Sang câu tiếp theo' : 'Next task'}
+        </Text>
+        <ArrowRight size={15} color={colors.primaryForeground} />
+      </TouchableOpacity>
     </View>
   )
 }
