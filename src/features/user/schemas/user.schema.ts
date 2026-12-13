@@ -23,6 +23,7 @@ export const UserSchema = z.object({
   target_toeic_score: z.number().nullable().optional(),
   target_toeic_2skills_score: z.number().nullable().optional(),
   target_toeic_4skills_score: z.number().nullable().optional(),
+  target_toeic_4skills_sw_score: z.number().nullable().optional(),
   current_estimated_score: z.number().nullable().optional(),
   placement_test_score: z.number().nullable().optional(),
   placement_2skills_test_score: z.number().nullable().optional(),

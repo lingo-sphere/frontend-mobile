@@ -340,6 +340,11 @@ export default function RoadmapScreen() {
               <Text style={{ fontSize: 22, fontWeight: '900', color: '#FCD34D', fontVariant: ['tabular-nums'] }}>
                 {targetScore > 0 ? targetScore : '—'}
               </Text>
+              {is4Skills && Number(user?.target_toeic_4skills_sw_score) > 0 ? (
+                <Text style={{ fontSize: 11.5, fontWeight: '800', color: '#FDE68A', fontVariant: ['tabular-nums'] }}>
+                  {`S&W ${Math.min(400, Number(user?.target_toeic_4skills_sw_score))}/400`}
+                </Text>
+              ) : null}
             </View>
           </View>
 

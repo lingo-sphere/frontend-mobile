@@ -59,7 +59,15 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
         ? Math.min(990, user.target_toeic_score)
         : 700
 
+  // Mục tiêu Nói & Viết (0 - 400) của thang 4 kỹ năng, tách riêng với mục tiêu L&R
+  const remoteSwScore =
+    typeof user?.target_toeic_4skills_sw_score === 'number' && user.target_toeic_4skills_sw_score > 0
+      ? Math.min(400, user.target_toeic_4skills_sw_score)
+      : 260
+
   const [draftSkillsType, setDraftSkillsType] = useState<TargetSkillsType | null>(null)
+  const [draftSwScore, setDraftSwScore] = useState<number | null>(null)
+  const [customSwInput, setCustomSwInput] = useState<string>('')
   const [draft2SkillsScore, setDraft2SkillsScore] = useState<number | null>(null)
   const [draft4SkillsScore, setDraft4SkillsScore] = useState<number | null>(null)
   const [customTargetInput, setCustomTargetInput] = useState<string>('')
@@ -80,12 +88,15 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
   const skillsType = draftSkillsType ?? remoteSkillsType
   const selected2SkillsScore = draft2SkillsScore ?? remote2SkillsScore
   const selected4SkillsScore = draft4SkillsScore ?? remote4SkillsScore
+  const selectedSwScore = draftSwScore ?? remoteSwScore
 
   const resetDrafts = () => {
     setDraftSkillsType(null)
     setDraft2SkillsScore(null)
     setDraft4SkillsScore(null)
+    setDraftSwScore(null)
     setCustomTargetInput('')
+    setCustomSwInput('')
   }
 
   const handleClose = () => {
@@ -109,27 +120,33 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
     () => [
       {
         score: 500,
-        desc: isVi ? 'Nền tảng 4 kỹ năng (L&R 500/990 + S&W ~180/400)' : 'Foundation 4 Skills (L&R 500/990 + S&W ~180/400)',
+        swScore: 180,
+        desc: isVi ? 'Nền tảng 4 kỹ năng (L&R 500/990 + S&W 180/400)' : 'Foundation 4 Skills (L&R 500/990 + S&W 180/400)',
       },
       {
         score: 600,
-        desc: isVi ? 'Trung cấp toàn diện (L&R 600/990 + S&W ~220/400)' : 'Intermediate 4 Skills (L&R 600/990 + S&W ~220/400)',
+        swScore: 220,
+        desc: isVi ? 'Trung cấp toàn diện (L&R 600/990 + S&W 220/400)' : 'Intermediate 4 Skills (L&R 600/990 + S&W 220/400)',
       },
       {
         score: 700,
-        desc: isVi ? 'Khá giỏi 4 kỹ năng (L&R 700/990 + S&W ~260/400)' : 'Upper-Intermediate (L&R 700/990 + S&W ~260/400)',
+        swScore: 260,
+        desc: isVi ? 'Khá giỏi 4 kỹ năng (L&R 700/990 + S&W 260/400)' : 'Upper-Intermediate (L&R 700/990 + S&W 260/400)',
       },
       {
         score: 800,
-        desc: isVi ? 'Chuyên nghiệp đa quốc gia (L&R 800/990 + S&W ~310/400)' : 'Professional (L&R 800/990 + S&W ~310/400)',
+        swScore: 310,
+        desc: isVi ? 'Chuyên nghiệp đa quốc gia (L&R 800/990 + S&W 310/400)' : 'Professional (L&R 800/990 + S&W 310/400)',
       },
       {
         score: 880,
-        desc: isVi ? 'Thành thạo cao cấp (L&R 880/990 + S&W ~350/400)' : 'Advanced Mastery (L&R 880/990 + S&W ~350/400)',
+        swScore: 350,
+        desc: isVi ? 'Thành thạo cao cấp (L&R 880/990 + S&W 350/400)' : 'Advanced Mastery (L&R 880/990 + S&W 350/400)',
       },
       {
         score: 950,
-        desc: isVi ? 'Xuất sắc chuẩn bản ngữ (L&R 950/990 + S&W ~380/400)' : 'Near-Native Excellence (L&R 950/990 + S&W ~380/400)',
+        swScore: 380,
+        desc: isVi ? 'Xuất sắc chuẩn bản ngữ (L&R 950/990 + S&W 380/400)' : 'Near-Native Excellence (L&R 950/990 + S&W 380/400)',
       },
     ],
     [isVi],
@@ -137,7 +154,11 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
 
   const is4Skills = skillsType === '4SKILLS'
   const maxTargetScore = 990
-  const activeMilestones = is4Skills ? milestones4Skills : milestones2Skills
+  const activeMilestones: Array<{ score: number; swScore?: number; desc: string }> = is4Skills
+    ? milestones4Skills
+    : milestones2Skills
+  const maxSwTargetScore = 400
+  const activeSwScore = customSwInput.trim() ? clampScore(customSwInput, maxSwTargetScore) : selectedSwScore
   const activeSelectedScore = customTargetInput.trim()
     ? clampScore(customTargetInput, maxTargetScore)
     : is4Skills
@@ -157,10 +178,14 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
   const manualLrTotal = Math.min(990, manualListening + manualReading)
   const manualSwTotal = is4Skills ? Math.min(400, manualSpeaking + manualWriting) : 0
 
-  const handleSelectScore = (score: number) => {
+  const handleSelectScore = (score: number, swScore?: number) => {
     setCustomTargetInput('')
     if (is4Skills) {
       setDraft4SkillsScore(score)
+      if (typeof swScore === 'number') {
+        setCustomSwInput('')
+        setDraftSwScore(swScore)
+      }
     } else {
       setDraft2SkillsScore(score)
     }
@@ -186,6 +211,25 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
       return
     }
 
+    if (is4Skills && (activeSwScore <= 0 || activeSwScore > maxSwTargetScore)) {
+      showToast({
+        type: 'warning',
+        message: isVi
+          ? `Điểm mục tiêu S&W phải nằm trong khoảng 1 - ${maxSwTargetScore}.`
+          : `S&W target score must be between 1 and ${maxSwTargetScore}.`,
+      })
+      return
+    }
+    if (is4Skills && hasManualCurrentScores && manualSwTotal > 0 && manualSwTotal < 400 && activeSwScore <= manualSwTotal) {
+      showToast({
+        type: 'warning',
+        message: isVi
+          ? `Điểm mục tiêu S&W (${activeSwScore}) cần cao hơn điểm Nói + Viết hiện tại (${manualSwTotal}).`
+          : `S&W target score (${activeSwScore}) must exceed your current Speaking + Writing score (${manualSwTotal}).`,
+      })
+      return
+    }
+
     try {
       setIsSubmitting(true)
       const next2SkillsTarget = Math.min(990, is4Skills ? selected2SkillsScore : activeSelectedScore)
@@ -196,6 +240,7 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
         target_toeic_score: activeSelectedScore,
         target_toeic_2skills_score: next2SkillsTarget,
         target_toeic_4skills_score: next4SkillsTarget,
+        ...(is4Skills ? { target_toeic_4skills_sw_score: activeSwScore } : {}),
       }
 
       if (hasManualCurrentScores) {
@@ -229,6 +274,7 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
           target_toeic_score: activeSelectedScore,
           target_toeic_2skills_score: next2SkillsTarget,
           target_toeic_4skills_score: next4SkillsTarget,
+          ...(is4Skills ? { target_toeic_4skills_sw_score: activeSwScore } : {}),
           ...(hasManualCurrentScores
             ? {
                 is_score_manually_edited: true,
@@ -412,6 +458,25 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
             className="bg-background border border-border rounded-xl px-3 py-2 text-xs font-bold text-textPrimary"
           />
         </View>
+
+        {is4Skills ? (
+          <View className="gap-1 pt-1">
+            <Text className="text-[10px] font-bold text-textSecondary">
+              {isVi
+                ? `Điểm mục tiêu S&W - Nói & Viết (tối đa ${maxSwTargetScore})`
+                : `S&W target - Speaking & Writing (max ${maxSwTargetScore})`}
+            </Text>
+            <TextInput
+              value={customSwInput}
+              onChangeText={setCustomSwInput}
+              keyboardType="number-pad"
+              maxLength={3}
+              placeholder={String(activeSwScore)}
+              placeholderTextColor={colors.textTertiary}
+              className="bg-background border border-border rounded-xl px-3 py-2 text-xs font-bold text-textPrimary"
+            />
+          </View>
+        ) : null}
       </View>
 
       <View className="gap-2 pb-2">
@@ -425,7 +490,7 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
               className={`flex-row justify-between items-center border rounded-2xl px-4 py-3 ${
                 isSelected ? 'border-primary bg-primarySoft/60' : 'border-border bg-background'
               }`}
-              onPress={() => handleSelectScore(item.score)}
+              onPress={() => handleSelectScore(item.score, item.swScore)}
             >
               <View className="flex-1 pr-2">
                 <View className="flex-row items-center gap-2">
@@ -435,6 +500,9 @@ export function UserScoreEditModal({ visible, onClose }: UserScoreEditModalProps
                     }`}
                   >
                     {item.score}+
+                    {typeof item.swScore === 'number' ? (
+                      <Text className="text-xs font-extrabold text-textTertiary">{`  •  S&W ${item.swScore}+`}</Text>
+                    ) : null}
                   </Text>
                   <View
                     className={`px-1.5 py-0.5 rounded-md ${
