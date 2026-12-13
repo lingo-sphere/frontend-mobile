@@ -64,13 +64,15 @@ export default function DashboardScreen() {
   const { data: courses = [], refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
   const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
   const { data: coursesProgress = [], refetch: refetchCoursesProgress } = useCoursesProgressQuery(isAuthenticated)
+  // Điểm cần ôn tập lấy trong 30 ngày gần nhất (7 ngày quá ngắn, học viên nghỉ vài hôm là trống)
   const { data: practiceDashboard, refetch: refetchPracticeDashboard } = usePracticeDashboardQuery(
-    '7d',
+    '30d',
     isAuthenticated,
   )
   const { data: allWeaknesses = [], refetch: refetchWeaknesses } = useSkillsWeaknessesQuery(
     12,
     isAuthenticated,
+    '30d',
   )
   const { data: gamificationProfile, refetch: refetchGamification } =
     useGamificationProfileQuery(isAuthenticated)
@@ -583,6 +585,7 @@ export default function DashboardScreen() {
         ) : null}
 
         <HomePracticeMistakesCard
+          isDailyLoaded={Boolean(practiceDashboard)}
           dailyBreakdown={
             practiceDashboard?.growth_analytics?.time_growth?.daily_breakdown_30d ||
             practiceDashboard?.growth_analytics?.time_growth?.daily_breakdown_7d ||

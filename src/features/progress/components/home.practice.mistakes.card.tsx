@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { router } from 'expo-router'
 import { CheckCircle2, ChevronRight } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
+import { useSettings } from '@/features/user/store/settings.store'
 import { showProgressWebNotice } from '@/features/progress/services/progress.web.notice'
 import {
   getVietnamTodayIso,
@@ -24,12 +25,15 @@ import type {
 } from '@/features/progress/types/progress.types'
 
 interface HomePracticeMistakesCardProps {
+  /** false khi API thống kê chưa trả về / lỗi: hiển thị "—" thay vì số 0 giả */
+  isDailyLoaded: boolean
   dailyBreakdown: DayActivity[]
   weaknesses: WeaknessAnalysis[]
   contextPerformance: ContextPerformanceItem[]
 }
 
 export function HomePracticeMistakesCard({
+  isDailyLoaded,
   dailyBreakdown,
   weaknesses,
   contextPerformance,
@@ -40,14 +44,19 @@ export function HomePracticeMistakesCard({
   const [mode, setMode] = useState<'skill' | 'topic'>('skill')
 
   const todayStr = getVietnamTodayIso()
+  // Chỉ lấy đúng ngày hôm nay (giờ VN); không lấy ngày khác thế vào
   const todayData = useMemo(
-    () => dailyBreakdown.find((d) => d.date === todayStr) || dailyBreakdown[dailyBreakdown.length - 1],
+    () => dailyBreakdown.find((d) => d.date === todayStr),
     [dailyBreakdown, todayStr],
   )
+  // Mục tiêu phút/ngày lấy từ Cài đặt của học viên (study_duration_minutes)
+  const { data: settings } = useSettings()
+  const dailyGoalMinutes = settings?.dailyGoal && settings.dailyGoal > 0 ? settings.dailyGoal : null
 
-  const timeSpent =
-    todayData?.time_spent_formatted ||
-    (todayData?.time_spent_minutes ? `${todayData.time_spent_minutes}p` : '0p')
+  const timeSpent = !isDailyLoaded
+    ? '—'
+    : todayData?.time_spent_formatted ||
+      (todayData?.time_spent_minutes ? `${todayData.time_spent_minutes}p` : '0m 0s')
   const timeMinutes = todayData?.time_spent_seconds
     ? Math.round(todayData.time_spent_seconds / 60)
     : (todayData?.time_spent_minutes ?? 0)
@@ -57,10 +66,9 @@ export function HomePracticeMistakesCard({
   const accuracy =
     todayData?.accuracy !== undefined && attempts > 0 ? Math.round(todayData.accuracy) : null
 
-  const timePct = Math.min(100, Math.round((timeMinutes / 30) * 100))
-  const exercisePct = Math.min(100, Math.round((exercises / 3) * 100))
-  const accuracyPct = accuracy !== null ? accuracy : 0
-  const overallDailyGoal = Math.round(timePct * 0.4 + exercisePct * 0.4 + accuracyPct * 0.2)
+  // Tiến độ ngày = thời gian luyện / mục tiêu phút học viên tự đặt
+  const overallDailyGoal =
+    isDailyLoaded && dailyGoalMinutes ? Math.min(100, Math.round((timeMinutes / dailyGoalMinutes) * 100)) : null
 
   const pickedWeaknesses = useMemo(() => {
     const skillWeaknesses = weaknesses.filter((item) => {
@@ -170,23 +178,31 @@ export function HomePracticeMistakesCard({
             }}
           >
             <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary }}>
-              {attempts > 0
+              {!isDailyLoaded
                 ? isVi
-                  ? `Đã luyện ${attempts} câu hỏi hôm nay`
-                  : `${attempts} questions practiced today`
-                : isVi
-                  ? 'Bắt đầu phiên đầu tiên trong ngày'
-                  : 'Start your first session today'}
+                  ? 'Chưa tải được thống kê hôm nay'
+                  : "Today's stats unavailable"
+                : dailyGoalMinutes
+                  ? isVi
+                    ? `${timeMinutes}/${dailyGoalMinutes} phút mục tiêu hôm nay`
+                    : `${timeMinutes}/${dailyGoalMinutes} min of today's goal`
+                  : attempts > 0
+                    ? isVi
+                      ? `Đã luyện ${attempts} câu hỏi hôm nay`
+                      : `${attempts} questions practiced today`
+                    : isVi
+                      ? 'Bắt đầu phiên đầu tiên trong ngày'
+                      : 'Start your first session today'}
             </Text>
             <Text
               style={{
                 fontSize: 13.5,
                 fontWeight: '900',
-                color: overallDailyGoal >= 80 ? '#10B981' : colors.primary,
+                color: (overallDailyGoal ?? 0) >= 100 ? '#10B981' : colors.primary,
                 fontVariant: ['tabular-nums'],
               }}
             >
-              {overallDailyGoal}%
+              {overallDailyGoal !== null ? `${overallDailyGoal}%` : '—'}
             </Text>
           </View>
 
@@ -204,8 +220,8 @@ export function HomePracticeMistakesCard({
               style={{
                 height: '100%',
                 borderRadius: 999,
-                backgroundColor: overallDailyGoal >= 80 ? '#10B981' : colors.primary,
-                width: `${Math.max(overallDailyGoal, attempts > 0 ? 6 : 0)}%`,
+                backgroundColor: (overallDailyGoal ?? 0) >= 100 ? '#10B981' : colors.primary,
+                width: `${Math.max(overallDailyGoal ?? 0, timeMinutes > 0 ? 6 : 0)}%`,
               }}
             />
           </View>
@@ -238,7 +254,7 @@ export function HomePracticeMistakesCard({
                   fontVariant: ['tabular-nums'],
                 }}
               >
-                {exercises}/3
+                {isDailyLoaded ? exercises : '—'}
               </Text>
               <Text style={{ fontSize: 11, fontWeight: '600', color: colors.textTertiary, marginTop: 2 }}>
                 {isVi ? 'Số bài' : 'Sessions'}
@@ -276,7 +292,7 @@ export function HomePracticeMistakesCard({
           >
             {[
               { label: isVi ? 'Ôn từ vựng' : 'Vocab', route: '/(tabs)/vocabulary' },
-              { label: isVi ? 'Đề TOEIC' : 'TOEIC Test', route: '/toeic' },
+              { label: isVi ? 'Đề thi đầu vào' : 'Placement Test', route: '/placement-test' },
               { label: isVi ? 'Luyện kỹ năng' : 'Practice', route: '/(tabs)/practice' },
             ].map((action) => (
               <TouchableOpacity
@@ -395,7 +411,7 @@ export function HomePracticeMistakesCard({
                     marginTop: 6,
                   }}
                 >
-                  {isVi ? 'Chưa ghi nhận lỗi sai cần ôn' : 'No mistakes to review yet'}
+                  {isVi ? 'Chưa có điểm yếu cần ôn trong 30 ngày qua' : 'No weak points in the last 30 days'}
                 </Text>
               </View>
             ) : (
@@ -540,7 +556,7 @@ export function HomePracticeMistakesCard({
                   marginTop: 6,
                 }}
               >
-                {isVi ? 'Chưa có chủ đề yếu nào' : 'No weak topics recorded'}
+                {isVi ? 'Chưa có chủ đề yếu trong 30 ngày qua' : 'No weak topics in the last 30 days'}
               </Text>
             </View>
           ) : (
