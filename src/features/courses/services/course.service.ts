@@ -225,6 +225,8 @@ export const courseService = {
     reading_score?: number
     speaking_score?: number
     weak_skills?: string[]
+    category?: string
+    current_course_id?: string
   }): Promise<{
     target_band?: string
     level_label?: string
@@ -234,6 +236,8 @@ export const courseService = {
     for (const key of ['total_score', 'listening_score', 'reading_score', 'speaking_score'] as const)
       if (params[key] !== undefined) query[key] = params[key] as number
     if (params.weak_skills?.length) query.weak_skills = params.weak_skills.join(',')
+    if (params.category) query.category = params.category
+    if (params.current_course_id) query.current_course_id = params.current_course_id
     const res = await api.get<{
       target_band?: string
       level_label?: string

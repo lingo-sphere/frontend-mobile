@@ -42,6 +42,8 @@ import { courseService } from '@/features/courses/services/course.service'
 import { useExamAttemptResultQuery } from '@/features/toeic/hooks/use.toeic.query'
 import { getErrorStatus } from '@/services/api.client'
 import { AttemptQuestionNavigator } from '@/components/exam/attempt.question.navigator'
+import { CourseQuestionAiExplain } from '@/features/courses/components/course.question.ai.explain'
+import { CourseAttemptExtras } from '@/features/courses/components/course.attempt.extras'
 
 interface NormalizedQuestion {
   questionNumber: number
@@ -297,6 +299,7 @@ export default function ExamAttemptDetailScreen() {
   }), [normalizedQuestions])
 
   const courseData = courseQuery.data
+  const aiCourseId = params.courseId || String((courseData as Record<string, unknown> | undefined)?.course_id || '')
   const toeicRecord = (toeicQuery.data as Record<string, unknown> | undefined) || {}
   const toeicAttempt = toeicRecord.attempt as Record<string, unknown> | undefined
   const toeicMerged = useMemo(
@@ -602,6 +605,16 @@ export default function ExamAttemptDetailScreen() {
             ))}
           </View>
         ) : null}
+        {isCourseTest && aiCourseId && courseData ? (
+          <CourseAttemptExtras
+            courseId={aiCourseId}
+            testType={params.testType || String(courseData.test_type || '')}
+            moduleId={params.moduleId || String((courseData as Record<string, unknown>).module_id || '')}
+            isPassed={isPassed}
+            questions={normalizedQuestions}
+            skillScores={(courseData.skill_scores as Record<string, number> | undefined) || {}}
+          />
+        ) : null}
         {!isCourseTest && Array.isArray(toeicQuery.data?.answers) ? (
           <View className="mb-3">
             <ExamSkillReview answers={toeicQuery.data.answers} />
@@ -831,6 +844,19 @@ export default function ExamAttemptDetailScreen() {
                         </Text>
                       </View>
                     </View>
+                  ) : null}
+
+                  {isCourseTest && aiCourseId ? (
+                    <CourseQuestionAiExplain
+                      courseId={aiCourseId}
+                      testTitle={title}
+                      testType={params.testType || String(courseData?.test_type || '')}
+                      questionNumber={q.questionNumber}
+                      questionText={q.questionText}
+                      selectedAnswer={q.options.find((o) => o.key === q.selectedKey)?.text || q.selectedKey || ''}
+                      correctAnswer={q.options.find((o) => o.key === q.correctKey)?.text || q.correctKey}
+                      isCorrect={q.isCorrect}
+                    />
                   ) : null}
                 </View>
               )

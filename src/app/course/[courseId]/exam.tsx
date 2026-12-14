@@ -13,9 +13,6 @@ import {
 import { courseEffectivePrice } from '@/features/courses/lib/course.display'
 import { courseKeys } from '@/features/courses/keys/course.keys'
 import { resolveMediaUrl } from '@/lib/media.utils'
-import { CourseSkillFeedback } from '@/features/courses/components/course.skill.feedback'
-import { CourseExamResultView } from '@/features/courses/components/course.exam.result.view'
-import { CourseAiExplainModal, type AiMistakeExplanationResult } from '@/features/courses/components/course.ai.explain.modal'
 import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 // Màn hình thi tốt nghiệp, kiểm tra vượt cấp và làm bài Post-mini Test cuối chương kèm trợ lý AI giải thích lỗi sai
 import {
@@ -28,7 +25,7 @@ import {
   type CourseExamStageItem,
   type CourseExamStageKey,
 } from '@/features/courses/components/course.stage.stepper'
-import type { CourseSkillSubmission, CourseAssessmentSession, CourseSkillProfile, CourseWrongQuestion } from '@/features/courses/services/course.service'
+import type { CourseSkillSubmission, CourseAssessmentSession, CourseSkillProfile } from '@/features/courses/services/course.service'
 import { useState, useEffect, useLayoutEffect, useRef, type ComponentRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
@@ -125,11 +122,7 @@ export default function CourseExamScreen() {
   const [deadline, setDeadline] = useState<string | null>(null)
   const [sessionQuestions, setSessionQuestions] = useState<QuestionItem[]>([])
   const [passingScore, setPassingScore] = useState<number | null>(null)
-  const [minimumScores, setMinimumScores] = useState<Record<string, number>>({})
   const [skillProfiles, setSkillProfiles] = useState<{ speaking?: CourseSkillProfile; writing?: CourseSkillProfile }>({})
-  const [wrongQuestions, setWrongQuestions] = useState<CourseWrongQuestion[]>([])
-  const [gradedQuestions, setGradedQuestions] = useState<Array<Record<string, unknown>>>([])
-  const [attemptHistory, setAttemptHistory] = useState<Array<Record<string, unknown>>>([])
   const [syncError, setSyncError] = useState('')
   const [sessionError, setSessionError] = useState('')
   const [initVersion, setInitVersion] = useState(0)
@@ -311,7 +304,6 @@ export default function CourseExamScreen() {
     setDeadline(session.expires_at)
     setSubmittedAt(session.status === 'IN_PROGRESS' ? null : session.submitted_at || session.expires_at)
     setPassingScore(session.passing_score)
-    setMinimumScores(session.minimum_scores || {})
     setSkillProfiles(session.skill_profiles || {})
     setAwaitingGrading(session.status !== 'IN_PROGRESS')
     setSkillSubmissions(nextSubs)
@@ -387,9 +379,10 @@ export default function CourseExamScreen() {
     return () => { active = false }
   }, [courseId, moduleId, examType, hasAccess, isLoading, isAuthenticated, initVersion])
 
-  const [isLoadingAi, setIsLoadingAi] = useState(false)
-  const [aiExplanations, setAiExplanations] = useState<AiMistakeExplanationResult | null>(null)
-  const [isAiModalVisible, setIsAiModalVisible] = useState(false)
+  // Mã lượt thi vừa nộp (trùng session_id) để mở trang xem lại bài làm
+  const [reviewAttemptId, setReviewAttemptId] = useState<string | null>(null)
+  // Bài luyện tập không lưu lượt thi: nộp xong báo điểm rồi quay lại khóa học
+  const [leaveAfterResult, setLeaveAfterResult] = useState(false)
 
   const { playUrl, stop, status: audioStatus, isPlaying: isAudioPlaying } = useImperativeAudioPlayer()
 
@@ -479,11 +472,8 @@ export default function CourseExamScreen() {
       setFlaggedQuestions({})
       setSkillScores({})
       setMissingSkills([])
-      setWrongQuestions([])
-      setGradedQuestions([])
-      setAiExplanations(null)
-      setIsAiModalVisible(false)
-      setAttemptHistory([])
+      setReviewAttemptId(null)
+      setLeaveAfterResult(false)
       setActiveStageIndex(0)
       setShowStageIntro(false)
     }
@@ -515,34 +505,13 @@ export default function CourseExamScreen() {
       setIsSubmitting(true)
       try {
         let correctCount = 0
-        const graded: Array<Record<string, unknown>> = []
-        const wrongs: CourseWrongQuestion[] = []
         questions.forEach((q, idx) => {
           const picked = (answers[idx + 1] || '').toUpperCase()
           const expected = String(q.correctAnswer || 'A').toUpperCase()
-          const ok = Boolean(picked && picked === expected)
-          if (ok) correctCount += 1
-          else {
-            wrongs.push({
-              question_number: idx + 1,
-              question_text: q.questionText,
-              user_selected_answer: picked,
-              correct_answer: expected,
-              explanation: q.explanation,
-            })
-          }
-          graded.push({
-            question_index: idx,
-            question_text: q.questionText,
-            selected_option: picked,
-            correct_answer: expected,
-            is_correct: ok,
-            explanation: q.explanation,
-          })
+          if (picked && picked === expected) correctCount += 1
         })
         const score = Math.round((correctCount / Math.max(1, questions.length)) * 100)
-        setGradedQuestions(graded)
-        setWrongQuestions(wrongs)
+        if (!options?.silent) setLeaveAfterResult(true)
         setExamResult({
           score,
           passed: score >= (passingScore ?? 70),
@@ -600,10 +569,6 @@ export default function CourseExamScreen() {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] })
       setSkillScores(result.skill_scores || {})
       setMissingSkills(Array.isArray(result.missing_skills) ? result.missing_skills : [])
-      setWrongQuestions(result.wrong_questions || [])
-      if (Array.isArray(result.graded_questions)) setGradedQuestions(result.graded_questions)
-      const rawAtts = (result as unknown as Record<string, unknown>).attempts || (result as unknown as Record<string, unknown>).final_test_attempts
-      if (Array.isArray(rawAtts)) setAttemptHistory(rawAtts as Array<Record<string, unknown>>)
       if (typeof result.passing_score === 'number') setPassingScore(result.passing_score)
       refreshAfterActivity(queryClient)
       if (result.assessment_status === 'AWAITING_GRADING') {
@@ -617,6 +582,7 @@ export default function CourseExamScreen() {
       if (typeof score !== 'number') throw new Error(t('courseExam.invalidServerResult'))
       setAwaitingGrading(false)
       setMissingSkills([])
+      if (!options?.silent) setReviewAttemptId(sessionId)
       setExamResult({ score, passed: !!result.is_passed, correctCount: result.correct_count || 0, totalQuestions: result.total_questions ?? questions.length })
       await Promise.all([
         AsyncStorage.removeItem(`course-draft:${owner}:${sessionId}`).catch(() => {}),
@@ -636,6 +602,38 @@ export default function CourseExamScreen() {
       void submitRef.current({ timeout: true })
     }
   }, [awaitingGrading, examResult, sessionId, skillPrompts, skillSubmissions, skillTaskCounts.speaking, skillTaskCounts.writing])
+
+  // Nộp bài xong: mở trang xem lại bài làm (có nút Giải thích AI từng câu); bài luyện tập không lưu lượt thi nên báo điểm rồi quay lại
+  useEffect(() => {
+    if (!examResult) return
+    if (reviewAttemptId) {
+      router.replace({
+        pathname: '/exam-history/[attemptId]',
+        params: {
+          attemptId: reviewAttemptId,
+          sourceType: 'COURSE',
+          testType: examType,
+          courseId,
+          moduleId: examType === 'final-test' ? '' : moduleId,
+          score: `${examResult.score}%`,
+          scoreVal: String(examResult.score),
+          correct: String(examResult.correctCount),
+          total: String(examResult.totalQuestions),
+          isPassed: String(examResult.passed),
+          submittedAt: new Date().toISOString(),
+        },
+      })
+      return
+    }
+    if (!leaveAfterResult) return
+    showToast({
+      type: examResult.passed ? 'success' : 'info',
+      message: isVi
+        ? `Đã nộp bài: ${examResult.correctCount}/${examResult.totalQuestions} câu đúng (${examResult.score}%).`
+        : `Submitted: ${examResult.correctCount}/${examResult.totalQuestions} correct (${examResult.score}%).`,
+    })
+    router.back()
+  }, [examResult, reviewAttemptId, leaveAfterResult, examType, courseId, moduleId, isVi, router])
 
   const shouldPreventRemove = !examResult && !awaitingGrading && !isLeavingAfterSubmit
   usePreventRemove(shouldPreventRemove, ({ repeat }) => {
@@ -665,37 +663,6 @@ export default function CourseExamScreen() {
       },
     })
   })
-
-  const handleExplainMistakes = async () => {
-    const wrongList = wrongQuestions.map(item => ({ ...item, category: item.category || t('courseExam.grammarAndVocab') }))
-
-    if (wrongList.length === 0) {
-      showToast({ type: 'success', message: t('courseExam.perfectToast') })
-      return
-    }
-
-    setIsLoadingAi(true)
-    try {
-      const title =
-        examType === 'post-mini'
-          ? t('courseExam.postMiniHeader')
-          : examType === 'challenge'
-            ? t('courseExam.challengeExamName')
-            : t('courseExam.finalExamName')
-
-      const data = await courseService.explainTestMistakes(courseId, {
-        test_title: title,
-        test_type: examType,
-        wrong_questions: wrongList,
-      })
-      setAiExplanations(data)
-      setIsAiModalVisible(true)
-    } catch {
-      showToast({ type: 'error', message: t('courseExam.aiTutorConnectError') })
-    } finally {
-      setIsLoadingAi(false)
-    }
-  }
 
   const formatTimer = (secs: number) => {
     const safe = Number.isFinite(secs) && secs > 0 ? Math.floor(secs) : 0
@@ -862,57 +829,10 @@ export default function CourseExamScreen() {
   }
 
   if (examResult) {
-    const resultSubtitle =
-      examType === 'post-mini'
-        ? t('courseExam.postMiniResultTitle')
-        : examType === 'challenge'
-          ? t('courseExam.challengeResultTitle')
-          : isExerciseMode
-            ? activeModule?.title || (isVi ? 'Kết quả bài tập luyện tập' : 'Practice exercise result')
-            : t('courseExam.finalExamResultTitle')
-
     return (
-      <>
-        <CourseExamResultView
-          result={examResult}
-          title={examResult.passed ? t('courseExam.passedCongrat') : t('courseExam.notPassed')}
-          subtitle={resultSubtitle}
-          passingScore={passingScore}
-          skillScores={skillScores}
-          minimumScores={minimumScores}
-          attempts={attemptHistory}
-          gradedQuestions={gradedQuestions}
-          fallbackQuestionText={(idx) => questions[idx]?.questionText || ''}
-          skillFeedback={
-            skillSubmissions.length > 0
-              ? skillSubmissions.map((item) => <CourseSkillFeedback key={item._id || item.skill} submission={item} />)
-              : null
-          }
-          isLoadingAi={isLoadingAi}
-          onExplainMistakes={handleExplainMistakes}
-          onOpenMistakeVault={() => router.push('/practice/mistakes')}
-          onRetry={() =>
-            showConfirm({
-              title: t('courseExam.startConfirmTitle'),
-              message: t('courseExam.retryConfirmMsg'),
-              confirmText: t('courseExam.startConfirmBtn'),
-              cancelText: t('courseExam.startCancelBtn'),
-              variant: 'primary',
-              onConfirm: restartAssessment,
-            })
-          }
-          onBack={() => router.back()}
-          isRetryDisabled={isSubmitting}
-        />
-
-        {aiExplanations ? (
-          <CourseAiExplainModal
-            visible={isAiModalVisible}
-            onClose={() => setIsAiModalVisible(false)}
-            data={aiExplanations}
-          />
-        ) : null}
-      </>
+      <SafeAreaView className="flex-1 bg-background justify-center items-center">
+        <ActivityIndicator size="large" color={colors.primary} />
+      </SafeAreaView>
     )
   }
 
