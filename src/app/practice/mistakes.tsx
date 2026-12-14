@@ -1,5 +1,6 @@
 // Màn hình quản lý Sổ tay câu sai Mistake Vault và ôn tập ngắt quãng SRS trên Mobile
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { View, Text, TouchableOpacity, FlatList, ActivityIndicator, ScrollView, Modal, RefreshControl, Platform } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -17,6 +18,12 @@ import { TopicDrillModal } from '@/features/practice/components/topic.drill.moda
 import { playLearningSoundEffect } from '@/lib/learning.sound.effects'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { useWritingSrsQuery } from '@/features/practice/hooks/use.writing.srs'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { grammarPracticeService } from '@/features/practice/services/grammar.practice.service'
+import {
+  buildLockedGrammarUnlockMessage,
+  resolveTargetGrammarTopic,
+} from '@/features/practice/lib/grammar.lock'
 import { MistakeStatus, type UserMistakeItem } from '@/features/practice/types/mistake'
 import { MobileSpeakingMistakesView } from '@/features/practice/components/mobile.speaking.mistakes.view'
 import { WritingSrsView } from '@/features/practice/components/writing.srs.view'
@@ -118,6 +125,42 @@ export default function MistakesScreen() {
   const writingDue =
     writingSrsQuery.data?.summary?.due ?? 0
   const deleteMutation = useDeleteMistakeMutation()
+  const owner = useAuthStore((s) => s.user?.user_id || s.user?.id)
+  const grammarTopicsQuery = useQuery({
+    queryKey: ['grammar-topics-all', owner, 'mistakes-lock-check'],
+    queryFn: () => grammarPracticeService.getTopics(undefined, owner),
+    enabled: Boolean(owner),
+    staleTime: 60_000,
+  })
+  const grammarTopics = useMemo(() => grammarTopicsQuery.data || [], [grammarTopicsQuery.data])
+
+  const resolveLockedGrammarTopicForMistake = useCallback(
+    (item: UserMistakeItem) => {
+      const snapshot = item.classification_snapshot
+      const grammarKnowledgeId = snapshot?.grammar_knowledge_id || ''
+      const rawDomain = (snapshot?.domain || '').toUpperCase()
+      const resolvedDomain =
+        rawDomain && rawDomain !== 'GENERAL'
+          ? rawDomain
+          : item.question_data?.listening_review
+            ? 'LISTENING'
+            : grammarKnowledgeId
+              ? 'GRAMMAR'
+              : 'LISTENING'
+      if (resolvedDomain !== 'GRAMMAR' || grammarTopics.length === 0) return undefined
+      const rawTopic = item.topic_name_vi || item.topic_tags?.[0] || ''
+      const topicName =
+        rawTopic && !rawTopic.startsWith('Chương') && !rawTopic.startsWith('Chapter')
+          ? rawTopic
+          : ''
+      const matched = resolveTargetGrammarTopic(grammarTopics, {
+        grammarKnowledgeId,
+        topicName,
+      })
+      return matched && matched.is_unlocked === false ? matched : undefined
+    },
+    [grammarTopics],
+  )
   const [refreshing, setRefreshing] = useState(false)
 
   const handleRefresh = useCallback(async () => {
@@ -210,6 +253,19 @@ export default function MistakesScreen() {
     }
   }
   const handlePractice = (item: UserMistakeItem) => {
+    const lockedGrammar = resolveLockedGrammarTopicForMistake(item)
+    if (lockedGrammar) {
+      showConfirm({
+        title: vi ? 'Ngữ pháp chưa mở khóa' : 'Grammar Locked',
+        message: buildLockedGrammarUnlockMessage(lockedGrammar, vi),
+        confirmText: vi ? 'Học để mở khóa' : 'Study to unlock',
+        cancelText: vi ? 'Đóng' : 'Close',
+        onConfirm: () => {
+          router.push('/practice/grammar')
+        },
+      })
+      return
+    }
     const snapshot = item.classification_snapshot
     const contextId = snapshot?.context_id || ''
     const grammarKnowledgeId = snapshot?.grammar_knowledge_id || ''
@@ -473,9 +529,21 @@ export default function MistakesScreen() {
               />
             </View>
           }
-          renderItem={({ item }) => (
+          renderItem={({ item }) => {
+            const lockedTopic = resolveLockedGrammarTopicForMistake(item)
+            return (
             <MistakeReviewCard
               item={item}
+              lockedGrammarInfo={
+                lockedTopic
+                  ? {
+                      cefrLevel: lockedTopic.cefr_level,
+                      topicName: vi
+                        ? lockedTopic.name_vi || lockedTopic.name_en
+                        : lockedTopic.name_en || lockedTopic.name_vi,
+                    }
+                  : null
+              }
               busy={reviewMutation.isPending}
               deleting={deleteMutation.isPending}
               onDelete={handleDeleteMistake}
@@ -493,7 +561,8 @@ export default function MistakesScreen() {
                 })
               }}
             />
-          )}
+            )
+          }}
           ListFooterComponent={
             mistakesData && mistakesData.pagination.total_pages > 1 ? (
               <View className="pt-4">
@@ -609,6 +678,17 @@ export default function MistakesScreen() {
             {dueQueue[dueIndex] ? (
               <MistakeReviewCard
                 item={dueQueue[dueIndex]}
+                lockedGrammarInfo={(() => {
+                  const locked = resolveLockedGrammarTopicForMistake(dueQueue[dueIndex])
+                  return locked
+                    ? {
+                        cefrLevel: locked.cefr_level,
+                        topicName: vi
+                          ? locked.name_vi || locked.name_en
+                          : locked.name_en || locked.name_vi,
+                      }
+                    : null
+                })()}
                 busy={reviewMutation.isPending}
                 deleting={deleteMutation.isPending}
                 hideAnswerToggle

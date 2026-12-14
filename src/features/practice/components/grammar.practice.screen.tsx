@@ -550,10 +550,10 @@ export default function GrammarPracticeScreen() {
               return true
             })
 
-            const unlockedTopics = isSearching
+            const unlockedTopics = isFilteringAcrossLevels
               ? matchedTopics.filter((topic) => topic.is_unlocked !== false)
               : matchedTopics
-            const lockedMatches = isSearching
+            const lockedMatches = isFilteringAcrossLevels
               ? matchedTopics.filter((topic) => topic.is_unlocked === false)
               : []
 

@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   Flame,
+  Lock,
   RotateCcw,
   Sparkles,
   Target,
@@ -34,6 +35,7 @@ import { resolveMistakeQuestionType } from '@/features/practice/lib/mistake.revi
 
 interface Props {
   item: UserMistakeItem
+  lockedGrammarInfo?: { cefrLevel?: string; topicName?: string } | null
   busy: boolean
   deleting: boolean
   onDelete: (id: string) => void
@@ -47,6 +49,7 @@ interface Props {
 
 export function MistakeReviewCard({
   item,
+  lockedGrammarInfo,
   busy,
   deleting,
   onDelete,
@@ -75,8 +78,9 @@ export function MistakeReviewCard({
   const snapshot = item.classification_snapshot
   const canPractice = Boolean(
     snapshot?.context_id ||
+      snapshot?.grammar_knowledge_id ||
       (snapshot?.domain?.toUpperCase() === 'GRAMMAR' &&
-        snapshot.grammar_knowledge_id),
+        Boolean(item.topic_name_vi || item.topic_tags?.[0])),
   )
   const fallbackTopicTag = (item.topic_tags?.[0] || item.topic_name_vi || '').trim()
   const due = new Date(item.next_due_at)
@@ -277,17 +281,44 @@ export function MistakeReviewCard({
               </Text>
             </View>
           </View>
+          {lockedGrammarInfo ? (
+            <View className="flex-row items-start gap-2 rounded-xl border border-warning/35 bg-warningSoft px-3 py-2.5">
+              <Lock size={14} color={colors.warning} style={{ marginTop: 1 }} />
+              <Text className="flex-1 text-[11px] font-semibold text-warning leading-4">
+                {lockedGrammarInfo.cefrLevel
+                  ? vi
+                    ? `Ngữ pháp ${lockedGrammarInfo.cefrLevel} chưa mở khóa — Cần học để mở khóa luyện tập.`
+                    : `Grammar level ${lockedGrammarInfo.cefrLevel} is locked — Study to unlock practice.`
+                  : vi
+                    ? 'Chủ điểm ngữ pháp chưa mở khóa — Cần học để mở khóa luyện tập.'
+                    : 'This grammar topic is locked — Study to unlock practice.'}
+              </Text>
+            </View>
+          ) : null}
           {canPractice ? (
             <TouchableOpacity
               accessibilityRole="button"
               onPress={() => onPractice(item)}
               activeOpacity={0.8}
-              className="flex-row items-center justify-center gap-2 bg-primarySoft rounded-xl px-3 py-3"
+              className={`flex-row items-center justify-center gap-2 rounded-xl px-3 py-3 ${
+                lockedGrammarInfo
+                  ? 'bg-warningSoft border border-warning/35'
+                  : 'bg-primarySoft'
+              }`}
             >
-              <Text className="text-xs font-bold text-primary">
+              {lockedGrammarInfo ? (
+                <Lock size={14} color={colors.warning} />
+              ) : null}
+              <Text
+                className={`text-xs font-bold ${
+                  lockedGrammarInfo ? 'text-warning' : 'text-primary'
+                }`}
+              >
                 {t('mistakeVaultUI.practice')}
               </Text>
-              <ArrowUpRight size={16} color={colors.primary} />
+              {!lockedGrammarInfo ? (
+                <ArrowUpRight size={16} color={colors.primary} />
+              ) : null}
             </TouchableOpacity>
           ) : onDrillTopic && Boolean(fallbackTopicTag) ? (
             <TouchableOpacity

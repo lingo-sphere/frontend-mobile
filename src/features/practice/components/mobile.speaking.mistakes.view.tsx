@@ -1,5 +1,6 @@
 // Component hiển thị Sổ tay lỗi sai & Luyện nói lặp lại ngắt quãng (SRS SM-2) trên Mobile
 import { useState, useMemo } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -26,6 +27,13 @@ import {
 import { useTheme } from '@/contexts/theme.context'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
 import { useSpeakingMistakesQuery } from '@/features/practice/hooks/use.mistake.query'
+import { useAuthStore } from '@/features/auth/store/auth.store'
+import { grammarPracticeService } from '@/features/practice/services/grammar.practice.service'
+import {
+  buildLockedGrammarUnlockMessage,
+  resolveTargetGrammarTopic,
+} from '@/features/practice/lib/grammar.lock'
+import { showConfirm } from '@/components/ui/feedback/feedback.service'
 import { SpeakingGrammarActions } from '@/features/practice/components/speaking.grammar.actions'
 import { SpeakingVocabularySaveSheet } from '@/features/practice/components/speaking.vocabulary.save.sheet'
 import type { SpeakingWordTarget } from '@/features/practice/services/speaking.vocabulary.service'
@@ -113,6 +121,14 @@ export function MobileSpeakingMistakesView() {
   const isVi = i18n.language.toLowerCase().startsWith('vi')
   const { playPronunciation } = useImperativeAudioPlayer()
   const { data, isLoading, isError, refetch } = useSpeakingMistakesQuery()
+  const owner = useAuthStore((s) => s.user?.user_id || s.user?.id)
+  const grammarTopicsQuery = useQuery({
+    queryKey: ['grammar-topics-all', owner, 'mistakes-lock-check'],
+    queryFn: () => grammarPracticeService.getTopics(undefined, owner),
+    enabled: Boolean(owner),
+    staleTime: 60_000,
+  })
+  const grammarTopics = useMemo(() => grammarTopicsQuery.data || [], [grammarTopicsQuery.data])
   const [activeSubTab, setActiveSubTab] = useState<SubTab>('DUE')
   const [wordSearch, setWordSearch] = useState('')
   const [showAllScheduled, setShowAllScheduled] = useState(false)
@@ -921,6 +937,22 @@ export function MobileSpeakingMistakesView() {
                       {Boolean(ge.context_id || ge.grammar_knowledge_id || ge.error_category) ? (
                         <TouchableOpacity
                           onPress={() => {
+                            const matchedGrammar = resolveTargetGrammarTopic(grammarTopics, {
+                              grammarKnowledgeId: ge.grammar_knowledge_id,
+                              topicName: ge.error_category,
+                            })
+                            if (matchedGrammar && matchedGrammar.is_unlocked === false) {
+                              showConfirm({
+                                title: isVi ? 'Ngữ pháp chưa mở khóa' : 'Grammar Locked',
+                                message: buildLockedGrammarUnlockMessage(matchedGrammar, isVi),
+                                confirmText: isVi ? 'Học để mở khóa' : 'Study to unlock',
+                                cancelText: isVi ? 'Đóng' : 'Close',
+                                onConfirm: () => {
+                                  router.push('/practice/grammar')
+                                },
+                              })
+                              return
+                            }
                             const query = new URLSearchParams()
                             if (ge.context_id) query.set('context_id', ge.context_id)
                             if (ge.grammar_knowledge_id) query.set('grammar_knowledge_id', ge.grammar_knowledge_id)
