@@ -176,7 +176,8 @@ export default function ReadingPracticeScreen() {
       .trim()
       .toUpperCase()
       .replace(/[\s-]+/g, '_')
-    const normalized = raw === 'PARAGRAPH_MATCHING' ? 'INFO_MATCHING' : raw
+    const stripped = raw.replace(/^(?:TOEIC|READING)_/, '')
+    const normalized = stripped === 'PARAGRAPH_MATCHING' ? 'INFO_MATCHING' : stripped
     return (READING_FORMATS.find((format) => format.key === normalized)?.key ?? 'PART_7') as ReadingType
   })
   const [page, setPage] = useState(1)

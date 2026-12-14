@@ -65,6 +65,10 @@ export function listeningKindFromParams(params: {
     LISTENING_PART_2: 'part2',
     LISTENING_PART_3: 'part3',
     LISTENING_PART_4: 'part4',
+    TOEIC_PART_1: 'part1',
+    TOEIC_PART_2: 'part2',
+    TOEIC_PART_3: 'part3',
+    TOEIC_PART_4: 'part4',
   }
   return kinds[first(params.exercise_type).toUpperCase()] || 'part1'
 }

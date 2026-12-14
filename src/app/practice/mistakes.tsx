@@ -269,16 +269,32 @@ export default function MistakesScreen() {
     const snapshot = item.classification_snapshot
     const contextId = snapshot?.context_id || ''
     const grammarKnowledgeId = snapshot?.grammar_knowledge_id || ''
-    const exerciseType = snapshot?.exercise_type || ''
+    const qData = (item.question_data || {}) as {
+      part_number?: number
+      course_review?: { part_number?: number }
+      listening_review?: { part?: number }
+    }
+    const rawPartNumber = Number(
+      qData?.course_review?.part_number ??
+      qData?.part_number ??
+      qData?.listening_review?.part,
+    )
+    const partExerciseType =
+      Number.isInteger(rawPartNumber) && rawPartNumber >= 1 && rawPartNumber <= 7
+        ? `PART_${rawPartNumber}`
+        : ''
+    const exerciseType = snapshot?.exercise_type || partExerciseType
     const rawDomain = (snapshot?.domain || '').toUpperCase()
     const domain =
       rawDomain && rawDomain !== 'GENERAL'
         ? rawDomain
-        : item.question_data?.listening_review
+        : item.question_data?.listening_review || (rawPartNumber >= 1 && rawPartNumber <= 4)
           ? 'LISTENING'
-          : grammarKnowledgeId
-            ? 'GRAMMAR'
-            : 'LISTENING'
+          : rawPartNumber >= 5 && rawPartNumber <= 7
+            ? 'READING'
+            : grammarKnowledgeId
+              ? 'GRAMMAR'
+              : ''
     const rawTopic = item.topic_name_vi || item.topic_tags?.[0] || ''
     const topicName =
       rawTopic &&
@@ -287,7 +303,12 @@ export default function MistakesScreen() {
         ? rawTopic
         : ''
 
-    if (!contextId && !grammarKnowledgeId && !(domain === 'GRAMMAR' && topicName)) {
+    const hasSpecificFilter = Boolean(
+      contextId || grammarKnowledgeId || (domain === 'GRAMMAR' && topicName),
+    )
+    const supportedDomains = ['LISTENING', 'READING', 'SPEAKING', 'WRITING', 'GRAMMAR', 'VOCABULARY']
+
+    if (!hasSpecificFilter && !supportedDomains.includes(domain)) {
       showToast({
         type: 'warning',
         message: vi
@@ -295,6 +316,15 @@ export default function MistakesScreen() {
           : 'This question is not linked to a specific practice context or grammar point.',
       })
       return
+    }
+
+    if (!hasSpecificFilter) {
+      showToast({
+        type: 'info',
+        message: vi
+          ? 'Câu hỏi chưa gắn ngữ cảnh cụ thể, chuyển sang luyện tập theo kỹ năng tương ứng.'
+          : 'No specific context linked — opening practice for the matching skill.',
+      })
     }
 
     const routes: Record<
