@@ -1,4 +1,4 @@
-import { examScoreSummary } from '../lib/exam.review'
+import { examScoreSummary, formatExamDuration } from '@/features/toeic/lib/exam.review'
 // Hook quản lý và tổng hợp dữ liệu lịch sử thi TOEIC và kiểm tra khóa học cho ứng dụng di động
 import { useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -151,7 +151,7 @@ export function useExamHistory() {
         scoreValue: typeof c.score === 'number' ? c.score : 0,
         isPassed: Boolean(c.is_passed),
         submittedAt: c.submitted_at || new Date().toISOString(),
-        durationSeconds: 0,
+        durationSeconds: c.total_time_seconds,
       })
     })
 
@@ -207,10 +207,7 @@ export function useExamHistory() {
   }), [unifiedList])
 
   const formatDuration = useCallback((seconds?: number) => {
-    if (!seconds || seconds <= 0) return t('toeic.defaultMinutes', { defaultValue: '30 mins' })
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins}p ${secs > 0 ? `${secs}s` : ''}`.trim()
+    return formatExamDuration(seconds) ?? t('examHistory.durationUnavailable')
   }, [t])
 
   const formatDate = useCallback((dateStr?: string) => {

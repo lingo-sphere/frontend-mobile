@@ -1,56 +1,40 @@
+// Đồng hồ bài thi theo hạn máy chủ, dừng tại thời điểm nộp bài.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AppState } from 'react-native'
-import { remainingAssessmentSeconds } from '../lib/assessment.lifecycle'
+import { remainingAssessmentSeconds } from '@/features/courses/lib/assessment.lifecycle'
 
-export function useAssessmentCountdown(deadline: string | null, enabled: boolean, onExpire: () => void, submittedAt?: string | null): number {
-  const [tickState, setTickState] = useState<{ deadline: string | null; seconds: number }>(() => ({
-    deadline,
-    seconds: remainingAssessmentSeconds(deadline),
-  }))
+export function useAssessmentCountdown(deadline: string | null, enabled: boolean, onExpire: () => void, submittedAt?: string | null, serverClockOffsetMs = 0): number {
+  const [now, setNow] = useState(() => Date.now())
   const callback = useRef(onExpire)
   const enabledRef = useRef(enabled)
   useLayoutEffect(() => { enabledRef.current = enabled })
   useLayoutEffect(() => { callback.current = onExpire })
   const expired = useRef<string | null>(null)
 
-  // Derive synchronously when deadline changes so null -> ISO never flashes 00:00 for 1 frame.
-  const currentSeconds =
-    tickState.deadline === deadline ? tickState.seconds : remainingAssessmentSeconds(deadline)
-
-  // Reset expiration guard and sync display immediately whenever the server deadline changes.
-  useEffect(() => {
-    if (expired.current !== deadline) {
-      expired.current = null
-    }
-    const next = remainingAssessmentSeconds(deadline)
-    setTickState((prev) =>
-      prev.deadline === deadline && prev.seconds === next ? prev : { deadline, seconds: next },
-    )
-  }, [deadline])
-
   useEffect(() => {
     if (!deadline || !enabled) return
+    let active = true
     const update = () => {
-      if (!enabledRef.current) return
-      const next = remainingAssessmentSeconds(deadline)
-      setTickState((prev) =>
-        prev.deadline === deadline && prev.seconds === next ? prev : { deadline, seconds: next },
-      )
+      if (!active || !enabledRef.current) return
+      const timestamp = Date.now()
+      const next = remainingAssessmentSeconds(deadline, timestamp + serverClockOffsetMs)
+      setNow(timestamp)
       if (next === 0 && expired.current !== deadline) {
         expired.current = deadline
         callback.current()
       }
     }
-    update()
+    queueMicrotask(update)
     const timer = setInterval(update, 500)
     const app = AppState.addEventListener('change', (status) => {
       if (status === 'active') update()
     })
     return () => {
+      active = false
       clearInterval(timer)
       app.remove()
     }
-  }, [deadline, enabled])
+  }, [deadline, enabled, serverClockOffsetMs])
 
-  return submittedAt ? remainingAssessmentSeconds(deadline, Date.parse(submittedAt)) : currentSeconds
+  return remainingAssessmentSeconds(deadline, submittedAt ? Date.parse(submittedAt) : now + serverClockOffsetMs)
 }

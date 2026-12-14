@@ -119,7 +119,7 @@ export default function ExamHistoryScreen() {
           total: String(item.totalQuestions),
           isPassed: String(item.isPassed),
           submittedAt: item.submittedAt,
-          duration: String(item.durationSeconds || 0),
+          duration: item.durationSeconds === undefined ? undefined : String(item.durationSeconds),
         },
       })
     }

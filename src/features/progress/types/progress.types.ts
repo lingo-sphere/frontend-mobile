@@ -275,6 +275,7 @@ export interface UserCourseProgressItem {
 }
 
 export interface TestAttemptItem {
+  total_time_seconds?: number
   attempt_id: string
   test_type: string
   course_id: string

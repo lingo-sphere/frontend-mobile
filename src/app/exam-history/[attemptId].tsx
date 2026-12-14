@@ -1,5 +1,5 @@
 import { ExamSkillReview } from '@/components/exam/exam.skill.review'
-import { examScoreSummary, extractQuestionMediaUrls, isExamSkillAnswer } from '@/features/toeic/lib/exam.review'
+import { examScoreSummary, extractQuestionMediaUrls, formatExamDuration, isExamSkillAnswer } from '@/features/toeic/lib/exam.review'
 import { CourseSkillFeedback } from '@/features/courses/components/course.skill.feedback'
 import type { CourseSkillSubmission } from '@/features/courses/services/course.service'
 // Màn hình xem lại chi tiết kết quả bài kiểm tra khóa học và bài thi TOEIC chuẩn ETS cho ứng dụng di động
@@ -35,6 +35,7 @@ import {
   Headphones,
   BookOpen,
   MessageCircle,
+  Clock,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { showConfirm } from '@/components/ui/feedback/feedback.service'
@@ -310,6 +311,9 @@ export default function ExamAttemptDetailScreen() {
   const toeicListening = Number(toeicMerged.listening_scaled_score ?? toeicMerged.listening_score ?? 0)
   const toeicReading = Number(toeicMerged.reading_scaled_score ?? toeicMerged.reading_score ?? 0)
   const teacherFeedback = String(toeicMerged.teacher_feedback || '').trim()
+  const duration = (isCourseTest ? courseData?.total_time_seconds : toeicMerged.total_time_seconds)
+    ?? (params.duration !== undefined ? Number(params.duration) : undefined)
+  const durationLabel = formatExamDuration(duration) ?? t('examHistory.durationUnavailable')
   const isScoreManuallyEdited = Boolean(toeicMerged.is_score_manually_edited)
 
   const title = isCourseTest
@@ -482,6 +486,11 @@ export default function ExamAttemptDetailScreen() {
             </View>
           ) : null}
 
+          <View className="flex-row items-center gap-2 mb-3 rounded-xl border border-border/70 bg-surfaceSubtle px-3 py-2.5">
+            <Clock size={15} color={colors.primary} />
+            <Text className="flex-1 text-xs font-bold text-textSecondary">{t('examHistory.timeSpent')}</Text>
+            <Text className="text-sm font-black text-textPrimary">{durationLabel}</Text>
+          </View>
           <View className="flex-row items-center justify-between pt-3 border-t border-border/60">
             <View className="flex-row items-center gap-1.5">
               <CheckCircle2 size={15} color={colors.success} />

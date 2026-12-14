@@ -4,6 +4,12 @@ import { isAudioUrl, isImageUrl, resolveMediaUrl } from '@/lib/media.utils'
 const toFiniteNumber = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null
 
+export function formatExamDuration(seconds: unknown): string | null {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds < 0) return null
+  const total = Math.floor(seconds)
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
+
 export interface ExamScoreSummary {
   lrTotal: number | null
   lrMax: 990

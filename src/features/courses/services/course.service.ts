@@ -2,6 +2,8 @@ import type { ModuleProgressLike } from '@/features/courses/lib/course.test.lock
 // Dịch vụ API xử lý dữ liệu, bài học, tiến độ và đánh giá khóa học cho ứng dụng di động
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
+import { Platform } from 'react-native'
+import { storage, STORAGE_KEYS } from '@/lib/storage'
 import type { Course, CourseEnrollment, PaginatedResult } from '@/types/api.types'
 import { CourseSchema, PaginatedCoursesSchema } from '@/features/courses/schemas/course.schema'
 
@@ -64,6 +66,9 @@ export interface CourseSkillProfile {
   exercise_type?: string
 }
 export interface CourseAssessmentSession {
+  server_now?: string
+  started_at: string
+  duration_minutes: number
   submitted_at?: string
   session_id: string; status: string; expires_at: string
   questions: Array<Record<string, unknown>>
@@ -194,8 +199,8 @@ export interface CourseTestAnswerPayload {
 }
 
 export const courseService = {
-  async startCourseAssessment(courseId: string, moduleId: string, testType: string, retry = false): Promise<CourseAssessmentSession> {
-    return api.post(`/progress/courses/${courseId}/modules/${moduleId || 'final'}/session/start`, { test_type: testType, retry })
+  async startCourseAssessment(courseId: string, moduleId: string, testType: string, retry = false, clientAttemptKey?: string): Promise<CourseAssessmentSession> {
+    return api.post(`/progress/courses/${courseId}/modules/${moduleId || 'final'}/session/start`, { test_type: testType, retry, client_attempt_key: clientAttemptKey })
   },
   async getSkillSubmission(courseId: string, sessionId: string, skill: 'SPEAKING' | 'WRITING', taskIndex = 0): Promise<CourseSkillSubmission> {
     const suffix = taskIndex > 0 ? `?task=${taskIndex}` : ''
@@ -203,6 +208,18 @@ export const courseService = {
   },
   async syncCourseAssessment(sessionId: string, answers: CourseTestAnswerPayload[]) {
     return api.put(`/progress/session/${sessionId}/sync-answers`, { answers })
+  },
+  async submitCourseAssessmentOnLeave(sessionId: string, answers: CourseTestAnswerPayload[]) {
+    const path = `/progress/session/${encodeURIComponent(sessionId)}/sync-answers`
+    const payload = { answers, submit_on_exit: true }
+    if (Platform.OS !== 'web') return api.put(path, payload)
+    const token = storage.secure.getCachedAccessToken() || await storage.secure.get(STORAGE_KEYS.ACCESS_TOKEN)
+    const response = await fetch(`${API_CONFIG.BASE_URL.replace(/\/$/, '')}${path}`, {
+      method: 'PUT', keepalive: true,
+      headers: { 'Content-Type': 'application/json', 'x-client-app': 'mobile', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify(payload),
+    })
+    if (!response.ok) throw new Error('Unable to submit course test on exit')
   },
   async submitCourseSpeaking(
     courseId: string,

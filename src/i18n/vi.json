@@ -1224,6 +1224,8 @@
     "stage5Action": "Vào phòng thi Full Test"
   },
   "examHistory": {
+    "timeSpent": "Thời gian làm bài",
+    "durationUnavailable": "Chưa có dữ liệu thời gian",
     "yourChoiceTag": "Bạn đã chọn",
     "title": "Lịch sử bài kiểm tra",
     "subtitle": "Tổng cộng {{count}} lượt làm bài",

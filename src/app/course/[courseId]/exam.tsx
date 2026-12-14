@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { randomUUID } from 'expo-crypto'
+import { useCourseAssessmentExit } from '@/features/courses/hooks/use.course.assessment.exit'
 import { useAssessmentCountdown } from '@/features/courses/hooks/use.assessment.countdown'
 import {
   areRequiredAssessmentSkillsGraded,
@@ -120,6 +122,8 @@ export default function CourseExamScreen() {
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const [flaggedQuestions, setFlaggedQuestions] = useState<Record<number, boolean>>({})
   const [deadline, setDeadline] = useState<string | null>(null)
+  const [serverClockOffsetMs, setServerClockOffsetMs] = useState(0)
+  const clientAttemptKeyRef = useRef<string | null>(null)
   const [sessionQuestions, setSessionQuestions] = useState<QuestionItem[]>([])
   const [passingScore, setPassingScore] = useState<number | null>(null)
   const [skillProfiles, setSkillProfiles] = useState<{ speaking?: CourseSkillProfile; writing?: CourseSkillProfile }>({})
@@ -198,6 +202,7 @@ export default function CourseExamScreen() {
     Boolean(sessionId) && !examResult && !awaitingGrading && !isSubmitting && !isExerciseMode,
     () => { void submitRef.current({ timeout: true }) },
     submittedAt,
+    serverClockOffsetMs,
   )
   const isTimerReady = Boolean(deadline && sessionId && !isExerciseMode)
   const owner = useAuthStore(state => state.user?.user_id || state.user?.id)
@@ -302,6 +307,9 @@ export default function CourseExamScreen() {
     setSessionId(session.session_id)
     setSessionQuestions(assessmentQuestions(session.questions))
     setDeadline(session.expires_at)
+    if (session.server_now && Number.isFinite(Date.parse(session.server_now))) {
+      setServerClockOffsetMs(Date.parse(session.server_now) - Date.now())
+    }
     setSubmittedAt(session.status === 'IN_PROGRESS' ? null : session.submitted_at || session.expires_at)
     setPassingScore(session.passing_score)
     setSkillProfiles(session.skill_profiles || {})
@@ -361,7 +369,8 @@ export default function CourseExamScreen() {
   useEffect(() => {
     if (isLoading || !hasAccess || !isAuthenticated || isExerciseMode) return
     let active = true
-    courseService.startCourseAssessment(courseId, moduleId, examType, isRetryParam).then(async session => {
+    if (!clientAttemptKeyRef.current) clientAttemptKeyRef.current = randomUUID()
+    courseService.startCourseAssessment(courseId, moduleId, examType, isRetryParam, clientAttemptKeyRef.current).then(async session => {
       if (!active) return
       const restored: Record<number, string> = {}
       for (const answer of session.interim_answers || []) if (typeof answer.question_index === 'number' && typeof answer.selected_index === 'number' && answer.selected_index >= 0) restored[answer.question_index + 1] = assessmentQuestions(session.questions)[answer.question_index]?.options[answer.selected_index]?.key || ''
@@ -484,7 +493,8 @@ export default function CourseExamScreen() {
     const previousSessionId = sessionId
     setIsSubmitting(true)
     try {
-      const session = await courseService.startCourseAssessment(courseId, moduleId, examType, true)
+      clientAttemptKeyRef.current = randomUUID()
+      const session = await courseService.startCourseAssessment(courseId, moduleId, examType, true, clientAttemptKeyRef.current)
       if (previousSessionId) {
         await Promise.all([
           AsyncStorage.removeItem(`course-draft:${owner}:${previousSessionId}`).catch(() => {}),
@@ -596,6 +606,13 @@ export default function CourseExamScreen() {
   }
   useLayoutEffect(() => { submitRef.current = handleSubmit })
 
+  useCourseAssessmentExit({
+    sessionId,
+    active: Boolean(sessionId) && !isExerciseMode && !examResult && !awaitingGrading && !isSubmitting,
+    answers: assessmentAnswers(questions, answers),
+    submitInBackground: () => submitRef.current({ silent: true }),
+  })
+
   useEffect(() => {
     if (!awaitingGrading || examResult || !sessionId) return
     if (areRequiredAssessmentSkillsGraded(skillPrompts, skillSubmissions, skillTaskCounts)) {
@@ -638,7 +655,7 @@ export default function CourseExamScreen() {
   const shouldPreventRemove = !examResult && !awaitingGrading && !isLeavingAfterSubmit
   usePreventRemove(shouldPreventRemove, ({ repeat }) => {
     const currentAnsweredCount = Object.keys(answers).length
-    const canAutoSubmitOnExit = !isExerciseMode && currentAnsweredCount > 0 && Boolean(sessionId) && !awaitingGrading
+    const canAutoSubmitOnExit = !isExerciseMode && Boolean(sessionId) && !awaitingGrading
     showConfirm({
       title: t('toeicExam.leaveExamTitle'),
       message: canAutoSubmitOnExit

@@ -1224,6 +1224,8 @@
     "stage5Action": "Enter Full Test Room"
   },
   "examHistory": {
+    "timeSpent": "Time spent",
+    "durationUnavailable": "Duration unavailable",
     "yourChoiceTag": "Your choice",
     "title": "Exam History",
     "subtitle": "Total {{count}} test attempts",
