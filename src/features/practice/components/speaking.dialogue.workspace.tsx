@@ -61,6 +61,7 @@ import {
   saveSpeakingTimeModePreference,
 } from '@/features/practice/lib/speaking.policy'
 import { useSpeakingSession } from '@/features/practice/hooks/use.speaking.session'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface SpeakingDialogueWorkspaceProps {
   exercise: BackendSpeakingExercise
@@ -79,6 +80,7 @@ export function SpeakingDialogueWorkspace({
   onQueued,
   onDirtyChange,
 }: SpeakingDialogueWorkspaceProps) {
+  useUiLanguage()
   const { colors } = useTheme()
   const { i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
@@ -216,7 +218,7 @@ export function SpeakingDialogueWorkspace({
         showToast({
           type: 'error',
           message:
-            error instanceof Error ? error.message : 'Chưa mở được phiên luyện nói. Hãy thử lại.',
+            error instanceof Error ? error.message : tUi('Chưa mở được phiên luyện nói. Hãy thử lại.'),
         })
         return
       }
@@ -224,7 +226,7 @@ export function SpeakingDialogueWorkspace({
       if ((session.counts[`turn_${turnNumber}`] || 0) >= limits.max_record_attempts) {
         showToast({
           type: 'error',
-          message: 'Bạn đã dùng hết số lần thu âm cho lượt này.',
+          message: tUi('Bạn đã dùng hết số lần thu âm cho lượt này.'),
         })
         return
       }
@@ -282,7 +284,7 @@ export function SpeakingDialogueWorkspace({
             message:
               error instanceof Error
                 ? error.message
-                : 'Không xin được lượt thu âm. Bản ghi chưa được giữ.',
+                : tUi('Không xin được lượt thu âm. Bản ghi chưa được giữ.'),
           })
           return
         }
@@ -348,7 +350,7 @@ export function SpeakingDialogueWorkspace({
       showToast({
         type: 'error',
         message:
-          error instanceof Error ? error.message : 'Chưa mở được phiên luyện nói. Hãy thử lại.',
+          error instanceof Error ? error.message : tUi('Chưa mở được phiên luyện nói. Hãy thử lại.'),
       })
       return
     }
@@ -438,7 +440,7 @@ export function SpeakingDialogueWorkspace({
     if (missingTake) {
       showToast({
         type: 'error',
-        message: 'Còn lượt thoại chưa có bản thu hợp lệ. Hãy thu âm lại lượt đó.',
+        message: tUi('Còn lượt thoại chưa có bản thu hợp lệ. Hãy thu âm lại lượt đó.'),
       })
       return
     }
@@ -518,9 +520,9 @@ export function SpeakingDialogueWorkspace({
             (res as any).status === 'FAILED'
               ? String(
                   (res as any).error ||
-                    'Bản thu đã lưu nhưng chưa chấm được. Xem lịch sử để thử lại.',
+                    tUi('Bản thu đã lưu nhưng chưa chấm được. Xem lịch sử để thử lại.'),
                 )
-              : 'Đã lưu bài nói. Bạn có thể học tiếp; kết quả sẽ có trong Lịch sử khi chấm xong.',
+              : tUi('Đã lưu bài nói. Bạn có thể học tiếp; kết quả sẽ có trong Lịch sử khi chấm xong.'),
         })
         refreshAfterActivity(queryClient)
         void queryClient.invalidateQueries({ queryKey: ['practice-grading-jobs'] })

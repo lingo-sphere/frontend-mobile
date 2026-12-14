@@ -72,6 +72,7 @@ import {
   MOTION_SPRING,
   useMotionReduced,
 } from '@/components/ui/motion/motion.tokens'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 const CEFR_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
 const WRITING_TYPE_ORDER = ['DESCRIBE_PICTURE', 'WRITE_EMAIL', 'EXPRESS_OPINION'] as const
@@ -80,12 +81,13 @@ type CefrFilter = 'all' | (typeof CEFR_LEVELS)[number]
 function InlineBanner({
   message,
   onRetry,
-  retryLabel = 'Thử lại',
+  retryLabel = tUi('Thử lại'),
 }: {
   message: string
   onRetry?: () => void
   retryLabel?: string
 }) {
+  useUiLanguage()
   const { colors, isDark } = useTheme()
   return (
     <View

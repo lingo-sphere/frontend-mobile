@@ -45,6 +45,7 @@ import type {
   TimePeriod,
   WeaknessAnalysis,
 } from '../types/progress.types'
+import { tUi } from '@/i18n/ui.text'
 
 export type ProgressTabKey =
   | 'OVERVIEW'
@@ -71,23 +72,23 @@ const PERIOD_OPTIONS: Array<{ value: TimePeriod; labelVi: string; labelEn: strin
 ]
 
 const DIMENSION_LABELS_VI: Record<string, string> = {
-  task_achievement: 'Hoàn thành yêu cầu',
-  grammatical_accuracy: 'Ngữ pháp',
-  grammar: 'Ngữ pháp',
-  lexical_resource: 'Từ vựng',
-  vocabulary: 'Từ vựng',
-  coherence: 'Mạch lạc',
-  pronunciation: 'Phát âm',
-  fluency: 'Lưu loát',
-  naturalness: 'Tự nhiên',
-  register: 'Văn phong',
-  main_idea: 'Ý chính',
-  detail: 'Chi tiết',
-  inference: 'Suy luận',
-  vocabulary_in_context: 'Từ vựng ngữ cảnh',
-  purpose: 'Mục đích',
-  dictation: 'Nghe chép chính tả',
-  comprehension: 'Nghe hiểu',
+  get task_achievement() { return tUi('Hoàn thành yêu cầu') },
+  get grammatical_accuracy() { return tUi('Ngữ pháp') },
+  get grammar() { return tUi('Ngữ pháp') },
+  get lexical_resource() { return tUi('Từ vựng') },
+  get vocabulary() { return tUi('Từ vựng') },
+  get coherence() { return tUi('Mạch lạc') },
+  get pronunciation() { return tUi('Phát âm') },
+  get fluency() { return tUi('Lưu loát') },
+  get naturalness() { return tUi('Tự nhiên') },
+  get register() { return tUi('Văn phong') },
+  get main_idea() { return tUi('Ý chính') },
+  get detail() { return tUi('Chi tiết') },
+  get inference() { return tUi('Suy luận') },
+  get vocabulary_in_context() { return tUi('Từ vựng ngữ cảnh') },
+  get purpose() { return tUi('Mục đích') },
+  get dictation() { return tUi('Nghe chép chính tả') },
+  get comprehension() { return tUi('Nghe hiểu') },
 }
 
 const coreSkills = SKILL_FILTER_OPTIONS.filter((item) => item.key !== 'all') as Array<{

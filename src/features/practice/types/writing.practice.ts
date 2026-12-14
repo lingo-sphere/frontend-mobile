@@ -1,4 +1,5 @@
 import { resolvePracticeDifficulty } from '@/features/practice/lib/practice.difficulty'
+import { tUi } from '@/i18n/ui.text'
 /**
  * @file writing-practice.ts
  * @description Định nghĩa kiểu dữ liệu TypeScript & helpers cho hệ thống Luyện Viết (Writing Practice) trên Mobile
@@ -54,23 +55,23 @@ export const TIME_MODE_OPTIONS: TimeModeConfig[] = [
     mode: 'fast',
     label: 'Nhanh',
     labelVi: 'Nhanh',
-    description: 'Luyện tốc độ phản xạ',
+    get description() { return tUi('Luyện tốc độ phản xạ') },
     descriptionVi: 'Luyện tốc độ phản xạ',
     seconds: 0,
   },
   {
     mode: 'normal',
-    label: 'Bình thường',
+    get label() { return tUi('Bình thường') },
     labelVi: 'Bình thường',
-    description: 'Thời gian thi tiêu chuẩn',
+    get description() { return tUi('Thời gian thi tiêu chuẩn') },
     descriptionVi: 'Thời gian thi tiêu chuẩn',
     seconds: 0,
   },
   {
     mode: 'slow',
-    label: 'Chậm',
+    get label() { return tUi('Chậm') },
     labelVi: 'Chậm',
-    description: 'Tập trung trau chuốt câu từ',
+    get description() { return tUi('Tập trung trau chuốt câu từ') },
     descriptionVi: 'Tập trung trau chuốt câu từ',
     seconds: 0,
   },
@@ -753,7 +754,7 @@ export function completedWritingSubmission(raw: unknown): WritingSubmission {
     typeof row.ai_evaluation !== 'object'
   )
     throw new Error(
-      'Kết quả chấm chưa hợp lệ. Nội dung được giữ lại; hãy thử lại.',
+      tUi('Kết quả chấm chưa hợp lệ. Nội dung được giữ lại; hãy thử lại.'),
     )
   return mapBackendToSubmission(row)
 }

@@ -83,6 +83,7 @@ import { AnimatedHeartButton } from '@/components/ui/animated.heart.button'
 import { AnimatedCartButton } from '@/components/ui/animated.cart.button'
 import { AnimatedHeaderCartButton } from '@/components/ui/animated.header.cart.button'
 import { showToast, showConfirm } from '@/components/ui/feedback/feedback.service'
+import { uiLocale } from '@/i18n/ui.text'
 
 export default function CourseDetailScreen() {
   const { t, i18n } = useTranslation()
@@ -549,7 +550,7 @@ export default function CourseDetailScreen() {
   const formatMoney = (value: number) =>
     i18n.language === 'en'
       ? `${(value / 25000).toFixed(0)} USD`
-      : value.toLocaleString('vi-VN') + ' ' + t('common.currency')
+      : value.toLocaleString(uiLocale()) + ' ' + t('common.currency')
   const formattedPrice = effectivePrice.isFree ? t('courses.freeCourse') : formatMoney(effectivePrice.price)
   const originalPriceLabel = effectivePrice.discounted ? formatMoney(effectivePrice.original) : ''
   const isFree = effectivePrice.isFree

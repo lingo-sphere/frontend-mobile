@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { useTheme } from '@/contexts/theme.context'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 export function WritingAction({
   label,
   onPress,
@@ -53,12 +54,13 @@ export function WritingSection({ children }: { children: ReactNode }) {
 export function WritingError({
   message,
   onRetry,
-  retryLabel = 'Thử lại',
+  retryLabel = tUi('Thử lại'),
 }: {
   message: string
   onRetry?: () => void
   retryLabel?: string
 }) {
+  useUiLanguage()
   return (
     <View className="rounded-xl border border-error/30 bg-surface p-3 gap-2">
       <Text accessibilityRole="alert" className="text-sm text-error">

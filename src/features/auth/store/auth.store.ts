@@ -19,6 +19,7 @@ import { stopSessionStream } from '@/services/session.stream'
 import { getQueryClient } from '@/config/query.config'
 import type { User, LoginPayload, RegisterPayload, SocialLoginPayload } from '@/types/api.types'
 import { Analytics } from '@/lib/posthog'
+import { tUi } from '@/i18n/ui.text'
 
 interface AuthState {
   user: User | null
@@ -288,7 +289,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const resolvedMessage = isBlocked
       ? message && message.toLowerCase().includes('khóa')
         ? message
-        : 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
+        : tUi('Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.')
       : message || i18n.t('common.sessionTerminatedDesc')
     // Bật isKickedOut trước để màn thi đang mở kịp auto-submit trước khi token bị xóa.
     set({

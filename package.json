@@ -66,6 +66,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "i18n:check": "node scripts/i18n.check.mjs",
     "postinstall": "node -e \"if (require('fs').existsSync('scripts/fix-ws.js')) require('./scripts/fix-ws.js')\""
   },
   "private": true

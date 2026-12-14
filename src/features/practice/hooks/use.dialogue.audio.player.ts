@@ -7,6 +7,7 @@ import {
 } from 'expo-audio'
 import { showToast } from '@/components/ui/feedback/feedback.service'
 import { createDialogueAudioController } from '@/features/practice/lib/dialogue.audio.controller'
+import { tUi } from '@/i18n/ui.text'
 
 export async function setDialogueAudioMode(recording: boolean) {
   await setAudioModeAsync({
@@ -38,7 +39,7 @@ export function useDialogueAudioPlayer(onFinish?: () => void) {
       } catch {
         showToast({
           type: 'error',
-          message: 'Không thể phát âm thanh. Vui lòng thử lại.',
+          message: tUi('Không thể phát âm thanh. Vui lòng thử lại.'),
         })
       }
     },

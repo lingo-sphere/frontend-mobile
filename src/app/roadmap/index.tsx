@@ -29,6 +29,7 @@ import {
   useVocabProgressQuery,
 } from '@/features/progress/hooks/use.progress.query'
 import { UserScoreEditModal } from '@/features/user/components/user.score.edit.modal'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface RoadmapCheckpoint {
   id: string
@@ -43,6 +44,7 @@ interface RoadmapCheckpoint {
 }
 
 export default function RoadmapScreen() {
+  useUiLanguage()
   const { t, i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
@@ -144,7 +146,7 @@ export default function RoadmapScreen() {
         description:
           coursesProgress.length > 0
             ? t('roadmapExtra.phase3ActiveDesc', { count: coursesProgress.length })
-            : 'Đăng ký khóa học mục tiêu phù hợp với band điểm để được giảng viên hướng dẫn chiến thuật và giải đề chi tiết.',
+            : tUi('Đăng ký khóa học mục tiêu phù hợp với band điểm để được giảng viên hướng dẫn chiến thuật và giải đề chi tiết.'),
         skills: is4Skills
           ? ['Listening & Reading', 'Speaking AI Studio', 'Writing AI Essay', 'Time Strategy']
           : ['Part 1 - 4 Audio', 'Part 7 Passages', 'Time Strategy'],

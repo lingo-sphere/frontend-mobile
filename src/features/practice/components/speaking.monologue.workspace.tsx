@@ -72,6 +72,7 @@ import {
   useSpeakingSession,
   type RecordingSubmission,
 } from '@/features/practice/hooks/use.speaking.session'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 type Phase = 'idle' | 'preparing' | 'recording' | 'reviewing'
 
@@ -99,6 +100,7 @@ export function SpeakingMonologueWorkspace({
   onQueued,
   onDirtyChange,
 }: SpeakingMonologueWorkspaceProps) {
+  useUiLanguage()
   const { colors } = useTheme()
   const { i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
@@ -283,13 +285,13 @@ export function SpeakingMonologueWorkspace({
     } catch (error) {
       showToast({
         type: 'error',
-        message: error instanceof Error ? error.message : 'Chưa mở được phiên luyện nói. Hãy thử lại.',
+        message: error instanceof Error ? error.message : tUi('Chưa mở được phiên luyện nói. Hãy thử lại.'),
       })
       return
     }
     const fresh = session.getPolicy() ?? policy
     if ((session.counts.turn_0 || 0) >= fresh.max_record_attempts) {
-      showToast({ type: 'error', message: 'Bạn đã dùng hết số lần thu âm của phiên này.' })
+      showToast({ type: 'error', message: tUi('Bạn đã dùng hết số lần thu âm của phiên này.') })
       return
     }
     saveSpeakingTimeModePreference(selectedDifficulty)
@@ -353,7 +355,7 @@ export function SpeakingMonologueWorkspace({
           message:
             error instanceof Error
               ? error.message
-              : 'Không xin được lượt thu âm. Bản ghi chưa được giữ.',
+              : tUi('Không xin được lượt thu âm. Bản ghi chưa được giữ.'),
         })
         setPhase('idle')
         return
@@ -582,8 +584,8 @@ export function SpeakingMonologueWorkspace({
           type: (res as any).status === 'FAILED' ? 'error' : 'info',
           message:
             (res as any).status === 'FAILED'
-              ? String((res as any).error || 'Bản thu đã lưu nhưng chưa chấm được. Xem lịch sử để thử lại.')
-              : 'Đã lưu bài nói. Bạn có thể học tiếp; kết quả sẽ có trong Lịch sử khi chấm xong.',
+              ? String((res as any).error || tUi('Bản thu đã lưu nhưng chưa chấm được. Xem lịch sử để thử lại.'))
+              : tUi('Đã lưu bài nói. Bạn có thể học tiếp; kết quả sẽ có trong Lịch sử khi chấm xong.'),
         })
         refreshAfterActivity(queryClient)
         void queryClient.invalidateQueries({ queryKey: ['practice-grading-jobs'] })

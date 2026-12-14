@@ -32,8 +32,10 @@ import { SpeakingGrammarSourceBanner, speakingResultHref } from '@/features/prac
 import { GrammarLibrary } from '@/features/practice/components/grammar.library'
 import { normalizePracticeText } from '@/features/practice/components/context.filter'
 import { useTheme } from '@/contexts/theme.context'
+import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
 
 export default function GrammarPracticeScreen() {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const { colors } = useTheme()
   const isVi = i18n.language.toLowerCase().startsWith('vi')
@@ -172,12 +174,12 @@ export default function GrammarPracticeScreen() {
     if (session.isPending) return <Loading />
     if (session.error || !session.data)
       return (
-        <PracticeScreen title="Phiên Ngữ pháp">
+        <PracticeScreen title={tUi('Phiên Ngữ pháp')}>
           <Notice
             error={failureText(session.error)}
             onRetry={() => void session.refetch()}
           />
-          <Action label="Về danh sách" onPress={back} />
+          <Action label={tUi('Về danh sách')} onPress={back} />
         </PracticeScreen>
       )
     const row = session.data,
@@ -196,8 +198,8 @@ export default function GrammarPracticeScreen() {
           exitLabel={
             row.speaking_grammar_source
               ? row.speaking_grammar_source.source_kind === 'WRITING'
-                ? 'Về kết quả Writing'
-                : 'Về kết quả Speaking'
+                ? tUi('Về kết quả Writing')
+                : tUi('Về kết quả Speaking')
               : undefined
           }
           onClose={() => {
@@ -255,8 +257,8 @@ export default function GrammarPracticeScreen() {
   const summary = levels.data?.find((row) => row.level === level)
   return (
     <PracticeScreen
-      title="Ngữ pháp tiếng Anh"
-      description="Luyện theo cấp độ CEFR, xem lịch sử và tra cứu lý thuyết."
+      title={tUi('Ngữ pháp tiếng Anh')}
+      description={tUi('Luyện theo cấp độ CEFR, xem lịch sử và tra cứu lý thuyết.')}
     >
       <Tabs
         value={tab}
@@ -265,21 +267,21 @@ export default function GrammarPracticeScreen() {
           setPage(1)
         }}
         items={[
-          { key: 'practice', label: 'Danh sách bài ngữ pháp' },
-          { key: 'history', label: 'Lịch sử làm bài' },
-          { key: 'handbook', label: 'Tra cứu lý thuyết' },
+          { key: 'practice', label: tUi('Danh sách bài ngữ pháp') },
+          { key: 'history', label: tUi('Lịch sử làm bài') },
+          { key: 'handbook', label: tUi('Tra cứu lý thuyết') },
         ]}
       />
       {error ? <Notice error={error} /> : null}
       {tab === 'practice' && (recommendedTopic || hasDeepLinkTarget) ? (
         <Panel>
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-xs font-extrabold uppercase text-primary">Gợi ý luyện tập từ câu sai</Text>
+            <Text className="text-xs font-extrabold uppercase text-primary">{tUi('Gợi ý luyện tập từ câu sai')}</Text>
             <TouchableOpacity
               onPress={() => setDismissedFilter(true)}
               className="px-2.5 py-1 rounded-full bg-surfaceSubtle border border-border"
             >
-              <Text className="text-[11px] font-bold text-textPrimary">Bỏ lọc</Text>
+              <Text className="text-[11px] font-bold text-textPrimary">{tUi('Bỏ lọc')}</Text>
             </TouchableOpacity>
           </View>
           {recommendedTopic ? (
@@ -290,12 +292,12 @@ export default function GrammarPracticeScreen() {
               <Action
                 label={
                   !recommendedTopic.is_unlocked
-                    ? `Cấp độ ${recommendedTopic.cefr_level} chưa mở khóa`
+                    ? tUi('Cấp độ {{v0}} chưa mở khóa', { v0: recommendedTopic.cefr_level })
                     : recommendedTopic.total_questions < 6
-                      ? 'Chủ điểm chưa đủ câu hỏi'
+                      ? tUi('Chủ điểm chưa đủ câu hỏi')
                       : starting === recommendedTopic._id
-                        ? 'Đang mở...'
-                        : 'Luyện chủ điểm này ngay'
+                        ? tUi('Đang mở...')
+                        : tUi('Luyện chủ điểm này ngay')
                 }
                 busy={starting === recommendedTopic._id}
                 disabled={!recommendedTopic.is_unlocked || recommendedTopic.total_questions < 6}
@@ -304,7 +306,7 @@ export default function GrammarPracticeScreen() {
             </>
           ) : (
             <Text className="text-xs text-textSecondary mt-1">
-              {targetTopicName || targetTopic || 'Đang lọc theo ngữ cảnh từ câu sai.'}
+              {targetTopicName || targetTopic || tUi('Đang lọc theo ngữ cảnh từ câu sai.')}
             </Text>
           )}
         </Panel>
@@ -317,10 +319,10 @@ export default function GrammarPracticeScreen() {
             <View className="flex-row gap-2">
               {(
                 [
-                  { id: 'ALL', label: 'Tất cả' },
-                  { id: 'COMPLETED', label: 'Hoàn thành' },
-                  { id: 'IN_PROGRESS', label: 'Đang làm' },
-                  { id: 'ABANDONED', label: 'Đã bỏ' },
+                  { id: 'ALL', label: tUi('Tất cả') },
+                  { id: 'COMPLETED', label: tUi('Hoàn thành') },
+                  { id: 'IN_PROGRESS', label: tUi('Đang làm') },
+                  { id: 'ABANDONED', label: tUi('Đã bỏ') },
                 ] as const
               ).map((opt) => (
                 <TouchableOpacity
@@ -366,14 +368,14 @@ export default function GrammarPracticeScreen() {
                       historyLevel === lvl ? 'text-primary' : 'text-textSecondary'
                     }`}
                   >
-                    {lvl === 'ALL' ? 'Mọi cấp' : lvl}
+                    {lvl === 'ALL' ? tUi('Mọi cấp') : lvl}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
           </ScrollView>
           {!owner ? (
-            <Notice error="Hãy đăng nhập để xem lịch sử." />
+            <Notice error={tUi('Hãy đăng nhập để xem lịch sử.')} />
           ) : history.isPending ? (
             <Loading />
           ) : history.error ? (
@@ -392,24 +394,24 @@ export default function GrammarPracticeScreen() {
                   </Text>
                   <Text className="text-textSecondary">
                     {row.cefr_level} · {row.correct_count ?? 0}/
-                    {row.total_questions} câu đúng · {row.score_percent}%
+                    {row.total_questions} {tUi('câu đúng ·')} {row.score_percent}%
                   </Text>
                   <Text className="text-xs text-textSecondary">
                     {row.completed_at
-                      ? new Date(row.completed_at).toLocaleString('vi-VN')
+                      ? new Date(row.completed_at).toLocaleString(uiLocale())
                       : isInProgress
-                        ? 'Đang làm dở'
+                        ? tUi('Đang làm dở')
                         : isAbandoned
-                          ? 'Đã hủy phiên'
+                          ? tUi('Đã hủy phiên')
                           : ''}
                   </Text>
                   <Action
                     label={
                       isAbandoned
-                        ? 'Phiên đã hủy'
+                        ? tUi('Phiên đã hủy')
                         : isInProgress
-                          ? 'Tiếp tục làm'
-                          : 'Xem kết quả'
+                          ? tUi('Tiếp tục làm')
+                          : tUi('Xem kết quả')
                     }
                     secondary={!isInProgress}
                     disabled={isAbandoned}
@@ -419,7 +421,7 @@ export default function GrammarPracticeScreen() {
               )
             })
           ) : (
-            <Text className="text-textSecondary">Chưa có lịch sử làm bài.</Text>
+            <Text className="text-textSecondary">{tUi('Chưa có lịch sử làm bài.')}</Text>
           )}
           {!!history.data && (
             <Pages

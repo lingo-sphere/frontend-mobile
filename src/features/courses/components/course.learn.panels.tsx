@@ -22,6 +22,7 @@ import {
 import { useTheme } from '@/contexts/theme.context'
 import type { CourseModule, Lesson } from '@/types/api.types'
 import type { CourseNoteItem, CourseQnAItem } from '@/features/courses/services/course.service'
+import { uiLocale } from '@/i18n/ui.text'
 
 interface NotesPanelProps {
   notes: CourseNoteItem[]
@@ -107,7 +108,7 @@ export function CourseLearnNotesPanel({
 
               <View className="flex-row items-center gap-2">
                 <Text className="text-[10.5px] text-textTertiary font-medium">
-                  {new Date(note.created_at).toLocaleDateString('vi-VN')}
+                  {new Date(note.created_at).toLocaleDateString(uiLocale())}
                 </Text>
                 <TouchableOpacity
                   onPress={() => onDeleteNote(note._id)}

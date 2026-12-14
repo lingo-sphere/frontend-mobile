@@ -270,6 +270,35 @@ const DIMENSION_EN_MAP: Record<string, string> = {
 
   // General
   general: 'General Practice',
+
+  // Question formats & grammar topics
+  multiple_choice: 'Multiple Choice',
+  true_false: 'True / False',
+  fill_blank: 'Fill in the Blank',
+  fill_in_blank: 'Fill in the Blank',
+  fill_in_blanks: 'Fill in the Blanks',
+  matching: 'Matching',
+  ordering: 'Ordering',
+  short_answer: 'Short Answer',
+  sentence_building: 'Sentence Building',
+  tenses: 'Tenses',
+  verb_tenses: 'Verb Tenses',
+  present_simple: 'Present Simple',
+  past_simple: 'Past Simple',
+  present_perfect: 'Present Perfect',
+  articles: 'Articles',
+  prepositions: 'Prepositions',
+  relative_clauses: 'Relative Clauses',
+  conditionals: 'Conditionals',
+  passive_voice: 'Passive Voice',
+  subject_verb_agreement: 'Subject–Verb Agreement',
+  modal_verbs: 'Modal Verbs',
+  gerund_and_infinitive: 'Gerunds & Infinitives',
+  conjunctions: 'Conjunctions',
+  comparisons: 'Comparisons',
+  pronouns: 'Pronouns',
+  adjectives_and_adverbs: 'Adjectives & Adverbs',
+  word_order: 'Word Order',
 }
 
 type WeaknessWithMetricsExtras = WeaknessAnalysis & {

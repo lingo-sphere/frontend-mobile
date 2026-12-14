@@ -17,8 +17,10 @@ import { notificationService } from '@/features/notifications/services/notificat
 import { userService } from '@/features/user/services/user.service'
 import { storage } from '@/lib/storage'
 import { theme } from '@/styles/theme'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export function StreakCelebrationModal() {
+  useUiLanguage()
   const { t } = useTranslation()
   const segments = useSegments()
   const user = useAuthStore((s) => s.user)
@@ -227,14 +229,14 @@ export function StreakCelebrationModal() {
               <View className="flex-row items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30">
                 <Trophy size={13} color="#f59e0b" />
                 <Text className="text-[11px] font-black uppercase text-amber-600 tracking-wider">
-                  {t('dashboard.newRecord') || 'Kỷ lục mới!'}
+                  {t('dashboard.newRecord') || tUi('Kỷ lục mới!')}
                 </Text>
               </View>
             ) : (
               <View className="flex-row items-center gap-1.5 px-3 py-1 rounded-full bg-orange-500/10 border border-orange-500/20">
                 <Sparkles size={13} color="#f97316" />
                 <Text className="text-[11px] font-bold text-orange-600">
-                  {t('dashboard.keepStreak') || 'Giữ vững chuỗi học tập!'}
+                  {t('dashboard.keepStreak') || tUi('Giữ vững chuỗi học tập!')}
                 </Text>
               </View>
             )}
@@ -269,15 +271,15 @@ export function StreakCelebrationModal() {
           </Animated.View>
 
           <Text className="text-2xl font-black text-textPrimary text-center mb-1.5 tracking-tight">
-            {streak} {t('common.streakDays') || 'Ngày Liên Tiếp!'}
+            {streak} {t('common.streakDays') || tUi('Ngày Liên Tiếp!')}
           </Text>
 
           <Text className="text-xs text-textSecondary text-center leading-relaxed mb-4 px-1">
             {isNewRecord
-              ? (t('dashboard.streakNewRecordDesc') || 'Tuyệt đỉnh! Bạn vừa lập kỷ lục chuỗi Streak dài nhất từ trước tới nay. Hãy tiếp tục bứt phá nhé!')
+              ? (t('dashboard.streakNewRecordDesc') || tUi('Tuyệt đỉnh! Bạn vừa lập kỷ lục chuỗi Streak dài nhất từ trước tới nay. Hãy tiếp tục bứt phá nhé!'))
               : streak >= 7
-              ? (t('dashboard.streakStrongDesc') || 'Phong độ rất vững vàng! Thói quen học tập hàng ngày đang đưa bạn đến gần mục tiêu hơn bao giờ hết.')
-              : (t('dashboard.streakNormalDesc') || 'Một ngày học tập tuyệt vời đã hoàn thành. Hãy quay lại vào ngày mai để tiếp tục chuỗi nhé!')}
+              ? (t('dashboard.streakStrongDesc') || tUi('Phong độ rất vững vàng! Thói quen học tập hàng ngày đang đưa bạn đến gần mục tiêu hơn bao giờ hết.'))
+              : (t('dashboard.streakNormalDesc') || tUi('Một ngày học tập tuyệt vời đã hoàn thành. Hãy quay lại vào ngày mai để tiếp tục chuỗi nhé!'))}
           </Text>
 
           <TouchableOpacity
@@ -287,7 +289,7 @@ export function StreakCelebrationModal() {
             activeOpacity={0.85}
           >
             <Text className="text-sm font-bold text-white mr-2">
-              {t('dashboard.continueLearning') || 'Tiếp tục học ngay'}
+              {t('dashboard.continueLearning') || tUi('Tiếp tục học ngay')}
             </Text>
             <ArrowRight size={16} color="#ffffff" />
           </TouchableOpacity>

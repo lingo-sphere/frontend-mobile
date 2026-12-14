@@ -90,7 +90,12 @@
       "sat": "Sat",
       "sun": "Sun"
     },
-    "currency": "VND"
+    "currency": "VND",
+    "translate": "Translate",
+    "notice": "Notice",
+    "practiceNow": "Practice now →",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "scoreUnit": "pts"
   },
   "auth": {
     "login": "Login",
@@ -188,7 +193,8 @@
     "cannotRequestResetPassword": "Cannot request password reset",
     "resetPasswordFailed": "Password reset was unsuccessful",
     "socialLoginFailed": "Social login was unsuccessful",
-    "invalidEmailFormat": "Enter a valid email address"
+    "invalidEmailFormat": "Enter a valid email address",
+    "registerFailed": "Registration failed. Please try again."
   },
   "nav": {
     "home": "Home",
@@ -238,7 +244,8 @@
     "timeoutError": "Request timed out. Please try again.",
     "unauthorizedDesc": "You must be logged in to access this feature.",
     "systemBusy": "The system is busy or encountered an issue. Please try again later.",
-    "serviceUnavailable": "Service is temporarily unavailable. Please try again in a few minutes."
+    "serviceUnavailable": "Service is temporarily unavailable. Please try again in a few minutes.",
+    "invalidCredentials": "Incorrect email or password."
   },
   "practice": {
     "title": "Practice",
@@ -386,7 +393,7 @@
     "youSelected": "Your answer:",
     "correctIs": "Correct answer:",
     "quickReview": "Quick review:",
-    "nextDue": "Next review:",
+    "nextDue": "Next review: {{date}} • Correct streak:",
     "noMistakesHere": "No incorrect questions",
     "noMistakesDesc": "Great! You have no mistake items in this category. Keep practicing!",
     "preparingSpeaking": "Preparing AI speaking room...",
@@ -576,7 +583,9 @@
     "passed": "PASSED",
     "failed": "FAILED",
     "markQuestion": "Pin",
-    "backToExams": "Back to exams"
+    "backToExams": "Back to exams",
+    "listening": "Listening",
+    "reading": "Reading"
   },
   "courses": {
     "title": "English & TOEIC Courses",
@@ -745,7 +754,9 @@
     "courseLockedDesc": "This exam is only available for enrolled students. Please unlock the course to take the test.",
     "thisCourse": "this course",
     "cat2Skills": "TOEIC 2 Skills",
-    "cat4Skills": "TOEIC 4 Skills"
+    "cat4Skills": "TOEIC 4 Skills",
+    "myCoursesTab": "My courses",
+    "addToCart": "Add to cart"
   },
   "dashboard": {
     "continueLearning": "Continue Learning",
@@ -815,7 +826,12 @@
     "recommendedCourses": "Recommended Courses",
     "studentsCount": "{{count}} students",
     "noCourses": "No courses available",
-    "noLeaderboardData": "No leaderboard data available"
+    "noLeaderboardData": "No leaderboard data available",
+    "newRecord": "New record!",
+    "keepStreak": "Keep your streak going!",
+    "streakNewRecordDesc": "Amazing! You just set your longest streak ever. Keep pushing forward!",
+    "streakStrongDesc": "Great consistency! Your daily study habit is bringing you closer to your goal than ever.",
+    "streakNormalDesc": "Another great study day done. Come back tomorrow to keep your streak!"
   },
   "listening": {
     "title": "Listening Practice"
@@ -1140,7 +1156,8 @@
     "defaultCourse": "Course",
     "defaultLesson": "Video lesson",
     "deleteNote": "Delete note",
-    "viewLesson": "View lesson"
+    "viewLesson": "View lesson",
+    "deleteConfirmMsg": "Are you sure you want to delete this note?"
   },
   "qna": {
     "loginRequired": "Please sign in to ask a question!",
@@ -1445,7 +1462,12 @@
     "langEn": "🇬🇧 English",
     "langVi": "🇻🇳 Vietnamese",
     "receivedNoResponse": "Question received but no answer was generated.",
-    "cannotConnectTutor": "Cannot connect to AI Tutor. Please try again."
+    "cannotConnectTutor": "Cannot connect to AI Tutor. Please try again.",
+    "outOfQuotaMsg": "You have used all of today's AI questions. Upgrade to VIP for unlimited chat.",
+    "resetChat": "Reset conversation",
+    "outOfQuotaTitle": "Out of AI questions for today",
+    "upgradeForUnlimited": "Upgrade to VIP for unlimited chat with the AI Tutor.",
+    "outOfQuotaPlaceholder": "No questions left today — upgrade to VIP to continue"
   },
   "toeicExam": {
     "stopAudio": "Stop audio",
@@ -1501,7 +1523,9 @@
     "listenQuestionAudio": "Listen to question audio",
     "questionNotReady": "The exam questions are not formatted yet. You can tap Submit to view the result report.",
     "teacherFeedbackTitle": "Teacher / Grader Feedback",
-    "scoreManuallyAdjusted": "Score Manually Adjusted"
+    "scoreManuallyAdjusted": "Score Manually Adjusted",
+    "reviewMistakesSrsTitle": "Review mistakes with the Mistake Notebook (SRS)",
+    "reviewMistakesSrsDesc": "Wrong answers from this test were saved automatically for spaced review."
   },
   "vocabExtra": {
     "topicsTitle": "Vocabulary Topics",
@@ -1718,7 +1742,15 @@
     "bannedNotice": "You have been banned: {{reason}}",
     "communityViolation": "Community guidelines violation",
     "kickedCooldown": "You are on cooldown after being kicked from the chat room",
-    "mutedNotice": "You have been muted in the chat room until {{time}}"
+    "mutedNotice": "You have been muted in the chat room until {{time}}",
+    "reactionsTitle": "Message reactions",
+    "membersLabel": "members",
+    "chatStatusLabel": "Room status",
+    "roomLockedShort": "Locked",
+    "roomOpenShort": "Open",
+    "pinnedCountLabel": "Pinned messages",
+    "loginToChat": "Please sign in to join the community chat.",
+    "roomLockedNotice": "This chat room is currently locked by an administrator."
   },
   "courseDetail": {
     "testTaken": "Taken",
@@ -2267,7 +2299,9 @@
     "answeredOf": "Answered {{answered}}/{{total}}",
     "partBreakdown": "Results by part",
     "partN": "Part {{n}}",
-    "recommendedCourses": "{{count}} courses matched to you"
+    "recommendedCourses": "{{count}} courses matched to you",
+    "timerStopped": "Timer stopped",
+    "expand": "Expand"
   },
   "placementUi": {
     "levelNone": "Not assessed",

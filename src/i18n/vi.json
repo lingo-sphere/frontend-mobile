@@ -90,7 +90,12 @@
       "sat": "T7",
       "sun": "CN"
     },
-    "currency": "đ"
+    "currency": "đ",
+    "translate": "Dịch",
+    "notice": "Thông báo",
+    "practiceNow": "Ôn ngay →",
+    "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+    "scoreUnit": "điểm"
   },
   "auth": {
     "login": "Đăng nhập",
@@ -188,7 +193,8 @@
     "cannotRequestResetPassword": "Không thể gửi yêu cầu đặt lại mật khẩu",
     "resetPasswordFailed": "Đặt lại mật khẩu không thành công",
     "socialLoginFailed": "Đăng nhập qua mạng xã hội không thành công",
-    "invalidEmailFormat": "Địa chỉ email chưa đúng định dạng"
+    "invalidEmailFormat": "Địa chỉ email chưa đúng định dạng",
+    "registerFailed": "Đăng ký thất bại. Vui lòng thử lại."
   },
   "nav": {
     "home": "Trang chủ",
@@ -238,7 +244,8 @@
     "timeoutError": "Yêu cầu xử lý quá thời gian quy định. Vui lòng thử lại.",
     "unauthorizedDesc": "Bạn cần đăng nhập để thực hiện tính năng này.",
     "systemBusy": "Hệ thống đang bận hoặc xảy ra sự cố khi xử lý dữ liệu. Vui lòng thử lại sau.",
-    "serviceUnavailable": "Dịch vụ tạm thời không phản hồi. Vui lòng thử lại sau ít phút."
+    "serviceUnavailable": "Dịch vụ tạm thời không phản hồi. Vui lòng thử lại sau ít phút.",
+    "invalidCredentials": "Email hoặc mật khẩu không đúng."
   },
   "practice": {
     "title": "Luyện tập",
@@ -576,7 +583,9 @@
     "passed": "ĐẠT YÊU CẦU",
     "failed": "CHƯA ĐẠT",
     "markQuestion": "Ghim",
-    "backToExams": "Quay lại danh sách đề thi"
+    "backToExams": "Quay lại danh sách đề thi",
+    "listening": "Nghe",
+    "reading": "Đọc"
   },
   "courses": {
     "title": "Khóa học tiếng Anh & TOEIC",
@@ -745,7 +754,9 @@
     "courseLockedDesc": "Bài thi này chỉ dành cho học viên đã mua hoặc đăng ký khóa học. Vui lòng mở khóa khóa học để tham gia làm bài thi.",
     "thisCourse": "này",
     "cat2Skills": "TOEIC 2 Kỹ Năng",
-    "cat4Skills": "TOEIC 4 Kỹ Năng"
+    "cat4Skills": "TOEIC 4 Kỹ Năng",
+    "myCoursesTab": "Khóa học của tôi",
+    "addToCart": "Thêm vào giỏ"
   },
   "dashboard": {
     "continueLearning": "Tiếp tục học",
@@ -815,7 +826,12 @@
     "recommendedCourses": "Khóa học đề xuất",
     "studentsCount": "{{count}} học viên",
     "noCourses": "Chưa có khóa học nào hiển thị",
-    "noLeaderboardData": "Chưa có dữ liệu bảng xếp hạng"
+    "noLeaderboardData": "Chưa có dữ liệu bảng xếp hạng",
+    "newRecord": "Kỷ lục mới!",
+    "keepStreak": "Giữ vững chuỗi học tập!",
+    "streakNewRecordDesc": "Tuyệt đỉnh! Bạn vừa lập kỷ lục chuỗi Streak dài nhất từ trước tới nay. Hãy tiếp tục bứt phá nhé!",
+    "streakStrongDesc": "Phong độ rất vững vàng! Thói quen học tập hàng ngày đang đưa bạn đến gần mục tiêu hơn bao giờ hết.",
+    "streakNormalDesc": "Một ngày học tập tuyệt vời đã hoàn thành. Hãy quay lại vào ngày mai để tiếp tục chuỗi nhé!"
   },
   "listening": {
     "title": "Luyện nghe"
@@ -1140,7 +1156,8 @@
     "defaultCourse": "Khóa học",
     "defaultLesson": "Bài học video",
     "deleteNote": "Xóa ghi chú",
-    "viewLesson": "Xem bài học"
+    "viewLesson": "Xem bài học",
+    "deleteConfirmMsg": "Bạn có chắc muốn xóa ghi chú này không?"
   },
   "qna": {
     "loginRequired": "Vui lòng đăng nhập để đặt câu hỏi!",
@@ -1445,7 +1462,12 @@
     "langEn": "🇬🇧 Tiếng Anh",
     "langVi": "🇻🇳 Tiếng Việt",
     "receivedNoResponse": "Mình đã nhận được câu hỏi nhưng chưa có phản hồi.",
-    "cannotConnectTutor": "Không thể kết nối đến Gia sư AI. Vui lòng thử lại."
+    "cannotConnectTutor": "Không thể kết nối đến Gia sư AI. Vui lòng thử lại.",
+    "outOfQuotaMsg": "Bạn đã dùng hết lượt hỏi AI hôm nay. Nâng cấp VIP để chat không giới hạn.",
+    "resetChat": "Đặt lại cuộc trò chuyện",
+    "outOfQuotaTitle": "Đã hết lượt hỏi AI hôm nay",
+    "upgradeForUnlimited": "Nâng cấp VIP để chat không giới hạn với Gia sư AI.",
+    "outOfQuotaPlaceholder": "Hết lượt hỏi hôm nay — Nâng cấp VIP để tiếp tục"
   },
   "toeicExam": {
     "stopAudio": "Dừng audio",
@@ -1501,7 +1523,9 @@
     "listenQuestionAudio": "Nghe audio câu hỏi",
     "questionNotReady": "Đề thi chưa có câu hỏi hoặc đang được định dạng. Bạn có thể nhấn Nộp bài để xem báo cáo kết quả.",
     "teacherFeedbackTitle": "Nhận xét từ giáo viên / người chấm",
-    "scoreManuallyAdjusted": "Điểm đã hiệu chỉnh"
+    "scoreManuallyAdjusted": "Điểm đã hiệu chỉnh",
+    "reviewMistakesSrsTitle": "Ôn câu sai với Sổ tay lỗi sai (SRS)",
+    "reviewMistakesSrsDesc": "Các câu sai từ bài thi đã được lưu tự động để ôn tập ngắt quãng."
   },
   "vocabExtra": {
     "topicsTitle": "Chủ Đề Từ Vựng",
@@ -1718,7 +1742,15 @@
     "bannedNotice": "Bạn đã bị cấm: {{reason}}",
     "communityViolation": "Vi phạm tiêu chuẩn cộng đồng",
     "kickedCooldown": "Bạn đang trong thời gian chờ sau khi bị đuổi khỏi phòng chat",
-    "mutedNotice": "Bạn vừa bị cấm phát ngôn trong phòng chat đến {{time}}"
+    "mutedNotice": "Bạn vừa bị cấm phát ngôn trong phòng chat đến {{time}}",
+    "reactionsTitle": "Cảm xúc tin nhắn",
+    "membersLabel": "thành viên",
+    "chatStatusLabel": "Trạng thái phòng",
+    "roomLockedShort": "Đang tạm khóa",
+    "roomOpenShort": "Đang mở",
+    "pinnedCountLabel": "Tin nhắn đã ghim",
+    "loginToChat": "Vui lòng đăng nhập để tham gia trò chuyện cùng cộng đồng.",
+    "roomLockedNotice": "Phòng chat hiện đang tạm khóa bởi quản trị viên."
   },
   "courseDetail": {
     "testTaken": "Đã làm",
@@ -2267,7 +2299,9 @@
     "answeredOf": "Đã làm {{answered}}/{{total}} câu",
     "partBreakdown": "Kết quả theo từng Part",
     "partN": "Part {{n}}",
-    "recommendedCourses": "{{count}} khóa học phù hợp với bạn"
+    "recommendedCourses": "{{count}} khóa học phù hợp với bạn",
+    "timerStopped": "Đã dừng giờ",
+    "expand": "Phóng to"
   },
   "placementUi": {
     "levelNone": "Chưa đánh giá",

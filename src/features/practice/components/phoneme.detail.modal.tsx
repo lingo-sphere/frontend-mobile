@@ -14,6 +14,7 @@ import {
 import { useTheme } from '@/contexts/theme.context'
 import type { PhonemeSkillItem } from '@/features/practice/services/pronunciation.service'
 import type { BackendIpaSymbol } from '@/features/vocabulary/services/vocabulary.service'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface PhonemeDetailModalProps {
   visible: boolean
@@ -32,6 +33,7 @@ export function PhonemeDetailModal({
   onPlaySound,
   onStartTargetedPractice,
 }: PhonemeDetailModalProps) {
+  useUiLanguage()
   const { i18n } = useTranslation()
   const isVietnamese = i18n.language === 'vi'
   const { colors } = useTheme()
@@ -326,7 +328,7 @@ export function PhonemeDetailModal({
                           }`}
                         />
                         <Text className="text-xs text-textSecondary">
-                          {evt.source === 'SPEAKING' ? 'Bài Speaking AI' : 'Luyện tập IPA'}
+                          {evt.source === 'SPEAKING' ? tUi('Bài Speaking AI') : tUi('Luyện tập IPA')}
                           {evt.context_word ? ` ("${evt.context_word}")` : ''}
                         </Text>
                       </View>

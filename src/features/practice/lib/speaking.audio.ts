@@ -1,3 +1,4 @@
+import { tUi } from '@/i18n/ui.text'
 // Chuyển file ghi âm trên máy thành dữ liệu gửi Backend; lỗi đọc file phải báo, không gửi audio rỗng.
 
 const MIME_BY_EXTENSION: Record<string, string> = {
@@ -31,6 +32,6 @@ export async function audioFromUri(uri: string): Promise<{ audio_data: string; m
     if (!base64) throw new Error('empty audio')
     return { audio_data: `data:${mime_type};base64,${base64}`, mime_type }
   } catch {
-    throw new Error('Không đọc được bản ghi âm. Bản thu chưa được gửi.')
+    throw new Error(tUi('Không đọc được bản ghi âm. Bản thu chưa được gửi.'))
   }
 }

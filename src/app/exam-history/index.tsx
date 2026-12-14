@@ -37,8 +37,10 @@ import {
   type UnifiedTestAttempt,
   type ExamHistoryTab,
 } from '@/features/toeic/hooks/use.exam.history'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 export default function ExamHistoryScreen() {
+  useUiLanguage()
   const { t, i18n } = useTranslation()
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors } = useTheme()
@@ -346,7 +348,7 @@ export default function ExamHistoryScreen() {
                   className={`flex-1 py-2 rounded-xl border items-center ${viewMode === m ? 'bg-primary border-primary' : 'bg-surface border-border'}`}
                 >
                   <Text className={`text-xs font-extrabold ${viewMode === m ? 'text-white' : 'text-textSecondary'}`}>
-                    {m === 'LIST' ? 'Danh sách' : 'Biểu đồ tiến bộ'}
+                    {m === 'LIST' ? tUi('Danh sách') : tUi('Biểu đồ tiến bộ')}
                   </Text>
                 </TouchableOpacity>
               ))}

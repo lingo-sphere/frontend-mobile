@@ -17,6 +17,7 @@ import {
   type WritingRecommendationResponse,
   type SubmitWritingSubmissionPayload,
 } from '@/features/practice/types/writing.practice'
+import { tUi } from '@/i18n/ui.text'
 
 /** Bài đã được lưu và xếp hàng chấm nhưng chưa có điểm sau thời gian chờ ở màn hình; không được nộp lại. */
 export class WritingQueuedError extends Error {
@@ -185,7 +186,7 @@ export const writingPracticeService = {
     if (!response || !response.has_comparison) {
       return {
         has_comparison: false,
-        message: response?.message || 'Không có bản nháp gốc để so sánh',
+        message: response?.message || tUi('Không có bản nháp gốc để so sánh'),
       }
     }
 

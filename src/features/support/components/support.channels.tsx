@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, Linking } from 'react-native'
 import { router } from 'expo-router'
 import { Bot, PhoneCall, Mail, MessageSquare, ChevronRight } from 'lucide-react-native'
 import { showToast } from '@/components/ui/feedback/feedback.service'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 interface SupportChannelsProps {
   onOpenTicket: () => void
@@ -10,6 +11,7 @@ interface SupportChannelsProps {
 }
 
 export function SupportChannels({ onOpenTicket, isEnglish }: SupportChannelsProps) {
+  useUiLanguage()
   const handleCallHotline = async () => {
     try {
       await Linking.openURL('tel:19006868')
@@ -27,7 +29,7 @@ export function SupportChannels({ onOpenTicket, isEnglish }: SupportChannelsProp
     } catch {
       showToast({
         type: 'info',
-        message: 'Email hỗ trợ: support@lingosphere.vn',
+        message: tUi('Email hỗ trợ: support@lingosphere.vn'),
       })
     }
   }

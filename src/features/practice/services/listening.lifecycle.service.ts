@@ -8,6 +8,7 @@ import type {
   PendingListeningSession,
   ListeningHistoryPage,
 } from '@/features/practice/types/listening.lifecycle'
+import { tUi } from '@/i18n/ui.text'
 
 interface RawQuestion {
   question_index: number
@@ -159,7 +160,7 @@ export function listeningSessionView(
     raw.total_time_seconds < 0 ||
     (raw.total_time_seconds === 0 && !(kind === 'dictation' && raw.settings?.untimed))
   )
-    throw new Error('Phiên luyện thiếu nội dung hoặc thời gian hợp lệ')
+    throw new Error(tUi('Phiên luyện thiếu nội dung hoặc thời gian hợp lệ'))
   const exerciseId =
     kind === 'dictation'
       ? raw.dictation_id
@@ -304,7 +305,7 @@ export const listeningLifecycleService = {
       '/practice/listening/progress',
     )
     if (!Array.isArray(rows))
-      throw new Error('Danh sách phiên không đúng định dạng')
+      throw new Error(tUi('Danh sách phiên không đúng định dạng'))
     return rows
   },
   async submit(

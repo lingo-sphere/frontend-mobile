@@ -5,6 +5,7 @@ import { API_CONFIG } from '@/config/api.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import type { ApiResponse } from '@/types/api.types'
 import type { ZodType } from 'zod'
+import { tUi } from '@/i18n/ui.text'
 
 export class ApiRequestError extends Error {
   public readonly status?: number
@@ -41,7 +42,8 @@ export function isAccountBlockedMessage(message: string): boolean {
     lower.includes('không còn hoạt động') ||
     lower.includes('bị tạm khóa') ||
     lower.includes('bị khóa') ||
-    lower.includes('account blocked')
+    lower.includes('account blocked') ||
+    lower.includes('suspended')
   )
 }
 
@@ -196,7 +198,7 @@ apiClient.interceptors.response.use(
       if (isKickout && !isAuthEndpoint) {
         const isBlocked = isAccountBlockedMessage(errorMsg)
         const resolvedMsg = isBlocked
-          ? 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
+          ? tUi('Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.')
           : errorMsg || i18n.t('common.sessionTerminatedDesc')
         await storage.secure.remove(STORAGE_KEYS.ACCESS_TOKEN)
         await storage.secure.remove(STORAGE_KEYS.REFRESH_TOKEN)
@@ -251,7 +253,7 @@ apiClient.interceptors.response.use(
             const isBlocked = isAccountBlockedMessage(refreshMsg)
             const kickoutError = new ApiRequestError(
               isBlocked
-                ? 'Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.'
+                ? tUi('Tài khoản của bạn đã bị tạm khóa bởi Quản trị viên. Bạn đã bị đăng xuất.')
                 : refreshMsg || i18n.t('common.sessionTerminatedDesc'),
               401,
             )

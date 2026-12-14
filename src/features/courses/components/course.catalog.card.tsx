@@ -13,6 +13,7 @@ import { AnimatedHeartButton } from '@/components/ui/animated.heart.button'
 import { AnimatedCartButton } from '@/components/ui/animated.cart.button'
 import { useTheme } from '@/contexts/theme.context'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { uiLocale } from '@/i18n/ui.text'
 
 interface CourseCatalogCardProps {
   course: Course
@@ -42,13 +43,13 @@ export function CourseCatalogCard({
   const isFree = !course.price || course.price === 0
   const formattedPrice = course.price
     ? isVi
-      ? `${course.price.toLocaleString('vi-VN')} ${t('common.currency')}`
+      ? `${course.price.toLocaleString(uiLocale())} ${t('common.currency')}`
       : `${(course.price / 25000).toFixed(0)} USD`
     : t('courses.freeCourse')
 
   const formattedDiscount = course.discount_price
     ? isVi
-      ? `${course.discount_price.toLocaleString('vi-VN')} ${t('common.currency')}`
+      ? `${course.discount_price.toLocaleString(uiLocale())} ${t('common.currency')}`
       : `${(course.discount_price / 25000).toFixed(0)} USD`
     : null
 

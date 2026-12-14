@@ -55,6 +55,7 @@ import {
 } from '@/features/courses/services/course.service'
 import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 import { CourseSkillFeedback } from '@/features/courses/components/course.skill.feedback'
+import { tUi, useUiLanguage } from '@/i18n/ui.text'
 
 type CourseSkillProfileWithTimers = CourseSkillProfile & {
   prep_time_seconds?: number
@@ -133,6 +134,7 @@ export function CourseSkillAssessment({
   onDismissKeyboard,
   onResult,
 }: Props) {
+  useUiLanguage()
   const { t, i18n } = useTranslation()
   const { colors } = useTheme()
   const isVi = i18n.language.toLowerCase().startsWith('vi')
@@ -1112,7 +1114,7 @@ export function CourseSkillAssessment({
                         if (file.size > 100 * 1024) {
                           showToast({
                             type: 'error',
-                            message: 'File .txt/.md tối đa 100KB.',
+                            message: tUi('File .txt/.md tối đa 100KB.'),
                           })
                           return
                         }
@@ -1129,7 +1131,7 @@ export function CourseSkillAssessment({
                     }`}
                   >
                     <Text className="text-[11px] font-bold text-primary">
-                      Nhập .txt / .md
+                      {tUi('Nhập .txt / .md')}
                     </Text>
                   </TouchableOpacity>
                 ) : null}
@@ -1320,7 +1322,7 @@ export function CourseSkillAssessment({
                               if (file.size > 8 * 1024 * 1024) {
                                 showToast({
                                   type: 'error',
-                                  message: 'File audio tối đa 8MB.',
+                                  message: tUi('File audio tối đa 8MB.'),
                                 })
                                 return
                               }
@@ -1346,7 +1348,7 @@ export function CourseSkillAssessment({
                             inputLocked ? 'opacity-50' : ''
                           }`}
                         >
-                          <Text className="text-xs font-bold text-primary">Tải audio</Text>
+                          <Text className="text-xs font-bold text-primary">{tUi('Tải audio')}</Text>
                         </TouchableOpacity>
                       ) : null}
                     </View>
@@ -1410,7 +1412,7 @@ export function CourseSkillAssessment({
                               if (file.size > 8 * 1024 * 1024) {
                                 showToast({
                                   type: 'error',
-                                  message: 'File audio tối đa 8MB.',
+                                  message: tUi('File audio tối đa 8MB.'),
                                 })
                                 return
                               }
@@ -1436,7 +1438,7 @@ export function CourseSkillAssessment({
                             inputLocked ? 'opacity-50' : ''
                           }`}
                         >
-                          <Text className="text-xs font-bold text-primary">Tải audio</Text>
+                          <Text className="text-xs font-bold text-primary">{tUi('Tải audio')}</Text>
                         </TouchableOpacity>
                       ) : null}
                     </View>

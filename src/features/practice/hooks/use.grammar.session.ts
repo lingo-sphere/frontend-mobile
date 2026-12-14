@@ -11,6 +11,7 @@ import type {
   GrammarSession,
   SubmitGrammarSessionParams,
 } from '@/features/practice/types/grammar.practice'
+import { tUi } from '@/i18n/ui.text'
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 
@@ -22,7 +23,7 @@ interface LocalDraft {
   pending?: SubmitGrammarSessionParams
 }
 const errorText = (e: unknown) =>
-  e instanceof Error ? e.message : 'Không kết nối được máy chủ'
+  e instanceof Error ? e.message : tUi('Không kết nối được máy chủ')
 
 export function useGrammarSession(session: GrammarSession, userId?: string) {
   const queryClient = useQueryClient()
@@ -65,7 +66,7 @@ export function useGrammarSession(session: GrammarSession, userId?: string) {
       .catch(() => {
         localFailed.current = true
         setSaveError(
-          'Chưa lưu được trên thiết bị. Hãy giữ trang mở đến khi đồng bộ xong.',
+          tUi('Chưa lưu được trên thiết bị. Hãy giữ trang mở đến khi đồng bộ xong.'),
         )
       })
     return localQueue.current
@@ -104,7 +105,7 @@ export function useGrammarSession(session: GrammarSession, userId?: string) {
     debounce.current = setTimeout(() => {
       void save().catch((e) =>
         setSaveError(
-          `Chưa đồng bộ bản nháp: ${errorText(e)}. Bản sao vẫn giữ trên thiết bị.`,
+          tUi('Chưa đồng bộ bản nháp: {{v0}}. Bản sao vẫn giữ trên thiết bị.', { v0: errorText(e) }),
         ),
       )
     }, 350)
@@ -137,7 +138,7 @@ export function useGrammarSession(session: GrammarSession, userId?: string) {
         setPending(Boolean(local.pending))
         dirty.current = !local.pending
         if (local.pending)
-          setError('Bản nộp trước chưa nhận được kết quả. Hãy thử nộp lại.')
+          setError(tUi('Bản nộp trước chưa nhận được kết quả. Hãy thử nộp lại.'))
       })
       .catch(() => {})
       .finally(() => {
@@ -224,7 +225,7 @@ export function useGrammarSession(session: GrammarSession, userId?: string) {
       setAnswers({ ...data.current.answers })
       await persist()
     } catch (e) {
-      setError(`Chưa kiểm tra được đáp án: ${errorText(e)}. Hãy thử lại.`)
+      setError(tUi('Chưa kiểm tra được đáp án: {{v0}}. Hãy thử lại.', { v0: errorText(e) }))
     } finally {
       busy.current = false
       setChecking(false)
@@ -282,7 +283,7 @@ export function useGrammarSession(session: GrammarSession, userId?: string) {
     } catch (e) {
       setPending(true)
       setError(
-        `Chưa nhận được kết quả: ${errorText(e)}. Thử nộp lại sẽ dùng cùng lượt.`,
+        tUi('Chưa nhận được kết quả: {{v0}}. Thử nộp lại sẽ dùng cùng lượt.', { v0: errorText(e) }),
       )
       void persist()
     } finally {
@@ -294,7 +295,7 @@ export function useGrammarSession(session: GrammarSession, userId?: string) {
     await persist()
     await save()
     if (!complete.current && localFailed.current)
-      throw new Error('Chưa lưu được bản nộp trên thiết bị.')
+      throw new Error(tUi('Chưa lưu được bản nộp trên thiết bị.'))
   }
   return {
     index,

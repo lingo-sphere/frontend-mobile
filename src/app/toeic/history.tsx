@@ -26,6 +26,7 @@ import {
 import { useTheme } from '@/contexts/theme.context'
 import { examScoreSummary } from '@/features/toeic/lib/exam.review'
 import { useToeicExamHistoryQuery } from '@/features/toeic/hooks/use.toeic.query'
+import { uiLocale } from '@/i18n/ui.text'
 
 export default function ToeicHistoryScreen() {
   const { t } = useTranslation()
@@ -192,7 +193,7 @@ export default function ToeicHistoryScreen() {
         renderItem={({ item }) => {
           const dateStr = item.submitted_at || item.created_at
           const formattedDate = dateStr
-            ? new Date(dateStr).toLocaleDateString('vi-VN', {
+            ? new Date(dateStr).toLocaleDateString(uiLocale(), {
                 day: '2-digit',
                 month: '2-digit',
                 year: 'numeric',

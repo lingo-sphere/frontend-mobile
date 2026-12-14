@@ -23,6 +23,7 @@ import type {
 import { practiceDifficultyLabel } from '@/features/practice/lib/practice.difficulty'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 import { AnimatedSkeleton } from '@/components/ui/motion/animated.skeleton'
+import { tUi } from '@/i18n/ui.text'
 
 export interface ReadingFormatMeta {
   key: ReadingType
@@ -40,7 +41,7 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
     key: 'PART_6',
     label: 'TOEIC Part 6',
     shortLabel: 'Part 6',
-    subtitle: 'Điền khuyết đoạn văn',
+    get subtitle() { return tUi('Điền khuyết đoạn văn') },
     accent: '#2B35CE',
     softLight: '#EEF2FF',
     softDark: 'rgba(99, 102, 241, 0.2)',
@@ -50,7 +51,7 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
     key: 'PART_7',
     label: 'TOEIC Part 7',
     shortLabel: 'Part 7',
-    subtitle: 'Đọc hiểu đơn & đa đoạn',
+    get subtitle() { return tUi('Đọc hiểu đơn & đa đoạn') },
     accent: '#6D28D9',
     softLight: '#F5F3FF',
     softDark: 'rgba(139, 92, 246, 0.2)',
@@ -59,8 +60,8 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
   {
     key: 'REAL_WORLD_TASK',
     label: 'Real-World Task',
-    shortLabel: 'Thực tế',
-    subtitle: 'Tình huống công sở',
+    get shortLabel() { return tUi('Thực tế') },
+    get subtitle() { return tUi('Tình huống công sở') },
     accent: '#0F766E',
     softLight: '#F0FDFA',
     softDark: 'rgba(20, 184, 166, 0.18)',
@@ -69,8 +70,8 @@ export const READING_FORMATS: readonly ReadingFormatMeta[] = [
   {
     key: 'INFO_MATCHING',
     label: 'Info Matching',
-    shortLabel: 'Ghép nối',
-    subtitle: 'Ghép nối thông tin',
+    get shortLabel() { return tUi('Ghép nối') },
+    get subtitle() { return tUi('Ghép nối thông tin') },
     accent: '#475569',
     softLight: '#F1F5F9',
     softDark: 'rgba(148, 163, 184, 0.2)',
