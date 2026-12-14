@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronRight, Search, Tag, X } from 'lucide-react-native'
 import { api } from '@/services/api.client'
 import { useTheme } from '@/contexts/theme.context'
+import { tUi } from '@/i18n/ui.text'
 import { AppBottomSheet } from '@/components/ui/modal/app.bottom.sheet'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 import { MOTION_SCALE } from '@/components/ui/motion/motion.tokens'
@@ -138,7 +139,7 @@ export function ContextFilter({
     const byId = new Map(list.map((row) => [row._id, row]))
 
     const flatName = (row: ContextItem) =>
-      (isVi ? row.name_vi || row.name_en : row.name_en || row.name_vi) || row.code || ''
+      (isVi ? row.name_vi || row.name_en : row.name_en || row.name_vi) || tUi('Ngữ cảnh học tập')
 
     const filteredRows = list
       .filter(

@@ -324,12 +324,14 @@ function normalizeWeaknessName(raw?: string | null): string {
     .replace(/\s+/g, ' ')
 }
 
-function isOpaqueDimensionKey(raw: string): boolean {
+export function isOpaqueDimensionKey(raw: string): boolean {
   const clean = raw.trim()
   if (!clean) return true
   const lower = clean.toLowerCase()
   return (
     /^[0-9a-fA-F]{24}$/.test(clean) ||
+    /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(clean) ||
+    /^\d+$/.test(clean) ||
     lower.startsWith('gk_') ||
     lower.startsWith('ctx_') ||
     lower.startsWith('item_') ||
@@ -581,10 +583,20 @@ export function getWeaknessTitle(item: WeaknessAnalysis, isVi: boolean): string 
     return item.grammar_knowledge.name_vi || item.grammar_knowledge.name_en
   }
 
-  const candidates = [item.topic_name, item.dimension_name, item.target_id, item.dimension_id]
+  const candidates = [item.topic_name, item.dimension_name]
   for (const candidate of candidates) {
     const formatted = formatDimensionLabel(candidate, isVi)
     if (formatted) return formatted
+  }
+
+  // Relation IDs only supply a label when they are a known exercise code.
+  for (const key of [item.target_id, item.dimension_id]) {
+    if (!key) continue
+    const normalized = key.toLowerCase().replace(/[\s-]+/g, '_')
+    if (Object.hasOwn(DIMENSION_VI_MAP, normalized) || Object.hasOwn(DIMENSION_EN_MAP, normalized) || /^(?:listening_)?part_?\d+$/.test(normalized)) {
+      const label = formatDimensionLabel(key, isVi)
+      if (label) return label
+    }
   }
 
   const skillFallback = formatSkillLabel(String(item.skill || item.weakness_type || ''), isVi)

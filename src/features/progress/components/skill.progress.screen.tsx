@@ -34,18 +34,18 @@ import {
 } from '../hooks/use.progress.query'
 import {
   SKILL_FILTER_OPTIONS,
+  formatDimensionLabel as formatSharedDimensionLabel,
   formatSkillLabel,
   getWeaknessTitle,
   resolveSkillPracticeRoute,
   sortWeaknessesByWrongCount,
-} from '../utils/progress.sync.utils'
+} from '@/features/progress/utils/progress.sync.utils'
 import type {
   SkillsSummary,
   SkillType,
   TimePeriod,
   WeaknessAnalysis,
 } from '../types/progress.types'
-import { tUi } from '@/i18n/ui.text'
 
 export type ProgressTabKey =
   | 'OVERVIEW'
@@ -71,37 +71,14 @@ const PERIOD_OPTIONS: Array<{ value: TimePeriod; labelVi: string; labelEn: strin
   { value: 'all', labelVi: 'Tất cả', labelEn: 'All' },
 ]
 
-const DIMENSION_LABELS_VI: Record<string, string> = {
-  get task_achievement() { return tUi('Hoàn thành yêu cầu') },
-  get grammatical_accuracy() { return tUi('Ngữ pháp') },
-  get grammar() { return tUi('Ngữ pháp') },
-  get lexical_resource() { return tUi('Từ vựng') },
-  get vocabulary() { return tUi('Từ vựng') },
-  get coherence() { return tUi('Mạch lạc') },
-  get pronunciation() { return tUi('Phát âm') },
-  get fluency() { return tUi('Lưu loát') },
-  get naturalness() { return tUi('Tự nhiên') },
-  get register() { return tUi('Văn phong') },
-  get main_idea() { return tUi('Ý chính') },
-  get detail() { return tUi('Chi tiết') },
-  get inference() { return tUi('Suy luận') },
-  get vocabulary_in_context() { return tUi('Từ vựng ngữ cảnh') },
-  get purpose() { return tUi('Mục đích') },
-  get dictation() { return tUi('Nghe chép chính tả') },
-  get comprehension() { return tUi('Nghe hiểu') },
-}
-
 const coreSkills = SKILL_FILTER_OPTIONS.filter((item) => item.key !== 'all') as Array<{
   key: SkillType
   labelVi: string
   labelEn: string
 }>
 
-function formatDimensionLabel(key: string, fallbackName: string | undefined, vi: boolean): string {
-  if (fallbackName && fallbackName.trim() && !fallbackName.includes('_')) return fallbackName.trim()
-  const norm = key.trim().toLowerCase()
-  if (vi && DIMENSION_LABELS_VI[norm]) return DIMENSION_LABELS_VI[norm]
-  return norm.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+function resolveDimensionLabel(key: string, fallbackName: string | undefined, vi: boolean): string | null {
+  return formatSharedDimensionLabel(fallbackName, vi) || formatSharedDimensionLabel(key, vi)
 }
 
 function resolveInitialState(
@@ -286,11 +263,16 @@ export function SkillProgressScreen() {
   )
   const dimensionEntries = useMemo(
     () =>
-      Object.entries(selectedStats?.by_dimension || {}).filter(([key]) => {
-        const k = key.trim().toLowerCase()
-        return Boolean(k) && k !== 'general' && k !== 'unknown' && k !== 'unclassified'
-      }),
-    [selectedStats?.by_dimension],
+      Object.entries(selectedStats?.by_dimension || {})
+        .map(([key, val]) => {
+          const k = key.trim().toLowerCase()
+          if (!k || k === 'general' || k === 'unknown' || k === 'unclassified') return null
+          const label = resolveDimensionLabel(key, val.name, vi)
+          if (!label) return null
+          return { key, val, label }
+        })
+        .filter((entry): entry is NonNullable<typeof entry> => entry !== null),
+    [selectedStats?.by_dimension, vi],
   )
   const weakPhonemes = useMemo(
     () =>
@@ -898,13 +880,13 @@ export function SkillProgressScreen() {
 
                   {dimensionEntries.length > 0 ? (
                     <View style={{ gap: 8, paddingTop: 4 }}>
-                      {dimensionEntries.slice(0, 5).map(([key, val]) => {
+                      {dimensionEntries.slice(0, 5).map(({ key, val, label }) => {
                         const pct = Math.min(100, Math.max(0, Math.round(val.accuracy || 0)))
                         return (
                           <View key={key} style={{ gap: 4 }}>
                             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                               <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary }}>
-                                {formatDimensionLabel(key, val.name, vi)}
+                                {label}
                               </Text>
                               <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
                                 {isRubricSkill ? `${pct}/100` : `${pct}%`}

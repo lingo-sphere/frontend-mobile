@@ -15,6 +15,7 @@ import type {
 import { Action } from '@/features/practice/components/practice.ui'
 import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
 import { formatReadingSkillLabel } from '@/features/practice/lib/reading.display'
+import { getWeaknessTitle, isOpaqueDimensionKey } from '@/features/progress/utils/progress.sync.utils'
 
 type ReadingBehavior = {
   avg_reading_speed_wpm?: number
@@ -62,7 +63,9 @@ export function ReadingProgress({
   const wpm = Math.round(behavior?.avg_reading_speed_wpm ?? 0)
   const avgSeconds = Math.round(behavior?.avg_time_per_question_seconds ?? 0)
   const totalMinutes = Math.round((behavior?.total_reading_time_seconds ?? 0) / 60)
-  const dimensions = Object.entries(stats?.by_dimension || {}).filter(([key]) => key !== 'general')
+  const dimensions = Object.entries(stats?.by_dimension || {}).filter(
+    ([key]) => key !== 'general' && !isOpaqueDimensionKey(key),
+  )
 
   const card = {
     padding: 16,
@@ -165,7 +168,7 @@ export function ReadingProgress({
             {(query.data?.weaknesses || []).map((item, index) => (
               <View key={`${item.dimension_id}-${index}`} style={{ gap: 6 }}>
                 <Text style={text}>
-                  {item.topic_name || item.dimension_name} · {Math.round(item.accuracy)}%
+                  {getWeaknessTitle(item, vi)} · {Math.round(item.accuracy)}%
                 </Text>
                 {item.recommended_actions?.map((action) => (
                   <Text key={action} style={text}>

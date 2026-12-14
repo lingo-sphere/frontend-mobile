@@ -103,9 +103,7 @@ export function useExamHistory() {
         title: isPlacement
           ? (attempt.exam_title || t('toeic.placementTestTitle'))
           : (attempt.exam_title || t('toeic.toeicTestTitle')),
-        subtitle: isPlacement
-          ? (attempt.exam_code ? t('toeic.placementCode', { code: attempt.exam_code }) : t('examHistory.evaluation'))
-          : (attempt.exam_code ? t('toeic.examCodeLabel', { code: attempt.exam_code }) : undefined),
+        subtitle: isPlacement ? t('examHistory.evaluation') : undefined,
         examId: attempt.exam_id || undefined,
         totalQuestions: totalQ,
         correctCount: correctQ,

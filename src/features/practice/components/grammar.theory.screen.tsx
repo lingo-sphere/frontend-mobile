@@ -28,6 +28,7 @@ import {
 import { SpeakingGrammarSourceBanner } from '@/features/practice/components/speaking.grammar.source'
 import { Action, Loading, Notice, Panel, failureText } from '@/features/practice/components/practice.ui'
 import { useTheme } from '@/contexts/theme.context'
+import { tUi } from '@/i18n/ui.text'
 
 const FORMULA_SYMBOLS: Array<{
   symbol: string
@@ -514,8 +515,8 @@ export default function GrammarTheoryScreen() {
             secondary
             label={
               isVi
-                ? link.scope_vi || link.topic?.name_vi || link.topic?.name_en || link.topic_code
-                : link.scope_en || link.topic?.name_en || link.topic?.name_vi || link.topic_code
+                ? link.scope_vi || link.topic?.name_vi || link.topic?.name_en || tUi('Luyện tập chủ điểm này')
+                : link.scope_en || link.topic?.name_en || link.topic?.name_vi || tUi('Luyện tập chủ điểm này')
             }
             disabled={
               !!starting ||

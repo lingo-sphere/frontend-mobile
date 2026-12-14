@@ -56,7 +56,6 @@ export function SupportTicketModal({ visible, onClose, isEnglish }: SupportTicke
       const bodyLines = [
         `${isEnglish ? 'Topic' : 'Chủ đề'}: ${topicLabel}`,
         `${isEnglish ? 'Reply email' : 'Email liên hệ'}: ${email.trim() || user?.email || 'N/A'}`,
-        `${isEnglish ? 'User ID' : 'Mã tài khoản'}: ${user?.user_id || 'Guest'}`,
         '',
         message.trim(),
       ]

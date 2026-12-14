@@ -213,7 +213,7 @@ export default function ToeicHistoryScreen() {
             >
               <View className="flex-row justify-between items-start gap-2">
                 <View className="flex-1 mr-1">
-                  <Text className="text-sm font-bold text-textPrimary leading-5">{item.exam_title || item.exam_code}</Text>
+                  <Text className="text-sm font-bold text-textPrimary leading-5">{item.exam_title || t('toeic.toeicTestTitle')}</Text>
                   <Text className="text-[10px] text-textTertiary mt-1 font-medium">{formattedDate}</Text>
                 </View>
                 <View className="items-end gap-1">

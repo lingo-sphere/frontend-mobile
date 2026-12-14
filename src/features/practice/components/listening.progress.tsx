@@ -12,6 +12,8 @@ import type {
 } from '@/features/progress/types/progress.types'
 import { Action } from '@/features/practice/components/practice.ui'
 import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
+import { formatDimensionLabel, getWeaknessTitle } from '@/features/progress/utils/progress.sync.utils'
+import { tUi } from '@/i18n/ui.text'
 
 type Weekly = { attempts?: number; accuracy?: number; correct?: number }
 type Dashboard = PracticeDashboardData & {
@@ -178,9 +180,18 @@ export function ListeningProgress({
           </View>
           <View style={card}>
             <Text style={heading}>{vi ? 'Chủ đề và dạng bài' : 'Topics and dimensions'}</Text>
-            {Object.entries(stats?.by_dimension || {}).map(([key, value]) => (
+            {Object.entries(stats?.by_dimension || {})
+              .map(([key, value]) => ({
+                key,
+                value,
+                label:
+                  formatDimensionLabel(value.name, vi) ||
+                  formatDimensionLabel(key, vi) ||
+                  tUi('Kỹ năng nghe'),
+              }))
+              .map(({ key, value, label }) => (
               <Text key={key} style={text}>
-                {value.name || key}: {Math.round(value.accuracy)}% · {value.correct}/{value.total}
+                {label}: {Math.round(value.accuracy)}% · {value.correct}/{value.total}
               </Text>
             ))}
             {Object.entries(stats?.by_context || {})
@@ -193,13 +204,14 @@ export function ListeningProgress({
                   k !== 'unknown' &&
                   k !== 'unclassified' &&
                   !n.includes('chưa phân loại') &&
-                  n !== 'unclassified'
+                  n !== 'unclassified' &&
+                  Boolean(formatDimensionLabel(value?.context_name, vi))
                 )
               })
               .map(([key, value]) => (
               <View key={key} style={{ gap: 6 }}>
                 <Text style={text}>
-                  {value.context_name || key}: {Math.round(value.accuracy)}% · {value.correct}/
+                  {formatDimensionLabel(value.context_name, vi) || tUi('Chủ đề luyện nghe')}: {Math.round(value.accuracy)}% · {value.correct}/
                   {value.total}
                 </Text>
                 <Action
@@ -222,7 +234,7 @@ export function ListeningProgress({
             {(query.data?.weaknesses || []).map((item, index) => (
               <View key={`${item.dimension_id}-${index}`} style={{ gap: 6 }}>
                 <Text style={text}>
-                  {item.topic_name || item.dimension_name} · {Math.round(item.accuracy)}%
+                  {getWeaknessTitle(item, vi)} · {Math.round(item.accuracy)}%
                 </Text>
                 {item.recommended_actions?.map((action) => (
                   <Text key={action} style={text}>

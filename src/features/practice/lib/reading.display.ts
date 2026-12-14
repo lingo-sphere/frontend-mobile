@@ -6,6 +6,8 @@ import type {
   ReadingQuestion,
   ReadingType,
 } from '@/features/practice/types/reading.practice'
+import { isOpaqueDimensionKey } from '@/features/progress/utils/progress.sync.utils'
+import { tUi } from '@/i18n/ui.text'
 
 export interface ParsedDocumentSection {
   label: string
@@ -97,7 +99,7 @@ export const READING_TYPE_LABELS_EN: Record<ReadingType, string> = {
 }
 
 export function formatReadingSkillLabel(exerciseType?: string, isVi = true): string {
-  if (!exerciseType) return isVi ? 'Câu hỏi đọc hiểu' : 'Reading Question'
+  if (!exerciseType || isOpaqueDimensionKey(exerciseType)) return tUi('Câu hỏi đọc hiểu')
   const normalized = exerciseType.trim().toUpperCase().replace(/[\s-]+/g, '_')
   const dict = isVi ? READING_SKILL_LABELS : READING_SKILL_LABELS_EN
   if (dict[normalized]) return dict[normalized]

@@ -1841,7 +1841,6 @@ export function SpeakingResultView({
                       <View className="flex-row items-center justify-between mb-1">
                         <Text className="text-xs font-bold text-textPrimary">
                           {gt.grammar_name ||
-                            gt.grammar_id ||
                             t('speaking.targetGrammarDefault')}
                         </Text>
                         <View
