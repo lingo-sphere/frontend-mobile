@@ -2,9 +2,9 @@ import { examScoreSummary, formatExamDuration } from '@/features/toeic/lib/exam.
 // Hook quản lý và tổng hợp dữ liệu lịch sử thi TOEIC và kiểm tra khóa học cho ứng dụng di động
 import { useState, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { courseService } from '@/features/courses/services/course.service'
 import { useToeicExamHistoryQuery } from '@/features/toeic/hooks/use.toeic.query'
-import { useTestAttemptsQuery } from '@/features/progress/hooks/use.progress.query'
 import { useAllCoursesQuery } from '@/features/courses/hooks/use.courses.query'
 import { toeicKeys } from '@/features/toeic/keys/toeic.keys'
 import { progressKeys } from '@/features/progress/keys/progress.keys'
@@ -20,11 +20,11 @@ export interface UnifiedTestAttempt {
   moduleId?: string
   orderIndex?: number
   totalQuestions: number
-  correctCount: number
-  incorrectCount: number
+  correctCount: number | null
+  incorrectCount: number | null
   scoreDisplay: string
-  scoreValue: number
-  isPassed: boolean
+  scoreValue: number | null
+  isPassed: boolean | null
   submittedAt: string
   durationSeconds?: number
   listeningScore?: number
@@ -56,7 +56,12 @@ export function useExamHistory() {
   }, [])
 
   const toeicHistoryQuery = useToeicExamHistoryQuery()
-  const courseAttemptsQuery = useTestAttemptsQuery()
+  const courseAttemptsQuery = useQuery({
+    queryKey: [...progressKeys.testAttempts(), 'history'],
+    queryFn: () => courseService.getCourseTestHistory(),
+    refetchOnMount: 'always',
+    refetchInterval: query => query.state.data?.some(item => item.score === null) ? 15000 : false,
+  })
   const allCoursesQuery = useAllCoursesQuery()
 
   const toeicAttempts = useMemo(() => toeicHistoryQuery.data || [], [toeicHistoryQuery.data])
@@ -132,8 +137,8 @@ export function useExamHistory() {
       }
 
       const courseTitle = courseTitleMap[c.course_id] || t('courseExam.defaultCourseTitle')
-      const totalQ = c.total_questions || 10
-      const correctQ = c.correct_count ?? Math.round(((c.score || 0) / 100) * totalQ)
+      const totalQ = c.total_questions
+      const correctQ = c.score === null ? null : c.correct_count ?? 0
 
       list.push({
         id: String(c.attempt_id || `course_${c.module_id || c.course_id || idx}`),
@@ -146,10 +151,11 @@ export function useExamHistory() {
         orderIndex: c.order_index,
         totalQuestions: totalQ,
         correctCount: correctQ,
-        incorrectCount: Math.max(0, totalQ - correctQ),
-        scoreDisplay: `${c.score ?? 0}%`,
-        scoreValue: typeof c.score === 'number' ? c.score : 0,
-        isPassed: Boolean(c.is_passed),
+        incorrectCount: correctQ === null ? null : Math.max(0, totalQ - correctQ),
+        scoreDisplay: c.score === null ? t('examHistory.pendingGrading') : `${c.score}%`,
+        scoreValue: c.score,
+        isPassed: c.is_passed,
+        status: c.status,
         submittedAt: c.submitted_at || new Date().toISOString(),
         durationSeconds: c.total_time_seconds,
       })
@@ -189,11 +195,12 @@ export function useExamHistory() {
     if (total === 0) {
       return { total: 0, passed: 0, passRate: 0, avgScore: 0, totalCorrect: 0 }
     }
-    const passed = unifiedList.filter((i) => i.isPassed).length
-    const passRate = Math.round((passed / total) * 100)
-    const totalCorrect = unifiedList.reduce((acc, curr) => acc + curr.correctCount, 0)
+    const graded = unifiedList.filter(item => item.scoreValue !== null)
+    const passed = graded.filter((i) => i.isPassed).length
+    const passRate = graded.length ? Math.round((passed / graded.length) * 100) : 0
+    const totalCorrect = graded.reduce((acc, curr) => acc + (curr.correctCount ?? 0), 0)
     const avgScore = Math.round(
-      unifiedList.filter(item => item.sourceType === 'COURSE').reduce((acc, curr) => acc + curr.scoreValue, 0) / Math.max(1, unifiedList.filter(item => item.sourceType === 'COURSE').length)
+      graded.filter(item => item.sourceType === 'COURSE').reduce((acc, curr) => acc + (curr.scoreValue ?? 0), 0) / Math.max(1, graded.filter(item => item.sourceType === 'COURSE').length)
     )
 
     return { total, passed, passRate, avgScore, totalCorrect }

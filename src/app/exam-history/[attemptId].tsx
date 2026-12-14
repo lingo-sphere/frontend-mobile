@@ -155,6 +155,7 @@ export default function ExamAttemptDetailScreen() {
     queryFn: () => courseService.getCourseAttemptDetail(attemptId),
     enabled: Boolean(attemptId && (isExplicitCourse || shouldFallbackToCourse)),
     staleTime: 5 * 60 * 1000,
+    refetchInterval: query => ['AWAITING_GRADING', 'FINALIZING'].includes(String(query.state.data?.assessment_status || '')) ? 15000 : false,
   })
 
   const isCourseTest = isExplicitCourse || (shouldFallbackToCourse && !toeicQuery.data)
@@ -320,7 +321,8 @@ export default function ExamAttemptDetailScreen() {
     ? params.title || (courseData?.test_type === 'final-test' ? t('examHistory.finalTest') : t('examHistory.chapterTest'))
     : params.title || (toeicAttempt?.exam_title as string) || t('examHistory.toeic')
 
-  const scoreDisplay = isCourseTest
+  const isPending = Boolean(isCourseTest && ['AWAITING_GRADING', 'FINALIZING'].includes(String(courseData?.assessment_status || '')))
+  const scoreDisplay = isPending ? t('examHistory.pendingGrading') : isCourseTest
     ? (typeof courseData?.score === 'number' ? `${courseData.score}%` : params.score || '—')
     : toeicSummary.label
 
@@ -452,9 +454,9 @@ export default function ExamAttemptDetailScreen() {
               </View>
             </View>
 
-            <View className={`px-3 py-1 rounded-full border shrink-0 ${isPassed ? 'bg-successSoft border-success/30' : 'bg-errorSoft border-error/30'}`}>
-              <Text className={`text-xs font-black ${isPassed ? 'text-success' : 'text-error'}`}>
-                {isPassed ? t('examHistory.passedUpper') : t('examHistory.failedUpper')}
+            <View className={`px-3 py-1 rounded-full border shrink-0 ${isPending ? 'bg-amber-500/10 border-amber-500/30' : isPassed ? 'bg-successSoft border-success/30' : 'bg-errorSoft border-error/30'}`}>
+              <Text className={`text-xs font-black ${isPending ? 'text-amber-600' : isPassed ? 'text-success' : 'text-error'}`}>
+                {isPending ? t('examHistory.pendingGrading') : isPassed ? t('examHistory.passedUpper') : t('examHistory.failedUpper')}
               </Text>
             </View>
           </View>
@@ -614,7 +616,7 @@ export default function ExamAttemptDetailScreen() {
             ))}
           </View>
         ) : null}
-        {isCourseTest && aiCourseId && courseData ? (
+        {isCourseTest && aiCourseId && courseData && !isPending ? (
           <CourseAttemptExtras
             courseId={aiCourseId}
             testType={params.testType || String(courseData.test_type || '')}

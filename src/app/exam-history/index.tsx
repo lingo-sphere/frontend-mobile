@@ -114,10 +114,10 @@ export default function ExamHistoryScreen() {
           moduleId: item.moduleId || '',
           title: item.title,
           score: item.scoreDisplay,
-          scoreVal: String(item.scoreValue),
-          correct: String(item.correctCount),
+          scoreVal: item.scoreValue === null ? undefined : String(item.scoreValue),
+          correct: item.correctCount === null ? undefined : String(item.correctCount),
           total: String(item.totalQuestions),
-          isPassed: String(item.isPassed),
+          isPassed: item.isPassed === null ? undefined : String(item.isPassed),
           submittedAt: item.submittedAt,
           duration: item.durationSeconds === undefined ? undefined : String(item.durationSeconds),
         },
@@ -271,9 +271,9 @@ export default function ExamHistoryScreen() {
           </View>
 
           <View className="flex-row items-center gap-1">
-            <Text className="text-[11px] font-bold text-success">✓ {item.correctCount}</Text>
+            <Text className="text-[11px] font-bold text-success">✓ {item.correctCount ?? '—'}</Text>
             <Text className="text-[11px] text-textTertiary">/</Text>
-            <Text className="text-[11px] font-bold text-error">✗ {item.incorrectCount}</Text>
+            <Text className="text-[11px] font-bold text-error">✗ {item.incorrectCount ?? '—'}</Text>
           </View>
         </View>
 

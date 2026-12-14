@@ -1224,6 +1224,7 @@
     "stage5Action": "Enter Full Test Room"
   },
   "examHistory": {
+    "pendingGrading": "Awaiting grading",
     "timeSpent": "Time spent",
     "durationUnavailable": "Duration unavailable",
     "yourChoiceTag": "Your choice",

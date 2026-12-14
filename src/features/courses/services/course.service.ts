@@ -1,11 +1,19 @@
-import type { ModuleProgressLike } from '@/features/courses/lib/course.test.lock'
 // Dịch vụ API xử lý dữ liệu, bài học, tiến độ và đánh giá khóa học cho ứng dụng di động
+import type { ModuleProgressLike } from '@/features/courses/lib/course.test.lock'
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
 import { Platform } from 'react-native'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
+import type { TestAttemptItem } from '@/features/progress/types/progress.types'
 import type { Course, CourseEnrollment, PaginatedResult } from '@/types/api.types'
 import { CourseSchema, PaginatedCoursesSchema } from '@/features/courses/schemas/course.schema'
+
+export type CourseTestHistoryItem = Omit<TestAttemptItem, 'score' | 'is_passed' | 'correct_count'> & {
+  score: number | null
+  is_passed: boolean | null
+  correct_count: number | null
+  status?: string
+}
 
 export interface CourseSkillSubmission {
   _id: string
@@ -199,6 +207,9 @@ export interface CourseTestAnswerPayload {
 }
 
 export const courseService = {
+  async getCourseTestHistory(): Promise<CourseTestHistoryItem[]> {
+    return api.get('/progress/test-attempts?include_pending=true')
+  },
   async startCourseAssessment(courseId: string, moduleId: string, testType: string, retry = false, clientAttemptKey?: string): Promise<CourseAssessmentSession> {
     return api.post(`/progress/courses/${courseId}/modules/${moduleId || 'final'}/session/start`, { test_type: testType, retry, client_attempt_key: clientAttemptKey })
   },

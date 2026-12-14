@@ -1224,6 +1224,7 @@
     "stage5Action": "Vào phòng thi Full Test"
   },
   "examHistory": {
+    "pendingGrading": "Đang chờ chấm",
     "timeSpent": "Thời gian làm bài",
     "durationUnavailable": "Chưa có dữ liệu thời gian",
     "yourChoiceTag": "Bạn đã chọn",
