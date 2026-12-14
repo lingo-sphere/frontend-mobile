@@ -35,6 +35,8 @@ import {
   Square,
   Headphones,
   BookOpen,
+  Mic,
+  PenLine,
   MessageCircle,
   Clock,
 } from 'lucide-react-native'
@@ -603,14 +605,54 @@ export default function ExamAttemptDetailScreen() {
           <View className="gap-3 mb-3">
             <ToeicEstimateCard estimate={courseData.toeic_estimate} />
             {Object.entries((courseData.skill_scores || {}) as Record<string, number>).length > 0 ? (
-              <View className="flex-row flex-wrap gap-2">
-                {Object.entries((courseData.skill_scores || {}) as Record<string, number>).map(([skill, score]) => (
-                  <View key={skill} className="bg-surface px-3 py-1.5 rounded-xl border border-border/80">
-                    <Text className="text-xs font-bold text-textPrimary">
-                      {skill}: <Text className="text-primary">{score}/100</Text>
-                    </Text>
-                  </View>
-                ))}
+              <View className="bg-surface rounded-[24px] p-4 border border-border/80 shadow-xs gap-3">
+                <Text className="text-xs font-black uppercase tracking-wider text-textSecondary">
+                  {t('examHistory.skillBreakdownTitle', { defaultValue: 'Kết quả 4 kỹ năng' })}
+                </Text>
+                <View className="flex-row flex-wrap gap-2.5">
+                  {Object.entries((courseData.skill_scores || {}) as Record<string, number>).map(([skill, score]) => {
+                    const key = skill.toUpperCase()
+                    const clamped = Math.max(0, Math.min(100, Math.round(Number(score) || 0)))
+                    const meta =
+                      key === 'LISTENING'
+                        ? { Icon: Headphones, accent: colors.primary, bgClass: 'bg-primarySoft', borderClass: 'border-primary/25', label: 'Listening' }
+                        : key === 'READING'
+                          ? { Icon: BookOpen, accent: colors.success, bgClass: 'bg-successSoft', borderClass: 'border-success/25', label: 'Reading' }
+                          : key === 'SPEAKING'
+                            ? { Icon: Mic, accent: colors.warning, bgClass: 'bg-warningSoft', borderClass: 'border-warning/25', label: 'Speaking' }
+                            : { Icon: PenLine, accent: colors.ai, bgClass: 'bg-aiSoft', borderClass: 'border-ai/25', label: 'Writing' }
+                    const SkillIcon = meta.Icon
+                    return (
+                      <View
+                        key={skill}
+                        className={`w-[48%] flex-grow rounded-2xl p-3 bg-surfaceSubtle border ${meta.borderClass} gap-2`}
+                      >
+                        <View className="flex-row items-center gap-1.5">
+                          <View className={`w-7 h-7 rounded-xl ${meta.bgClass} items-center justify-center`}>
+                            <SkillIcon size={14} color={meta.accent} />
+                          </View>
+                          <Text className="text-[11px] font-extrabold text-textSecondary uppercase flex-1" numberOfLines={1}>
+                            {meta.label}
+                          </Text>
+                        </View>
+                        <View className="flex-row items-baseline gap-1">
+                          <Text className="text-xl font-black text-textPrimary">{clamped}</Text>
+                          <Text className="text-xs font-semibold text-textTertiary">/100</Text>
+                        </View>
+                        <View className="h-1.5 w-full rounded-full bg-border/60 overflow-hidden">
+                          <View
+                            style={{
+                              width: `${clamped}%`,
+                              height: '100%',
+                              backgroundColor: meta.accent,
+                              borderRadius: 999,
+                            }}
+                          />
+                        </View>
+                      </View>
+                    )
+                  })}
+                </View>
               </View>
             ) : null}
             {(Array.isArray(courseData.skill_submissions) ? courseData.skill_submissions : []).map((item: CourseSkillSubmission) => (

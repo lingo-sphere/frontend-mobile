@@ -318,7 +318,7 @@ export function AppUpdateModal() {
   return (
     <Modal
       visible={isOpen}
-      transparent
+      transparent statusBarTranslucent
       animationType="none"
       onRequestClose={isMandatory ? () => {} : handleDismiss}
     >

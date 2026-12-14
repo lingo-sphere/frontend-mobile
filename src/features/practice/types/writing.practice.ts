@@ -169,6 +169,8 @@ export interface WritingExercise {
 
   target_lexical_item_ids?: string[]
   target_grammar_point_ids?: string[]
+  grammar_knowledge_id?: string
+  target_grammar_knowledge_ids?: string[]
 
   expected_answer?: string
   alternative_answers?: string[]
@@ -610,6 +612,10 @@ export function mapBackendToWritingExercise(item: any): WritingExercise {
     task_requirements: item.task_requirements || [],
     source_text: item.source_text || item.incoming_email?.body || '',
     context_id: item.context_id,
+    grammar_knowledge_id: item.grammar_knowledge_id,
+    target_grammar_knowledge_ids: Array.isArray(item.target_grammar_knowledge_ids)
+      ? item.target_grammar_knowledge_ids
+      : [],
     revision: item.revision || 0,
     id: item._id || item.id,
     code: item.code,

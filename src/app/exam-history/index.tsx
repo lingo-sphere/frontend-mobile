@@ -192,109 +192,150 @@ export default function ExamHistoryScreen() {
   const renderItem = ({ item }: { item: UnifiedTestAttempt }) => {
     const badge = getBadgeStyle(item)
     const isPassed = item.isPassed
+    const isPendingScore = item.scoreValue === null && isPassed === null
     const is4SkillsDisplay = item.sourceType === 'TOEIC' && (item.speakingScore != null || item.writingScore != null)
     const swTotal = is4SkillsDisplay ? Math.min(400, (item.speakingScore || 0) + (item.writingScore || 0)) : null
+    const accentColor = isPendingScore
+      ? colors.warning
+      : isPassed === true
+        ? colors.success
+        : isPassed === false
+          ? colors.error
+          : colors.primary
+    const statusPillClass = isPendingScore
+      ? 'bg-warningSoft border-warning/30'
+      : isPassed === true
+        ? 'bg-successSoft border-success/30'
+        : isPassed === false
+          ? 'bg-errorSoft border-error/30'
+          : 'bg-primarySoft border-primary/25'
+    const statusTextClass = isPendingScore
+      ? 'text-warning'
+      : isPassed === true
+        ? 'text-success'
+        : isPassed === false
+          ? 'text-error'
+          : 'text-primary'
+    const statusLabel = isPendingScore
+      ? (isVi ? 'Đang chờ chấm' : 'Pending')
+      : isPassed === true
+        ? (isVi ? 'Đạt chuẩn' : 'Passed')
+        : isPassed === false
+          ? (isVi ? 'Chưa đạt' : 'Needs work')
+          : null
 
     return (
-      <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-xs mb-3">
-        <View className="flex-row items-start justify-between gap-3 mb-2.5">
-          <View className="flex-1">
-            <View className="flex-row items-center gap-1.5 flex-wrap mb-1.5">
-              <View className={`px-2.5 py-0.5 rounded-full border ${badge.bg} ${badge.border}`}>
-                <Text className={`text-[10px] font-black ${badge.text}`}>
-                  {badge.label}
-                </Text>
-              </View>
-              {item.isBestAttempt ? (
-                <View className="px-2 py-0.5 rounded-full bg-warningSoft border border-warning/30">
-                  <Text className="text-[10px] font-bold text-warning">{t('examHistory.highestScore')}</Text>
-                </View>
-              ) : null}
-              {item.status === 'EXPIRED' ? (
-                <View className="px-2 py-0.5 rounded-full bg-warningSoft border border-warning/35">
-                  <Text className="text-[10px] font-bold text-warning">
-                    {isVi ? 'Hết giờ' : 'Time Up'}
+      <View className="bg-surface rounded-[24px] border border-border/80 shadow-xs mb-3.5 overflow-hidden flex-row">
+        <View style={{ width: 4, backgroundColor: accentColor }} />
+        <View className="flex-1 p-4">
+          <View className="flex-row items-start justify-between gap-3 mb-3">
+            <View className="flex-1">
+              <View className="flex-row items-center gap-1.5 flex-wrap mb-1.5">
+                <View className={`px-2.5 py-0.5 rounded-full border ${badge.bg} ${badge.border}`}>
+                  <Text className={`text-[10px] font-black ${badge.text}`}>
+                    {badge.label}
                   </Text>
                 </View>
+                {statusLabel ? (
+                  <View className={`px-2 py-0.5 rounded-full border ${statusPillClass}`}>
+                    <Text className={`text-[10px] font-bold ${statusTextClass}`}>
+                      {statusLabel}
+                    </Text>
+                  </View>
+                ) : null}
+                {item.isBestAttempt ? (
+                  <View className="px-2 py-0.5 rounded-full bg-warningSoft border border-warning/30">
+                    <Text className="text-[10px] font-bold text-warning">{t('examHistory.highestScore')}</Text>
+                  </View>
+                ) : null}
+                {item.status === 'EXPIRED' ? (
+                  <View className="px-2 py-0.5 rounded-full bg-warningSoft border border-warning/35">
+                    <Text className="text-[10px] font-bold text-warning">
+                      {isVi ? 'Hết giờ' : 'Time Up'}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+
+              <Text className="text-[15px] font-black text-textPrimary leading-snug" numberOfLines={2}>
+                {item.title}
+              </Text>
+              {item.subtitle ? (
+                <Text className="text-xs text-textTertiary font-medium mt-0.5" numberOfLines={1}>
+                  {item.subtitle}
+                </Text>
               ) : null}
             </View>
 
-            <Text className="text-sm font-black text-textPrimary leading-tight">
-              {item.title}
-            </Text>
-            {item.subtitle ? (
-              <Text className="text-xs text-textTertiary font-medium mt-0.5" numberOfLines={1}>
-                {item.subtitle}
+            <View className="items-end bg-surfaceSubtle px-3 py-2 rounded-2xl border border-border/70 shrink-0">
+              <Text className="text-[9.5px] uppercase tracking-wider text-textTertiary font-bold">
+                {t('practice.score')}
               </Text>
-            ) : null}
+              {is4SkillsDisplay ? (
+                <View className="items-end mt-0.5">
+                  <Text className={`text-sm font-black ${isPassed ? 'text-primary' : 'text-textPrimary'}`}>
+                    L&R {item.scoreValue}/990
+                  </Text>
+                  <Text className="text-[11px] font-extrabold text-ai">
+                    S&W {swTotal ?? 0}/400
+                  </Text>
+                </View>
+              ) : (
+                <Text className={`text-base font-black mt-0.5 ${isPendingScore ? 'text-warning' : isPassed ? 'text-primary' : 'text-textPrimary'}`}>
+                  {item.scoreDisplay}
+                </Text>
+              )}
+            </View>
           </View>
 
-          <View className="items-end bg-surfaceSubtle px-3 py-1.5 rounded-2xl border border-border/60">
-            <Text className="text-[10px] text-textTertiary font-semibold">{t('practice.score')}</Text>
-            {is4SkillsDisplay ? (
-              <View className="items-end">
-                <Text className={`text-sm font-black ${isPassed ? 'text-primary' : 'text-textPrimary'}`}>
-                  L&R {item.scoreValue}/990
-                </Text>
-                <Text className="text-[11px] font-extrabold text-ai">
-                  S&W {swTotal ?? 0}/400
-                </Text>
-              </View>
-            ) : (
-              <Text className={`text-base font-black ${isPassed ? 'text-primary' : 'text-textPrimary'}`}>
-                {item.scoreDisplay}
+          <View className="flex-row flex-wrap items-center justify-between gap-y-1.5 bg-surfaceSubtle/70 rounded-xl px-3 py-2 border border-border/50 mb-3">
+            <View className="flex-row items-center gap-1">
+              <Calendar size={12} color={colors.textTertiary} />
+              <Text className="text-[11px] text-textSecondary font-semibold">
+                {formatDate(item.submittedAt)}
               </Text>
-            )}
-          </View>
-        </View>
+            </View>
 
-        <View className="flex-row items-center justify-between py-2 border-y border-border/60 my-1">
-          <View className="flex-row items-center gap-1">
-            <Calendar size={12} color={colors.textTertiary} />
-            <Text className="text-[11px] text-textTertiary font-medium">
-              {formatDate(item.submittedAt)}
-            </Text>
-          </View>
+            <View className="flex-row items-center gap-1">
+              <Clock size={12} color={colors.textTertiary} />
+              <Text className="text-[11px] text-textSecondary font-semibold">
+                {formatDuration(item.durationSeconds)}
+              </Text>
+            </View>
 
-          <View className="flex-row items-center gap-1">
-            <Clock size={12} color={colors.textTertiary} />
-            <Text className="text-[11px] text-textTertiary font-medium">
-              {formatDuration(item.durationSeconds)}
-            </Text>
-          </View>
+            <View className="flex-row items-center gap-1">
+              <FileQuestion size={12} color={colors.textTertiary} />
+              <Text className="text-[11px] text-textSecondary font-semibold">
+                {item.totalQuestions} {t('toeic.questionsUnit')}
+              </Text>
+            </View>
 
-          <View className="flex-row items-center gap-1">
-            <FileQuestion size={12} color={colors.textTertiary} />
-            <Text className="text-[11px] text-textTertiary font-medium">
-              {item.totalQuestions} {t('toeic.questionsUnit')}
-            </Text>
+            <View className="flex-row items-center gap-1">
+              <Text className="text-[11px] font-extrabold text-success">✓ {item.correctCount ?? '—'}</Text>
+              <Text className="text-[11px] text-textTertiary">/</Text>
+              <Text className="text-[11px] font-extrabold text-error">✗ {item.incorrectCount ?? '—'}</Text>
+            </View>
           </View>
 
-          <View className="flex-row items-center gap-1">
-            <Text className="text-[11px] font-bold text-success">✓ {item.correctCount ?? '—'}</Text>
-            <Text className="text-[11px] text-textTertiary">/</Text>
-            <Text className="text-[11px] font-bold text-error">✗ {item.incorrectCount ?? '—'}</Text>
+          <View className="flex-row items-center gap-2">
+            <TouchableOpacity
+              className="flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl bg-primary shadow-xs"
+              onPress={() => handleNavigateDetail(item)}
+              activeOpacity={0.85}
+            >
+              <Eye size={14} color="#ffffff" />
+              <Text className="text-xs font-black text-white">{t('examHistory.viewDetails')}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className="flex-row items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-surfaceSubtle border border-border/80"
+              onPress={() => handleRetake(item)}
+              activeOpacity={0.75}
+            >
+              <RotateCcw size={13} color={colors.textPrimary} />
+              <Text className="text-xs font-bold text-textPrimary">{t('examHistory.retake')}</Text>
+            </TouchableOpacity>
           </View>
-        </View>
-
-        <View className="flex-row items-center gap-2 mt-2">
-          <TouchableOpacity
-            className="flex-1 flex-row items-center justify-center gap-1.5 py-2.5 rounded-xl bg-primary shadow-xs"
-            onPress={() => handleNavigateDetail(item)}
-            activeOpacity={0.85}
-          >
-            <Eye size={14} color="#ffffff" />
-            <Text className="text-xs font-black text-white">{t('examHistory.viewDetails')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            className="flex-row items-center justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-surfaceSubtle border border-border/80"
-            onPress={() => handleRetake(item)}
-            activeOpacity={0.75}
-          >
-            <RotateCcw size={13} color={colors.textPrimary} />
-            <Text className="text-xs font-bold text-textPrimary">{t('examHistory.retake')}</Text>
-          </TouchableOpacity>
         </View>
       </View>
     )
@@ -355,50 +396,63 @@ export default function ExamHistoryScreen() {
             </View>
             {viewMode === 'CHART' ? <ExamHistoryGrowthChart attempts={paginatedList} /> : null}
             <View className="flex-row flex-wrap gap-2.5 mb-4">
-              <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
+              <View className="w-[48%] flex-grow bg-surface rounded-[22px] p-3.5 border border-primary/20 shadow-xs overflow-hidden">
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-[11px] font-bold text-textTertiary">{t('examHistory.totalAttempts')}</Text>
-                  <View className="w-7 h-7 rounded-xl bg-primarySoft items-center justify-center">
-                    <Award size={15} color={colors.primary} />
+                  <Text className="text-[10.5px] font-extrabold uppercase tracking-wide text-textSecondary flex-1 pr-1" numberOfLines={1}>
+                    {t('examHistory.totalAttempts')}
+                  </Text>
+                  <View className="w-8 h-8 rounded-xl bg-primarySoft border border-primary/20 items-center justify-center">
+                    <Award size={16} color={colors.primary} />
                   </View>
                 </View>
-                <Text className="text-xl font-black text-textPrimary">{stats.total}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('examHistory.completedTests')}</Text>
+                <Text className="text-2xl font-black text-textPrimary">{stats.total}</Text>
+                <Text className="text-[10.5px] text-textTertiary font-medium mt-0.5">{t('examHistory.completedTests')}</Text>
               </View>
 
-              <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
+              <View className="w-[48%] flex-grow bg-surface rounded-[22px] p-3.5 border border-success/25 shadow-xs overflow-hidden">
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-[11px] font-bold text-textTertiary">{t('examHistory.passRate')}</Text>
-                  <View className="w-7 h-7 rounded-xl bg-successSoft items-center justify-center">
-                    <CheckCircle2 size={15} color={colors.success} />
+                  <Text className="text-[10.5px] font-extrabold uppercase tracking-wide text-textSecondary flex-1 pr-1" numberOfLines={1}>
+                    {t('examHistory.passRate')}
+                  </Text>
+                  <View className="w-8 h-8 rounded-xl bg-successSoft border border-success/25 items-center justify-center">
+                    <CheckCircle2 size={16} color={colors.success} />
                   </View>
                 </View>
-                <Text className="text-xl font-black text-primary">{stats.passRate}%</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">
+                <Text className="text-2xl font-black text-success">{stats.passRate}%</Text>
+                <Text className="text-[10.5px] text-textTertiary font-medium mt-0.5">
                   {t('examHistory.passedRatio', { passed: stats.passed, total: stats.total })}
                 </Text>
               </View>
 
-              <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
+              <View className="w-[48%] flex-grow bg-surface rounded-[22px] p-3.5 border border-ai/25 shadow-xs overflow-hidden">
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-[11px] font-bold text-textTertiary">{t('examHistory.totalCorrect')}</Text>
-                  <View className="w-7 h-7 rounded-xl bg-aiSoft items-center justify-center">
-                    <Sparkles size={15} color={colors.ai} />
+                  <Text className="text-[10.5px] font-extrabold uppercase tracking-wide text-textSecondary flex-1 pr-1" numberOfLines={1}>
+                    {t('examHistory.totalCorrect')}
+                  </Text>
+                  <View className="w-8 h-8 rounded-xl bg-aiSoft border border-ai/25 items-center justify-center">
+                    <Sparkles size={16} color={colors.ai} />
                   </View>
                 </View>
-                <Text className="text-xl font-black text-textPrimary">{stats.totalCorrect}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">{t('examHistory.correctAnswers')}</Text>
+                <Text className="text-2xl font-black text-ai">{stats.totalCorrect}</Text>
+                <Text className="text-[10.5px] text-textTertiary font-medium mt-0.5">{t('examHistory.correctAnswers')}</Text>
               </View>
 
-              <View className="w-[48%] flex-grow bg-surface rounded-3xl p-3.5 border border-border/80 shadow-xs">
+              <View className="w-[48%] flex-grow bg-surface rounded-[22px] p-3.5 border border-warning/25 shadow-xs overflow-hidden">
                 <View className="flex-row items-center justify-between mb-2">
-                  <Text className="text-[11px] font-bold text-textTertiary">{i18n.language.startsWith('vi') ? 'Điểm TB khóa học' : 'Average course score'}</Text>
-                  <View className="w-7 h-7 rounded-xl bg-warningSoft items-center justify-center">
-                    <Trophy size={15} color={colors.warning} />
+                  <Text className="text-[10.5px] font-extrabold uppercase tracking-wide text-textSecondary flex-1 pr-1" numberOfLines={1}>
+                    {isVi ? 'Điểm TB khóa học' : 'Avg course score'}
+                  </Text>
+                  <View className="w-8 h-8 rounded-xl bg-warningSoft border border-warning/25 items-center justify-center">
+                    <Trophy size={16} color={colors.warning} />
                   </View>
                 </View>
-                <Text className="text-xl font-black text-warning">{stats.avgScore}</Text>
-                <Text className="text-[10px] text-textTertiary font-medium mt-0.5">/100</Text>
+                <View className="flex-row items-baseline gap-1">
+                  <Text className="text-2xl font-black text-warning">{stats.avgScore}</Text>
+                  <Text className="text-xs font-bold text-textTertiary">/100</Text>
+                </View>
+                <Text className="text-[10.5px] text-textTertiary font-medium mt-0.5">
+                  {isVi ? 'điểm trung bình' : 'average score'}
+                </Text>
               </View>
             </View>
 

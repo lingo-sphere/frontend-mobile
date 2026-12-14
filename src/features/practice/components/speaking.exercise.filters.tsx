@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/contexts/theme.context'
 import { AnimatedSelectionChip } from '@/components/ui/motion/animated.selection.chip'
 import { ContextFilter } from '@/features/practice/components/context.filter'
+import { GrammarFilter } from '@/features/practice/components/grammar.filter'
 import {
   speakingCefrLevels,
   speakingDifficulties,
@@ -118,6 +119,10 @@ export function SpeakingExerciseFilters({ filters }: Props) {
             domain="SPEAKING"
             value={filters.selectedContext}
             onChange={filters.setSelectedContext}
+          />
+          <GrammarFilter
+            value={filters.selectedGrammar}
+            onChange={filters.setSelectedGrammar}
           />
           <Text className="text-[10px] font-bold uppercase tracking-wider text-textTertiary">
             {vi ? 'Trình độ CEFR' : 'CEFR level'}

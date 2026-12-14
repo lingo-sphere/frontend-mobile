@@ -30,7 +30,8 @@ import { GrammarTopicCard } from '@/features/practice/components/grammar.topic.c
 import { GrammarLevelSelector } from '@/features/practice/components/grammar.level.selector'
 import { SpeakingGrammarSourceBanner, speakingResultHref } from '@/features/practice/components/speaking.grammar.source'
 import { GrammarLibrary } from '@/features/practice/components/grammar.library'
-import { normalizePracticeText } from '@/features/practice/components/context.filter'
+import { ContextFilter, normalizePracticeText } from '@/features/practice/components/context.filter'
+import { GrammarFilter } from '@/features/practice/components/grammar.filter'
 import { useTheme } from '@/contexts/theme.context'
 import { tUi, useUiLanguage, uiLocale } from '@/i18n/ui.text'
 
@@ -57,7 +58,11 @@ export default function GrammarPracticeScreen() {
   const targetTopicName = typeof params.topic_name === 'string' ? params.topic_name : ''
   const paramLevel = typeof params.level === 'string' ? (params.level.toUpperCase() as CEFRLevel) : undefined
   const [dismissedFilter, setDismissedFilter] = useState(false)
+  const [selectedContext, setSelectedContext] = useState<string | null>(null)
+  const [selectedGrammar, setSelectedGrammar] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
+  const activeContextId = selectedContext ?? (dismissedFilter ? '' : targetContextId)
+  const activeGrammarId = selectedGrammar ?? (dismissedFilter ? '' : targetGrammarId)
   const [tab, setTab] = useState('practice'),
     [level, setLevel] = useState<CEFRLevel>(() =>
       paramLevel && ['A1', 'A2', 'B1', 'B2', 'C1'].includes(paramLevel) ? paramLevel : 'A1',
@@ -75,20 +80,23 @@ export default function GrammarPracticeScreen() {
     queryFn: () => service.getLevels(owner),
   })
   const topics = useQuery({
-    queryKey: ['grammar-topics', owner, level],
+    queryKey: ['grammar-topics', owner, level, activeContextId],
     enabled: tab === 'practice' && !params.session,
-    queryFn: () => service.getTopics(level, owner),
+    queryFn: () => service.getTopics(level, owner, activeContextId || undefined),
   })
   const hasDeepLinkTarget = !dismissedFilter && Boolean(targetGrammarId || targetContextId || targetTopic || targetTopicName)
+  const isFilteringAcrossLevels = Boolean(
+    searchQuery.trim() || hasDeepLinkTarget || activeContextId || activeGrammarId,
+  )
   const targetedTopics = useQuery({
-    queryKey: ['grammar-topics-all', owner],
-    enabled: tab === 'practice' && !params.session && (hasDeepLinkTarget || Boolean(searchQuery.trim())),
-    queryFn: () => service.getTopics(undefined, owner),
+    queryKey: ['grammar-topics-all', owner, activeContextId],
+    enabled: tab === 'practice' && !params.session && isFilteringAcrossLevels,
+    queryFn: () => service.getTopics(undefined, owner, activeContextId || undefined),
   })
   const allSearchTopics = targetedTopics.data || topics.data || []
-  const recommendedTopic = !dismissedFilter
-    ? (targetGrammarId ? allSearchTopics.find((t) => t._id === targetGrammarId) : undefined) ||
-      (targetTopic
+  const recommendedTopic = activeGrammarId || !dismissedFilter
+    ? (activeGrammarId ? allSearchTopics.find((t) => t._id === activeGrammarId) : undefined) ||
+      (!dismissedFilter && targetTopic
         ? allSearchTopics.find(
             (t) =>
               t._id === targetTopic ||
@@ -97,15 +105,12 @@ export default function GrammarPracticeScreen() {
               t.name_vi?.toLowerCase() === targetTopic.toLowerCase(),
           )
         : undefined) ||
-      (targetTopicName
+      (!dismissedFilter && targetTopicName
         ? allSearchTopics.find(
             (t) =>
               t.name_en?.toLowerCase().includes(targetTopicName.toLowerCase()) ||
               t.name_vi?.toLowerCase().includes(targetTopicName.toLowerCase()),
           )
-        : undefined) ||
-      (targetContextId
-        ? allSearchTopics.find((t) => (t as { context_id?: string }).context_id === targetContextId)
         : undefined)
     : undefined
 
@@ -156,6 +161,7 @@ export default function GrammarPracticeScreen() {
     try {
       const row = await service.createSession({
         grammar_knowledge_id: topic._id,
+        context_id: activeContextId || undefined,
         cefr_level: topic.cefr_level,
         question_count: 10,
         session_key: keys.current[topic._id],
@@ -278,7 +284,11 @@ export default function GrammarPracticeScreen() {
           <View className="flex-row items-center justify-between gap-2">
             <Text className="text-xs font-extrabold uppercase text-primary">{tUi('Gợi ý luyện tập từ câu sai')}</Text>
             <TouchableOpacity
-              onPress={() => setDismissedFilter(true)}
+              onPress={() => {
+                setDismissedFilter(true)
+                setSelectedContext('')
+                setSelectedGrammar('')
+              }}
               className="px-2.5 py-1 rounded-full bg-surfaceSubtle border border-border"
             >
               <Text className="text-[11px] font-bold text-textPrimary">{tUi('Bỏ lọc')}</Text>
@@ -470,34 +480,67 @@ export default function GrammarPracticeScreen() {
             </Panel>
           )}
 
-          {/* Thanh tìm kiếm chủ điểm ngữ pháp đồng bộ với Web */}
-          <View className="flex-row items-center bg-surface border border-border rounded-2xl px-3.5 h-11">
-            <Search size={16} color={colors.textTertiary} />
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder={
-                isVi ? 'Tìm kiếm chủ điểm ngữ pháp...' : 'Search grammar topics...'
-              }
-              placeholderTextColor={colors.textTertiary}
-              className="flex-1 ml-2 text-xs font-medium text-textPrimary"
+          <View className="gap-2.5">
+            <View className="flex-row items-center bg-surface border border-border rounded-2xl px-3.5 h-11">
+              <Search size={16} color={colors.textTertiary} />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder={
+                  isVi ? 'Tìm kiếm chủ điểm ngữ pháp...' : 'Search grammar topics...'
+                }
+                placeholderTextColor={colors.textTertiary}
+                className="flex-1 ml-2 text-xs font-medium text-textPrimary"
+              />
+              {searchQuery ? (
+                <TouchableOpacity onPress={() => setSearchQuery('')}>
+                  <X size={15} color={colors.textTertiary} />
+                </TouchableOpacity>
+              ) : null}
+            </View>
+            <ContextFilter
+              domain="GRAMMAR"
+              value={activeContextId}
+              onChange={(id) => {
+                setSelectedContext(id)
+                if (!id && !activeGrammarId) setDismissedFilter(true)
+              }}
             />
-            {searchQuery ? (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <X size={15} color={colors.textTertiary} />
-              </TouchableOpacity>
-            ) : null}
+            <GrammarFilter
+              value={activeGrammarId || recommendedTopic?._id || ''}
+              onChange={(id) => {
+                setSelectedGrammar(id)
+                if (!id) setDismissedFilter(true)
+              }}
+            />
           </View>
 
           {(() => {
             const q = normalizePracticeText(searchQuery.trim())
             const isSearching = Boolean(q)
+            const hasGrammarFilter = Boolean(
+              activeGrammarId || (!dismissedFilter && (targetTopic || targetTopicName)),
+            )
             const sourceTopics =
-              isSearching && targetedTopics.data?.length
+              isFilteringAcrossLevels && targetedTopics.data
                 ? targetedTopics.data
                 : topics.data || []
 
             const matchedTopics = sourceTopics.filter((topic) => {
+              if (hasGrammarFilter) {
+                if (recommendedTopic) {
+                  if (topic._id !== recommendedTopic._id) return false
+                } else if (activeGrammarId) {
+                  if (topic._id !== activeGrammarId) return false
+                } else if (!dismissedFilter && targetTopic) {
+                  if (normalizePracticeText(topic.code || '') !== normalizePracticeText(targetTopic)) {
+                    return false
+                  }
+                } else if (!dismissedFilter && targetTopicName) {
+                  const hayName = normalizePracticeText(`${topic.name_vi || ''} ${topic.name_en || ''} ${topic.code || ''}`)
+                  if (!hayName.includes(normalizePracticeText(targetTopicName))) return false
+                }
+              }
               if (q) {
                 const hay = normalizePracticeText(
                   `${topic.name_vi || ''} ${topic.name_en || ''} ${topic.code || ''} ${topic.description_vi || ''}`,
@@ -514,7 +557,7 @@ export default function GrammarPracticeScreen() {
               ? matchedTopics.filter((topic) => topic.is_unlocked === false)
               : []
 
-            if (topics.isPending || (isSearching && targetedTopics.isPending)) {
+            if (isFilteringAcrossLevels ? targetedTopics.isPending : topics.isPending) {
               return <Loading />
             }
             if (topics.error) {

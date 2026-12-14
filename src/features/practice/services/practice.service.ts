@@ -68,6 +68,7 @@ export const practiceService = {
     type?: string
     level?: string
     context_id?: string
+    grammar_knowledge_id?: string
   }): Promise<BackendSpeakingExercise[]> {
     return api.get<BackendSpeakingExercise[]>(
       API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING,

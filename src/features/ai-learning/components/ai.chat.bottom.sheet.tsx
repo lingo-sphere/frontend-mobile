@@ -264,7 +264,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
   return (
     <Modal
       visible={sheetVisible}
-      transparent
+      transparent statusBarTranslucent
       animationType="none"
       onRequestClose={handleDismiss}
     >

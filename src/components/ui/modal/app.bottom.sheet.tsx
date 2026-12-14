@@ -211,7 +211,7 @@ export function AppBottomSheet({
   return (
     <Modal
       visible={modalVisible}
-      transparent
+      transparent statusBarTranslucent
       animationType="none"
       onRequestClose={handleDismiss}
     >

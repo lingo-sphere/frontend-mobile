@@ -41,7 +41,7 @@ export function CommunityImageViewerModal({
   return (
     <Modal
       visible={visible}
-      transparent
+      transparent statusBarTranslucent
       animationType="fade"
       onRequestClose={onClose}
     >

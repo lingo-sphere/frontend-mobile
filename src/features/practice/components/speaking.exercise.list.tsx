@@ -10,14 +10,30 @@ import { SpeakingExerciseFilters } from '@/features/practice/components/speaking
 
 interface SpeakingExerciseListProps {
   exercises: BackendSpeakingExercise[]
+  initialContextId?: string
+  initialGrammarId?: string
+  initialTypeFilter?: string
+  onContextChange?: (value: string) => void
+  onGrammarChange?: (value: string) => void
   onSelectExercise: (exercise: BackendSpeakingExercise) => void
 }
 
 export function SpeakingExerciseList({
   exercises,
+  initialContextId,
+  initialGrammarId,
+  initialTypeFilter,
+  onContextChange,
+  onGrammarChange,
   onSelectExercise,
 }: SpeakingExerciseListProps) {
-  const filters = useSpeakingExerciseFilters(exercises)
+  const filters = useSpeakingExerciseFilters(exercises, {
+    initialContextId,
+    initialGrammarId,
+    initialTypeFilter,
+    onContextChange,
+    onGrammarChange,
+  })
   const { i18n } = useTranslation()
   const vi = i18n.language.startsWith('vi')
   const { colors } = useTheme()

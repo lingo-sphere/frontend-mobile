@@ -69,6 +69,7 @@ export const readingPracticeService = {
    */
   async getPassages(params?: {
     context_id?: string
+    grammar_knowledge_id?: string
     reading_type?: string
     difficulty_level?: string
     cefr_level?: string

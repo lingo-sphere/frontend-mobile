@@ -465,7 +465,7 @@ export function HomeStreakChampionBadge({
 
       <Modal
         visible={modalVisible}
-        transparent
+        transparent statusBarTranslucent
         animationType="slide"
         onRequestClose={() => setModalVisible(false)}
       >

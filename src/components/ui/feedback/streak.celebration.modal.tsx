@@ -167,7 +167,7 @@ export function StreakCelebrationModal() {
   return (
     <Modal
       visible={isOpen}
-      transparent
+      transparent statusBarTranslucent
       animationType="none"
       onRequestClose={handleDismiss}
     >

@@ -378,7 +378,7 @@ export function SystemDeckFilterPanel({
       <Modal
         visible={topicModalVisible}
         animationType="fade"
-        transparent
+        transparent statusBarTranslucent
         onRequestClose={() => setTopicModalVisible(false)}
       >
         <View className="flex-1 bg-black/50 justify-end">

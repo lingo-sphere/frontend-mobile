@@ -59,6 +59,7 @@ import {
   type PracticeDifficulty,
 } from '@/features/practice/lib/practice.difficulty'
 import { ContextFilter } from '@/features/practice/components/context.filter'
+import { GrammarFilter } from '@/features/practice/components/grammar.filter'
 import {
   READING_FORMATS,
   ReadingHistoryCard,
@@ -157,11 +158,13 @@ export default function ReadingPracticeScreen() {
     reading_type?: string
     exercise_type?: string
     cefr_level?: string
+    grammar_knowledge_id?: string
     difficulty_level?: string
     topic_name?: string
   }>()
 
   const paramContextId = typeof params.context_id === 'string' ? params.context_id : ''
+  const paramGrammarId = typeof params.grammar_knowledge_id === 'string' ? params.grammar_knowledge_id : ''
   const paramCefr = typeof params.cefr_level === 'string' ? params.cefr_level.toUpperCase() : ''
   const paramDifficulty = typeof params.difficulty_level === 'string' ? params.difficulty_level.toUpperCase() : ''
   const paramTopicName = typeof params.topic_name === 'string' ? params.topic_name : ''
@@ -181,6 +184,7 @@ export default function ReadingPracticeScreen() {
   const [historyType, setHistoryType] = useState<ReadingType | 'all'>('all')
   const [historySort, setHistorySort] = useState<ReadingHistorySort>('recent')
   const [selectedContext, setSelectedContext] = useState<string | null>(null)
+  const [selectedGrammar, setSelectedGrammar] = useState<string | null>(null)
   const [difficulty, setDifficulty] = useState<PracticeDifficulty | 'all'>(() =>
     PRACTICE_DIFFICULTIES.includes(paramDifficulty as PracticeDifficulty)
       ? (paramDifficulty as PracticeDifficulty)
@@ -198,10 +202,11 @@ export default function ReadingPracticeScreen() {
   const [refreshing, setRefreshing] = useState(false)
 
   const context = selectedContext ?? paramContextId
+  const grammarId = selectedGrammar ?? paramGrammarId
   const activeFilterCount =
-    (context ? 1 : 0) + (difficulty !== 'all' ? 1 : 0) + (cefr !== 'all' ? 1 : 0)
+    (context ? 1 : 0) + (grammarId ? 1 : 0) + (difficulty !== 'all' ? 1 : 0) + (cefr !== 'all' ? 1 : 0)
   const showDeepLinkBanner =
-    !dismissedDeepLink && Boolean(paramContextId || paramTopicName || paramCefr || paramDifficulty)
+    !dismissedDeepLink && Boolean(paramContextId || paramGrammarId || paramTopicName || paramCefr || paramDifficulty)
 
   const keys = useRef<Record<string, string>>({})
   const startLock = useRef(false)
@@ -222,7 +227,7 @@ export default function ReadingPracticeScreen() {
   }))
 
   const catalog = useQuery({
-    queryKey: ['reading-catalog', kind, page, context, difficulty, cefr],
+    queryKey: ['reading-catalog', kind, page, context, grammarId, difficulty, cefr],
     enabled: !params.session && !params.attempt && tab === 'list',
     queryFn: () =>
       service.getPassages({
@@ -230,6 +235,7 @@ export default function ReadingPracticeScreen() {
         page,
         limit: 9,
         context_id: context || undefined,
+        grammar_knowledge_id: grammarId || undefined,
         ...(difficulty === 'all' ? {} : { difficulty_level: difficulty }),
         ...(cefr === 'all' ? {} : { cefr_level: cefr }),
       }),
@@ -398,6 +404,7 @@ export default function ReadingPracticeScreen() {
 
   const handleResetFilters = () => {
     setSelectedContext('')
+    setSelectedGrammar('')
     setDifficulty('all')
     setCefr('all')
     setSearchQuery('')
@@ -833,6 +840,14 @@ export default function ReadingPracticeScreen() {
                     value={context}
                     onChange={(value) => {
                       setSelectedContext(value)
+                      setPage(1)
+                    }}
+                  />
+
+                  <GrammarFilter
+                    value={grammarId}
+                    onChange={(value) => {
+                      setSelectedGrammar(value)
                       setPage(1)
                     }}
                   />

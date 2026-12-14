@@ -89,7 +89,13 @@ export function useDictationExercisesQuery(
 }
 
 export function useSpeakingExercisesQuery(
-  params?: { part?: number; type?: string; level?: string; context_id?: string },
+  params?: {
+    part?: number
+    type?: string
+    level?: string
+    context_id?: string
+    grammar_knowledge_id?: string
+  },
   enabled = true
 ) {
   return useQuery<BackendSpeakingExercise[]>({

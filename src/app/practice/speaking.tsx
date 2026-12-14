@@ -57,9 +57,11 @@ export default function SpeakingPracticeScreen() {
   const [leaving, setLeaving] = useState(false)
   const [workspaceDirty, setWorkspaceDirty] = useState(false)
   const [activeTab, setActiveTab] = useState<SpeakingTab>('home')
-  const { exercise_id, context_id, focus, topic_name } = useLocalSearchParams<{
+  const { exercise_id, context_id, grammar_knowledge_id, exercise_type, focus, topic_name } = useLocalSearchParams<{
     exercise_id?: string
     context_id?: string
+    grammar_knowledge_id?: string
+    exercise_type?: string
     focus?: string
     topic_name?: string
   }>()
@@ -67,11 +69,21 @@ export default function SpeakingPracticeScreen() {
   const [activeContextId, setActiveContextId] = useState<string | undefined>(
     context_id ? String(context_id) : undefined,
   )
+  const [activeGrammarId, setActiveGrammarId] = useState<string | undefined>(
+    grammar_knowledge_id ? String(grammar_knowledge_id) : undefined,
+  )
   const [practiceFocus, setPracticeFocus] = useState<string>(focus ? String(focus) : '')
   const owner = useAuthStore((s) => s.user?.user_id)
 
+  const speakingQueryParams =
+    activeContextId || activeGrammarId
+      ? {
+          ...(activeContextId ? { context_id: activeContextId } : {}),
+          ...(activeGrammarId ? { grammar_knowledge_id: activeGrammarId } : {}),
+        }
+      : undefined
   const { data: exercises, isLoading, isError, refetch } = useSpeakingExercisesQuery(
-    activeContextId ? { context_id: activeContextId } : undefined,
+    speakingQueryParams,
   )
   const { data: userSpeakingProfile, refetch: refetchProfile } = useSpeakingProfileQuery()
   const { data: remoteAttempts = [], refetch: refetchAttempts } = useSpeakingAttemptsQuery(50)
@@ -105,19 +117,10 @@ export default function SpeakingPracticeScreen() {
 
   const [selectedExercise, setSelectedExercise] = useState<BackendSpeakingExercise | null>(null)
 
-  const filteredListExercises = useMemo(() => {
-    const all = exercises || []
-    if (!activeContextId) return all
-    const matched = all.filter((ex) => {
-      const meta = ex as BackendSpeakingExercise & { context_id?: string; topic_id?: string }
-      const ctxId = meta.context_id || meta.topic_id
-      return Boolean(ctxId) && ctxId === activeContextId
-    })
-    return matched.length > 0 ? matched : all
-  }, [exercises, activeContextId])
+  const filteredListExercises = useMemo(() => exercises || [], [exercises])
 
   React.useEffect(() => {
-    if (exercise_id && exercises && exercises.length > 0) {
+    if (exercise_id && !context_id && !grammar_knowledge_id && exercises && exercises.length > 0) {
       const match = exercises.find((e) => e._id === exercise_id)
       if (match) {
         setSelectedExercise(match)
@@ -125,10 +128,10 @@ export default function SpeakingPracticeScreen() {
       }
       return
     }
-    if (context_id && exercises && exercises.length > 0) {
+    if (context_id || grammar_knowledge_id) {
       setActiveTab('list')
     }
-  }, [exercise_id, context_id, exercises])
+  }, [exercise_id, context_id, grammar_knowledge_id, exercises])
   const [selectedAttemptForDetail, setSelectedAttemptForDetail] = useState<{
     attempt: SpeakingAttempt
     exercise: BackendSpeakingExercise | any
@@ -541,18 +544,19 @@ export default function SpeakingPracticeScreen() {
       </View>
 
       <View className="flex-1 bg-background">
-      {!dismissedFilterBanner && (practiceFocus || topic_name || activeContextId) ? (
+      {!dismissedFilterBanner && (practiceFocus || topic_name || activeContextId || activeGrammarId) ? (
         <View className="mx-4 mt-2.5 bg-primarySoft border border-primary/25 rounded-2xl px-3.5 py-2.5 flex-row items-center justify-between gap-2">
           <Text className="flex-1 text-xs font-bold text-primary">
             {i18n.language === 'en'
-              ? `Focus: ${[practiceFocus, topic_name].filter(Boolean).join(' · ') || 'Filtered context'}`
-              : `Trọng tâm luyện nói: ${[practiceFocus, topic_name].filter(Boolean).join(' · ') || 'Ngữ cảnh bài học'}`}
+              ? `Focus: ${[practiceFocus, topic_name].filter(Boolean).join(' · ') || 'Filtered context & grammar'}`
+              : `Trọng tâm luyện nói: ${[practiceFocus, topic_name].filter(Boolean).join(' · ') || 'Ngữ cảnh & chủ điểm ngữ pháp'}`}
           </Text>
           <TouchableOpacity
             onPress={() => {
               setDismissedFilterBanner(true)
               setPracticeFocus('')
               setActiveContextId(undefined)
+              setActiveGrammarId(undefined)
             }}
             className="px-2.5 py-1 rounded-full bg-surface border border-border"
           >
@@ -578,6 +582,11 @@ export default function SpeakingPracticeScreen() {
       {activeTab === 'list' && (
         <SpeakingExerciseList
           exercises={filteredListExercises}
+          initialContextId={activeContextId || ''}
+          initialGrammarId={activeGrammarId || ''}
+          initialTypeFilter={exercise_type ? String(exercise_type) : ''}
+          onContextChange={(val) => setActiveContextId(val || undefined)}
+          onGrammarChange={(val) => setActiveGrammarId(val || undefined)}
           onSelectExercise={handleSelectFromList}
         />
       )}

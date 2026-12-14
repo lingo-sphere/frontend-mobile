@@ -169,6 +169,8 @@ export interface SpeakingLearningIssue {
   source_type?: SpeakingSrsSourceType
   source_meta?: SpeakingSrsSourceMeta | null
   recommended_exercise_id?: string | null
+  context_id?: string
+  grammar_knowledge_id?: string
 }
 
 export interface SpeakingSrsDueExercise {
@@ -191,6 +193,8 @@ export interface SpeakingSrsDueExercise {
   source_type?: SpeakingSrsSourceType
   source_meta?: SpeakingSrsSourceMeta | null
   recommended_exercise_id?: string | null
+  context_id?: string
+  grammar_knowledge_id?: string
 }
 
 export interface SpeakingMispronouncedWord {
@@ -231,6 +235,8 @@ export interface SpeakingGrammarError {
   source_type?: SpeakingSrsSourceType
   source_meta?: SpeakingSrsSourceMeta | null
   recommended_exercise_id?: string | null
+  context_id?: string
+  grammar_knowledge_id?: string
 }
 
 export interface SpeakingContextImprovement {

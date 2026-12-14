@@ -364,7 +364,7 @@ export function ZaloImagePickerModal({
   return (
     <Modal
       visible={visible}
-      transparent
+      transparent statusBarTranslucent
       animationType="none"
       onRequestClose={handleClose}
     >

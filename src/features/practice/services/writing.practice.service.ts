@@ -35,6 +35,7 @@ export const writingPracticeService = {
     writing_level?: string
     exercise_type?: string
     context_id?: string
+    grammar_knowledge_id?: string
   }): Promise<WritingExercise[]> {
     const raw = await api.get<any[]>(
       API_CONFIG.ENDPOINTS.PRACTICE.WRITING,

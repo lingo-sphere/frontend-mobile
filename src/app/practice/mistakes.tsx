@@ -211,7 +211,36 @@ export default function MistakesScreen() {
   }
   const handlePractice = (item: UserMistakeItem) => {
     const snapshot = item.classification_snapshot
-    if (!snapshot) return
+    const contextId = snapshot?.context_id || ''
+    const grammarKnowledgeId = snapshot?.grammar_knowledge_id || ''
+    const exerciseType = snapshot?.exercise_type || ''
+    const rawDomain = (snapshot?.domain || '').toUpperCase()
+    const domain =
+      rawDomain && rawDomain !== 'GENERAL'
+        ? rawDomain
+        : item.question_data?.listening_review
+          ? 'LISTENING'
+          : grammarKnowledgeId
+            ? 'GRAMMAR'
+            : 'LISTENING'
+    const rawTopic = item.topic_name_vi || item.topic_tags?.[0] || ''
+    const topicName =
+      rawTopic &&
+      !rawTopic.startsWith('Chương') &&
+      !rawTopic.startsWith('Chapter')
+        ? rawTopic
+        : ''
+
+    if (!contextId && !grammarKnowledgeId && !(domain === 'GRAMMAR' && topicName)) {
+      showToast({
+        type: 'warning',
+        message: vi
+          ? 'Câu hỏi này chưa được gắn ngữ cảnh hoặc chủ điểm ngữ pháp cụ thể.'
+          : 'This question is not linked to a specific practice context or grammar point.',
+      })
+      return
+    }
+
     const routes: Record<
       string,
       | '/practice/reading'
@@ -228,15 +257,13 @@ export default function MistakesScreen() {
       WRITING: '/practice/writing',
       VOCABULARY: '/(tabs)/vocabulary',
     }
-    const topicName = item.topic_name_vi || item.topic_tags?.[0] || ''
+
     router.push({
-      pathname: routes[(snapshot.domain || 'LISTENING').toUpperCase()] || '/practice/listening',
+      pathname: routes[domain] || '/practice/listening',
       params: {
-        ...(snapshot.context_id ? { context_id: snapshot.context_id } : {}),
-        ...(snapshot.grammar_knowledge_id
-          ? { grammar_knowledge_id: snapshot.grammar_knowledge_id }
-          : {}),
-        ...(snapshot.exercise_type ? { exercise_type: snapshot.exercise_type } : {}),
+        ...(contextId ? { context_id: contextId } : {}),
+        ...(grammarKnowledgeId ? { grammar_knowledge_id: grammarKnowledgeId } : {}),
+        ...(exerciseType ? { exercise_type: exerciseType } : {}),
         ...(topicName ? { topic_name: topicName } : {}),
       },
     })

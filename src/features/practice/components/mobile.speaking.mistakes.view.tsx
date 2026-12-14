@@ -86,16 +86,25 @@ function mobileSpeakingPracticeHref(
   exerciseId: string | undefined,
   sourceType: SpeakingSrsSourceType | undefined,
   recommendedExerciseId: string | null | undefined,
+  filters?: {
+    contextId?: string
+    grammarKnowledgeId?: string
+    exerciseType?: string
+    topicName?: string
+  },
 ): Href {
   const targetId =
     (sourceType || 'PRACTICE') === 'PRACTICE'
       ? exerciseId
       : recommendedExerciseId || undefined
-  return (
-    targetId
-      ? `/practice/speaking?exercise_id=${encodeURIComponent(targetId)}`
-      : '/practice/speaking'
-  ) as Href
+  const query = new URLSearchParams()
+  if (targetId) query.set('exercise_id', targetId)
+  if (filters?.contextId) query.set('context_id', filters.contextId)
+  if (filters?.grammarKnowledgeId) query.set('grammar_knowledge_id', filters.grammarKnowledgeId)
+  if (filters?.exerciseType) query.set('exercise_type', filters.exerciseType)
+  if (filters?.topicName) query.set('topic_name', filters.topicName)
+  const qs = query.toString()
+  return (qs ? `/practice/speaking?${qs}` : '/practice/speaking') as Href
 }
 
 export function MobileSpeakingMistakesView() {
@@ -233,6 +242,11 @@ export function MobileSpeakingMistakesView() {
                         issue.exercise_id,
                         issue.source_type,
                         issue.recommended_exercise_id,
+                        {
+                          contextId: issue.context_id,
+                          grammarKnowledgeId: issue.grammar_knowledge_id,
+                          topicName: issue.exercise_title,
+                        },
                       ),
                     )
                   }
@@ -542,6 +556,12 @@ export function MobileSpeakingMistakesView() {
                           ex.exercise_id,
                           ex.source_type,
                           ex.recommended_exercise_id,
+                          {
+                            contextId: ex.context_id,
+                            grammarKnowledgeId: ex.grammar_knowledge_id,
+                            exerciseType: ex.exercise_type,
+                            topicName: ex.title,
+                          },
                         ),
                       )
                     }
@@ -900,18 +920,41 @@ export function MobileSpeakingMistakesView() {
                       corrected: ge.corrected_phrase,
                     }}
                   />
-                ) : sourceLink ? (
-                  <TouchableOpacity
-                    onPress={() => router.push(sourceLink.href)}
-                    className="flex-row items-center justify-center gap-1.5 bg-surfaceSubtle border border-border/80 py-1.5 rounded-xl"
-                    activeOpacity={0.75}
-                  >
-                    <Text className="text-[11px] font-bold text-textSecondary">
-                      {sourceLink.label}
-                    </Text>
-                    <ExternalLink size={11} color={colors.textSecondary} />
-                  </TouchableOpacity>
-                ) : null}
+                ) : (
+                  <View className="gap-2">
+                    {Boolean(ge.context_id || ge.grammar_knowledge_id || ge.error_category) ? (
+                      <TouchableOpacity
+                        onPress={() => {
+                          const query = new URLSearchParams()
+                          if (ge.context_id) query.set('context_id', ge.context_id)
+                          if (ge.grammar_knowledge_id) query.set('grammar_knowledge_id', ge.grammar_knowledge_id)
+                          if (ge.error_category) query.set('topic_name', ge.error_category)
+                          const qs = query.toString()
+                          router.push((qs ? `/practice/grammar?${qs}` : '/practice/grammar') as Href)
+                        }}
+                        className="flex-row items-center justify-center gap-1.5 bg-primary py-2 rounded-xl"
+                        activeOpacity={0.8}
+                      >
+                        <Text className="text-[11px] font-bold text-white">
+                          {isVi ? 'Luyện đề ngữ pháp' : 'Practice grammar'}
+                        </Text>
+                        <ArrowRight size={11} color="#ffffff" />
+                      </TouchableOpacity>
+                    ) : null}
+                    {sourceLink ? (
+                      <TouchableOpacity
+                        onPress={() => router.push(sourceLink.href)}
+                        className="flex-row items-center justify-center gap-1.5 bg-surfaceSubtle border border-border/80 py-1.5 rounded-xl"
+                        activeOpacity={0.75}
+                      >
+                        <Text className="text-[11px] font-bold text-textSecondary">
+                          {sourceLink.label}
+                        </Text>
+                        <ExternalLink size={11} color={colors.textSecondary} />
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                )}
               </View>
             )})
           )}
@@ -941,13 +984,13 @@ export function MobileSpeakingMistakesView() {
               </Text>
 
               <TouchableOpacity
-                onPress={() =>
-                  router.push(
-                    ci.context_id
-                      ? `/practice/speaking?context_id=${encodeURIComponent(ci.context_id)}`
-                      : '/practice/speaking',
-                  )
-                }
+                onPress={() => {
+                  const query = new URLSearchParams()
+                  if (ci.context_id) query.set('context_id', ci.context_id)
+                  if (ci.context_name) query.set('topic_name', ci.context_name)
+                  const qs = query.toString()
+                  router.push((qs ? `/practice/speaking?${qs}` : '/practice/speaking') as Href)
+                }}
                 className="flex-row items-center justify-center gap-1 bg-primary py-2 rounded-xl mt-1"
                 activeOpacity={0.8}
               >

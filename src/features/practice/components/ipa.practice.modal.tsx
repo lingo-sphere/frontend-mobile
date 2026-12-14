@@ -299,7 +299,7 @@ export function IpaPracticeModal({
     <Modal
       visible={visible}
       animationType="slide"
-      transparent
+      transparent statusBarTranslucent
       onRequestClose={handleRequestClose}
     >
       <View className="flex-1 bg-black/70 justify-center p-4">

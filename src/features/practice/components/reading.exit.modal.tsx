@@ -21,7 +21,7 @@ export function ReadingExitModal({
   return (
     <Modal
       visible={visible}
-      transparent
+      transparent statusBarTranslucent
       animationType="fade"
       onRequestClose={onClose}
     >

@@ -24,6 +24,7 @@ export function useWritingExercisesQuery(
     writing_level?: string
     exercise_type?: string
     context_id?: string
+    grammar_knowledge_id?: string
   },
   enabled = true,
 ) {

@@ -252,7 +252,7 @@ export function GrammarResultModal({
     <Modal
       visible={visible}
       animationType="slide"
-      transparent={false}
+      transparent statusBarTranslucent={false}
       onRequestClose={onClose}
     >
       <SafeAreaView className="flex-1 bg-surfaceSubtle">

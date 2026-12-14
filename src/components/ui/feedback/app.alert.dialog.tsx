@@ -263,7 +263,7 @@ export function AppAlertDialog() {
   return (
     <Modal
       visible={Boolean(currentAlert)}
-      transparent
+      transparent statusBarTranslucent
       animationType="none"
       onRequestClose={handleCancelPress}
     >

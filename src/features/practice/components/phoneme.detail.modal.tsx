@@ -115,7 +115,7 @@ export function PhonemeDetailModal({
     <Modal
       visible={visible}
       animationType="slide"
-      transparent
+      transparent statusBarTranslucent
       onRequestClose={onClose}
     >
       <View className="flex-1 bg-black/60 justify-end">

@@ -505,7 +505,7 @@ export default function CommunityScreen() {
       {/* Reaction Details Modal */}
       <Modal
         visible={Boolean(reactionDetailMessage)}
-        transparent
+        transparent statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setReactionDetailMessage(null)}
       >
@@ -554,7 +554,7 @@ export default function CommunityScreen() {
       {/* Room Info Modal */}
       <Modal
         visible={isRoomInfoVisible}
-        transparent
+        transparent statusBarTranslucent
         animationType="fade"
         onRequestClose={() => setIsRoomInfoVisible(false)}
       >

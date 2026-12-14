@@ -13,8 +13,11 @@ import {
   FileText,
   Lightbulb,
   MessageSquareQuote,
+  Mic,
   Pause,
+  PenLine,
   Play,
+  ShieldCheck,
   Sparkles,
   Volume2,
 } from 'lucide-react-native'
@@ -95,6 +98,7 @@ export function CourseSkillFeedback({ submission }: { submission: CourseSkillSub
   const { colors } = useTheme()
   const vi = i18n.language.toLowerCase().startsWith('vi')
   const [showEssay, setShowEssay] = useState(false)
+  const [showRequirements, setShowRequirements] = useState(false)
 
   const player = useAudioPlayer(null, { updateInterval: 200 })
   const playerStatus = useAudioPlayerStatus(player)
@@ -231,10 +235,54 @@ export function CourseSkillFeedback({ submission }: { submission: CourseSkillSub
   })()
 
   const taskAssessment = asRecord(evaluation?.task_assessment)
+  const taskOutcome = typeof taskAssessment?.outcome === 'string'
+    ? taskAssessment.outcome.trim().toUpperCase()
+    : ''
+  const taskRequirementChecks = Array.isArray(taskAssessment?.requirement_checks)
+    ? (taskAssessment.requirement_checks as Array<Record<string, unknown>>).filter(
+        (item) => item && typeof item.requirement === 'string' && item.requirement.trim().length > 0,
+      )
+    : []
   const taskAssessmentNote =
     taskAssessment &&
     [taskAssessment.summary, taskAssessment.reason, taskAssessment.feedback]
       .find((v): v is string => typeof v === 'string' && v.trim().length > 0)
+  const taskOutcomeStyle = (() => {
+    if (taskOutcome === 'ON_TASK') {
+      return {
+        label: vi ? 'Đạt yêu cầu' : 'On task',
+        badgeClass: 'bg-successSoft border-success/30',
+        textClass: 'text-success',
+        borderClass: 'border-success/25',
+        accent: colors.success,
+      }
+    }
+    if (taskOutcome === 'OFF_TOPIC' || taskOutcome === 'UNGRADABLE') {
+      return {
+        label: taskOutcome === 'OFF_TOPIC' ? (vi ? 'Lạc đề' : 'Off topic') : (vi ? 'Chưa đủ dữ kiện' : 'Ungradable'),
+        badgeClass: 'bg-errorSoft border-error/30',
+        textClass: 'text-error',
+        borderClass: 'border-error/25',
+        accent: colors.error,
+      }
+    }
+    if (taskOutcome === 'PARTIAL') {
+      return {
+        label: vi ? 'Đáp ứng một phần' : 'Partially met',
+        badgeClass: 'bg-warningSoft border-warning/30',
+        textClass: 'text-warning',
+        borderClass: 'border-warning/25',
+        accent: colors.warning,
+      }
+    }
+    return {
+      label: vi ? 'Đánh giá đề bài' : 'Task assessment',
+      badgeClass: 'bg-primarySoft border-primary/25',
+      textClass: 'text-primary',
+      borderClass: 'border-primary/20',
+      accent: colors.primary,
+    }
+  })()
   const scorePolicy = asRecord(evaluation?.score_policy)
   const policyCapReasons = Array.isArray(scorePolicy?.cap_reasons)
     ? (scorePolicy.cap_reasons as Array<Record<string, unknown>>)
@@ -314,40 +362,67 @@ export function CourseSkillFeedback({ submission }: { submission: CourseSkillSub
     return colors.error
   }
 
+  const scoreToneColor = displayScore === null
+    ? colors.primary
+    : scoreBarColor(displayScore)
+
   return (
-    <View className="w-full rounded-2xl border border-border bg-surfaceSubtle p-4 gap-3.5">
-      {/* Header: Skill title, Status badge, and Numeric Score pill */}
-      <View className="flex-row items-center justify-between gap-2 flex-wrap">
-        <View className="flex-1 min-w-[140px] gap-1">
-          <Text className="text-sm font-extrabold text-textPrimary">
-            {skillLabel(submission.skill, vi)}
-          </Text>
-          <View className="flex-row items-center flex-wrap gap-1.5">
-            <View className={`self-start rounded-full border px-2.5 py-0.5 ${statusBadgeClass}`}>
-              <Text className={`text-[11px] font-bold ${statusTextClass}`}>
-                {skillStatusLabel(submission.status, vi)}
-              </Text>
-            </View>
-            {submission.grading_owner ? (
-              <View className="self-start rounded-full border border-border bg-surface px-2 py-0.5">
-                <Text className="text-[10px] font-semibold text-textMuted">
-                  {submission.grading_owner === 'TEACHER'
-                    ? vi
-                      ? 'Giảng viên chấm'
-                      : 'Teacher graded'
-                    : submission.grading_owner}
+    <View className="w-full rounded-[24px] border border-border/80 bg-surface p-4 gap-3.5 shadow-xs overflow-hidden">
+      <View className="flex-row items-center justify-between gap-2.5 pb-3 border-b border-border/60">
+        <View className="flex-row items-center gap-2.5 flex-1">
+          <View
+            className="w-10 h-10 rounded-2xl items-center justify-center border"
+            style={{
+              backgroundColor: isWriting ? colors.aiSoft : colors.primarySoft,
+              borderColor: isWriting ? `${colors.ai}35` : `${colors.primary}35`,
+            }}
+          >
+            {isWriting ? (
+              <PenLine size={18} color={colors.ai} />
+            ) : (
+              <Mic size={18} color={colors.primary} />
+            )}
+          </View>
+          <View className="flex-1 gap-1">
+            <Text className="text-sm font-black text-textPrimary" numberOfLines={1}>
+              {skillLabel(submission.skill, vi)}
+            </Text>
+            <View className="flex-row items-center flex-wrap gap-1.5">
+              <View className={`self-start rounded-full border px-2 py-0.5 ${statusBadgeClass}`}>
+                <Text className={`text-[10px] font-bold ${statusTextClass}`}>
+                  {skillStatusLabel(submission.status, vi)}
                 </Text>
               </View>
-            ) : null}
+              {submission.grading_owner ? (
+                <View className="self-start rounded-full border border-border bg-surfaceSubtle px-2 py-0.5">
+                  <Text className="text-[10px] font-semibold text-textMuted">
+                    {submission.grading_owner === 'TEACHER'
+                      ? vi
+                        ? 'Giảng viên chấm'
+                        : 'Teacher graded'
+                      : submission.grading_owner}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
           </View>
         </View>
 
-        <View className="rounded-2xl border border-primary/25 bg-primarySoft px-3.5 py-1.5 items-center">
-          <Text className="text-base font-black text-primary">
-            {displayScore !== null ? `${displayScore}/100` : '—/100'}
-          </Text>
-          <Text className="text-[10px] font-semibold text-textSecondary">
-            {vi ? 'Điểm kỹ năng' : 'Skill score'}
+        <View
+          className="rounded-2xl border px-3.5 py-2 items-center"
+          style={{
+            backgroundColor: `${scoreToneColor}14`,
+            borderColor: `${scoreToneColor}35`,
+          }}
+        >
+          <View className="flex-row items-baseline gap-0.5">
+            <Text className="text-lg font-black" style={{ color: scoreToneColor }}>
+              {displayScore !== null ? displayScore : '—'}
+            </Text>
+            <Text className="text-[10px] font-bold text-textTertiary">/100</Text>
+          </View>
+          <Text className="text-[9.5px] font-bold uppercase tracking-wider text-textSecondary">
+            {vi ? 'Điểm AI' : 'Score'}
           </Text>
         </View>
       </View>
@@ -483,55 +558,146 @@ export function CourseSkillFeedback({ submission }: { submission: CourseSkillSub
         </View>
       ) : null}
 
-      {/* Task Assessment & Score Policy Caps if present */}
-      {taskAssessmentNote || policyCapReasons.length > 0 ? (
-        <View className="rounded-xl border border-info/30 bg-infoSoft p-3 gap-1.5">
+      {taskAssessmentNote || policyCapReasons.length > 0 || taskRequirementChecks.length > 0 ? (
+        <View className={`rounded-2xl border ${taskOutcomeStyle.borderClass} bg-surfaceSubtle/70 p-3.5 gap-2.5`}>
           <View className="flex-row items-center justify-between gap-2">
-            <Text className="text-xs font-bold text-info flex-1">
-              {vi ? 'Đánh giá mức độ bám sát đề bài' : 'Task relevance assessment'}
-            </Text>
-            {policyAppliedCap !== null ? (
-              <Text className="text-[11px] font-extrabold text-warning">
-                {vi ? `Trần ${policyAppliedCap}/100` : `Cap ${policyAppliedCap}/100`}
+            <View className="flex-row items-center gap-2 flex-1">
+              <View
+                className="w-7 h-7 rounded-xl items-center justify-center"
+                style={{ backgroundColor: `${taskOutcomeStyle.accent}1A` }}
+              >
+                <ShieldCheck size={15} color={taskOutcomeStyle.accent} />
+              </View>
+              <Text className="text-xs font-extrabold text-textPrimary flex-1">
+                {vi ? 'Đáp ứng nhiệm vụ đề bài' : 'Task requirement coverage'}
               </Text>
-            ) : null}
+            </View>
+            <View className={`rounded-full border px-2.5 py-0.5 ${taskOutcomeStyle.badgeClass}`}>
+              <Text className={`text-[10px] font-extrabold ${taskOutcomeStyle.textClass}`}>
+                {taskOutcomeStyle.label}
+              </Text>
+            </View>
           </View>
+
           {taskAssessmentNote ? (
-            <Text className="text-xs text-textPrimary leading-5">{taskAssessmentNote}</Text>
+            <View className="rounded-xl bg-surface border border-border/70 p-3">
+              <Text className="text-xs text-textPrimary leading-5">{taskAssessmentNote}</Text>
+            </View>
           ) : null}
-          {policyCapReasons.map((reason, idx) => (
-            <Text key={`cap-${idx}`} className="text-xs text-textSecondary leading-4">
-              • {reason}
-            </Text>
-          ))}
+
+          {policyAppliedCap !== null || policyCapReasons.length > 0 ? (
+            <View className="rounded-xl bg-warningSoft border border-warning/30 p-2.5 gap-1">
+              {policyAppliedCap !== null ? (
+                <Text className="text-[11px] font-extrabold text-warning">
+                  {vi ? `Áp trần điểm: ${policyAppliedCap}/100` : `Applied score cap: ${policyAppliedCap}/100`}
+                </Text>
+              ) : null}
+              {policyCapReasons.map((reason, idx) => (
+                <Text key={`cap-${idx}`} className="text-xs text-textSecondary leading-4">
+                  • {reason}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+
+          {taskRequirementChecks.length > 0 ? (
+            <View className="rounded-xl border border-border/70 bg-surface overflow-hidden">
+              <TouchableOpacity
+                accessibilityRole="button"
+                activeOpacity={0.8}
+                onPress={() => setShowRequirements((prev) => !prev)}
+                className="flex-row items-center justify-between px-3 py-2.5"
+              >
+                <Text className="text-[11px] font-extrabold uppercase tracking-wider text-textSecondary">
+                  {vi
+                    ? `Đối chiếu từng yêu cầu (${taskRequirementChecks.length})`
+                    : `Requirement checks (${taskRequirementChecks.length})`}
+                </Text>
+                {showRequirements ? (
+                  <ChevronUp size={15} color={colors.textSecondary} />
+                ) : (
+                  <ChevronDown size={15} color={colors.textSecondary} />
+                )}
+              </TouchableOpacity>
+              {showRequirements ? (
+                <View className="border-t border-border/60 p-3 gap-2.5">
+                  {taskRequirementChecks.map((check, idx) => {
+                    const isMet = Boolean(check.met)
+                    const checkEvidence = asStringArray(check.evidence)
+                    return (
+                      <View
+                        key={`req-${idx}`}
+                        className="rounded-xl border border-border/70 bg-surfaceSubtle/60 p-2.5 gap-1.5"
+                      >
+                        <View className="flex-row items-start justify-between gap-2">
+                          <Text className="text-xs font-bold text-textPrimary flex-1 leading-4">
+                            {String(check.requirement)}
+                          </Text>
+                          <View
+                            className={`rounded-full border px-2 py-0.5 ${
+                              isMet
+                                ? 'bg-successSoft border-success/30'
+                                : 'bg-warningSoft border-warning/30'
+                            }`}
+                          >
+                            <Text
+                              className={`text-[9.5px] font-extrabold ${
+                                isMet ? 'text-success' : 'text-warning'
+                              }`}
+                            >
+                              {isMet
+                                ? vi ? 'Đã đáp ứng' : 'Met'
+                                : vi ? 'Cần bổ sung' : 'Missing'}
+                            </Text>
+                          </View>
+                        </View>
+                        {checkEvidence.map((quote, qIdx) => (
+                          <View
+                            key={`req-ev-${qIdx}`}
+                            className="pl-2.5 py-0.5"
+                            style={{ borderLeftWidth: 2, borderLeftColor: colors.primary }}
+                          >
+                            <Text className="text-[11px] italic text-textSecondary leading-4">
+                              “{quote}”
+                            </Text>
+                          </View>
+                        ))}
+                      </View>
+                    )
+                  })}
+                </View>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       ) : null}
 
-      {/* Detailed Feedback & Score Reason */}
       {detailedFeedback || scoreReason ? (
-        <View className="rounded-xl border border-border bg-surface p-3 gap-2">
+        <View
+          className="rounded-2xl border border-primary/20 bg-primarySoft/40 p-3.5 gap-2"
+          style={{ borderLeftWidth: 3.5, borderLeftColor: colors.primary }}
+        >
           <View className="flex-row items-center gap-1.5">
             <Sparkles size={14} color={colors.primary} />
-            <Text className="text-xs font-bold text-textPrimary">
+            <Text className="text-xs font-extrabold text-primary">
               {vi ? 'Nhận xét tổng quan từ AI' : 'AI overall feedback'}
             </Text>
           </View>
           {detailedFeedback ? (
-            <Text className="text-xs text-textSecondary leading-5">{detailedFeedback}</Text>
+            <Text className="text-xs text-textPrimary leading-5">{detailedFeedback}</Text>
           ) : null}
           {scoreReason ? (
-            <Text className="text-xs text-textMuted leading-5">{scoreReason}</Text>
+            <Text className="text-xs text-textSecondary leading-5">{scoreReason}</Text>
           ) : null}
         </View>
       ) : null}
 
-      {/* Criteria Scores & Evidence */}
       {criteriaEntries.length > 0 ? (
-        <View className="gap-2">
-          <Text className="text-xs font-extrabold text-textPrimary">
+        <View className="gap-2.5">
+          <Text className="text-xs font-black uppercase tracking-wider text-textSecondary">
             {vi ? 'Điểm chi tiết theo tiêu chí' : 'Criteria breakdown'}
           </Text>
-          <View className="gap-2">
+          <View className="gap-2.5">
             {criteriaEntries.map(([key, score]) => {
               const rawFb = evaluation?.criteria_feedback?.[key]
               const comment =
@@ -546,32 +712,41 @@ export function CourseSkillFeedback({ submission }: { submission: CourseSkillSub
                 typeof score === 'number' && Number.isFinite(score)
                   ? Math.max(0, Math.min(100, Math.round(score)))
                   : null
+              const barColor = numericScore !== null ? scoreBarColor(numericScore) : colors.border
 
               return (
                 <View
                   key={key}
-                  className="rounded-xl border border-border bg-surface p-3 gap-1.5"
+                  className="rounded-2xl border border-border/80 bg-surfaceSubtle/60 p-3.5 gap-2"
                 >
                   <View className="flex-row items-center justify-between gap-2">
-                    <Text className="text-xs font-bold text-textPrimary flex-1">
+                    <Text className="text-xs font-extrabold text-textPrimary flex-1">
                       {getCriterionLabel(key, vi)}
                     </Text>
-                    <Text className="text-xs font-extrabold text-primary">
-                      {numericScore === null
-                        ? vi
-                          ? 'Không áp dụng'
-                          : 'N/A'
-                        : `${numericScore}/100`}
-                    </Text>
+                    <View
+                      className="rounded-full px-2.5 py-0.5 border"
+                      style={{
+                        backgroundColor: `${barColor}15`,
+                        borderColor: `${barColor}35`,
+                      }}
+                    >
+                      <Text className="text-[11px] font-black" style={{ color: barColor }}>
+                        {numericScore === null
+                          ? vi
+                            ? 'Không áp dụng'
+                            : 'N/A'
+                          : `${numericScore}/100`}
+                      </Text>
+                    </View>
                   </View>
 
                   {numericScore !== null ? (
-                    <View className="h-1.5 w-full rounded-full bg-surfaceSubtle overflow-hidden">
+                    <View className="h-2 w-full rounded-full bg-border/50 overflow-hidden">
                       <View
                         style={{
                           width: `${numericScore}%`,
                           height: '100%',
-                          backgroundColor: scoreBarColor(numericScore),
+                          backgroundColor: barColor,
                           borderRadius: 999,
                         }}
                       />
@@ -579,22 +754,26 @@ export function CourseSkillFeedback({ submission }: { submission: CourseSkillSub
                   ) : null}
 
                   {comment ? (
-                    <Text className="text-xs text-textSecondary leading-5 mt-0.5">
+                    <Text className="text-xs text-textSecondary leading-5">
                       {comment}
                     </Text>
                   ) : null}
 
-                  {evidence.map((quote, idx) => (
-                    <View
-                      key={idx}
-                      className="pl-2.5 mt-0.5"
-                      style={{ borderLeftWidth: 2, borderLeftColor: colors.border }}
-                    >
-                      <Text className="text-[11px] italic text-textMuted leading-4">
-                        “{quote}”
-                      </Text>
+                  {evidence.length > 0 ? (
+                    <View className="gap-1.5 pt-1">
+                      {evidence.map((quote, idx) => (
+                        <View
+                          key={idx}
+                          className="rounded-lg bg-surface px-2.5 py-1.5"
+                          style={{ borderLeftWidth: 2.5, borderLeftColor: barColor }}
+                        >
+                          <Text className="text-[11px] italic text-textSecondary leading-4">
+                            “{quote}”
+                          </Text>
+                        </View>
+                      ))}
                     </View>
-                  ))}
+                  ) : null}
                 </View>
               )
             })}

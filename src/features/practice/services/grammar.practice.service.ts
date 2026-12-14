@@ -70,9 +70,11 @@ export const grammarPracticeService = {
   async getTopics(
     level?: string,
     userId?: string,
+    contextId?: string,
   ): Promise<GrammarTopicItem[]> {
     const params = new URLSearchParams()
     if (level) params.append('level', level)
+    if (contextId) params.append('context_id', contextId)
     const queryString = params.toString() ? `?${params.toString()}` : ''
     const path = userId
       ? '/practice/grammar/progress/topics'
@@ -86,10 +88,16 @@ export const grammarPracticeService = {
   async createSession(
     params: CreateGrammarSessionParams,
   ): Promise<GrammarSession> {
-    const { grammar_knowledge_id, cefr_level, question_count, session_key } =
-      params
+    const {
+      grammar_knowledge_id,
+      context_id,
+      cefr_level,
+      question_count,
+      session_key,
+    } = params
     const payload = {
       grammar_knowledge_id,
+      ...(context_id ? { context_id } : {}),
       cefr_level,
       question_count,
       session_key,

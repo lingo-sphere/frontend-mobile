@@ -53,6 +53,7 @@ import {
 } from '@/features/practice/lib/practice.difficulty'
 import { failureText } from '@/features/practice/components/practice.ui'
 import { ContextFilter } from '@/features/practice/components/context.filter'
+import { GrammarFilter } from '@/features/practice/components/grammar.filter'
 import {
   ListeningWorkspace,
   type ListeningSetupPreview,
@@ -159,6 +160,7 @@ export default function ListeningPracticeScreen() {
     tab?: string
     exercise_type?: string
     context_id?: string
+    grammar_knowledge_id?: string
   }>()
 
   const [tab, setTab] = useState<'practice' | 'history' | 'progress'>('practice')
@@ -167,6 +169,7 @@ export default function ListeningPracticeScreen() {
   const [cefr, setCefr] = useState('all')
   const [subtype, setSubtype] = useState('all')
   const [selectedContext, setSelectedContext] = useState<string | null>(null)
+  const [selectedGrammar, setSelectedGrammar] = useState<string | null>(null)
   const [page, setPage] = useState(1)
   const [historyPage, setHistoryPage] = useState(1)
   const [historyKind, setHistoryKind] = useState<ListeningKind | 'all'>('all')
@@ -183,8 +186,11 @@ export default function ListeningPracticeScreen() {
   const [refreshing, setRefreshing] = useState(false)
 
   const paramContextId = typeof params.context_id === 'string' ? params.context_id : ''
+  const paramGrammarId = typeof params.grammar_knowledge_id === 'string' ? params.grammar_knowledge_id : ''
   const context = selectedContext ?? paramContextId
   const setContext = (nextContext: string) => setSelectedContext(nextContext)
+  const grammarId = selectedGrammar ?? paramGrammarId
+  const setGrammarId = (nextGrammar: string) => setSelectedGrammar(nextGrammar)
 
   const activeKind = KINDS.some((k) => k.key === params.kind)
     ? (params.kind as ListeningKind)
@@ -193,6 +199,7 @@ export default function ListeningPracticeScreen() {
 
   const filters = {
     context_id: context || undefined,
+    grammar_knowledge_id: grammarId || undefined,
     difficulty: difficulty === 'all' ? undefined : difficulty,
     cefr_level: cefr === 'all' ? undefined : cefr,
     subtype: subtype === 'all' ? undefined : subtype,
@@ -320,12 +327,14 @@ export default function ListeningPracticeScreen() {
   const pagination = listing.data?.pagination
   const activeFilterCount =
     (context ? 1 : 0) +
+    (grammarId ? 1 : 0) +
     (difficulty !== 'all' ? 1 : 0) +
     (cefr !== 'all' ? 1 : 0) +
     (subtype !== 'all' ? 1 : 0)
 
   const resetAllFilters = () => {
     setContext('')
+    setGrammarId('')
     setDifficulty('all')
     setCefr('all')
     setSubtype('all')
@@ -665,6 +674,14 @@ export default function ListeningPracticeScreen() {
                     value={context}
                     onChange={(id) => {
                       setContext(id)
+                      setPage(1)
+                    }}
+                  />
+
+                  <GrammarFilter
+                    value={grammarId}
+                    onChange={(id) => {
+                      setGrammarId(id)
                       setPage(1)
                     }}
                   />

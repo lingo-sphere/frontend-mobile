@@ -216,7 +216,7 @@ export function ReadingResultModal({
     <Modal
       visible={visible}
       animationType="slide"
-      transparent={false}
+      transparent statusBarTranslucent={false}
       onRequestClose={onClose}
     >
       <SafeAreaView className="flex-1 bg-surfaceSubtle">

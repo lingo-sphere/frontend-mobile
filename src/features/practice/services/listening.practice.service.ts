@@ -25,6 +25,7 @@ export const listeningPracticeService = {
     difficulty?: string
     cefr_level?: string
     context_id?: string
+    grammar_knowledge_id?: string
   }): Promise<PaginatedResponse<Part1Item>> {
     const res = await api.get<PaginatedResponse<Part1Item>>(
       API_CONFIG.ENDPOINTS.PRACTICE.LISTENING_PART1,
@@ -54,6 +55,7 @@ export const listeningPracticeService = {
     difficulty?: string
     cefr_level?: string
     context_id?: string
+    grammar_knowledge_id?: string
   }): Promise<PaginatedResponse<Part2Item>> {
     const res = await api.get<PaginatedResponse<Part2Item>>(
       API_CONFIG.ENDPOINTS.PRACTICE.LISTENING_PART2,
@@ -83,6 +85,7 @@ export const listeningPracticeService = {
     difficulty?: string
     cefr_level?: string
     context_id?: string
+    grammar_knowledge_id?: string
   }): Promise<PaginatedResponse<Part3Item>> {
     const res = await api.get<PaginatedResponse<Part3Item>>(
       API_CONFIG.ENDPOINTS.PRACTICE.LISTENING_PART3,
@@ -112,6 +115,7 @@ export const listeningPracticeService = {
     difficulty?: string
     cefr_level?: string
     context_id?: string
+    grammar_knowledge_id?: string
   }): Promise<PaginatedResponse<Part4Item>> {
     const res = await api.get<PaginatedResponse<Part4Item>>(
       API_CONFIG.ENDPOINTS.PRACTICE.LISTENING_PART4,
@@ -140,6 +144,7 @@ export const listeningPracticeService = {
     difficulty?: string
     cefr_level?: string
     context_id?: string
+    grammar_knowledge_id?: string
   }): Promise<PaginatedResponse<DictationItem>> {
     const { difficulty, ...filters } = params || {}
     const res = await api.get<PaginatedResponse<DictationItem>>(

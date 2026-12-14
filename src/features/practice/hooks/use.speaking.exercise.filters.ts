@@ -1,4 +1,4 @@
-// Quản lý tìm kiếm và lọc bài Speaking theo ngữ cảnh, dạng bài, CEFR và độ khó.
+// Quản lý tìm kiếm và lọc bài Speaking theo ngữ cảnh, chủ điểm ngữ pháp, dạng bài, CEFR và độ khó.
 import { useMemo, useState } from 'react'
 import type { LucideIcon } from 'lucide-react-native'
 import type { BackendSpeakingExercise } from '@/features/practice/types/speaking'
@@ -13,20 +13,76 @@ import {
   matchesPracticeContext,
   usePracticeContextsQuery,
 } from '@/features/practice/components/context.filter'
+import { matchesPracticeGrammar } from '@/features/practice/components/grammar.filter'
+
+export interface UseSpeakingExerciseFiltersOptions {
+  initialContextId?: string
+  initialGrammarId?: string
+  initialTypeFilter?: string
+  onContextChange?: (value: string) => void
+  onGrammarChange?: (value: string) => void
+}
 
 export function useSpeakingExerciseFilters(
   exercises: BackendSpeakingExercise[],
+  options?: UseSpeakingExerciseFiltersOptions,
 ) {
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectedContext, setSelectedContext] = useState('')
-  const [rawSelectedType, setSelectedType] = useState<SpeakingTypeFilter>('')
+  const [localContext, setLocalContext] = useState(options?.initialContextId || '')
+  const [localGrammar, setLocalGrammar] = useState(options?.initialGrammarId || '')
+  const [rawSelectedType, setSelectedType] = useState<SpeakingTypeFilter>(
+    (options?.initialTypeFilter as SpeakingTypeFilter) || '',
+  )
   const [selectedLevel, setSelectedLevel] = useState<SpeakingLevelFilter>('ALL')
   const [selectedCefr, setSelectedCefr] = useState<SpeakingCefrFilter>('ALL')
   const { data: allContexts = [] } = usePracticeContextsQuery('SPEAKING')
 
+  const selectedContext = options?.onContextChange
+    ? options.initialContextId || ''
+    : localContext
+  const selectedGrammar = options?.onGrammarChange
+    ? options.initialGrammarId || ''
+    : localGrammar
+
+  const setSelectedContext = (value: string) => {
+    setLocalContext(value)
+    options?.onContextChange?.(value)
+  }
+
+  const setSelectedGrammar = (value: string) => {
+    setLocalGrammar(value)
+    options?.onGrammarChange?.(value)
+  }
+
+  const contextGrammarExercises = useMemo(() => {
+    return exercises.filter((exercise) => {
+      if (
+        selectedContext &&
+        (allContexts.length > 0 || selectedContext !== (options?.initialContextId || '')) &&
+        !matchesPracticeContext(
+          exercise as Parameters<typeof matchesPracticeContext>[0],
+          selectedContext,
+          allContexts,
+        )
+      ) {
+        return false
+      }
+      if (
+        selectedGrammar &&
+        !matchesPracticeGrammar(
+          exercise as Parameters<typeof matchesPracticeGrammar>[0],
+          selectedGrammar,
+        )
+      ) {
+        return false
+      }
+      return true
+    })
+  }, [exercises, selectedContext, options?.initialContextId, allContexts, selectedGrammar])
+
   const availableTypes = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const exercise of exercises) {
+    for (const exercise of contextGrammarExercises) {
       if (!exercise.exercise_type) continue
       counts.set(
         exercise.exercise_type,
@@ -55,7 +111,7 @@ export function useSpeakingExerciseFilters(
       })
     }
     return items
-  }, [exercises])
+  }, [contextGrammarExercises])
 
   const selectedType = useMemo(() => {
     if (
@@ -69,13 +125,14 @@ export function useSpeakingExerciseFilters(
 
   const activeFilterCount =
     Number(Boolean(selectedContext)) +
+    Number(Boolean(selectedGrammar)) +
     Number(selectedLevel !== 'ALL') +
     Number(selectedCefr !== 'ALL')
   const hasFilters = activeFilterCount > 0 || searchQuery.length > 0
 
   const filteredExercises = useMemo(() => {
     const query = searchQuery.toLowerCase().trim()
-    return exercises.filter((exercise) => {
+    return contextGrammarExercises.filter((exercise) => {
       if (
         query &&
         ![
@@ -84,11 +141,6 @@ export function useSpeakingExerciseFilters(
           exercise.prompt_text_en,
           exercise.description_vi || exercise.description,
         ].some((value) => value?.toLowerCase().includes(query))
-      )
-        return false
-      if (
-        selectedContext &&
-        !matchesPracticeContext(exercise as any, selectedContext, allContexts)
       )
         return false
       if (selectedType && exercise.exercise_type !== selectedType) return false
@@ -105,10 +157,8 @@ export function useSpeakingExerciseFilters(
       return true
     })
   }, [
-    exercises,
+    contextGrammarExercises,
     searchQuery,
-    selectedContext,
-    allContexts,
     selectedType,
     selectedLevel,
     selectedCefr,
@@ -117,6 +167,7 @@ export function useSpeakingExerciseFilters(
   function resetFilters() {
     setSearchQuery('')
     setSelectedContext('')
+    setSelectedGrammar('')
     setSelectedLevel('ALL')
     setSelectedCefr('ALL')
   }
@@ -126,6 +177,8 @@ export function useSpeakingExerciseFilters(
     setSearchQuery,
     selectedContext,
     setSelectedContext,
+    selectedGrammar,
+    setSelectedGrammar,
     availableTypes,
     selectedType,
     setSelectedType,

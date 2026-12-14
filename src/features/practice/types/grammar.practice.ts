@@ -36,6 +36,7 @@ export interface GrammarTopicItem {
   structure_pattern?: string
   description_vi?: string
   total_questions: number
+  context_question_count?: number
   user_accuracy?: number
   user_attempts?: number
   is_completed: boolean
@@ -142,6 +143,7 @@ export interface GrammarSessionResult {
 export interface CreateGrammarSessionParams {
   session_key?: string
   grammar_knowledge_id?: string
+  context_id?: string
   cefr_level?: string
   question_count?: number
   userId?: string

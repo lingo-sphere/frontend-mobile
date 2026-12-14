@@ -24,7 +24,7 @@ export function WritingExitModal({
   return (
     <Modal
       visible={visible}
-      transparent
+      transparent statusBarTranslucent
       animationType="fade"
       onRequestClose={onClose}
     >

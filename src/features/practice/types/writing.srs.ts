@@ -29,6 +29,8 @@ export const writingSrsItemSchema = z
   .object({
     _id: id,
     content_id: z.string(),
+    context_id: z.string().nullable().optional(),
+    grammar_knowledge_id: z.string().nullable().optional(),
     status: z.enum(['PENDING', 'PAUSED']),
     due_at: date,
     interval_days: count,

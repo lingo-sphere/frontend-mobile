@@ -1439,7 +1439,7 @@ export function SpeakingMonologueWorkspace({
       {/* Lightbox Modal phóng to ảnh Part 2 */}
       <Modal
         visible={isImageModalOpen}
-        transparent={true}
+        transparent statusBarTranslucent={true}
         animationType="fade"
         onRequestClose={() => setIsImageModalOpen(false)}
       >

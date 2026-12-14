@@ -61,6 +61,7 @@ import {
 import { PracticeGradingJobs } from '@/features/practice/components/practice.grading.jobs'
 import { WritingDetailModal } from '@/features/practice/components/writing.detail.modal'
 import { ContextFilter } from '@/features/practice/components/context.filter'
+import { GrammarFilter } from '@/features/practice/components/grammar.filter'
 import { WritingWorkspace } from '@/features/practice/components/writing.workspace'
 import { WritingResultModal } from '@/features/practice/components/writing.result.modal'
 import { AnimatedSegmentedControl } from '@/components/ui/motion/animated.segmented.control'
@@ -163,14 +164,17 @@ export default function WritingPracticeScreen() {
     [isVi],
   )
 
-  // Deep link ?context_id=...&exercise_type=... lọc bài theo ngữ cảnh hoặc dạng bài, giống Web.
   const routeParams = useLocalSearchParams<{
     context_id?: string | string[]
+    grammar_knowledge_id?: string | string[]
     exercise_type?: string | string[]
   }>()
   const routeContext = Array.isArray(routeParams.context_id)
     ? routeParams.context_id[0]
     : routeParams.context_id
+  const routeGrammar = Array.isArray(routeParams.grammar_knowledge_id)
+    ? routeParams.grammar_knowledge_id[0]
+    : routeParams.grammar_knowledge_id
   const routeExerciseType = Array.isArray(routeParams.exercise_type)
     ? routeParams.exercise_type[0]
     : routeParams.exercise_type
@@ -211,10 +215,17 @@ export default function WritingPracticeScreen() {
 
   const [selectedContext, setSelectedContext] = useState('')
   const [contextDismissed, setContextDismissed] = useState(false)
+  const [selectedGrammar, setSelectedGrammar] = useState('')
+  const [grammarDismissed, setGrammarDismissed] = useState(false)
   const contextId =
     selectedContext ||
     (routeContext && /^[a-f\d]{24}$/i.test(routeContext) && !contextDismissed
       ? routeContext
+      : '')
+  const grammarId =
+    selectedGrammar ||
+    (routeGrammar && /^[a-f\d]{24}$/i.test(routeGrammar) && !grammarDismissed
+      ? routeGrammar
       : '')
   const [historyStandard, setHistoryStandard] = useState<
     'all' | 'TOEIC' | 'PRACTICAL'
@@ -226,9 +237,14 @@ export default function WritingPracticeScreen() {
     'recent' | 'highest_score' | 'lowest_score'
   >('recent')
 
-  const exercises = useWritingExercisesQuery(
-    contextId ? { context_id: contextId } : undefined,
-  )
+  const writingQueryParams =
+    contextId || grammarId
+      ? {
+          ...(contextId ? { context_id: contextId } : {}),
+          ...(grammarId ? { grammar_knowledge_id: grammarId } : {}),
+        }
+      : undefined
+  const exercises = useWritingExercisesQuery(writingQueryParams)
   const history = useMyWritingSubmissionsQuery(
     {
       page,
@@ -414,7 +430,8 @@ export default function WritingPracticeScreen() {
   const drawerFilterCount =
     (difficulty !== 'all' ? 1 : 0) +
     (cefr !== 'all' ? 1 : 0) +
-    (Boolean(contextId) ? 1 : 0)
+    (Boolean(contextId) ? 1 : 0) +
+    (Boolean(grammarId) ? 1 : 0)
   const activeFilterCount =
     drawerFilterCount + (search.trim() ? 1 : 0)
   const filterButtonActive = drawerFilterCount > 0 || filtersOpen
@@ -448,6 +465,8 @@ export default function WritingPracticeScreen() {
     setCefr('all')
     setSelectedContext('')
     setContextDismissed(true)
+    setSelectedGrammar('')
+    setGrammarDismissed(true)
     setPage(1)
   }
 
@@ -1140,6 +1159,14 @@ export default function WritingPracticeScreen() {
                     onChange={(val) => {
                       setSelectedContext(val)
                       setContextDismissed(!val)
+                      setPage(1)
+                    }}
+                  />
+                  <GrammarFilter
+                    value={grammarId}
+                    onChange={(val) => {
+                      setSelectedGrammar(val)
+                      setGrammarDismissed(!val)
                       setPage(1)
                     }}
                   />

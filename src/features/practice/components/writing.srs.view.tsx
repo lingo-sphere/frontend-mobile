@@ -5,6 +5,7 @@ import {
   FlatList,
   ScrollView,
   TextInput,
+  TouchableOpacity,
   Modal,
   ActivityIndicator,
   RefreshControl,
@@ -441,6 +442,30 @@ export function WritingSrsView() {
               {tr('Lịch tiếp theo', 'Next review')}: {date(item.due_at)}
             </Text>
             <WritingAction
+              label={tr('Luyện đề cùng ngữ cảnh', 'Practice matching tasks')}
+              secondary
+              onPress={() => {
+                const primaryCtx = (item.writing.context_stats || []).find(
+                  (c) => c.context_id && c.context_id !== 'GENERAL',
+                )
+                const contextId =
+                  (item.context_id && item.context_id !== 'GENERAL'
+                    ? item.context_id
+                    : primaryCtx?.context_id) || ''
+                const grammarKnowledgeId = item.grammar_knowledge_id || ''
+                const topicName =
+                  (vi ? primaryCtx?.name : primaryCtx?.name_en) ||
+                  primaryCtx?.name ||
+                  label(item)
+                const query = new URLSearchParams()
+                if (contextId) query.set('context_id', contextId)
+                if (grammarKnowledgeId) query.set('grammar_knowledge_id', grammarKnowledgeId)
+                if (topicName) query.set('topic_name', topicName)
+                const qs = query.toString()
+                router.push((qs ? `/practice/writing?${qs}` : '/practice/writing') as Href)
+              }}
+            />
+            <WritingAction
               label={tr('Chi tiết & luyện lại', 'Details & practice')}
               onPress={() => {
                 setError('')
@@ -501,21 +526,45 @@ export function WritingSrsView() {
                       'These are observation counts, not mastery percentages.',
                     )}
                   </Text>
-                  {classifiedContexts.map((row) => (
-                    <View key={row._id} className="gap-1">
-                      <Text className="font-semibold text-textPrimary">
-                        {(vi ? row.name : row.name_en) ||
-                          row.name ||
-                          tr('Ngữ cảnh đã lưu', 'Saved context')}
-                      </Text>
-                      <Text className="text-xs text-textSecondary">
-                        {tr('Lỗi', 'Errors')}: {row.errors} ·{' '}
-                        {tr('Dùng đúng', 'Correct use')}: {row.applications} ·{' '}
-                        {tr('Độc lập', 'Independent')}:{' '}
-                        {row.independent_successes}
-                      </Text>
-                    </View>
-                  ))}
+                  {classifiedContexts.map((row) => {
+                    const ctxLabel =
+                      (vi ? row.name : row.name_en) ||
+                      row.name ||
+                      tr('Ngữ cảnh đã lưu', 'Saved context')
+                    return (
+                      <View
+                        key={row._id}
+                        className="flex-row items-center justify-between gap-2 pt-2 border-t border-border/60"
+                      >
+                        <View className="flex-1 gap-1">
+                          <Text className="font-semibold text-textPrimary">
+                            {ctxLabel}
+                          </Text>
+                          <Text className="text-xs text-textSecondary">
+                            {tr('Lỗi', 'Errors')}: {row.errors} ·{' '}
+                            {tr('Dùng đúng', 'Correct use')}: {row.applications} ·{' '}
+                            {tr('Độc lập', 'Independent')}:{' '}
+                            {row.independent_successes}
+                          </Text>
+                        </View>
+                        <TouchableOpacity
+                          onPress={() => {
+                            const query = new URLSearchParams({
+                              context_id: row._id,
+                              topic_name: ctxLabel,
+                            })
+                            router.push(`/practice/writing?${query.toString()}` as Href)
+                          }}
+                          activeOpacity={0.8}
+                          className="px-3 py-1.5 rounded-xl bg-primarySoft border border-primary/25"
+                        >
+                          <Text className="text-xs font-extrabold text-primary">
+                            {tr('Luyện đề', 'Practice')}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    )
+                  })}
                 </WritingSection>
               )
             })()}

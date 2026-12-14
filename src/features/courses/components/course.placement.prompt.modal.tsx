@@ -359,7 +359,7 @@ export function CoursePlacementPromptModal({
   if (!visible && !open) return null
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={() => handleCloseInternal()}>
+    <Modal visible={visible} transparent statusBarTranslucent animationType="none" onRequestClose={() => handleCloseInternal()}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-center items-center p-4"
