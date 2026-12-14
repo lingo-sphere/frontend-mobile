@@ -21,7 +21,7 @@ import { useTheme } from '@/contexts/theme.context'
 import { useMotionReduced } from '@/components/ui/motion/motion.tokens'
 import { audioFromUri } from '@/features/practice/lib/speaking.audio'
 import { useImperativeAudioPlayer } from '@/lib/audio.playback'
-import { preparePlayableAudioUri } from '@/lib/media.utils'
+import { preparePlayableAudioUri, isAudioUrl } from '@/lib/media.utils'
 
 type SpeakingPhase = 'PREP' | 'READY' | 'RECORDING' | 'RECORDED'
 
@@ -63,7 +63,7 @@ export function ExamSpeakingRecorder({
 
   const prepDuration = Math.max(0, prepTimeSeconds || 45)
   const responseDuration = Math.max(1, responseTimeSeconds || 60)
-  const hasAudio = Boolean(selectedOption?.startsWith('data:audio'))
+  const hasAudio = Boolean(isAudioUrl(selectedOption))
 
   const [phase, setPhase] = useState<SpeakingPhase>(() =>
     hasAudio ? 'RECORDED' : prepDuration > 0 ? 'PREP' : 'READY',
@@ -438,7 +438,7 @@ export function ExamSpeakingRecorder({
             ? colors.warning
             : colors.border
 
-  const notesValue = selectedOption?.startsWith('data:audio') ? '' : selectedOption || ''
+  const notesValue = isAudioUrl(selectedOption) ? '' : selectedOption || ''
   const notesEditable = !locked && (phase === 'PREP' || phase === 'READY')
 
   return (

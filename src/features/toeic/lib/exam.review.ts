@@ -111,7 +111,7 @@ export function isExamSkillAnswer(value: Record<string, unknown>) {
   return (
     value.ai_score != null ||
     Boolean(value.ai_feedback) ||
-    String(value.selected_option || '').startsWith('data:audio/') ||
+    isAudioUrl(String(value.selected_option || '')) ||
     ['SPEAKING', 'WRITING', 'ESSAY'].includes(
       String(value.skill_type || question.skill_type || question.question_type || '').toUpperCase(),
     )
