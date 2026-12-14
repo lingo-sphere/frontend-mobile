@@ -2530,5 +2530,9 @@
     "storeUnavailable": "Chưa mở được địa chỉ tải ứng dụng. Vui lòng thử lại sau.",
     "legacyDescription": "Thiết bị có cài đặt phát âm/thông báo từ phiên bản cũ, chưa gắn với tài khoản. Chỉ áp dụng nếu đó là cài đặt của bạn.",
     "importLegacy": "Áp dụng cài đặt cũ vào tài khoản này"
+  },
+  "toeicEstimate": {
+    "title": "Điểm TOEIC ước tính",
+    "note": "Ước tính tham khảo, không phải điểm thi chính thức."
   }
 }

@@ -94,6 +94,7 @@ export interface CourseWrongQuestion {
   question_id?: string; context_id?: string
 }
 export interface CourseAssessmentReply {
+  toeic_estimate?: import('@/types/toeic.estimate').ToeicEstimate | null
   submitted_at?: string
   passing_score?: number
   wrong_questions?: CourseWrongQuestion[]
@@ -536,7 +537,7 @@ export const courseService = {
     return api.get(API_CONFIG.ENDPOINTS.PROGRESS.TEST_ATTEMPTS)
   },
 
-  async getCourseAttemptDetail(attemptId: string): Promise<Record<string, unknown> | null> {
+  async getCourseAttemptDetail(attemptId: string): Promise<(Record<string, unknown> & { toeic_estimate?: import('@/types/toeic.estimate').ToeicEstimate | null }) | null> {
     return api.get(`/progress/attempts/${attemptId}`)
   },
 }

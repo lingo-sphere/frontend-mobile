@@ -46,9 +46,11 @@ export function examScoreSummary(value: Record<string, unknown>): ExamScoreSumma
       skillsFlag === 'LRSW',
   )
 
-  const swTotal = is4Skills
-    ? Math.min(400, Math.max(0, explicitSw ?? (speaking ?? 0) + (writing ?? 0)))
-    : null
+  const swTotal = explicitSw !== null
+    ? Math.min(400, Math.max(0, explicitSw))
+    : speaking !== null && writing !== null
+      ? Math.min(400, Math.max(0, speaking + writing))
+      : null
 
   const label = is4Skills
     ? `L&R ${lrTotal ?? '—'}/990 • S&W ${swTotal ?? '—'}/400`

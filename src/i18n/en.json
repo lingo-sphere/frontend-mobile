@@ -2530,5 +2530,9 @@
     "storeUnavailable": "Could not open the app download address. Please try again later.",
     "legacyDescription": "This device has pronunciation/notification preferences from an older version without an account owner. Import them only if they are yours.",
     "importLegacy": "Import old preferences into this account"
+  },
+  "toeicEstimate": {
+    "title": "Estimated TOEIC score",
+    "note": "Reference estimate, not an official test score."
   }
 }

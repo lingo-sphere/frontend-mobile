@@ -1,4 +1,5 @@
 import { ExamSkillReview } from '@/components/exam/exam.skill.review'
+import { ToeicEstimateCard } from '@/components/exam/toeic.estimate'
 import { examScoreSummary, extractQuestionMediaUrls, formatExamDuration, isExamSkillAnswer } from '@/features/toeic/lib/exam.review'
 import { CourseSkillFeedback } from '@/features/courses/components/course.skill.feedback'
 import type { CourseSkillSubmission } from '@/features/courses/services/course.service'
@@ -600,6 +601,7 @@ export default function ExamAttemptDetailScreen() {
 
         {isCourseTest && courseData ? (
           <View className="gap-3 mb-3">
+            <ToeicEstimateCard estimate={courseData.toeic_estimate} />
             {Object.entries((courseData.skill_scores || {}) as Record<string, number>).length > 0 ? (
               <View className="flex-row flex-wrap gap-2">
                 {Object.entries((courseData.skill_scores || {}) as Record<string, number>).map(([skill, score]) => (
