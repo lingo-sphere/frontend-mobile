@@ -194,88 +194,89 @@ export function MobileSpeakingMistakesView() {
               isVi,
             )
             return (
-            <View key={idx} className="bg-surfaceSubtle p-2.5 rounded-xl border border-border/60 gap-1">
-              {(issue.source_type === 'EXAM' || issue.source_type === 'COURSE') ? (
-                <View className="flex-row items-center gap-1.5 mb-0.5">
-                  <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
-                    <Text className={`text-[9px] font-extrabold ${sourceBadge.textClass}`}>
-                      {sourceBadge.label}
-                    </Text>
+              <View key={idx} className="bg-surfaceSubtle p-2.5 rounded-xl border border-border/60 gap-1">
+                {(issue.source_type === 'EXAM' || issue.source_type === 'COURSE') ? (
+                  <View className="flex-row items-center gap-1.5 mb-0.5">
+                    <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
+                      <Text className={`text-[9px] font-extrabold ${sourceBadge.textClass}`}>
+                        {sourceBadge.label}
+                      </Text>
+                    </View>
+                    {issue.exercise_title ? (
+                      <Text className="text-[10px] text-textTertiary flex-1" numberOfLines={1}>
+                        {issue.exercise_title}
+                      </Text>
+                    ) : null}
                   </View>
-                  {issue.exercise_title ? (
-                    <Text className="text-[10px] text-textTertiary flex-1" numberOfLines={1}>
-                      {issue.exercise_title}
-                    </Text>
-                  ) : null}
-                </View>
-              ) : null}
-              <Text className="text-xs font-bold text-textPrimary">
-                {issue.original || issue.category || 'Speaking'}
-                {issue.corrected ? ' → ' + issue.corrected : ''}
-              </Text>
-              {(issue.why || issue.explanation) ? (
-                <Text className="text-[11px] text-textSecondary">
-                  {issue.why || issue.explanation}
+                ) : null}
+                <Text className="text-xs font-bold text-textPrimary">
+                  {issue.original || issue.category || 'Speaking'}
+                  {issue.corrected ? ' → ' + issue.corrected : ''}
                 </Text>
-              ) : null}
-              <View className="flex-row flex-wrap items-center gap-2 mt-1">
-                {isPracticeIssue && issue.kind === 'PRONUNCIATION' && issue.original ? (
+                {(issue.why || issue.explanation) ? (
+                  <Text className="text-[11px] text-textSecondary">
+                    {issue.why || issue.explanation}
+                  </Text>
+                ) : null}
+                <View className="flex-row flex-wrap items-center gap-2 mt-1">
+                  {isPracticeIssue && issue.kind === 'PRONUNCIATION' && issue.original ? (
+                    <TouchableOpacity
+                      onPress={() =>
+                        setWordTarget({
+                          attempt_id: String(issue.attempt_id || ''),
+                          turn_number: issue.turn_number ?? 0,
+                          word: issue.original || '',
+                        })
+                      }
+                      className="px-2.5 py-1 rounded-lg bg-primarySoft border border-primary/20"
+                    >
+                      <Text className="text-[10px] font-bold text-primary">
+                        {isVi ? 'Lưu từ để học' : 'Save word'}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
                   <TouchableOpacity
                     onPress={() =>
-                      setWordTarget({
-                        attempt_id: String(issue.attempt_id || ''),
-                        turn_number: issue.turn_number ?? 0,
-                        word: issue.original || '',
-                      })
+                      router.push(
+                        mobileSpeakingPracticeHref(
+                          issue.exercise_id,
+                          issue.source_type,
+                          issue.recommended_exercise_id,
+                          {
+                            contextId: issue.context_id,
+                            grammarKnowledgeId: issue.grammar_knowledge_id,
+                            topicName: issue.exercise_title,
+                          },
+                        ),
+                      )
                     }
-                    className="px-2.5 py-1 rounded-lg bg-primarySoft border border-primary/20"
-                  >
-                    <Text className="text-[10px] font-bold text-primary">
-                      {isVi ? 'Lưu từ để học' : 'Save word'}
-                    </Text>
-                  </TouchableOpacity>
-                ) : null}
-                <TouchableOpacity
-                  onPress={() =>
-                    router.push(
-                      mobileSpeakingPracticeHref(
-                        issue.exercise_id,
-                        issue.source_type,
-                        issue.recommended_exercise_id,
-                        {
-                          contextId: issue.context_id,
-                          grammarKnowledgeId: issue.grammar_knowledge_id,
-                          topicName: issue.exercise_title,
-                        },
-                      ),
-                    )
-                  }
-                  activeOpacity={0.8}
-                  className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-primary"
-                >
-                  <Mic size={10} color="#ffffff" />
-                  <Text className="text-[10px] font-bold text-white">
-                    {isVi ? 'Luyện ngay' : 'Practice now'}
-                  </Text>
-                </TouchableOpacity>
-                {sourceLink ? (
-                  <TouchableOpacity
-                    onPress={() => router.push(sourceLink.href)}
                     activeOpacity={0.8}
-                    className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-border/80"
+                    className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-primary"
                   >
-                    <Text className="text-[10px] font-bold text-textSecondary">
-                      {sourceLink.label}
+                    <Mic size={10} color="#ffffff" />
+                    <Text className="text-[10px] font-bold text-white">
+                      {isVi ? 'Luyện ngay' : 'Practice now'}
                     </Text>
-                    <ExternalLink size={9} color={colors.textSecondary} />
                   </TouchableOpacity>
-                ) : null}
+                  {sourceLink ? (
+                    <TouchableOpacity
+                      onPress={() => router.push(sourceLink.href)}
+                      activeOpacity={0.8}
+                      className="flex-row items-center gap-1 px-2.5 py-1 rounded-lg bg-surface border border-border/80"
+                    >
+                      <Text className="text-[10px] font-bold text-textSecondary">
+                        {sourceLink.label}
+                      </Text>
+                      <ExternalLink size={9} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
               </View>
-            </View>
-          )})}
+            )
+          })}
         </View>
       ) : null}
-      
+
       <View
         className="p-4 rounded-3xl shadow-sm mb-3 overflow-hidden"
         style={{
@@ -373,11 +374,10 @@ export function MobileSpeakingMistakesView() {
       >
         <TouchableOpacity
           onPress={() => setActiveSubTab('DUE')}
-          className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
-            activeSubTab === 'DUE'
+          className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${activeSubTab === 'DUE'
               ? 'bg-primary border-primary shadow-sm'
               : 'bg-surface border-border'
-          }`}
+            }`}
           activeOpacity={0.8}
         >
           <Calendar size={13} color={activeSubTab === 'DUE' ? '#ffffff' : colors.textSecondary} />
@@ -388,11 +388,10 @@ export function MobileSpeakingMistakesView() {
 
         <TouchableOpacity
           onPress={() => setActiveSubTab('WORDS')}
-          className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
-            activeSubTab === 'WORDS'
+          className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${activeSubTab === 'WORDS'
               ? 'bg-primary border-primary shadow-sm'
               : 'bg-surface border-border'
-          }`}
+            }`}
           activeOpacity={0.8}
         >
           <Volume2 size={13} color={activeSubTab === 'WORDS' ? '#ffffff' : colors.textSecondary} />
@@ -403,11 +402,10 @@ export function MobileSpeakingMistakesView() {
 
         <TouchableOpacity
           onPress={() => setActiveSubTab('PHONEMES')}
-          className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
-            activeSubTab === 'PHONEMES'
+          className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${activeSubTab === 'PHONEMES'
               ? 'bg-primary border-primary shadow-sm'
               : 'bg-surface border-border'
-          }`}
+            }`}
           activeOpacity={0.8}
         >
           <Layers size={13} color={activeSubTab === 'PHONEMES' ? '#ffffff' : colors.textSecondary} />
@@ -418,11 +416,10 @@ export function MobileSpeakingMistakesView() {
 
         <TouchableOpacity
           onPress={() => setActiveSubTab('GRAMMAR')}
-          className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
-            activeSubTab === 'GRAMMAR'
+          className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${activeSubTab === 'GRAMMAR'
               ? 'bg-primary border-primary shadow-sm'
               : 'bg-surface border-border'
-          }`}
+            }`}
           activeOpacity={0.8}
         >
           <AlertTriangle size={13} color={activeSubTab === 'GRAMMAR' ? '#ffffff' : colors.textSecondary} />
@@ -434,11 +431,10 @@ export function MobileSpeakingMistakesView() {
         {contextImprovements.length > 0 && (
           <TouchableOpacity
             onPress={() => setActiveSubTab('CONTEXT')}
-            className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${
-              activeSubTab === 'CONTEXT'
+            className={`flex-row items-center gap-1.5 px-3 py-2 rounded-xl border ${activeSubTab === 'CONTEXT'
                 ? 'bg-primary border-primary shadow-sm'
                 : 'bg-surface border-border'
-            }`}
+              }`}
             activeOpacity={0.8}
           >
             <Sparkles size={13} color={activeSubTab === 'CONTEXT' ? '#ffffff' : colors.textSecondary} />
@@ -494,105 +490,106 @@ export function MobileSpeakingMistakesView() {
               const isExternal =
                 ex.source_type === 'EXAM' || ex.source_type === 'COURSE'
               return (
-              <View
-                key={ex.srs_id}
-                className="bg-surface p-4 rounded-2xl border border-border/80 shadow-sm gap-2 mb-3"
-              >
-                <View className="flex-row items-center justify-between gap-2">
-                  <View className="flex-row flex-wrap items-center gap-1.5 flex-1">
-                    <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
-                      <Text className={`text-[10px] font-extrabold ${sourceBadge.textClass}`}>
-                        {sourceBadge.label}
-                      </Text>
-                    </View>
-                    <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
-                      <Text className="text-[10px] font-extrabold text-primary">{ex.exercise_type}</Text>
-                    </View>
-                    <View className="bg-surfaceSubtle px-1.5 py-0.5 rounded-md border border-border/60">
-                      <Text className="text-[10px] font-bold text-textTertiary">{ex.cefr_level}</Text>
-                    </View>
-                  </View>
-
-                  {ex.is_due ? (
-                    <View className="bg-errorSoft px-2 py-0.5 rounded-md border border-error/25">
-                      <Text className="text-[10px] font-extrabold text-error">{t('speakingMistakes.badgeDue')}</Text>
-                    </View>
-                  ) : (
-                    <Text className="text-[10px] text-textTertiary font-medium">
-                      {t('speakingMistakes.intervalDays', { count: ex.interval_days })}
-                    </Text>
-                  )}
-                </View>
-
-                <Text className="text-sm font-bold text-textPrimary leading-5">
-                  {ex.title}
-                </Text>
-
-                {ex.prompt_text_en ? (
-                  <Text className="text-xs text-textSecondary italic leading-4" numberOfLines={2}>
-                    &ldquo;{ex.prompt_text_en}&rdquo;
-                  </Text>
-                ) : null}
-
-                <View className="flex-row items-center justify-between pt-1 border-t border-border/60 mt-1 gap-2">
-                  <View className="flex-row items-center gap-2 flex-1">
-                    {ex.last_score != null && (
-                      <Text className="text-xs text-textSecondary font-semibold">
-                        {t('speakingMistakes.lastAttempt')}
-                        <Text className={(ex.last_score ?? 0) >= 75 ? 'text-success' : 'text-warning'}>
-                          {ex.last_score}/100
+                <View
+                  key={ex.srs_id}
+                  className="bg-surface p-4 rounded-2xl border border-border/80 shadow-sm gap-2 mb-3"
+                >
+                  <View className="flex-row items-center justify-between gap-2">
+                    <View className="flex-row flex-wrap items-center gap-1.5 flex-1">
+                      <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
+                        <Text className={`text-[10px] font-extrabold ${sourceBadge.textClass}`}>
+                          {sourceBadge.label}
                         </Text>
+                      </View>
+                      <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
+                        <Text className="text-[10px] font-extrabold text-primary">{ex.exercise_type}</Text>
+                      </View>
+                      <View className="bg-surfaceSubtle px-1.5 py-0.5 rounded-md border border-border/60">
+                        <Text className="text-[10px] font-bold text-textTertiary">{ex.cefr_level}</Text>
+                      </View>
+                    </View>
+
+                    {ex.is_due ? (
+                      <View className="bg-errorSoft px-2 py-0.5 rounded-md border border-error/25">
+                        <Text className="text-[10px] font-extrabold text-error">{t('speakingMistakes.badgeDue')}</Text>
+                      </View>
+                    ) : (
+                      <Text className="text-[10px] text-textTertiary font-medium">
+                        {t('speakingMistakes.intervalDays', { count: ex.interval_days })}
                       </Text>
                     )}
-                    <Text className="text-[10px] text-textTertiary">
-                      {t('speakingMistakes.repetitions', { count: ex.repetitions })}
-                    </Text>
                   </View>
 
-                  <TouchableOpacity
-                    onPress={() =>
-                      router.push(
-                        mobileSpeakingPracticeHref(
-                          ex.exercise_id,
-                          ex.source_type,
-                          ex.recommended_exercise_id,
-                          {
-                            contextId: ex.context_id,
-                            grammarKnowledgeId: ex.grammar_knowledge_id,
-                            exerciseType: ex.exercise_type,
-                            topicName: ex.title,
-                          },
-                        ),
-                      )
-                    }
-                    className="flex-row items-center gap-1 bg-primary px-3 py-1.5 rounded-xl"
-                    activeOpacity={0.8}
-                  >
-                    <Mic size={12} color="#ffffff" />
-                    <Text className="text-[11px] font-bold text-white">
-                      {isExternal
-                        ? isVi
-                          ? 'Luyện bài tương tự'
-                          : 'Practice similar'
-                        : t('speakingMistakes.practiceAgain')}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                  <Text className="text-sm font-bold text-textPrimary leading-5">
+                    {ex.title}
+                  </Text>
 
-                {sourceLink ? (
-                  <TouchableOpacity
-                    onPress={() => router.push(sourceLink.href)}
-                    className="flex-row items-center justify-center gap-1.5 bg-surfaceSubtle border border-border/80 py-1.5 rounded-xl"
-                    activeOpacity={0.75}
-                  >
-                    <Text className="text-[11px] font-bold text-textSecondary">
-                      {sourceLink.label}
+                  {ex.prompt_text_en ? (
+                    <Text className="text-xs text-textSecondary italic leading-4" numberOfLines={2}>
+                      &ldquo;{ex.prompt_text_en}&rdquo;
                     </Text>
-                    <ExternalLink size={11} color={colors.textSecondary} />
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-            )})
+                  ) : null}
+
+                  <View className="flex-row items-center justify-between pt-1 border-t border-border/60 mt-1 gap-2">
+                    <View className="flex-row items-center gap-2 flex-1">
+                      {ex.last_score != null && (
+                        <Text className="text-xs text-textSecondary font-semibold">
+                          {t('speakingMistakes.lastAttempt')}
+                          <Text className={(ex.last_score ?? 0) >= 75 ? 'text-success' : 'text-warning'}>
+                            {ex.last_score}/100
+                          </Text>
+                        </Text>
+                      )}
+                      <Text className="text-[10px] text-textTertiary">
+                        {t('speakingMistakes.repetitions', { count: ex.repetitions })}
+                      </Text>
+                    </View>
+
+                    <TouchableOpacity
+                      onPress={() =>
+                        router.push(
+                          mobileSpeakingPracticeHref(
+                            ex.exercise_id,
+                            ex.source_type,
+                            ex.recommended_exercise_id,
+                            {
+                              contextId: ex.context_id,
+                              grammarKnowledgeId: ex.grammar_knowledge_id,
+                              exerciseType: ex.exercise_type,
+                              topicName: ex.title,
+                            },
+                          ),
+                        )
+                      }
+                      className="flex-row items-center gap-1 bg-primary px-3 py-1.5 rounded-xl"
+                      activeOpacity={0.8}
+                    >
+                      <Mic size={12} color="#ffffff" />
+                      <Text className="text-[11px] font-bold text-white">
+                        {isExternal
+                          ? isVi
+                            ? 'Luyện bài tương tự'
+                            : 'Practice similar'
+                          : t('speakingMistakes.practiceAgain')}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {sourceLink ? (
+                    <TouchableOpacity
+                      onPress={() => router.push(sourceLink.href)}
+                      className="flex-row items-center justify-center gap-1.5 bg-surfaceSubtle border border-border/80 py-1.5 rounded-xl"
+                      activeOpacity={0.75}
+                    >
+                      <Text className="text-[11px] font-bold text-textSecondary">
+                        {sourceLink.label}
+                      </Text>
+                      <ExternalLink size={11} color={colors.textSecondary} />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              )
+            })
           )}
         </View>
       )}
@@ -632,105 +629,106 @@ export function MobileSpeakingMistakesView() {
                 isVi,
               )
               return (
-              <View
-                key={`${item.word}-${idx}`}
-                className="bg-surface p-4 rounded-2xl border border-border/80 shadow-sm gap-2 mb-2.5"
-              >
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-2">
-                    <Text className="text-base font-black text-textPrimary tracking-tight">
-                      {item.word}
-                    </Text>
-                    <TouchableOpacity
-                      onPress={() => void playPronunciation({ word: item.word, accent: 'us' })}
-                      className="w-7 h-7 rounded-full bg-primarySoft items-center justify-center border border-primary/20"
-                    >
-                      <Volume2 size={13} color={colors.primary} />
-                    </TouchableOpacity>
-                    {isPracticeWord ? (
+                <View
+                  key={`${item.word}-${idx}`}
+                  className="bg-surface p-4 rounded-2xl border border-border/80 shadow-sm gap-2 mb-2.5"
+                >
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center gap-2">
+                      <Text className="text-base font-black text-textPrimary tracking-tight">
+                        {item.word}
+                      </Text>
                       <TouchableOpacity
-                        onPress={() =>
-                          setWordTarget({
-                            attempt_id: String(item.last_attempt_id || ''),
-                            turn_number: item.last_turn_number ?? 0,
-                            word: item.word,
-                          })
-                        }
-                        className="px-2 py-0.5 rounded-md bg-primarySoft border border-primary/20"
+                        onPress={() => void playPronunciation({ word: item.word, accent: 'us' })}
+                        className="w-7 h-7 rounded-full bg-primarySoft items-center justify-center border border-primary/20"
                       >
-                        <Text className="text-[10px] font-bold text-primary">
-                          {isVi ? 'Lưu từ' : 'Save'}
-                        </Text>
+                        <Volume2 size={13} color={colors.primary} />
                       </TouchableOpacity>
+                      {isPracticeWord ? (
+                        <TouchableOpacity
+                          onPress={() =>
+                            setWordTarget({
+                              attempt_id: String(item.last_attempt_id || ''),
+                              turn_number: item.last_turn_number ?? 0,
+                              word: item.word,
+                            })
+                          }
+                          className="px-2 py-0.5 rounded-md bg-primarySoft border border-primary/20"
+                        >
+                          <Text className="text-[10px] font-bold text-primary">
+                            {isVi ? 'Lưu từ' : 'Save'}
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                    <View className="bg-warningSoft px-2 py-0.5 rounded-md border border-warning/25">
+                      <Text className="text-[10px] font-extrabold text-warning">
+                        {t('speakingMistakes.wrongCount', { count: item.count })}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {(item.source_type === 'EXAM' || item.source_type === 'COURSE') ? (
+                    <View className="flex-row items-center gap-1.5">
+                      <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
+                        <Text className={`text-[9px] font-extrabold ${sourceBadge.textClass}`}>
+                          {sourceBadge.label}
+                        </Text>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  <View className="bg-surfaceSubtle p-2.5 rounded-xl border border-border/60 gap-1">
+                    {item.phonetic_expected ? (
+                      <View className="flex-row items-center gap-1.5">
+                        <Text className="text-[11px] text-textTertiary font-medium">{t('speakingMistakes.standard')}</Text>
+                        <Text className="text-xs font-mono font-bold text-success">
+                          {item.phonetic_expected}
+                        </Text>
+                      </View>
+                    ) : null}
+
+                    {item.phonetic_actual ? (
+                      <View className="flex-row items-center gap-1.5">
+                        <Text className="text-[11px] text-textTertiary font-medium">{t('speakingMistakes.youRead')}</Text>
+                        <Text className="text-xs font-mono font-bold text-error line-through">
+                          {item.phonetic_actual}
+                        </Text>
+                      </View>
                     ) : null}
                   </View>
-                  <View className="bg-warningSoft px-2 py-0.5 rounded-md border border-warning/25">
-                    <Text className="text-[10px] font-extrabold text-warning">
-                      {t('speakingMistakes.wrongCount', { count: item.count })}
-                    </Text>
-                  </View>
-                </View>
 
-                {(item.source_type === 'EXAM' || item.source_type === 'COURSE') ? (
-                  <View className="flex-row items-center gap-1.5">
-                    <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
-                      <Text className={`text-[9px] font-extrabold ${sourceBadge.textClass}`}>
-                        {sourceBadge.label}
+                  <View className="flex-row items-center justify-between pt-1">
+                    {item.last_exercise_title ? (
+                      <Text className="text-[10px] text-textTertiary flex-1 mr-2" numberOfLines={1}>
+                        {t('speakingMistakes.lessonLabel', { title: item.last_exercise_title })}
                       </Text>
-                    </View>
-                  </View>
-                ) : null}
+                    ) : <View />}
 
-                <View className="bg-surfaceSubtle p-2.5 rounded-xl border border-border/60 gap-1">
-                  {item.phonetic_expected ? (
-                    <View className="flex-row items-center gap-1.5">
-                      <Text className="text-[11px] text-textTertiary font-medium">{t('speakingMistakes.standard')}</Text>
-                      <Text className="text-xs font-mono font-bold text-success">
-                        {item.phonetic_expected}
-                      </Text>
-                    </View>
-                  ) : null}
-
-                  {item.phonetic_actual ? (
-                    <View className="flex-row items-center gap-1.5">
-                      <Text className="text-[11px] text-textTertiary font-medium">{t('speakingMistakes.youRead')}</Text>
-                      <Text className="text-xs font-mono font-bold text-error line-through">
-                        {item.phonetic_actual}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-
-                <View className="flex-row items-center justify-between pt-1">
-                  {item.last_exercise_title ? (
-                    <Text className="text-[10px] text-textTertiary flex-1 mr-2" numberOfLines={1}>
-                      {t('speakingMistakes.lessonLabel', { title: item.last_exercise_title })}
-                    </Text>
-                  ) : <View />}
-
-                  <View className="flex-row items-center gap-3">
-                    {sourceLink ? (
+                    <View className="flex-row items-center gap-3">
+                      {sourceLink ? (
+                        <TouchableOpacity
+                          onPress={() => router.push(sourceLink.href)}
+                          className="flex-row items-center gap-1"
+                          activeOpacity={0.7}
+                        >
+                          <Text className="text-[11px] font-bold text-textSecondary">{sourceLink.label}</Text>
+                          <ExternalLink size={10} color={colors.textSecondary} />
+                        </TouchableOpacity>
+                      ) : null}
                       <TouchableOpacity
-                        onPress={() => router.push(sourceLink.href)}
+                        onPress={() => router.push('/vocabulary/ipa')}
                         className="flex-row items-center gap-1"
                         activeOpacity={0.7}
                       >
-                        <Text className="text-[11px] font-bold text-textSecondary">{sourceLink.label}</Text>
-                        <ExternalLink size={10} color={colors.textSecondary} />
+                        <Text className="text-[11px] font-bold text-primary">{t('speakingMistakes.practiceInIpa')}</Text>
+                        <ExternalLink size={10} color={colors.primary} />
                       </TouchableOpacity>
-                    ) : null}
-                    <TouchableOpacity
-                      onPress={() => router.push('/vocabulary/ipa')}
-                      className="flex-row items-center gap-1"
-                      activeOpacity={0.7}
-                    >
-                      <Text className="text-[11px] font-bold text-primary">{t('speakingMistakes.practiceInIpa')}</Text>
-                      <ExternalLink size={10} color={colors.primary} />
-                    </TouchableOpacity>
+                    </View>
                   </View>
                 </View>
-              </View>
-            )})
+              )
+            })
           )}
         </View>
       )}
@@ -778,14 +776,12 @@ export function MobileSpeakingMistakesView() {
                     </View>
                   </View>
 
-                  <View className={`px-2 py-0.5 rounded-md border ${
-                    pe.status === 'CRITICAL'
+                  <View className={`px-2 py-0.5 rounded-md border ${pe.status === 'CRITICAL'
                       ? 'bg-errorSoft border-error/25'
                       : 'bg-warningSoft border-warning/25'
-                  }`}>
-                    <Text className={`text-[10px] font-extrabold ${
-                      pe.status === 'CRITICAL' ? 'text-error' : 'text-warning'
                     }`}>
+                    <Text className={`text-[10px] font-extrabold ${pe.status === 'CRITICAL' ? 'text-error' : 'text-warning'
+                      }`}>
                       {pe.status === 'CRITICAL' ? t('speakingMistakes.badgeCritical') : t('speakingMistakes.badgeNeedWork')}
                     </Text>
                   </View>
@@ -861,102 +857,103 @@ export function MobileSpeakingMistakesView() {
                 isVi,
               )
               return (
-              <View
-                key={`grammar-err-${idx}`}
-                className="bg-surface p-4 rounded-2xl border border-border/80 shadow-sm gap-2 mb-2.5"
-              >
-                <View className="flex-row items-center justify-between gap-2">
-                  <View className="flex-row flex-wrap items-center gap-1.5">
-                    {(ge.source_type === 'EXAM' || ge.source_type === 'COURSE') ? (
-                      <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
-                        <Text className={`text-[9px] font-extrabold ${sourceBadge.textClass}`}>
-                          {sourceBadge.label}
-                        </Text>
+                <View
+                  key={`grammar-err-${idx}`}
+                  className="bg-surface p-4 rounded-2xl border border-border/80 shadow-sm gap-2 mb-2.5"
+                >
+                  <View className="flex-row items-center justify-between gap-2">
+                    <View className="flex-row flex-wrap items-center gap-1.5">
+                      {(ge.source_type === 'EXAM' || ge.source_type === 'COURSE') ? (
+                        <View className={`px-2 py-0.5 rounded-md border ${sourceBadge.containerClass}`}>
+                          <Text className={`text-[9px] font-extrabold ${sourceBadge.textClass}`}>
+                            {sourceBadge.label}
+                          </Text>
+                        </View>
+                      ) : null}
+                      <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
+                        <Text className="text-[10px] font-extrabold text-primary">{ge.error_category}</Text>
                       </View>
-                    ) : null}
-                    <View className="bg-primarySoft px-2 py-0.5 rounded-md border border-primary/20">
-                      <Text className="text-[10px] font-extrabold text-primary">{ge.error_category}</Text>
                     </View>
+                    {ge.exercise_title ? (
+                      <Text className="text-[10px] text-textTertiary flex-1 text-right ml-2" numberOfLines={1}>
+                        {ge.exercise_title}
+                      </Text>
+                    ) : null}
                   </View>
-                  {ge.exercise_title ? (
-                    <Text className="text-[10px] text-textTertiary flex-1 text-right ml-2" numberOfLines={1}>
-                      {ge.exercise_title}
+
+                  <View className="bg-errorSoft p-2.5 rounded-xl border border-error/25">
+                    <Text className="text-[9px] font-bold uppercase text-error">{t('speakingMistakes.youSaid')}</Text>
+                    <Text className="text-xs font-semibold text-error mt-0.5 leading-4">
+                      &ldquo;{ge.original_phrase}&rdquo;
                     </Text>
+                  </View>
+
+                  <View className="bg-successSoft p-2.5 rounded-xl border border-success/25">
+                    <View className="flex-row items-center gap-1">
+                      <Sparkles size={10} color={colors.success} />
+                      <Text className="text-[9px] font-bold uppercase text-success">{t('speakingMistakes.modelSentence')}</Text>
+                    </View>
+                    <Text className="text-xs font-semibold text-success mt-0.5 leading-4">
+                      &ldquo;{ge.corrected_phrase}&rdquo;
+                    </Text>
+                  </View>
+
+                  {ge.rule_violated_vi ? (
+                    <View className="bg-surfaceSubtle p-2 rounded-xl border border-border/60">
+                      <Text className="text-[10px] text-textSecondary leading-4">
+                        <Text className="font-bold text-textPrimary">{t('speakingMistakes.rule')}</Text>
+                        {ge.rule_violated_vi}
+                      </Text>
+                    </View>
                   ) : null}
+                  {isPracticeGrammar ? (
+                    <SpeakingGrammarActions
+                      attemptId={String(ge.attempt_id)}
+                      issue={{
+                        turn_number: ge.turn_number ?? 0,
+                        category: ge.error_category || 'GRAMMAR',
+                        original: ge.original_phrase,
+                        corrected: ge.corrected_phrase,
+                      }}
+                    />
+                  ) : (
+                    <View className="gap-2">
+                      {Boolean(ge.context_id || ge.grammar_knowledge_id || ge.error_category) ? (
+                        <TouchableOpacity
+                          onPress={() => {
+                            const query = new URLSearchParams()
+                            if (ge.context_id) query.set('context_id', ge.context_id)
+                            if (ge.grammar_knowledge_id) query.set('grammar_knowledge_id', ge.grammar_knowledge_id)
+                            if (ge.error_category) query.set('topic_name', ge.error_category)
+                            const qs = query.toString()
+                            router.push((qs ? `/practice/grammar?${qs}` : '/practice/grammar') as Href)
+                          }}
+                          className="flex-row items-center justify-center gap-1.5 bg-primary py-2 rounded-xl"
+                          activeOpacity={0.8}
+                        >
+                          <Text className="text-[11px] font-bold text-white">
+                            {isVi ? 'Luyện đề ngữ pháp' : 'Practice grammar'}
+                          </Text>
+                          <ArrowRight size={11} color="#ffffff" />
+                        </TouchableOpacity>
+                      ) : null}
+                      {sourceLink ? (
+                        <TouchableOpacity
+                          onPress={() => router.push(sourceLink.href)}
+                          className="flex-row items-center justify-center gap-1.5 bg-surfaceSubtle border border-border/80 py-1.5 rounded-xl"
+                          activeOpacity={0.75}
+                        >
+                          <Text className="text-[11px] font-bold text-textSecondary">
+                            {sourceLink.label}
+                          </Text>
+                          <ExternalLink size={11} color={colors.textSecondary} />
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                  )}
                 </View>
-
-                <View className="bg-errorSoft p-2.5 rounded-xl border border-error/25">
-                  <Text className="text-[9px] font-bold uppercase text-error">{t('speakingMistakes.youSaid')}</Text>
-                  <Text className="text-xs font-semibold text-error mt-0.5 leading-4">
-                    &ldquo;{ge.original_phrase}&rdquo;
-                  </Text>
-                </View>
-
-                <View className="bg-successSoft p-2.5 rounded-xl border border-success/25">
-                  <View className="flex-row items-center gap-1">
-                    <Sparkles size={10} color={colors.success} />
-                    <Text className="text-[9px] font-bold uppercase text-success">{t('speakingMistakes.modelSentence')}</Text>
-                  </View>
-                  <Text className="text-xs font-semibold text-success mt-0.5 leading-4">
-                    &ldquo;{ge.corrected_phrase}&rdquo;
-                  </Text>
-                </View>
-
-                {ge.rule_violated_vi ? (
-                  <View className="bg-surfaceSubtle p-2 rounded-xl border border-border/60">
-                    <Text className="text-[10px] text-textSecondary leading-4">
-                      <Text className="font-bold text-textPrimary">{t('speakingMistakes.rule')}</Text>
-                      {ge.rule_violated_vi}
-                    </Text>
-                  </View>
-                ) : null}
-                {isPracticeGrammar ? (
-                  <SpeakingGrammarActions
-                    attemptId={String(ge.attempt_id)}
-                    issue={{
-                      turn_number: ge.turn_number ?? 0,
-                      category: ge.error_category || 'GRAMMAR',
-                      original: ge.original_phrase,
-                      corrected: ge.corrected_phrase,
-                    }}
-                  />
-                ) : (
-                  <View className="gap-2">
-                    {Boolean(ge.context_id || ge.grammar_knowledge_id || ge.error_category) ? (
-                      <TouchableOpacity
-                        onPress={() => {
-                          const query = new URLSearchParams()
-                          if (ge.context_id) query.set('context_id', ge.context_id)
-                          if (ge.grammar_knowledge_id) query.set('grammar_knowledge_id', ge.grammar_knowledge_id)
-                          if (ge.error_category) query.set('topic_name', ge.error_category)
-                          const qs = query.toString()
-                          router.push((qs ? `/practice/grammar?${qs}` : '/practice/grammar') as Href)
-                        }}
-                        className="flex-row items-center justify-center gap-1.5 bg-primary py-2 rounded-xl"
-                        activeOpacity={0.8}
-                      >
-                        <Text className="text-[11px] font-bold text-white">
-                          {isVi ? 'Luyện đề ngữ pháp' : 'Practice grammar'}
-                        </Text>
-                        <ArrowRight size={11} color="#ffffff" />
-                      </TouchableOpacity>
-                    ) : null}
-                    {sourceLink ? (
-                      <TouchableOpacity
-                        onPress={() => router.push(sourceLink.href)}
-                        className="flex-row items-center justify-center gap-1.5 bg-surfaceSubtle border border-border/80 py-1.5 rounded-xl"
-                        activeOpacity={0.75}
-                      >
-                        <Text className="text-[11px] font-bold text-textSecondary">
-                          {sourceLink.label}
-                        </Text>
-                        <ExternalLink size={11} color={colors.textSecondary} />
-                      </TouchableOpacity>
-                    ) : null}
-                  </View>
-                )}
-              </View>
-            )})
+              )
+            })
           )}
         </View>
       )}
@@ -1004,4 +1001,4 @@ export function MobileSpeakingMistakesView() {
     </View>
   )
 }
-
+
