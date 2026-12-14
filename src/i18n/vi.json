@@ -1834,7 +1834,9 @@
     "reviewFailed": "Chưa gửi được đánh giá. Hãy thử lại.",
     "reviewNeedEnroll": "Bạn cần ghi danh khóa học để viết đánh giá.",
     "freeExamNeedEnrollMsg": "Bạn cần ghi danh khóa học miễn phí trước khi làm bài kiểm tra.",
-    "enrollFreeConfirm": "Ghi danh miễn phí"
+    "enrollFreeConfirm": "Ghi danh miễn phí",
+    "reviewAlreadySubmitted": "Bạn đã đánh giá khóa học này rồi. Mỗi tài khoản chỉ được đánh giá một lần.",
+    "reviewedBadge": "Đã đánh giá"
   },
   "practiceSub": {
     "dictationTitle": "Nghe chép chính tả (Dictation)",

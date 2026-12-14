@@ -1834,7 +1834,9 @@
     "reviewFailed": "Could not submit your review. Please try again.",
     "reviewNeedEnroll": "Enroll in the course to write a review.",
     "freeExamNeedEnrollMsg": "Please enroll in this free course before taking assessments.",
-    "enrollFreeConfirm": "Enroll for Free"
+    "enrollFreeConfirm": "Enroll for Free",
+    "reviewAlreadySubmitted": "You have already reviewed this course. Each account can review a course only once.",
+    "reviewedBadge": "Reviewed"
   },
   "practiceSub": {
     "dictationTitle": "Dictation Listening Practice",

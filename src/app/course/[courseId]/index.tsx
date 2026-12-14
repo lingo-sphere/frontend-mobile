@@ -216,6 +216,10 @@ export default function CourseDetailScreen() {
     const percent = reviews.length > 0 ? Math.round((count / reviews.length) * 100) : 0
     return { stars, count, percent }
   })
+  // Mỗi tài khoản chỉ được đánh giá một khóa học một lần
+  const hasReviewed = Boolean(
+    user?.user_id && reviews.some((r) => r.user_id && String(r.user_id) === String(user.user_id)),
+  )
   const setReviews = (_updater: CourseReviewItem[] | ((prev: CourseReviewItem[]) => CourseReviewItem[])) => {
     void reviewsQuery.refetch()
   }
@@ -500,6 +504,11 @@ export default function CourseDetailScreen() {
 
   const handleSubmitReview = async () => {
     if (!reviewContent.trim()) return
+    if (hasReviewed) {
+      showToast({ type: 'info', message: t('courseDetail.reviewAlreadySubmitted') })
+      setReviewModalVisible(false)
+      return
+    }
     setSubmittingReview(true)
     try {
       const res = await courseService.createCourseReview(courseId, {
@@ -507,7 +516,6 @@ export default function CourseDetailScreen() {
         content: reviewContent.trim(),
       })
       if (res?.review) {
-        // Backend upsert: đánh giá lại thì thay bản cũ của chính mình thay vì thêm bản trùng.
         setReviews((prev) => {
           const index = prev.findIndex((item) => item._id === res.review._id)
           if (index < 0) return [res.review, ...prev]
@@ -1302,10 +1310,16 @@ export default function CourseDetailScreen() {
                     showToast({ type: 'info', message: t('courseDetail.reviewNeedEnroll') })
                     return
                   }
+                  if (hasReviewed) {
+                    showToast({ type: 'info', message: t('courseDetail.reviewAlreadySubmitted') })
+                    return
+                  }
                   setReviewModalVisible(true)
                 }}
               >
-            <Text className="text-xs font-bold text-primary">+ {t('courseDetail.writeReview')}</Text>
+            <Text className={`text-xs font-bold ${hasReviewed ? 'text-emerald-600' : 'text-primary'}`}>
+              {hasReviewed ? `✓ ${t('courseDetail.reviewedBadge')}` : `+ ${t('courseDetail.writeReview')}`}
+            </Text>
           </TouchableOpacity>
         </View>
 

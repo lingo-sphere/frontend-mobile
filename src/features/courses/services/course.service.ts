@@ -103,6 +103,7 @@ export interface CourseQueryParams {
 export interface CourseReviewItem {
   _id: string
   course_id: string
+  user_id?: string
   user_name: string
   user_avatar?: string
   rating: number
