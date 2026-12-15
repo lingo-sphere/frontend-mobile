@@ -20,6 +20,7 @@ import {
   Trash2,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
+import { RichTextContent } from '@/components/ui/rich.text.content'
 import type { CourseModule, Lesson } from '@/types/api.types'
 import type { CourseNoteItem, CourseQnAItem } from '@/features/courses/services/course.service'
 import { uiLocale } from '@/i18n/ui.text'
@@ -247,7 +248,11 @@ export function CourseLearnQnaPanel({
               </TouchableOpacity>
             </View>
             <Text className="text-[13px] font-extrabold text-textPrimary mb-1">{item.title}</Text>
-            <Text className="text-xs text-textSecondary leading-5 mb-2">{item.body}</Text>
+            {item.body ? (
+              <View className="mb-2">
+                <RichTextContent html={item.body} baseFontSize={12} />
+              </View>
+            ) : null}
 
             {item.answers && item.answers.length > 0 ? (
               <View className="bg-surfaceSubtle rounded-2xl p-3 gap-2 mt-1 border border-border/60">
@@ -259,7 +264,9 @@ export function CourseLearnQnaPanel({
                     <Text className="text-[11px] font-extrabold text-primary">
                       {ans.author || t('courseLearn.tutorOrStudent')}
                     </Text>
-                    <Text className="text-[11.5px] text-textSecondary leading-4 mt-0.5">{ans.body}</Text>
+                    <View className="mt-1">
+                      <RichTextContent html={ans.body} baseFontSize={12} />
+                    </View>
                   </View>
                 ))}
               </View>

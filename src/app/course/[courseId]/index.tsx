@@ -1019,7 +1019,7 @@ export default function CourseDetailScreen() {
               (qnaQuery.data || []).slice(0, 15).map((q) => (
                 <View key={q._id} className="p-3 rounded-2xl bg-surfaceSubtle border border-border/60 gap-1">
                   <Text className="text-xs font-bold text-textPrimary">{q.title}</Text>
-                  {q.body ? <Text className="text-xs text-textSecondary">{q.body}</Text> : null}
+                  {q.body ? <RichTextContent html={q.body} baseFontSize={12} /> : null}
                   <Text className="text-[10px] text-textTertiary">
                     {q.answers?.length || 0} {isVi ? 'phản hồi' : 'replies'}
                   </Text>
