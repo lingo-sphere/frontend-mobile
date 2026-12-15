@@ -30,14 +30,13 @@ import {
   ChevronRight,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
-import { ExamHistoryGrowthChart } from '@/components/exam/exam.history.growth.chart'
 import { showConfirm } from '@/components/ui/feedback/feedback.service'
 import {
   useExamHistory,
   type UnifiedTestAttempt,
   type ExamHistoryTab,
 } from '@/features/toeic/hooks/use.exam.history'
-import { tUi, useUiLanguage } from '@/i18n/ui.text'
+import { useUiLanguage } from '@/i18n/ui.text'
 
 export default function ExamHistoryScreen() {
   useUiLanguage()
@@ -75,7 +74,6 @@ export default function ExamHistoryScreen() {
 
   const flatListRef = useRef<FlatList>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const [viewMode, setViewMode] = useState<'LIST' | 'CHART'>('LIST')
 
   useFocusEffect(
     useCallback(() => {
@@ -366,7 +364,7 @@ export default function ExamHistoryScreen() {
       <View className="flex-1 bg-background">
       <FlatList
         ref={flatListRef}
-        data={viewMode === 'CHART' ? [] : paginatedList}
+        data={paginatedList}
         keyExtractor={(item, index) => item.id || `exam-att-${index}`}
         renderItem={renderItem}
         contentContainerClassName="p-4 pb-12"
@@ -381,20 +379,6 @@ export default function ExamHistoryScreen() {
         }
         ListHeaderComponent={
           <>
-            <View className="flex-row gap-2 mb-3">
-              {(['LIST', 'CHART'] as const).map((m) => (
-                <TouchableOpacity
-                  key={m}
-                  onPress={() => setViewMode(m)}
-                  className={`flex-1 py-2 rounded-xl border items-center ${viewMode === m ? 'bg-primary border-primary' : 'bg-surface border-border'}`}
-                >
-                  <Text className={`text-xs font-extrabold ${viewMode === m ? 'text-white' : 'text-textSecondary'}`}>
-                    {m === 'LIST' ? tUi('Danh sách') : tUi('Biểu đồ tiến bộ')}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            {viewMode === 'CHART' ? <ExamHistoryGrowthChart attempts={paginatedList} /> : null}
             <View className="flex-row flex-wrap gap-2.5 mb-4">
               <View className="w-[48%] flex-grow bg-surface rounded-[22px] p-3.5 border border-primary/20 shadow-xs overflow-hidden">
                 <View className="flex-row items-center justify-between mb-2">
