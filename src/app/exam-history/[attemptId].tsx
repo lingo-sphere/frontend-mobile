@@ -158,7 +158,19 @@ export default function ExamAttemptDetailScreen() {
     queryFn: () => courseService.getCourseAttemptDetail(attemptId),
     enabled: Boolean(attemptId && (isExplicitCourse || shouldFallbackToCourse)),
     staleTime: 5 * 60 * 1000,
-    refetchInterval: query => ['AWAITING_GRADING', 'FINALIZING'].includes(String(query.state.data?.assessment_status || '')) ? 15000 : false,
+    refetchInterval: (query) => {
+      const data = query.state.data
+      if (!data) return false
+      if (['AWAITING_GRADING', 'FINALIZING'].includes(String(data.assessment_status || ''))) {
+        return 5000
+      }
+      const hasPendingSubmission =
+        Array.isArray(data.skill_submissions) &&
+        data.skill_submissions.some((item) =>
+          ['PENDING', 'PROCESSING'].includes(String(item.status || '').toUpperCase()),
+        )
+      return hasPendingSubmission ? 5000 : false
+    },
   })
 
   const isCourseTest = isExplicitCourse || (shouldFallbackToCourse && !toeicQuery.data)
@@ -324,7 +336,11 @@ export default function ExamAttemptDetailScreen() {
     ? params.title || (courseData?.test_type === 'final-test' ? t('examHistory.finalTest') : t('examHistory.chapterTest'))
     : params.title || (toeicAttempt?.exam_title as string) || t('examHistory.toeic')
 
-  const isPending = Boolean(isCourseTest && ['AWAITING_GRADING', 'FINALIZING'].includes(String(courseData?.assessment_status || '')))
+  const isPending = Boolean(
+    isCourseTest &&
+      (['AWAITING_GRADING', 'FINALIZING'].includes(String(courseData?.assessment_status || '')) ||
+        (!courseData && /chờ chấm|pending|awaiting/i.test(String(params.score || '')))),
+  )
   const scoreDisplay = isPending ? t('examHistory.pendingGrading') : isCourseTest
     ? (typeof courseData?.score === 'number' ? `${courseData.score}%` : params.score || '—')
     : toeicSummary.label
@@ -430,6 +446,20 @@ export default function ExamAttemptDetailScreen() {
           />
         }
       >
+        {isCourseTest && isPending ? (
+          <View className="bg-amber-500/10 rounded-3xl p-4 border border-amber-500/30 mb-4 flex-row items-start gap-3">
+            <ActivityIndicator size="small" color={colors.warning} style={{ marginTop: 2 }} />
+            <View className="flex-1 gap-0.5">
+              <Text className="text-xs font-black text-amber-700 dark:text-amber-300">
+                {t('examHistory.pendingGradingTitle')}
+              </Text>
+              <Text className="text-[11px] font-medium text-textSecondary leading-4">
+                {t('examHistory.pendingGradingDesc')}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+
         <View className="bg-surface rounded-3xl p-5 border border-border/80 shadow-xs mb-4">
           <View className="flex-row items-start justify-between gap-2 mb-4">
             <View className="flex-row items-center gap-2.5 flex-1">

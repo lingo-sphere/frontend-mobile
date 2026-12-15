@@ -1223,6 +1223,8 @@
   },
   "examHistory": {
     "pendingGrading": "Đang chờ chấm",
+    "pendingGradingTitle": "AI đang chấm điểm phần Nói & Viết",
+    "pendingGradingDesc": "Bài làm của bạn đã được lưu đầy đủ cả 4 kỹ năng. Điểm số và nhận xét sẽ tự động cập nhật ngay tại trang này.",
     "timeSpent": "Thời gian làm bài",
     "durationUnavailable": "Chưa có dữ liệu thời gian",
     "yourChoiceTag": "Bạn đã chọn",

@@ -1223,6 +1223,8 @@
   },
   "examHistory": {
     "pendingGrading": "Awaiting grading",
+    "pendingGradingTitle": "AI is grading Speaking & Writing",
+    "pendingGradingDesc": "All 4 skills of your test have been saved. Scores and detailed feedback will update automatically on this screen.",
     "timeSpent": "Time spent",
     "durationUnavailable": "Duration unavailable",
     "yourChoiceTag": "Your choice",

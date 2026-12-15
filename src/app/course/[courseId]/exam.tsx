@@ -328,6 +328,22 @@ export default function CourseExamScreen() {
         nextStages[resumeStageIndex] === 'SPEAKING' &&
         !hasSubmittedSpeaking,
     )
+    if (session.status !== 'IN_PROGRESS' && session.session_id) {
+      setIsLeavingAfterSubmit(true)
+      router.replace({
+        pathname: '/exam-history/[attemptId]',
+        params: {
+          attemptId: session.session_id,
+          sourceType: 'COURSE',
+          testType: examType,
+          courseId,
+          moduleId: examType === 'final-test' ? '' : moduleId,
+          score: t('examHistory.pendingGrading'),
+          total: String(session.questions.length),
+          submittedAt: session.submitted_at || new Date().toISOString(),
+        },
+      })
+    }
   }
 
   useEffect(() => {
@@ -582,10 +598,31 @@ export default function CourseExamScreen() {
       if (typeof result.passing_score === 'number') setPassingScore(result.passing_score)
       refreshAfterActivity(queryClient)
       if (result.assessment_status === 'AWAITING_GRADING') {
-        setSubmittedAt(result.submitted_at || new Date().toISOString())
+        const submittedTimestamp = result.submitted_at || new Date().toISOString()
+        setSubmittedAt(submittedTimestamp)
         setShowStageIntro(false)
         setAwaitingGrading(true)
+        await Promise.all([
+          AsyncStorage.removeItem(`course-draft:${owner}:${sessionId}`).catch(() => {}),
+          AsyncStorage.removeItem(`course-stage:${owner}:${sessionId}`).catch(() => {}),
+        ])
         showToast({ type: 'info', message: result.message })
+        if (!options?.silent && sessionId) {
+          setIsLeavingAfterSubmit(true)
+          router.replace({
+            pathname: '/exam-history/[attemptId]',
+            params: {
+              attemptId: sessionId,
+              sourceType: 'COURSE',
+              testType: examType,
+              courseId,
+              moduleId: examType === 'final-test' ? '' : moduleId,
+              score: t('examHistory.pendingGrading'),
+              total: String(questions.length),
+              submittedAt: submittedTimestamp,
+            },
+          })
+        }
         return true
       }
       const score = 'final_test_score' in result ? result.final_test_score : 'score' in result ? result.score : undefined
