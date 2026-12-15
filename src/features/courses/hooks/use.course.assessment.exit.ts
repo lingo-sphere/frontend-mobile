@@ -1,4 +1,4 @@
-// Nộp đáp án hiện tại khi rời màn hình thi, đưa ứng dụng ra nền hoặc tải lại bản web.
+// Đồng bộ đáp án khi đưa ứng dụng ra nền (không khóa/nộp sớm phiên thi); chỉ nộp tự động khi thực sự rời trang trên web hoặc unmount màn hình thi.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { AppState, Platform } from 'react-native'
 import { courseService, type CourseTestAnswerPayload } from '@/features/courses/services/course.service'
@@ -25,12 +25,10 @@ export function useCourseAssessmentExit(options: {
     }
     const listener = AppState.addEventListener('change', (state) => {
       const current = latest.current
-      if (state !== 'background' || !current.active || !current.sessionId || sent.current) return
-      sent.current = true
-      void courseService.submitCourseAssessmentOnLeave(current.sessionId, current.answers)
-        .then(() => current.submitInBackground())
-        .then((saved) => { if (!saved) sent.current = false })
-        .catch(() => { sent.current = false })
+      if (state !== 'background' || !current.active || !current.sessionId) return
+      // Trên di động, chuyển ứng dụng sang nền (ví dụ nghe điện thoại, khóa màn hình, chuyển app)
+      // chỉ lưu nháp lên server, KHÔNG nộp và khóa phiên để người dùng quay lại làm tiếp trong thời gian còn lại.
+      void courseService.syncCourseAssessment(current.sessionId, current.answers).catch(() => {})
     })
     if (Platform.OS === 'web') window.addEventListener('pagehide', submitOnLeave)
     return () => {

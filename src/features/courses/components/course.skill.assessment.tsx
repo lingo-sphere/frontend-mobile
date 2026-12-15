@@ -67,6 +67,8 @@ type SpeakingPhase = 'IDLE' | 'PREP' | 'READY' | 'RECORDING' | 'RECORDED'
 
 export interface CourseSkillSubmitHandle {
   hasDraft: () => boolean
+  isOverHardWordLimit?: () => boolean
+  getLastError?: () => string | null
   submit: (options?: { silent?: boolean }) => Promise<CourseSkillSubmission | null>
 }
 
@@ -748,29 +750,30 @@ export function CourseSkillAssessment({
     }
   }, [courseId, sessionId, skill, taskIndex, result?.status, key])
 
+  const lastErrorRef = useRef<string | null>(null)
+
   const submit = async (options?: { silent?: boolean }): Promise<CourseSkillSubmission | null> => {
     if (busy) return null
+    lastErrorRef.current = null
     if (skill === 'WRITING') {
       const essayPayload = text.trim() || result?.essay_text?.trim() || ''
       const GLOBAL_MAX_WRITING_WORDS = 1000
       const words = countAssessmentWords(essayPayload)
       if (!essayPayload) {
-        showToast({
-          type: 'error',
-          message: isVi
-            ? 'Vui lòng nhập nội dung bài viết trước khi nộp.'
-            : 'Please enter your essay before submitting.',
-        })
+        const msg = isVi
+          ? 'Vui lòng nhập nội dung bài viết trước khi nộp.'
+          : 'Please enter your essay before submitting.'
+        lastErrorRef.current = msg
+        if (!options?.silent) showToast({ type: 'error', message: msg })
         return null
       }
       if (words > GLOBAL_MAX_WRITING_WORDS) {
-        showToast({
-          type: 'error',
-          message: t('assessment.wordsAboveMax', {
-            max: GLOBAL_MAX_WRITING_WORDS,
-            defaultValue: `Vượt quá giới hạn tối đa ${GLOBAL_MAX_WRITING_WORDS} từ.`,
-          }),
+        const msg = t('assessment.wordsAboveMax', {
+          max: GLOBAL_MAX_WRITING_WORDS,
+          defaultValue: `Vượt quá giới hạn tối đa ${GLOBAL_MAX_WRITING_WORDS} từ.`,
         })
+        lastErrorRef.current = msg
+        if (!options?.silent) showToast({ type: 'error', message: msg })
         return null
       }
     }
@@ -801,7 +804,9 @@ export function CourseSkillAssessment({
         }
 
         if (audioPayload.length > MAX_SKILL_AUDIO_LENGTH) {
-          showToast({ type: 'error', message: t('assessment.audioTooLarge') })
+          const msg = t('assessment.audioTooLarge')
+          lastErrorRef.current = msg
+          if (!options?.silent) showToast({ type: 'error', message: msg })
           return null
         }
 
@@ -863,13 +868,17 @@ export function CourseSkillAssessment({
       if (!result && !serverLoadedRef.current) {
         setSent(false)
       }
-      showToast({
-        type: 'error',
-        message:
-          error instanceof Error
-            ? error.message
-            : t('assessment.gradeErrorRetry'),
-      })
+      const msg =
+        error instanceof Error && error.message
+          ? error.message
+          : t('assessment.gradeErrorRetry')
+      lastErrorRef.current = msg
+      if (!options?.silent) {
+        showToast({
+          type: 'error',
+          message: msg,
+        })
+      }
       return null
     } finally {
       setBusy(false)
@@ -877,6 +886,7 @@ export function CourseSkillAssessment({
   }
 
   const writingWords = countAssessmentWords(text)
+  const isOverGlobalMaxWords = skill === 'WRITING' && writingWords > 1000
   const writingWordStatus = wordLimitStatus(
     writingWords,
     profile?.min_words,
@@ -906,6 +916,8 @@ export function CourseSkillAssessment({
         (skill === 'WRITING'
           ? Boolean(text.trim()) && writingWords <= 1000
           : Boolean(localUri || webAudioDataUrl)),
+      isOverHardWordLimit: () => isOverGlobalMaxWords,
+      getLastError: () => lastErrorRef.current,
       submit,
     }
   })
@@ -1097,18 +1109,23 @@ export function CourseSkillAssessment({
               <View className="flex-row items-center justify-between gap-2">
                 <Text
                   className={
-                    writingWordStatus === 'ok'
-                      ? 'flex-1 text-xs font-semibold text-textSecondary'
-                      : 'flex-1 text-xs font-bold text-error'
+                    isOverGlobalMaxWords
+                      ? 'flex-1 text-xs font-bold text-error'
+                      : writingWordStatus === 'ok'
+                        ? 'flex-1 text-xs font-semibold text-textSecondary'
+                        : 'flex-1 text-xs font-semibold text-warning'
                   }
                 >
                   {t('assessment.wordCount', { count: writingWords })}
-                  {writingWordStatus === 'below'
-                    ? ` · ${t('assessment.wordsBelowMin', { min: profile?.min_words })}`
-                    : ''}
-                  {writingWordStatus === 'above'
-                    ? ` · ${t('assessment.wordsAboveMax', { max: profile?.max_words })}`
-                    : ''}
+                  {isOverGlobalMaxWords
+                    ? ` · ${t('assessment.wordsAboveMax', { max: 1000 })}`
+                    : writingWordStatus === 'below'
+                      ? ` · ${t('assessment.wordsBelowMin', { min: profile?.min_words })}`
+                      : writingWordStatus === 'above'
+                        ? isVi
+                          ? ` · Dài hơn gợi ý (${profile?.max_words} từ), vẫn có thể nộp`
+                          : ` · Above suggested ${profile?.max_words} words (still submittable)`
+                        : ''}
                 </Text>
 
                 {keyboardVisible && onDismissKeyboard ? (

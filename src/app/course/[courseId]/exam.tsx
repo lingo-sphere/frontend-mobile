@@ -621,6 +621,7 @@ export default function CourseExamScreen() {
             })),
           )
           let anyFailed = false
+          let firstError: string | null = null
           for (const { skill, taskIndex, submittedSkill } of results) {
             if (submittedSkill) {
               effectiveSkillSubmissions = [
@@ -631,14 +632,19 @@ export default function CourseExamScreen() {
               ]
             } else {
               anyFailed = true
+              if (!firstError) {
+                firstError = skillHandleRef(skill, taskIndex).current?.getLastError?.() || null
+              }
             }
           }
           if (anyFailed && !options?.silent && !options?.timeout) {
             showToast({
               type: 'error',
-              message: isVi
-                ? 'Không thể gửi một số bài Speaking/Writing. Vui lòng kiểm tra kết nối và bấm Nộp bài lại.'
-                : 'Failed to submit some Speaking/Writing answers. Please check your connection and try again.',
+              message:
+                firstError ||
+                (isVi
+                  ? 'Không thể gửi một số bài Speaking/Writing. Vui lòng kiểm tra kết nối và bấm Nộp bài lại.'
+                  : 'Failed to submit some Speaking/Writing answers. Please check your connection and try again.'),
             })
             return false
           }
@@ -1103,6 +1109,20 @@ export default function CourseExamScreen() {
   const handleConfirmSubmit = () => {
     if (awaitingGrading || isSubmitting) return
     if (questions.length === 0 || !hasAccess || isSubmitting || (!isExerciseMode && !sessionId)) return
+    if (!isExerciseMode && (!isTimerReady || timeLeft > 0) && !awaitingGrading) {
+      for (let index = 0; index < skillTaskCounts.writing; index += 1) {
+        const taskIndex = getTaskIndexAt('WRITING', index)
+        if (skillHandleRef('WRITING', taskIndex).current?.isOverHardWordLimit?.()) {
+          showToast({
+            type: 'error',
+            message: isVi
+              ? `Câu Viết ${index + 1} vượt quá giới hạn tối đa 1.000 từ. Vui lòng rút gọn trước khi nộp.`
+              : `Writing task ${index + 1} exceeds the 1,000-word limit. Please shorten it before submitting.`,
+          })
+          return
+        }
+      }
+    }
     const missing = missingRequiredAssessmentSkills(skillPrompts, skillSubmissions, skillTaskCounts).filter((skill) => {
       const count = skill === 'SPEAKING' ? skillTaskCounts.speaking : skillTaskCounts.writing
       for (let index = 0; index < count; index += 1) {
