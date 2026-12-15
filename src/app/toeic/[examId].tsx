@@ -250,6 +250,16 @@ export default function ToeicExamRoomScreen() {
     allowsExternalPlayback: false,
   })
   const playerStatus = useAudioPlayerStatus(player)
+  // Theo dõi trạng thái tạm dừng chủ động vì expo-audio trên iOS không phát sự kiện status ngay sau player.pause()
+  const [audioPausedState, setAudioPausedState] = useState<{ source: string | null; paused: boolean }>({
+    source: null,
+    paused: true,
+  })
+  const isToeicAudioPaused =
+    audioPausedState.source === audioSource ? audioPausedState.paused : true
+  const isToeicAudioPlaying = Boolean(
+    audioSource && !isToeicAudioPaused && !playerStatus.didJustFinish && !playerStatus.error,
+  )
 
   const timeLeft = useAssessmentCountdown(deadline, Boolean(attemptId) && !examResult && !isSubmitting && !resumedGrading,
     () => { void submitExamRef.current() }, submittedAt)
@@ -486,10 +496,18 @@ export default function ToeicExamRoomScreen() {
 
   const toggleAudio = () => {
     if (!audioSource) return
-    if (playerStatus.playing) {
+    if (isToeicAudioPlaying) {
+      setAudioPausedState({ source: audioSource, paused: true })
       player.pause()
     } else {
-      void ensurePlaybackAudioMode().then(() => {
+      setAudioPausedState({ source: audioSource, paused: false })
+      const isAtEnd =
+        playerStatus.didJustFinish ||
+        (playerStatus.duration > 0 && playerStatus.currentTime >= playerStatus.duration - 0.25)
+      void ensurePlaybackAudioMode().then(async () => {
+        if (isAtEnd) {
+          await player.seekTo(0).catch(() => undefined)
+        }
         player.play()
       })
     }
@@ -537,7 +555,8 @@ export default function ToeicExamRoomScreen() {
 
   const pauseListeningAudio = () => {
     try {
-      if (playerStatus.playing) {
+      setAudioPausedState({ source: audioSource, paused: true })
+      if (playerStatus.playing || isToeicAudioPlaying) {
         player.pause()
       }
     } catch {
@@ -935,7 +954,7 @@ export default function ToeicExamRoomScreen() {
       {rawAudio && !showStageIntro ? (
         <ExamAudioBar
           label={`ETS Audio Listening · Part ${currentQuestion?.partNumber || 1}`}
-          isPlaying={playerStatus.playing}
+          isPlaying={isToeicAudioPlaying}
           currentTime={playerStatus.currentTime}
           duration={playerStatus.duration}
           onToggle={toggleAudio}

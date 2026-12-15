@@ -433,15 +433,22 @@ export default function CourseExamScreen() {
   // Bài luyện tập không lưu lượt thi: nộp xong báo điểm rồi quay lại khóa học
   const [leaveAfterResult, setLeaveAfterResult] = useState(false)
 
-  const { playUrl, stop, status: audioStatus, isPlaying: isAudioPlaying } = useImperativeAudioPlayer()
+  const {
+    playUrl,
+    pause: pauseAudio,
+    stop,
+    activeUrl: activeAudioUrl,
+    status: audioStatus,
+    isPlaying: isAudioPlaying,
+  } = useImperativeAudioPlayer()
 
   const handleToggleQuestionAudio = (url?: string) => {
     if (!url) return
-    if (isAudioPlaying) {
-      stop()
+    if (isAudioPlaying && activeAudioUrl === url) {
+      pauseAudio()
       return
     }
-    void playUrl(url)
+    void playUrl(url, undefined, undefined, { resumeIfLoaded: true })
   }
 
   const handleToggleFlag = (qNum: number) => {
@@ -480,7 +487,19 @@ export default function CourseExamScreen() {
     course as unknown as Record<string, unknown> | undefined,
     activeModule as unknown as Record<string, unknown> | undefined,
   )
-  const questionAudio = resolveMediaUrl(currentQuestion?.audioUrl || sharedAudio) || undefined
+  const isReadingQuestion = currentQuestion?.skillType?.toUpperCase() === 'READING'
+  const questionAudio =
+    resolveMediaUrl(currentQuestion?.audioUrl || (isReadingQuestion ? undefined : sharedAudio)) || undefined
+  const questionImage = resolveMediaUrl(currentQuestion?.imageUrl) || undefined
+  const isAudioForCurrentQuestion = Boolean(questionAudio && activeAudioUrl === questionAudio)
+
+  const prevQuestionAudioRef = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (prevQuestionAudioRef.current && prevQuestionAudioRef.current !== questionAudio) {
+      stop()
+    }
+    prevQuestionAudioRef.current = questionAudio
+  }, [questionAudio, stop])
 
   const handleSelectAnswer = (key: string) => {
     if (!currentQuestion || awaitingGrading || isSubmitting || (isTimerReady && timeLeft <= 0)) return
@@ -1194,9 +1213,9 @@ export default function CourseExamScreen() {
       {showMcqContent && questionAudio ? (
         <ExamAudioBar
           label={t('toeicExam.listenQuestionAudio')}
-          isPlaying={isAudioPlaying}
-          currentTime={audioStatus.currentTime}
-          duration={audioStatus.duration}
+          isPlaying={isAudioPlaying && isAudioForCurrentQuestion}
+          currentTime={isAudioForCurrentQuestion ? audioStatus.currentTime : 0}
+          duration={isAudioForCurrentQuestion ? audioStatus.duration : 0}
           onToggle={() => handleToggleQuestionAudio(questionAudio)}
         />
       ) : null}
@@ -1540,7 +1559,7 @@ export default function CourseExamScreen() {
                 total: questions.length,
               })}
               questionText={currentQuestion.questionText}
-              imageUrl={currentQuestion.imageUrl}
+              imageUrl={questionImage}
               options={currentQuestion.options}
               selectedOption={answers[currentQuestion.questionNumber]}
               isFlagged={Boolean(flaggedQuestions[currentQuestion.questionNumber])}
@@ -1548,7 +1567,7 @@ export default function CourseExamScreen() {
                 partNumber: currentQuestion.partNumber,
                 skillType: currentQuestion.skillType,
                 hasAudio: Boolean(questionAudio),
-                hasImage: Boolean(currentQuestion.imageUrl),
+                hasImage: Boolean(questionImage),
                 questionText: currentQuestion.questionText,
               })}
               flagLabel={

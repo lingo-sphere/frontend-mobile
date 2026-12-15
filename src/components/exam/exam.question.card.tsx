@@ -11,6 +11,7 @@ import { Bookmark, Check, Headphones, Maximize2, PenTool, X } from 'lucide-react
 import { useTheme } from '@/contexts/theme.context'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
 import type { ListeningMaskMode } from '@/lib/listening.mask'
+import { resolveMediaUrl } from '@/lib/media.utils'
 import {
   MOTION_DURATION,
   MOTION_EASING,
@@ -76,7 +77,10 @@ export function ExamQuestionCard({
   const insets = useSafeAreaInsets()
   const reducedMotion = useMotionReduced()
   const [zoomVisible, setZoomVisible] = useState(false)
-  const [imageRatio, setImageRatio] = useState<number | null>(null)
+  const [imageRatioState, setImageRatioState] = useState<{ uri: string; ratio: number } | null>(null)
+  const resolvedImageUrl = imageUrl ? resolveMediaUrl(imageUrl) || undefined : undefined
+  const imageRatio =
+    resolvedImageUrl && imageRatioState?.uri === resolvedImageUrl ? imageRatioState.ratio : null
 
   const entering = reducedMotion
     ? undefined
@@ -206,7 +210,7 @@ export function ExamQuestionCard({
           </View>
         </View>
 
-        {imageUrl ? (
+        {resolvedImageUrl ? (
           <AnimatedPressable
             accessibilityRole="button"
             accessibilityLabel={t('examUi.zoomImage')}
@@ -224,7 +228,7 @@ export function ExamQuestionCard({
             }}
           >
             <ExpoImage
-              source={{ uri: imageUrl }}
+              source={{ uri: resolvedImageUrl }}
               style={{
                 position: 'absolute',
                 top: 0,
@@ -237,7 +241,7 @@ export function ExamQuestionCard({
               blurRadius={24}
             />
             <ExpoImage
-              source={{ uri: imageUrl }}
+              source={{ uri: resolvedImageUrl }}
               style={{ width: '100%', height: '100%' }}
               contentFit="contain"
               transition={180}
@@ -245,7 +249,7 @@ export function ExamQuestionCard({
               onLoad={(event) => {
                 const { width, height } = event.source
                 if (width > 0 && height > 0) {
-                  setImageRatio(width / height)
+                  setImageRatioState({ uri: resolvedImageUrl, ratio: width / height })
                 }
               }}
             />
@@ -576,7 +580,7 @@ export function ExamQuestionCard({
         )}
       </Animated.View>
 
-      {imageUrl ? (
+      {resolvedImageUrl ? (
         <Modal
           visible={zoomVisible}
           animationType="fade"
@@ -615,7 +619,7 @@ export function ExamQuestionCard({
               </AnimatedPressable>
             </View>
             <ExpoImage
-              source={{ uri: imageUrl }}
+              source={{ uri: resolvedImageUrl }}
               style={{ width: '100%', height: '82%' }}
               contentFit="contain"
               transition={160}
