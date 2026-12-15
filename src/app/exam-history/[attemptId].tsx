@@ -158,6 +158,7 @@ export default function ExamAttemptDetailScreen() {
     queryFn: () => courseService.getCourseAttemptDetail(attemptId),
     enabled: Boolean(attemptId && (isExplicitCourse || shouldFallbackToCourse)),
     staleTime: 5 * 60 * 1000,
+    refetchOnMount: 'always',
     refetchInterval: (query) => {
       const data = query.state.data
       if (!data) return false

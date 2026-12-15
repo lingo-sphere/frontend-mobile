@@ -92,6 +92,7 @@ export const ExamResultSchema = z.object({
 }).passthrough()
 
 export const ExamHistoryItemSchema = z.object({
+  teacher_review: z.object({ reviewed_at: z.string().nullable().optional(), skills: z.array(z.string()) }).nullable().optional(),
   _id: z.string(),
   user_id: z.string().optional().default(''),
   exam_id: z.string().optional().default(''),

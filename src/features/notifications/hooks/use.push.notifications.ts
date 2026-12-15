@@ -1,5 +1,5 @@
 // Hook quản lý đăng ký thiết bị nhận thông báo đẩy và điều hướng khi người dùng tương tác với thông báo.
-import { resolveNotificationRoute } from '@/features/notifications/lib/notification.route'
+import { refreshReviewedResult, resolveNotificationRoute } from '@/features/notifications/lib/notification.route'
 import { useEffect, useRef } from 'react'
 import { AppState, Platform } from 'react-native'
 import * as Notifications from 'expo-notifications'
@@ -47,6 +47,7 @@ export function usePushNotifications() {
   const queryClient = useQueryClient()
   const notificationListener = useRef<Notifications.Subscription | null>(null)
   const responseListener = useRef<Notifications.Subscription | null>(null)
+  const handledResponse = useRef<string | null>(null)
 
   useEffect(() => {
     async function configureChannel() {
@@ -89,14 +90,15 @@ export function usePushNotifications() {
       }
     })
     let navigationTimer: ReturnType<typeof setTimeout> | null = null
+    let disposed = false
 
     notificationListener.current =
       Notifications.addNotificationReceivedListener(() => {
         queryClient.invalidateQueries({ queryKey: ['notifications'] })
       })
 
-    responseListener.current =
-      Notifications.addNotificationResponseReceivedListener((response) => {
+    const openNotification = (response: Notifications.NotificationResponse) => {
+        if (disposed) return
         const data = response.notification.request.content.data as
           | Record<string, unknown>
           | undefined
@@ -105,7 +107,10 @@ export function usePushNotifications() {
           data.recipient_id !== useAuthStore.getState().user?.user_id
         )
           return
-        const route = resolveNotificationRoute({
+        const responseKey = `${userId}:${response.notification.request.identifier}:${response.actionIdentifier}`
+        if (handledResponse.current === responseKey) return
+        handledResponse.current = responseKey
+        const notification = {
           action_url:
             typeof data?.action_url === 'string' ? data.action_url : null,
           notification_type:
@@ -122,14 +127,25 @@ export function usePushNotifications() {
               : null,
           source_id:
             typeof data?.source_id === 'string' ? data.source_id : null,
-          data: (data?.data as Record<string, unknown> | undefined) ?? null,
-        })
+          data: (data?.data as Record<string, unknown> | undefined) ?? data ?? null,
+        }
+        const route = resolveNotificationRoute(notification)
+        refreshReviewedResult(queryClient, notification)
+        void queryClient.invalidateQueries({ queryKey: ['notifications'] })
+        if (navigationTimer) clearTimeout(navigationTimer)
         navigationTimer = setTimeout(() => {
           router.push((route ?? '/notifications') as never)
         }, 150)
-      })
+        void Notifications.clearLastNotificationResponseAsync().catch(() => undefined)
+    }
+    responseListener.current = Notifications.addNotificationResponseReceivedListener(openNotification)
+    // A tap can launch the app before the authenticated listener has been mounted.
+    void Notifications.getLastNotificationResponseAsync().then(response => {
+      if (response) openNotification(response)
+    }).catch(() => undefined)
 
     return () => {
+      disposed = true
       foreground.remove()
       tokens.remove()
       unsubscribe()

@@ -12,7 +12,6 @@ export type ExerciseType =
   | 'WRITE_EMAIL'
   | 'EXPRESS_OPINION'
   | 'SENTENCE_ARRANGEMENT'
-  | 'SENTENCE_COMPLETION'
   | 'PARAPHRASING'
   | 'KEYWORD_WRITING'
   | 'TOPIC_WRITING'
@@ -43,7 +42,6 @@ export const WRITING_TIME_CONFIGS: Record<
   WRITE_EMAIL: { fast: 7 * 60, normal: 10 * 60, slow: 15 * 60 }, // 7/10/15 phút
   EXPRESS_OPINION: { fast: 12 * 60, normal: 15 * 60, slow: 20 * 60 }, // 12/15/20 phút
   SENTENCE_ARRANGEMENT: { fast: 5 * 60, normal: 8 * 60, slow: 10 * 60 },
-  SENTENCE_COMPLETION: { fast: 5 * 60, normal: 8 * 60, slow: 10 * 60 },
   PARAPHRASING: { fast: 5 * 60, normal: 8 * 60, slow: 12 * 60 },
   KEYWORD_WRITING: { fast: 8 * 60, normal: 10 * 60, slow: 15 * 60 },
   TOPIC_WRITING: { fast: 12 * 60, normal: 15 * 60, slow: 20 * 60 },
@@ -343,6 +341,7 @@ export interface AIEvaluation {
 }
 
 export interface WritingSubmission {
+  teacher_review?: import('@/features/progress/types/teacher-review').TeacherReviewSummary | null
   task_snapshot?: { title?: string }
   grading_standard?: 'PRACTICAL' | 'TOEIC'
   grading_version?: string
@@ -586,7 +585,6 @@ export function toExerciseType(val?: string): ExerciseType {
     'WRITE_EMAIL',
     'EXPRESS_OPINION',
     'SENTENCE_ARRANGEMENT',
-    'SENTENCE_COMPLETION',
     'PARAPHRASING',
     'KEYWORD_WRITING',
     'TOPIC_WRITING',
@@ -679,6 +677,7 @@ export function mapBackendToWritingExercise(item: any): WritingExercise {
 export function mapBackendToSubmission(sub: any): WritingSubmission {
   const aiEval = sub.ai_evaluation || {}
   return {
+    teacher_review: sub.teacher_review,
     grading_standard: sub.grading_standard,
     grading_version: sub.grading_version,
     raw_score: sub.raw_score,

@@ -29,6 +29,7 @@ export function useExamAttemptResultQuery(attemptId: string, enabled = true) {
     queryFn: () => examService.getExamAttemptResult(attemptId),
     enabled: Boolean(attemptId) && enabled,
     staleTime: 5 * 60 * 1000,
+    refetchOnMount: 'always',
   })
 }
 

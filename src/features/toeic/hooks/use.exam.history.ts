@@ -10,6 +10,7 @@ import { toeicKeys } from '@/features/toeic/keys/toeic.keys'
 import { progressKeys } from '@/features/progress/keys/progress.keys'
 
 export interface UnifiedTestAttempt {
+  teacher_review?: import('@/features/progress/types/teacher-review').TeacherReviewSummary | null
   id: string
   sourceType: 'TOEIC' | 'COURSE'
   testType: string
@@ -119,6 +120,7 @@ export function useExamHistory() {
         writingScore: attempt.writing_scaled_score ?? null,
         isBestAttempt: Boolean(attempt.is_best_attempt),
         status: attempt.status ?? undefined,
+        teacher_review: attempt.teacher_review,
       })
     })
 
@@ -154,6 +156,7 @@ export function useExamHistory() {
         scoreValue: c.score,
         isPassed: c.is_passed,
         status: c.status,
+        teacher_review: c.teacher_review,
         submittedAt: c.submitted_at || new Date().toISOString(),
         durationSeconds: c.total_time_seconds,
       })

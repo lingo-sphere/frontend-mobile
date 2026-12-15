@@ -19,6 +19,7 @@ export default function SpeakingResultScreen() {
 
   const query = useQuery({
     queryKey: ['speaking-result', id],
+    refetchOnMount: 'always',
     enabled: validId,
     queryFn: () =>
       api.get<SpeakingAttempt>(`/practice/review-results/SPEAKING/${id}/submission`),

@@ -1,5 +1,6 @@
 // Màn hình Lịch sử bài kiểm tra và thi thử tổng hợp cho học viên trên ứng dụng di động
 import { useState, useRef, useMemo, useCallback } from 'react'
+import { TeacherReviewBadge } from '@/features/progress/components/teacher.review.badge'
 import {
   View,
   Text,
@@ -229,6 +230,7 @@ export default function ExamHistoryScreen() {
           <View className="flex-row items-start justify-between gap-3 mb-3">
             <View className="flex-1">
               <View className="flex-row items-center gap-1.5 flex-wrap mb-1.5">
+                <TeacherReviewBadge review={item.teacher_review} isVietnamese={isVi} />
                 <View className={`px-2.5 py-0.5 rounded-full border ${badge.bg} ${badge.border}`}>
                   <Text className={`text-[10px] font-black ${badge.text}`}>
                     {badge.label}
