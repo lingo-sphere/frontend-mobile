@@ -201,6 +201,7 @@ export interface AIEvaluationResult {
 }
 
 export interface SpeakingAttempt {
+  teacher_review?: import('@/features/progress/types/teacher-review').TeacherReviewSummary | null
   id: string
   user_id: string
   exercise_id: string

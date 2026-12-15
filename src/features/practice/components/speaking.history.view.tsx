@@ -27,6 +27,7 @@ import {
   Clock,
 } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
+import { TeacherReviewBadge } from '@/features/progress/components/teacher.review.badge'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import { PracticeGradingJobs } from '@/features/practice/components/practice.grading.jobs'
 import type {
@@ -404,6 +405,7 @@ export function SpeakingHistoryView({
                     </View>
 
                     {/* Pills: CEFR level, Attempt #, Duration */}
+                    <TeacherReviewBadge review={item.teacher_review} isVietnamese={vi} />
                     <View className="flex-row flex-wrap items-center gap-1.5 mt-1">
                       {cefrLevel ? (
                         <View className="bg-primarySoft px-1.5 py-0.5 rounded-md border border-primary/20">

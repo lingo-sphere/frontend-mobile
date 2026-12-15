@@ -209,7 +209,8 @@ export function CourseSkillAssessment({
     result?.status === 'AI_GRADED' || result?.status === 'TEACHER_REVIEWED'
   const isPending = Boolean(result && PENDING_STATUSES.includes(result.status))
   const isTeacherWaiting = Boolean(
-    result && TEACHER_WAIT_STATUSES.includes(result.status),
+    result && (TEACHER_WAIT_STATUSES.includes(result.status) ||
+      (result.grading_error_code === 'COURSE_INPUT_CONFLICT' && ['REVIEW_REQUIRED', 'WAITING_TEACHER'].includes(result.status))),
   )
   const isFailed = Boolean(result && FAILED_STATUSES.includes(result.status))
   const inputLocked = locked || sent || Boolean(result) || busy || !ready

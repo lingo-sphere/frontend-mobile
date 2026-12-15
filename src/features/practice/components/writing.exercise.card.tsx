@@ -1,5 +1,6 @@
 // Bộ thẻ hiển thị bài tập viết, bản nháp đang dở, lịch sử nộp bài và khung tải cho màn hình Luyện viết Writing
 import { Text, View } from 'react-native'
+import { TeacherReviewBadge } from '@/features/progress/components/teacher.review.badge'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
@@ -45,7 +46,6 @@ const FORMAT_LABELS_VI: Record<string, string> = {
   DESCRIBE_PICTURE: 'Mô tả tranh',
   WRITE_EMAIL: 'Phản hồi email',
   EXPRESS_OPINION: 'Viết bài luận',
-  SENTENCE_COMPLETION: 'Hoàn thành câu',
   SENTENCE_ARRANGEMENT: 'Sắp xếp câu',
   PARAPHRASING: 'Diễn đạt lại',
   KEYWORD_WRITING: 'Viết theo từ khóa',
@@ -57,7 +57,6 @@ const FORMAT_LABELS_EN: Record<string, string> = {
   DESCRIBE_PICTURE: 'Picture description',
   WRITE_EMAIL: 'Email reply',
   EXPRESS_OPINION: 'Opinion essay',
-  SENTENCE_COMPLETION: 'Sentence completion',
   SENTENCE_ARRANGEMENT: 'Sentence arrangement',
   PARAPHRASING: 'Paraphrasing',
   KEYWORD_WRITING: 'Keyword writing',
@@ -973,6 +972,7 @@ export function WritingHistoryCard({
         </View>
       </View>
 
+      <TeacherReviewBadge review={row.teacher_review} isVietnamese={isVi} />
       {row.content ? (
         <View
           style={{

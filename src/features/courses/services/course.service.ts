@@ -16,6 +16,7 @@ export type CourseTestHistoryItem = Omit<TestAttemptItem, 'score' | 'is_passed' 
 }
 
 export interface CourseSkillSubmission {
+  grading_error_code?: string
   _id: string
   skill: string
   status: string

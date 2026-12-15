@@ -275,6 +275,7 @@ export interface UserCourseProgressItem {
 }
 
 export interface TestAttemptItem {
+  teacher_review?: import('@/features/progress/types/teacher-review').TeacherReviewSummary | null
   total_time_seconds?: number
   attempt_id: string
   test_type: string

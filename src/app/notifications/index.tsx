@@ -1,6 +1,6 @@
 // Màn hình Trung tâm thông báo hệ thống hiển thị nhắc nhở học tập và ưu đãi
-import { resolveNotificationRoute } from '@/features/notifications/lib/notification.route'
-import { useState, useEffect, useMemo } from 'react'
+import { refreshReviewedResult, resolveNotificationRoute } from '@/features/notifications/lib/notification.route'
+import { useState, useCallback, useMemo } from 'react'
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
   Platform,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router, type Href } from 'expo-router'
+import { router, useFocusEffect, type Href } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
@@ -57,19 +57,23 @@ export default function NotificationsScreen() {
     [t],
   )
 
-  const fetchNotifications = async () => {
+  const fetchNotifications = useCallback(async (silent = false) => {
     try {
-      setIsLoading(true)
+      if (!silent) setIsLoading(true)
       const data = await notificationService.getMyNotifications()
       setNotifications(data)
+    } catch {
+      // Keep the last inbox while a temporary connection failure is retried.
     } finally {
-      setIsLoading(false)
+      if (!silent) setIsLoading(false)
     }
-  }
-
-  useEffect(() => {
-    fetchNotifications()
   }, [])
+
+  useFocusEffect(useCallback(() => {
+    void fetchNotifications()
+    const timer = setInterval(() => void fetchNotifications(true), 30000)
+    return () => clearInterval(timer)
+  }, [fetchNotifications]))
 
   const handleMarkAsRead = async (item: Notification) => {
     if (!item.is_read) {
@@ -87,6 +91,7 @@ export default function NotificationsScreen() {
     }
 
     const route = resolveNotificationRoute(item)
+    refreshReviewedResult(queryClient, item)
     if (route) router.push(route as Href)
   }
 
@@ -307,7 +312,7 @@ export default function NotificationsScreen() {
             {t('notifications.emptyDescSub')}
           </Text>
           <TouchableOpacity
-            onPress={fetchNotifications}
+            onPress={() => void fetchNotifications()}
             className="mt-6 bg-primary px-5 py-2.5 rounded-2xl shadow-xs"
             activeOpacity={0.8}
           >
@@ -321,7 +326,7 @@ export default function NotificationsScreen() {
           refreshControl={
             <RefreshControl
               refreshing={isLoading}
-              onRefresh={fetchNotifications}
+              onRefresh={() => void fetchNotifications()}
               colors={[theme.colors.primary]}
             />
           }
