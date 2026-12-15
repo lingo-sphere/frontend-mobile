@@ -3,6 +3,7 @@ export interface PracticeGradingJob {
   id: string
   title: string
   status: 'PENDING' | 'PROCESSING' | 'FAILED' | 'COMPLETED' | string
+  result_id?: string
   submitted_at?: string
   support_status?: 'NONE' | 'REQUESTED' | 'CLAIMED' | string
   next_retry_at?: string | null

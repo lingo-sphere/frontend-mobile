@@ -1,6 +1,7 @@
 // Bài Speaking/Writing đã lưu nhưng còn đang chấm nền (giống Web `practice.grading.jobs.tsx`).
 import { useEffect, useRef, useState } from 'react'
 import { Text, TouchableOpacity, View } from 'react-native'
+import { router } from 'expo-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/contexts/theme.context'
@@ -8,6 +9,7 @@ import { useAuthStore } from '@/features/auth/store/auth.store'
 import { practiceService } from '@/features/practice/services/practice.service'
 import { gradingJobsRefreshInterval, type PracticeGradingJob } from '@/features/practice/lib/grading.jobs'
 import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
+import { showToast } from '@/components/ui/feedback/feedback.service'
 
 export function PracticeGradingJobs({ skill }: { skill: 'SPEAKING' | 'WRITING' }) {
   const { i18n } = useTranslation()
@@ -16,6 +18,7 @@ export function PracticeGradingJobs({ skill }: { skill: 'SPEAKING' | 'WRITING' }
   const userId = useAuthStore((state) => state.user?.user_id)
   const client = useQueryClient()
   const observed = useRef(new Map<string, string>())
+  const retryingIdsRef = useRef(new Set<string>())
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [expanded, setExpanded] = useState(false)
@@ -25,27 +28,63 @@ export function PracticeGradingJobs({ skill }: { skill: 'SPEAKING' | 'WRITING' }
     queryFn: () => practiceService.getGradingJobs(skill),
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
-    refetchInterval: (q) => gradingJobsRefreshInterval(q.state.data),
+    refetchInterval: (q) => {
+      const base = gradingJobsRefreshInterval(q.state.data)
+      if (base && retryingIdsRef.current.size > 0) return 2500
+      return base
+    },
     refetchIntervalInBackground: false,
   })
 
   useEffect(() => {
+    let redirectResultId: string | null = null
     for (const row of query.data || []) {
       const previous = observed.current.get(row.id)
+      const wasRetried = retryingIdsRef.current.has(row.id)
       if (previous && previous !== 'COMPLETED' && row.status === 'COMPLETED') {
         void client.invalidateQueries({ queryKey: ['practice'] })
         void client.invalidateQueries({ queryKey: ['writing', 'history'] })
         void client.invalidateQueries({ queryKey: ['writing-srs'] })
+        void client.invalidateQueries({ queryKey: ['speaking', 'history'] })
         void client.invalidateQueries({ queryKey: ['speaking', 'attempts', 'my'] })
         void client.invalidateQueries({ queryKey: ['speaking', 'profile', 'my'] })
+        void client.invalidateQueries({ queryKey: ['speaking', 'cefr'] })
         void client.invalidateQueries({ queryKey: ['practice-dashboard'] })
         void client.invalidateQueries({ queryKey: ['practice-calendar'] })
         void client.invalidateQueries({ queryKey: ['practice-analytics'] })
         refreshAfterActivity(client)
+        if (wasRetried) {
+          retryingIdsRef.current.delete(row.id)
+          showToast({
+            type: 'success',
+            message: vi
+              ? `Chấm lại bài ${skill === 'SPEAKING' ? 'nói' : 'viết'} thành công!`
+              : `${skill === 'SPEAKING' ? 'Speaking' : 'Writing'} re-grading succeeded!`,
+          })
+          if (row.result_id && !redirectResultId) {
+            redirectResultId = row.result_id
+          }
+        }
+      } else if (wasRetried && previous && previous !== 'FAILED' && row.status === 'FAILED') {
+        retryingIdsRef.current.delete(row.id)
+        showToast({
+          type: 'error',
+          message:
+            row.error ||
+            (vi
+              ? `AI chấm lại bài ${skill === 'SPEAKING' ? 'nói' : 'viết'} thất bại.`
+              : `AI re-grading for your ${skill === 'SPEAKING' ? 'speaking' : 'writing'} submission failed.`),
+        })
       }
       observed.current.set(row.id, row.status)
     }
-  }, [query.data, client])
+    if (redirectResultId) {
+      router.push({
+        pathname: skill === 'SPEAKING' ? '/practice/speaking-result' : '/practice/writing-result',
+        params: { submission_id: redirectResultId },
+      })
+    }
+  }, [query.data, client, skill, vi])
 
   const rows = (query.data || []).filter((row) => row.status !== 'COMPLETED')
   if (!userId || (!rows.length && !query.error)) return null
@@ -55,15 +94,19 @@ export function PracticeGradingJobs({ skill }: { skill: 'SPEAKING' | 'WRITING' }
     setError('')
     try {
       await practiceService.gradingJobAction(skill, id, action)
+      retryingIdsRef.current.add(id)
+      observed.current.set(id, 'PENDING')
       await query.refetch()
     } catch (cause) {
-      setError(
+      retryingIdsRef.current.delete(id)
+      const msg =
         cause instanceof Error && cause.message
           ? cause.message
           : vi
             ? 'Chưa thể xử lý yêu cầu. Hãy thử lại.'
-            : 'Could not process the request. Please retry.',
-      )
+            : 'Could not process the request. Please retry.'
+      setError(msg)
+      showToast({ type: 'error', message: msg })
     } finally {
       setBusy('')
     }
