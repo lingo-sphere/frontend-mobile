@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity } from 'react-native'
 import { GraduationCap, Clock, Play, Trash2, Calendar } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import type { UserCourseNoteItem } from '@/features/courses/services/course.service'
+import { RichTextContent } from '@/components/ui/rich.text.content'
 import { theme } from '@/styles/theme'
 
 interface CourseNoteCardProps {
@@ -55,9 +56,7 @@ export function CourseNoteCard({
       </Text>
 
       <View className="bg-surfaceSubtle rounded-xl p-3 border border-border/60 mb-3">
-        <Text className="text-xs text-textSecondary leading-5">
-          {note.content}
-        </Text>
+        <RichTextContent html={note.content} baseFontSize={12} />
       </View>
 
       <View className="flex-row items-center justify-between pt-2.5 border-t border-border/60">

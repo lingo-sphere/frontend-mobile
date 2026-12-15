@@ -1055,7 +1055,7 @@ export default function CourseDetailScreen() {
                   className="p-3 rounded-2xl bg-surfaceSubtle border border-border/60 gap-1"
                 >
                   <Text className="text-xs font-bold text-textPrimary">{n.lesson_title || (isVi ? 'Ghi chú bài học' : 'Lesson note')}</Text>
-                  <Text className="text-xs text-textSecondary">{n.content}</Text>
+                  <RichTextContent html={n.content} baseFontSize={12} />
                 </TouchableOpacity>
               ))
             )}
@@ -1344,7 +1344,7 @@ export default function CourseDetailScreen() {
                   <Text className="text-xs font-bold text-textPrimary">{rev.rating}</Text>
                 </View>
               </View>
-              <Text className="text-xs text-textSecondary leading-4">{rev.content}</Text>
+              {rev.content ? <RichTextContent html={rev.content} baseFontSize={12} /> : null}
             </View>
           ))
         ) : (

@@ -121,7 +121,7 @@ export function CourseLearnNotesPanel({
                 </TouchableOpacity>
               </View>
             </View>
-            <Text className="text-[13px] text-textPrimary leading-5">{note.content}</Text>
+            <RichTextContent html={note.content} baseFontSize={13} />
           </View>
         ))}
 
