@@ -671,8 +671,6 @@ export default function CourseDetailScreen() {
           />
         }
       >
-        {isEnrolled && <TouchableOpacity accessibilityRole="button" onPress={() => router.push(`/course/${courseId}/progress` as never)} className="mb-4 rounded-2xl bg-primary p-4"><Text className="text-center font-bold text-white">{t('courseProgress.progressAndEstimatedToeic')}</Text></TouchableOpacity>}
-
         <TouchableOpacity
           className="relative w-full rounded-3xl overflow-hidden mb-4 bg-slate-950 shadow-md border border-border/60"
           style={{ aspectRatio: 16 / 9 }}
