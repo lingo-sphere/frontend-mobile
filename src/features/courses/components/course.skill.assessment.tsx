@@ -23,6 +23,7 @@ import {
 } from 'expo-audio'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
+  CheckCircle2,
   Clock,
   ExternalLink,
   FileText,
@@ -66,7 +67,7 @@ type SpeakingPhase = 'IDLE' | 'PREP' | 'READY' | 'RECORDING' | 'RECORDED'
 
 export interface CourseSkillSubmitHandle {
   hasDraft: () => boolean
-  submit: () => Promise<CourseSkillSubmission | null>
+  submit: (options?: { silent?: boolean }) => Promise<CourseSkillSubmission | null>
 }
 
 interface Props {
@@ -80,7 +81,9 @@ interface Props {
   locked: boolean
   isActive?: boolean
   keyboardVisible?: boolean
+  deferredSubmit?: boolean
   submitHandleRef?: { current: CourseSkillSubmitHandle | null }
+  onDraftReadyChange?: (ready: boolean) => void
   onWritingFocus?: () => void
   onWritingContentSizeChange?: () => void
   onDismissKeyboard?: () => void
@@ -128,7 +131,9 @@ export function CourseSkillAssessment({
   locked,
   isActive = true,
   keyboardVisible = false,
+  deferredSubmit = false,
   submitHandleRef,
+  onDraftReadyChange,
   onWritingFocus,
   onWritingContentSizeChange,
   onDismissKeyboard,
@@ -743,7 +748,7 @@ export function CourseSkillAssessment({
     }
   }, [courseId, sessionId, skill, taskIndex, result?.status, key])
 
-  const submit = async (): Promise<CourseSkillSubmission | null> => {
+  const submit = async (options?: { silent?: boolean }): Promise<CourseSkillSubmission | null> => {
     if (busy) return null
     if (skill === 'WRITING') {
       const essayPayload = text.trim() || result?.essay_text?.trim() || ''
@@ -827,24 +832,30 @@ export function CourseSkillAssessment({
         response.status === 'TEACHER_REVIEWED'
       ) {
         await AsyncStorage.removeItem(key).catch(() => {})
-        showToast({
-          type: 'success',
-          message: isVi
-            ? `Đã chấm bài ${skillLabel(skill, true)} thành công.`
-            : `${skillLabel(skill, false)} graded successfully.`,
-        })
+        if (!options?.silent) {
+          showToast({
+            type: 'success',
+            message: isVi
+              ? `Đã chấm bài ${skillLabel(skill, true)} thành công.`
+              : `${skillLabel(skill, false)} graded successfully.`,
+          })
+        }
       } else if (PENDING_STATUSES.includes(response.status)) {
-        showToast({
-          type: 'info',
-          message: isVi
-            ? 'Đã nhận bài nộp. Hệ thống đang chấm; bạn có thể tiếp tục phần thi khác.'
-            : 'Submission received. Grading is in progress; you may continue other sections.',
-        })
+        if (!options?.silent) {
+          showToast({
+            type: 'info',
+            message: isVi
+              ? 'Đã nhận bài nộp. Hệ thống đang chấm; bạn có thể tiếp tục phần thi khác.'
+              : 'Submission received. Grading is in progress; you may continue other sections.',
+          })
+        }
       } else {
-        showToast({
-          type: 'info',
-          message: response.grading_error || t('assessment.gradeErrorRetained'),
-        })
+        if (!options?.silent) {
+          showToast({
+            type: 'info',
+            message: response.grading_error || t('assessment.gradeErrorRetained'),
+          })
+        }
       }
       return response
     } catch (error) {
@@ -865,6 +876,26 @@ export function CourseSkillAssessment({
     }
   }
 
+  const writingWords = countAssessmentWords(text)
+  const writingWordStatus = wordLimitStatus(
+    writingWords,
+    profile?.min_words,
+    profile?.max_words,
+  )
+  const isDraftReady =
+    !recording &&
+    (skill === 'WRITING'
+      ? Boolean(text.trim()) && writingWords <= 1000
+      : Boolean(localUri || webAudioDataUrl || result?.audio_url))
+
+  const draftReadyCbRef = useRef(onDraftReadyChange)
+  useLayoutEffect(() => {
+    draftReadyCbRef.current = onDraftReadyChange
+  })
+  useEffect(() => {
+    draftReadyCbRef.current?.(isDraftReady)
+  }, [isDraftReady])
+
   useLayoutEffect(() => {
     if (!submitHandleRef) return
     submitHandleRef.current = {
@@ -873,7 +904,7 @@ export function CourseSkillAssessment({
         !result &&
         !recording &&
         (skill === 'WRITING'
-          ? Boolean(text.trim())
+          ? Boolean(text.trim()) && writingWords <= 1000
           : Boolean(localUri || webAudioDataUrl)),
       submit,
     }
@@ -886,12 +917,6 @@ export function CourseSkillAssessment({
     }
   }, [submitHandleRef])
 
-  const writingWords = countAssessmentWords(text)
-  const writingWordStatus = wordLimitStatus(
-    writingWords,
-    profile?.min_words,
-    profile?.max_words,
-  )
   const hasSubmissionContent =
     skill === 'WRITING'
       ? Boolean(text.trim() || result?.essay_text?.trim())
@@ -1538,38 +1563,55 @@ export function CourseSkillAssessment({
             </View>
           ) : null}
 
-          {/* Submit / Retry Button */}
-          <TouchableOpacity
-            accessibilityRole="button"
-            disabled={submitDisabled}
-            activeOpacity={0.85}
-            onPress={() => {
-              showConfirm({
-                title: t('courseExam.submitSkillTitle', {
-                  skill: skillLabel(skill, isVi),
-                }),
-                message: t('courseExam.submitSkillMsg'),
-                confirmText: t('toeicExam.submitExamConfirm'),
-                cancelText: t('toeicExam.continueExam'),
-                variant: 'primary',
-                onConfirm: async () => {
-                  await submit()
-                },
-              })
-            }}
-            className={`flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 ${
-              submitDisabled ? 'opacity-50' : ''
-            }`}
-          >
-            {busy || isPending ? (
-              <ActivityIndicator size="small" color={colors.primaryForeground} />
-            ) : (
-              <Send size={15} color={colors.primaryForeground} />
-            )}
-            <Text className="text-center text-xs font-extrabold text-primaryForeground">
-              {submitButtonLabel}
-            </Text>
-          </TouchableOpacity>
+          {/* Deferred draft ready pill OR Submit / Retry Button */}
+          {deferredSubmit && !sent && !result ? (
+            isDraftReady ? (
+              <View className="flex-row items-center gap-2 rounded-xl border border-success/35 bg-successSoft px-3.5 py-2.5">
+                <CheckCircle2 size={15} color={colors.success} />
+                <Text className="flex-1 text-xs font-bold text-success leading-4">
+                  {isVi
+                    ? skill === 'SPEAKING'
+                      ? 'Đã lưu bản thu âm — sẽ nộp cùng toàn bộ bài thi'
+                      : 'Đã soạn bài viết — sẽ nộp cùng toàn bộ bài thi'
+                    : skill === 'SPEAKING'
+                      ? 'Recording saved — will submit with the full exam'
+                      : 'Essay saved — will submit with the full exam'}
+                </Text>
+              </View>
+            ) : null
+          ) : (
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={submitDisabled}
+              activeOpacity={0.85}
+              onPress={() => {
+                showConfirm({
+                  title: t('courseExam.submitSkillTitle', {
+                    skill: skillLabel(skill, isVi),
+                  }),
+                  message: t('courseExam.submitSkillMsg'),
+                  confirmText: t('toeicExam.submitExamConfirm'),
+                  cancelText: t('toeicExam.continueExam'),
+                  variant: 'primary',
+                  onConfirm: async () => {
+                    await submit()
+                  },
+                })
+              }}
+              className={`flex-row items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3.5 ${
+                submitDisabled ? 'opacity-50' : ''
+              }`}
+            >
+              {busy || isPending ? (
+                <ActivityIndicator size="small" color={colors.primaryForeground} />
+              ) : (
+                <Send size={15} color={colors.primaryForeground} />
+              )}
+              <Text className="text-center text-xs font-extrabold text-primaryForeground">
+                {submitButtonLabel}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       ) : null}
 
