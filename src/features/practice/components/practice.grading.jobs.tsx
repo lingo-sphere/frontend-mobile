@@ -50,7 +50,7 @@ export function PracticeGradingJobs({ skill }: { skill: 'SPEAKING' | 'WRITING' }
   const rows = (query.data || []).filter((row) => row.status !== 'COMPLETED')
   if (!userId || (!rows.length && !query.error)) return null
 
-  const act = async (id: string, action: 'retry' | 'support') => {
+  const act = async (id: string, action: 'retry') => {
     setBusy(id)
     setError('')
     try {
@@ -145,21 +145,20 @@ export function PracticeGradingJobs({ skill }: { skill: 'SPEAKING' | 'WRITING' }
                   : `Checked ${row.completed_turns?.length || 0} turns; pending turn(s) ${row.pending_turns.join(', ')}. Final score is not ready yet.`}
               </Text>
             ) : null}
-            {failedRow && !supportActive ? (
+            {failedRow && row.support_status !== 'CLAIMED' ? (
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                {(['retry', 'support'] as const).map((action) => (
-                  <TouchableOpacity
-                    key={action}
-                    accessibilityRole="button"
-                    disabled={Boolean(busy)}
-                    onPress={() => void act(row.id, action)}
-                    style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.border, opacity: busy ? 0.5 : 1 }}
-                  >
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: colors.textPrimary }}>
-                      {action === 'retry' ? (vi ? 'Thử chấm lại' : 'Retry grading') : vi ? 'Nhờ giáo viên' : 'Ask a teacher'}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  disabled={Boolean(busy)}
+                  onPress={() => void act(row.id, 'retry')}
+                  style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.primarySoft, opacity: busy ? 0.5 : 1 }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                    {busy === row.id
+                      ? vi ? 'Đang gửi lại...' : 'Retrying...'
+                      : vi ? 'AI chấm lại' : 'Retry AI grading'}
+                  </Text>
+                </TouchableOpacity>
               </View>
             ) : null}
           </View>
