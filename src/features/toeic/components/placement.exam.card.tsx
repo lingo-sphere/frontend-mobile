@@ -12,6 +12,7 @@ import {
   ArrowRight,
   Layers,
   CheckCircle2,
+  Lock,
 } from 'lucide-react-native'
 import type { BackendToeicExam } from '@/features/toeic/schemas/exam.schema'
 import { useTheme } from '@/contexts/theme.context'
@@ -41,6 +42,8 @@ export function PlacementExamCard({
   const { t } = useTranslation()
   const { colors, isDark } = useTheme()
   const isFourSkills = isFourSkillsExam(exam)
+  const isBeingEdited = Boolean(exam.is_being_edited)
+  const canStart = ready && !isBeingEdited
 
   const accentColor = isFourSkills ? colors.ai : colors.primary
   const accentSoftBg = isFourSkills ? colors.aiSoft : colors.primarySoft
@@ -112,12 +115,32 @@ export function PlacementExamCard({
 
           <View
             className={`flex-row items-center gap-1 px-2.5 py-1 rounded-full border ${
-              ready ? 'bg-successSoft border-success/30' : 'bg-surfaceSubtle border-border'
+              isBeingEdited
+                ? 'bg-warningSoft border-warning/35'
+                : ready
+                  ? 'bg-successSoft border-success/30'
+                  : 'bg-surfaceSubtle border-border'
             }`}
           >
-            {ready ? <CheckCircle2 size={11} color={colors.success} /> : null}
-            <Text className={`text-[10px] font-bold ${ready ? 'text-success' : 'text-textTertiary'}`}>
-              {ready ? t('toeic.readyStatus') : t('toeic.updating')}
+            {isBeingEdited ? (
+              <Lock size={11} color={colors.warning} />
+            ) : ready ? (
+              <CheckCircle2 size={11} color={colors.success} />
+            ) : null}
+            <Text
+              className={`text-[10px] font-bold ${
+                isBeingEdited
+                  ? 'text-warning'
+                  : ready
+                    ? 'text-success'
+                    : 'text-textTertiary'
+              }`}
+            >
+              {isBeingEdited
+                ? t('toeic.beingEditedBadge')
+                : ready
+                  ? t('toeic.readyStatus')
+                  : t('toeic.updating')}
             </Text>
           </View>
         </View>
@@ -187,22 +210,31 @@ export function PlacementExamCard({
           </View>
         ) : null}
 
-        <View
-          className="w-full py-3.5 rounded-2xl flex-row items-center justify-center gap-2 shadow-xs"
-          style={{
-            backgroundColor: ready ? ctaBg : colors.surfaceSubtle,
-            borderWidth: ready ? 0 : 1,
-            borderColor: colors.border,
-          }}
-        >
-          <Text
-            className="text-sm font-black tracking-wide"
-            style={{ color: ready ? '#ffffff' : colors.textTertiary }}
+        {isBeingEdited ? (
+          <View className="w-full py-3 px-3.5 rounded-2xl bg-warningSoft border border-warning/35 flex-row items-center gap-2">
+            <Lock size={15} color={colors.warning} />
+            <Text className="flex-1 text-xs font-bold text-warning leading-4">
+              {t('toeic.beingEditedNotice')}
+            </Text>
+          </View>
+        ) : (
+          <View
+            className="w-full py-3.5 rounded-2xl flex-row items-center justify-center gap-2 shadow-xs"
+            style={{
+              backgroundColor: canStart ? ctaBg : colors.surfaceSubtle,
+              borderWidth: canStart ? 0 : 1,
+              borderColor: colors.border,
+            }}
           >
-            {ready ? t('toeic.startExamCta') : t('toeic.notAvailable')}
-          </Text>
-          {ready ? <ArrowRight size={16} color="#ffffff" /> : null}
-        </View>
+            <Text
+              className="text-sm font-black tracking-wide"
+              style={{ color: canStart ? '#ffffff' : colors.textTertiary }}
+            >
+              {canStart ? t('toeic.startExamCta') : t('toeic.notAvailable')}
+            </Text>
+            {canStart ? <ArrowRight size={16} color="#ffffff" /> : null}
+          </View>
+        )}
       </View>
     </TouchableOpacity>
   )

@@ -33,7 +33,7 @@ import { UserScoreEditModal } from '@/features/user/components/user.score.edit.m
 import { currentPlacementScores } from '@/features/toeic/lib/score.upgrade'
 import { getExamQuestionCount } from '@/features/toeic/lib/exam.question.parser'
 import { userService } from '@/features/user/services/user.service'
-import { showConfirm } from '@/components/ui/feedback/feedback.service'
+import { showConfirm, showToast } from '@/components/ui/feedback/feedback.service'
 
 function getQuestionCount(exam: BackendToeicExam): number {
   return getExamQuestionCount(exam as unknown as Record<string, unknown>)
@@ -147,6 +147,13 @@ export default function PlacementTestScreen() {
   }
 
   const handleStartExam = (exam: BackendToeicExam) => {
+    if (exam.is_being_edited) {
+      showToast({
+        type: 'warning',
+        message: t('toeic.beingEditedNotice'),
+      })
+      return
+    }
     const totalQ = getQuestionCount(exam)
     const durationMins = exam.duration_minutes
     showConfirm({

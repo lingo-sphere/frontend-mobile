@@ -545,6 +545,8 @@
     "participantsUnit": "participants",
     "enterTest": "Start Test",
     "notAvailable": "Unavailable",
+    "beingEditedBadge": "Being edited",
+    "beingEditedNotice": "This exam is not ready because it is currently being edited by an administrator. Please try again later.",
     "emptyTitle": "No matching exams found",
     "emptyDesc": "Try searching with different keywords or switch categories.",
     "examUpdatingTitle": "Exam being updated",

@@ -459,6 +459,16 @@ export default function CourseLearnScreen() {
         : Array.isArray(currentModule.post_mini_questions) && currentModule.post_mini_questions.length > 0,
     )
 
+    const learnEditLocks = (course as { test_edit_locks?: { all?: boolean; modules?: Record<string, boolean> } } | undefined)?.test_edit_locks
+    if (learnEditLocks?.all || (currentModule._id && learnEditLocks?.modules?.[currentModule._id])) {
+      showToast({
+        title: t('toeic.beingEditedBadge'),
+        message: t('toeic.beingEditedNotice'),
+        type: 'warning',
+      })
+      return
+    }
+
     if (!hasQuestions) {
       showToast({
         title: isChallenge ? t('courseDetail.challengeUpdatingTitle') : t('courseDetail.postMiniTestUpdatingTitle'),

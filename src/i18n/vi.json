@@ -545,6 +545,8 @@
     "participantsUnit": "người đã làm",
     "enterTest": "Vào thi",
     "notAvailable": "Chưa mở",
+    "beingEditedBadge": "Đang chỉnh sửa",
+    "beingEditedNotice": "Bài thi này chưa sẵn sàng vì đang được chỉnh sửa bởi quản trị viên. Vui lòng thử lại sau.",
     "emptyTitle": "Không tìm thấy đề thi phù hợp",
     "emptyDesc": "Thử tìm kiếm với từ khóa khác hoặc chuyển sang danh mục khác.",
     "examUpdatingTitle": "Đề thi đang cập nhật",

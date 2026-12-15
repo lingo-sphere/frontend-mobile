@@ -784,6 +784,15 @@ export default function CourseDetailScreen() {
               const hasFinalQuestions = Boolean(
                 Array.isArray(course?.final_test_questions) && course.final_test_questions.length > 0
               )
+              const editLocks = (course as { test_edit_locks?: { all?: boolean; final?: boolean } } | undefined)?.test_edit_locks
+              if (editLocks?.all || editLocks?.final) {
+                showToast({
+                  title: t('toeic.beingEditedBadge'),
+                  message: t('toeic.beingEditedNotice'),
+                  type: 'warning',
+                })
+                return
+              }
               if (!hasFinalQuestions) {
                 showToast({
                   title: t('courseDetail.examUpdatingTitle'),
@@ -1106,6 +1115,15 @@ export default function CourseDetailScreen() {
                         const hasChallengeQuestions = Boolean(
                           Array.isArray(module.challenge_questions) && module.challenge_questions.length > 0
                         )
+                        const modEditLocks = (course as { test_edit_locks?: { all?: boolean; modules?: Record<string, boolean> } } | undefined)?.test_edit_locks
+                        if (modEditLocks?.all || modEditLocks?.modules?.[modKey]) {
+                          showToast({
+                            title: t('toeic.beingEditedBadge'),
+                            message: t('toeic.beingEditedNotice'),
+                            type: 'warning',
+                          })
+                          return
+                        }
                         if (!hasChallengeQuestions) {
                           showToast({
                             title: t('courseDetail.challengeUpdatingTitle'),
