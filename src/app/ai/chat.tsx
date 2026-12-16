@@ -37,7 +37,7 @@ import type { AiChatMessage } from '@/features/ai-learning/services/ai.service'
 import { MarkdownText } from '@/components/ui/markdown/markdown.text'
 
 export default function AiTutorChatScreen() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const suggestedPrompts = useMemo(
@@ -164,8 +164,10 @@ export default function AiTutorChatScreen() {
           ) : (
             <View className="flex-row items-center gap-1 bg-primarySoft px-2.5 py-1.5 rounded-full border border-primary/20">
               <Zap size={12} color={theme.colors.primary} />
-              <Text className="text-xs font-bold text-primary">
-                {t('aiScreen.quotaRemaining', { count: remainingQuota })}
+              <Text className="text-xs font-bold text-primary" style={{ fontVariant: ['tabular-nums'] }}>
+                {i18n.language === 'en'
+                  ? `${Math.max(0, remainingQuota)}/${quotaData?.chat?.limit ?? 5} left today`
+                  : `Còn ${Math.max(0, remainingQuota)}/${quotaData?.chat?.limit ?? 5} lượt hôm nay`}
               </Text>
             </View>
           )}

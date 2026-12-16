@@ -18,7 +18,9 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  BackHandler,
 } from 'react-native'
+import { usePreventRemove } from 'expo-router'
 import { Image } from 'expo-image'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
 import {
@@ -153,9 +155,24 @@ export function GrammarWorkspace({
     [currentAnswer, currentQuestion?.ordering_items],
   )
   const [showExitModal, setShowExitModal] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const repeatExit = useRef<(() => void) | null>(null)
   const [exitError, setExitError] = useState('')
   const completed = useRef(false)
   const setPaused = state.setPaused
+  usePreventRemove(!leaving && !state.result, ({ repeat }) => {
+    repeatExit.current = repeat
+    setShowExitModal(true)
+  })
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (state.result || leaving) return false
+      repeatExit.current = null
+      setShowExitModal(true)
+      return true
+    })
+    return () => sub.remove()
+  }, [state.result, leaving])
   useEffect(() => {
     setPaused(showExitModal)
   }, [showExitModal, setPaused])
@@ -183,8 +200,13 @@ export function GrammarWorkspace({
   const leave = async () => {
     try {
       await state.exit()
-      onClose()
+      setLeaving(true)
+      const repeat = repeatExit.current
+      repeatExit.current = null
+      if (repeat) repeat()
+      else onClose()
     } catch {
+      repeatExit.current = null
       setExitError(t('grammarPractice.saveProgressError'))
       setShowExitModal(false)
     }
@@ -261,7 +283,10 @@ export function GrammarWorkspace({
           </View>
 
           <TouchableOpacity
-            onPress={() => setShowExitModal(true)}
+            onPress={() => {
+              repeatExit.current = null
+              setShowExitModal(true)
+            }}
             hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={isVi ? 'Thoát bài tập' : 'Exit exercise'}
@@ -694,7 +719,10 @@ export function GrammarWorkspace({
       <GrammarExitModal
         visible={showExitModal}
         exitLabel={exitLabel}
-        onClose={() => setShowExitModal(false)}
+        onClose={() => {
+          repeatExit.current = null
+          setShowExitModal(false)
+        }}
         onConfirmExit={() => {
           setShowExitModal(false)
           void leave()

@@ -1,5 +1,5 @@
-// Modal đóng gói các từ vựng đã chọn từ Sổ tay vào Bộ thẻ Flashcard (Min 5 từ, Max 100 từ)
-import { useRef, useState } from 'react'
+// Modal thêm từ vựng từ Sổ tay vào Bộ thẻ có sẵn (≥ 1 từ, tự kiểm tra trùng & khóa bộ thẻ) hoặc tạo Bộ thẻ mới (5–100 từ)
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   View,
   Text,
@@ -26,6 +26,9 @@ import {
   Share2,
   CheckCircle2,
   Play,
+  GitFork,
+  ShieldCheck,
+  Users,
 } from 'lucide-react-native'
 import { theme } from '@/styles/theme'
 import { AppModal } from '@/components/ui/modal/app.modal'
@@ -42,6 +45,7 @@ import {
   vocabularyService,
   type SavedMeaningItem,
   type Deck,
+  type PackageDeckCheckItem,
 } from '@/features/vocabulary/services/vocabulary.service'
 
 export const MIN_DECK_WORDS = 5
@@ -70,14 +74,25 @@ export function AddSavedWordsToDeckModal({
   const queryClient = useQueryClient()
   const activeOpRef = useRef<{ fingerprint: string; operationId: string } | null>(null)
 
-  const [mode, setMode] = useState<'create' | 'existing'>('create')
-  const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null)
+  const selectedCount = selectedWords.length
+  const [mode, setMode] = useState<'create' | 'existing'>(
+    selectedCount < MIN_DECK_WORDS && existingDecks.length > 0 ? 'existing' : 'create',
+  )
+  const [selectedDeckIds, setSelectedDeckIds] = useState<string[]>([])
+  const [checkNonce, setCheckNonce] = useState(0)
   const [deckName, setDeckName] = useState('')
   const [deckDescription, setDeckDescription] = useState('')
   const [targetBand, setTargetBand] = useState('500-650')
   const [visibility, setVisibility] = useState<'PRIVATE' | 'PUBLIC'>('PRIVATE')
   const [removeAfterAdd, setRemoveAfterAdd] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isCheckingDecks, setIsCheckingDecks] = useState(false)
+  const [checkedDecks, setCheckedDecks] = useState<PackageDeckCheckItem[] | null>(null)
+  const [serverQuota, setServerQuota] = useState<{
+    is_premium: boolean
+    owned_count: number
+    owned_limit: number | null
+  } | null>(null)
   const [createdSuccess, setCreatedSuccess] = useState<{
     deckId: string
     deckName: string
@@ -85,43 +100,157 @@ export function AddSavedWordsToDeckModal({
     removedIds: string[]
   } | null>(null)
 
-  const selectedCount = selectedWords.length
-  const isMinSatisfied = selectedCount >= MIN_DECK_WORDS
-  const isMaxSatisfied = selectedCount <= MAX_DECK_WORDS
-
-  const editableDecks = existingDecks.filter(
-    (d) => (d.creator_type || 'USER').toUpperCase() !== 'SYSTEM',
+  const wordsPayload = useMemo(
+    () =>
+      selectedWords.map((word) => ({
+        lexical_item_id: word.lexical_item_id,
+        meaning_index: word.meaning_index,
+      })),
+    [selectedWords],
   )
+  const wordsFingerprint = useMemo(() => JSON.stringify(wordsPayload), [wordsPayload])
+
+  useEffect(() => {
+    if (!visible) return
+    if (selectedCount < MIN_DECK_WORDS && existingDecks.length > 0) {
+      setMode('existing')
+    } else if (existingDecks.length === 0) {
+      setMode('create')
+    }
+  }, [visible, selectedCount, existingDecks.length])
+
+  useEffect(() => {
+    if (!visible || wordsPayload.length === 0) {
+      setCheckedDecks(null)
+      return
+    }
+    let cancelled = false
+    setIsCheckingDecks(true)
+    vocabularyService
+      .checkPackageDecks(wordsPayload)
+      .then((res) => {
+        if (cancelled) return
+        setCheckedDecks(res.decks || [])
+        if (res.quota) {
+          setServerQuota({
+            is_premium: res.quota.is_premium,
+            owned_count: res.quota.owned_count,
+            owned_limit: res.quota.owned_limit,
+          })
+        }
+        setSelectedDeckIds((prev) =>
+          prev.filter((id) => (res.decks || []).some((d) => d.deck_id === id && !d.locked)),
+        )
+      })
+      .catch(() => {
+        if (!cancelled) setCheckedDecks(null)
+      })
+      .finally(() => {
+        if (!cancelled) setIsCheckingDecks(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [visible, wordsFingerprint, wordsPayload, checkNonce])
+
+  const isMinCreateSatisfied = selectedCount >= MIN_DECK_WORDS
+  const isMaxSatisfied = selectedCount >= 1 && selectedCount <= MAX_DECK_WORDS
+
   const authUser = useAuthStore((state) => state.user)
   const { data: freeDeckLimits } = useFreeDeckLimitsQuery()
-  const ownedDecksLimit = freeDeckLimits?.free_owned_decks_limit ?? FREE_MAX_OWNED_DECKS
-  const isVipUser = isVocabularyVipUser(authUser)
-  const ownedDecksCount = existingDecks.filter((d) => isDeckOwnedByUser(d, userId)).length
+  const ownedDecksLimit =
+    serverQuota?.owned_limit ?? freeDeckLimits?.free_owned_decks_limit ?? FREE_MAX_OWNED_DECKS
+  const isVipUser = serverQuota ? serverQuota.is_premium : isVocabularyVipUser(authUser)
+  const ownedDecksCount =
+    serverQuota?.owned_count ?? existingDecks.filter((d) => isDeckOwnedByUser(d, userId)).length
   const isCreateLimitReached = !isVipUser && ownedDecksCount >= ownedDecksLimit
+  const remainingOwnedSlots = isVipUser
+    ? Number.POSITIVE_INFINITY
+    : Math.max(0, ownedDecksLimit - ownedDecksCount)
 
-  const targetExistingDeck = editableDecks.find((d) => (d._id || d.id) === selectedDeckId)
-  const currentDeckCount = targetExistingDeck?.card_count || 0
-  const isExistingDeckOverflow =
-    mode === 'existing' && targetExistingDeck && currentDeckCount + selectedCount > MAX_DECK_WORDS
-  const isForkCreateBlocked =
-    mode === 'existing' &&
-    Boolean(targetExistingDeck) &&
-    !isDeckOwnedByUser(targetExistingDeck!, userId) &&
-    isCreateLimitReached
+  const displayDecks = useMemo<PackageDeckCheckItem[]>(() => {
+    if (checkedDecks) return checkedDecks
+    return existingDecks.map((d) => {
+      const deckId = d._id || d.id || ''
+      const creatorType: 'USER' | 'SYSTEM' =
+        (d.creator_type || 'USER').toUpperCase() === 'SYSTEM' ? 'SYSTEM' : 'USER'
+      const isOwner = isDeckOwnedByUser(d, userId)
+      const count = d.card_count || 0
+      const remainingSlots = Math.max(0, MAX_DECK_WORDS - count)
+      let lockReason: PackageDeckCheckItem['lock_reason'] = null
+      if (count >= MAX_DECK_WORDS) lockReason = 'DECK_FULL'
+      else if (count + selectedCount > MAX_DECK_WORDS) lockReason = 'DECK_OVERFLOW'
+      else if (!isOwner && isCreateLimitReached) lockReason = 'FREE_FORK_LIMIT'
+      return {
+        deck_id: deckId,
+        name: d.name,
+        name_vi: d.name_vi || undefined,
+        creator_type: creatorType,
+        is_owner: isOwner,
+        requires_fork: !isOwner,
+        card_count: count,
+        max_cards: MAX_DECK_WORDS,
+        remaining_slots: remainingSlots,
+        existing_count: 0,
+        new_count: selectedCount,
+        existing_keys: [],
+        locked: lockReason !== null,
+        lock_reason: lockReason,
+      }
+    })
+  }, [checkedDecks, existingDecks, userId, selectedCount, isCreateLimitReached])
+
+  const selectedExistingDecks = useMemo(
+    () => displayDecks.filter((d) => selectedDeckIds.includes(d.deck_id) && !d.locked),
+    [displayDecks, selectedDeckIds],
+  )
+  const selectedForkCount = useMemo(
+    () => selectedExistingDecks.filter((d) => d.requires_fork).length,
+    [selectedExistingDecks],
+  )
+  const totalNewAddsAcrossDecks = useMemo(
+    () => selectedExistingDecks.reduce((sum, d) => sum + d.new_count, 0),
+    [selectedExistingDecks],
+  )
+  const isForkSlotExhaustedBySelection =
+    !isVipUser &&
+    selectedForkCount >= remainingOwnedSlots &&
+    displayDecks.some(
+      (d) => !d.locked && d.requires_fork && !selectedDeckIds.includes(d.deck_id),
+    )
+
+  const handleToggleDeck = (deck: PackageDeckCheckItem) => {
+    if (!deck.deck_id || deck.locked) return
+    setSelectedDeckIds((prev) => {
+      if (prev.includes(deck.deck_id)) {
+        return prev.filter((id) => id !== deck.deck_id)
+      }
+      if (deck.requires_fork && !isVipUser) {
+        const currentForks = displayDecks.filter(
+          (d) => prev.includes(d.deck_id) && d.requires_fork,
+        ).length
+        if (currentForks >= remainingOwnedSlots) {
+          return prev
+        }
+      }
+      return [...prev, deck.deck_id]
+    })
+  }
 
   const canSubmit =
     !isSubmitting &&
-    isMinSatisfied &&
     isMaxSatisfied &&
     (mode === 'create'
-      ? deckName.trim().length > 0 && !isCreateLimitReached
-      : Boolean(selectedDeckId) && !isExistingDeckOverflow && !isForkCreateBlocked)
+      ? isMinCreateSatisfied && deckName.trim().length > 0 && !isCreateLimitReached
+      : !isCheckingDecks &&
+        selectedExistingDecks.length > 0 &&
+        (isVipUser || selectedForkCount <= remainingOwnedSlots))
 
   const handleClose = () => {
     if (isSubmitting) return
     setDeckName('')
     setDeckDescription('')
-    setSelectedDeckId(null)
+    setSelectedDeckIds([])
     setMode('create')
     setVisibility('PRIVATE')
     setCreatedSuccess(null)
@@ -142,13 +271,14 @@ export function AddSavedWordsToDeckModal({
   const handleSubmit = async () => {
     if (!canSubmit) return
 
+    const sortedDeckIds = [...selectedDeckIds].sort()
     const sortedWordKeys = selectedWords
       .map((w) => `${w.lexical_item_id}:${w.meaning_index}`)
       .sort()
       .join(',')
     const fingerprint = JSON.stringify({
       mode,
-      deckId: selectedDeckId || '',
+      deckIds: mode === 'existing' ? sortedDeckIds : [],
       deckName: deckName.trim(),
       visibility,
       removeAfterAdd,
@@ -178,7 +308,8 @@ export function AddSavedWordsToDeckModal({
 
       const res = await vocabularyService.packageSavedWords({
         operation_id: operationId,
-        ...(mode === 'existing' && selectedDeckId ? { deck_id: selectedDeckId } : {}),
+        ...(mode === 'existing' && sortedDeckIds.length === 1 ? { deck_id: sortedDeckIds[0] } : {}),
+        ...(mode === 'existing' && sortedDeckIds.length > 0 ? { deck_ids: sortedDeckIds } : {}),
         ...(mode === 'create'
           ? {
               name: deckName.trim(),
@@ -204,7 +335,7 @@ export function AddSavedWordsToDeckModal({
         remove_after_add: removeAfterAdd,
       })
 
-      const targetDeckId = res.deck_id || selectedDeckId || ''
+      const targetDeckId = res.deck_id || sortedDeckIds[0] || ''
       const removedIds =
         Array.isArray(res.removed_ids) && res.removed_ids.length > 0
           ? res.removed_ids
@@ -221,15 +352,57 @@ export function AddSavedWordsToDeckModal({
       if (mode === 'create' && targetDeckId) {
         setCreatedSuccess({
           deckId: targetDeckId,
-          deckName: res.deck_name || deckName.trim(),
+          deckName: res.deck_name || res.name || deckName.trim(),
           visibility,
           removedIds,
         })
       } else {
+        const targetDecksCount = res.target_decks_count ?? selectedExistingDecks.length
+        const addedCount = res.added_count ?? totalNewAddsAcrossDecks
+        const skippedCount = res.skipped_count ?? 0
+        const forkedCount = res.forked_count ?? (res.forked ? 1 : 0)
+        const forkNote =
+          forkedCount > 0
+            ? isEn
+              ? forkedCount > 1
+                ? `, forked ${forkedCount} personal copies`
+                : ' (forked to personal copy)'
+              : forkedCount > 1
+                ? `, tách ${forkedCount} bản sao cá nhân`
+                : ' (đã tách bản sao cá nhân)'
+            : ''
+        const skippedNote =
+          skippedCount > 0
+            ? isEn
+              ? `, skipped ${skippedCount} duplicate(s)`
+              : `, bỏ qua ${skippedCount} lượt trùng`
+            : ''
+        showToast({
+          type: 'success',
+          title:
+            targetDecksCount > 1
+              ? isEn
+                ? `Added to ${targetDecksCount} Decks`
+                : `Đã thêm vào ${targetDecksCount} bộ thẻ`
+              : isEn
+                ? 'Added to Deck'
+                : 'Đã thêm vào bộ thẻ',
+          message:
+            targetDecksCount > 1
+              ? isEn
+                ? `Added +${addedCount} new cards across ${targetDecksCount} decks${forkNote}${skippedNote}.`
+                : `Đã thêm tổng +${addedCount} lượt thẻ mới vào ${targetDecksCount} bộ thẻ${forkNote}${skippedNote}.`
+              : isEn
+                ? `Added ${addedCount} new word(s)${forkNote}${skippedNote}.`
+                : `Đã thêm ${addedCount} từ mới${forkNote}${skippedNote}.`,
+        })
         onSuccess(removedIds)
         handleClose()
       }
     } catch (err) {
+      if (mode === 'existing') {
+        setCheckNonce((n) => n + 1)
+      }
       const quotaErr = extractDeckQuotaError(err)
       if (quotaErr) {
         showConfirm({
@@ -237,8 +410,8 @@ export function AddSavedWordsToDeckModal({
           message:
             quotaErr.message ||
             (isEn
-              ? `Free plan allows creating up to ${FREE_MAX_OWNED_DECKS} personal decks. Upgrade to VIP for unlimited decks!`
-              : `Gói Miễn phí chỉ tạo tối đa ${FREE_MAX_OWNED_DECKS} bộ thẻ cá nhân. Vui lòng nâng cấp VIP để tạo không giới hạn!`),
+              ? `Free plan allows creating up to ${ownedDecksLimit} personal decks. Upgrade to VIP for unlimited decks!`
+              : `Gói Miễn phí chỉ tạo tối đa ${ownedDecksLimit} bộ thẻ cá nhân. Vui lòng nâng cấp VIP để tạo không giới hạn!`),
           confirmText: isEn ? 'Upgrade VIP' : 'Nâng cấp VIP',
           cancelText: isEn ? 'Later' : 'Để sau',
           variant: 'primary',
@@ -252,14 +425,43 @@ export function AddSavedWordsToDeckModal({
       showToast({
         title: isEn ? 'Error' : 'Lỗi',
         message:
-          isEn
-            ? 'Failed to add words to deck. Please try again.'
-            : 'Thêm từ vào bộ thẻ thất bại. Vui lòng thử lại!',
+          err instanceof Error && err.message
+            ? err.message
+            : isEn
+              ? 'Failed to add words to deck. Please try again.'
+              : 'Thêm từ vào bộ thẻ thất bại. Vui lòng thử lại!',
         type: 'error',
       })
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  const renderLockText = (deck: PackageDeckCheckItem, isDynamicForkQuotaLocked: boolean) => {
+    if (isDynamicForkQuotaLocked) {
+      return isEn
+        ? `Free fork slots used (${selectedForkCount}/${remainingOwnedSlots})`
+        : `Hết slot tách Free (${selectedForkCount}/${remainingOwnedSlots})`
+    }
+    if (!deck.lock_reason) return null
+    if (deck.lock_reason === 'ALL_DUPLICATE') {
+      return selectedCount === 1
+        ? isEn
+          ? 'Already in deck'
+          : 'Đã có từ này'
+        : isEn
+          ? `All ${selectedCount} already in deck`
+          : `Đã có đủ ${selectedCount}/${selectedCount} từ`
+    }
+    if (deck.lock_reason === 'DECK_FULL') {
+      return isEn ? `Full (${MAX_DECK_WORDS}/${MAX_DECK_WORDS})` : `Đã đầy ${MAX_DECK_WORDS}/${MAX_DECK_WORDS}`
+    }
+    if (deck.lock_reason === 'DECK_OVERFLOW') {
+      return isEn
+        ? `${deck.remaining_slots} left (need ${deck.new_count})`
+        : `Còn ${deck.remaining_slots} chỗ (cần ${deck.new_count})`
+    }
+    return isEn ? 'Free personal deck limit reached' : 'Hết slot tạo bộ thẻ Free'
   }
 
   const renderFooter = () => {
@@ -300,9 +502,25 @@ export function AddSavedWordsToDeckModal({
                     ? isEn
                       ? `Create & Add (${selectedCount})`
                       : `Tạo & Thêm (${selectedCount})`
-                    : isEn
-                    ? `Add (${selectedCount})`
-                    : `Thêm (${selectedCount})`}
+                    : selectedExistingDecks.length === 0
+                      ? isEn
+                        ? 'Select Deck(s)'
+                        : 'Chọn bộ thẻ'
+                      : selectedExistingDecks.length === 1
+                        ? selectedExistingDecks[0].requires_fork
+                          ? isEn
+                            ? `Fork & Add (${selectedExistingDecks[0].new_count})`
+                            : `Tách & Thêm (${selectedExistingDecks[0].new_count})`
+                          : isEn
+                            ? `Add (${selectedExistingDecks[0].new_count})`
+                            : `Thêm (${selectedExistingDecks[0].new_count})`
+                        : selectedForkCount > 0
+                          ? isEn
+                            ? `Fork & Add (${selectedExistingDecks.length})`
+                            : `Tách & Thêm (${selectedExistingDecks.length} bộ)`
+                          : isEn
+                            ? `Add to ${selectedExistingDecks.length} Decks`
+                            : `Thêm vào ${selectedExistingDecks.length} bộ`}
                 </Text>
               </>
             )}
@@ -322,15 +540,15 @@ export function AddSavedWordsToDeckModal({
             ? '🎉 Deck is Ready!'
             : '🎉 Bộ thẻ đã sẵn sàng!'
           : isEn
-          ? 'Package into Flashcards'
-          : 'Đóng gói vào Bộ thẻ Flashcard'
+            ? 'Add to Flashcards'
+            : 'Thêm vào Bộ thẻ Flashcard'
       }
       subtitle={
         createdSuccess
           ? undefined
           : isEn
-          ? `Min ${MIN_DECK_WORDS} - Max ${MAX_DECK_WORDS} words per deck`
-          : `Tối thiểu ${MIN_DECK_WORDS} từ, tối đa ${MAX_DECK_WORDS} từ`
+            ? `Existing deck: 1+ words · New deck: ${MIN_DECK_WORDS}–${MAX_DECK_WORDS} words`
+            : `Bộ có sẵn: từ 1 từ · Tạo bộ mới: ${MIN_DECK_WORDS}–${MAX_DECK_WORDS} từ`
       }
       footer={renderFooter()}
       maxWidth={460}
@@ -363,16 +581,15 @@ export function AddSavedWordsToDeckModal({
                     ? 'Public Deck'
                     : 'Chế độ Công khai (Public)'
                   : isEn
-                  ? 'Private Deck'
-                  : 'Chế độ Riêng tư (Private)'}
+                    ? 'Private Deck'
+                    : 'Chế độ Riêng tư (Private)'}
               </Text>
             </View>
           </View>
 
-          {/* Chia sẻ bộ thẻ */}
           <View className="w-full bg-surfaceSubtle p-3.5 rounded-2xl border border-border/80 gap-2">
             <View className="flex-row items-center justify-between">
-              <Text className="text-xs font-bold text-textPrimary flex-row items-center">
+              <Text className="text-xs font-bold text-textPrimary">
                 {isEn ? 'Share Deck' : 'Chia sẻ bộ thẻ'}
               </Text>
               <Text className="text-[10px] text-textTertiary">
@@ -381,8 +598,8 @@ export function AddSavedWordsToDeckModal({
                     ? 'Anyone can study'
                     : 'Mọi người đều có thể học'
                   : isEn
-                  ? 'Only you can study'
-                  : 'Chỉ bạn có thể học'}
+                    ? 'Only you can study'
+                    : 'Chỉ bạn có thể học'}
               </Text>
             </View>
             <TouchableOpacity
@@ -397,7 +614,6 @@ export function AddSavedWordsToDeckModal({
             </TouchableOpacity>
           </View>
 
-          {/* Action buttons */}
           <View className="w-full flex-row gap-2.5 pt-2">
             <TouchableOpacity
               className="flex-1 py-3 rounded-2xl bg-surfaceSubtle border border-border/80 items-center justify-center"
@@ -427,43 +643,57 @@ export function AddSavedWordsToDeckModal({
           </View>
         </View>
       ) : (
-        <ScrollView showsVerticalScrollIndicator={false} className="gap-3.5">
-          {/* Banner SRS Chunking */}
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
           <View className="bg-primarySoft/60 border border-primary/20 rounded-2xl p-3 flex-row items-start gap-2.5">
             <Sparkles size={16} color={theme.colors.primary} style={{ marginTop: 2 }} />
             <View className="flex-1">
               <Text className="text-xs font-bold text-primary">
-                {isEn ? 'Effective Chunking (SRS Method)' : 'Quy tắc bộ thẻ hiệu quả (SRS Chunking):'}
+                {isEn ? 'Deck Packaging Rules:' : 'Quy tắc thêm & đóng gói bộ thẻ:'}
               </Text>
               <Text className="text-[11px] text-textSecondary mt-0.5 leading-4">
                 {isEn
-                  ? `Each deck requires min ${MIN_DECK_WORDS} and max ${MAX_DECK_WORDS} words to optimize memory retention without cognitive overload.`
-                  : `Mỗi bộ thẻ cần tối thiểu ${MIN_DECK_WORDS} từ và tối đa ${MAX_DECK_WORDS} từ để tối ưu khả năng ghi nhớ dài hạn mà không gây quá tải.`}
+                  ? `New decks need ${MIN_DECK_WORDS}–${MAX_DECK_WORDS} words. Existing decks support selecting one or multiple decks at once from 1 word (max ${MAX_DECK_WORDS} cards/deck; duplicates are locked).`
+                  : `Tạo bộ mới cần ${MIN_DECK_WORDS}–${MAX_DECK_WORDS} từ. Thêm vào bộ có sẵn hỗ trợ chọn 1 hoặc nhiều bộ cùng lúc từ 1 từ (tối đa ${MAX_DECK_WORDS} thẻ/bộ, tự khóa nếu đã trùng).`}
               </Text>
             </View>
           </View>
 
-          {/* Cảnh báo thiếu từ */}
-          {!isMinSatisfied && (
-            <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 flex-row items-center gap-2">
-              <AlertCircle size={15} color="#d97706" />
-              <Text className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 flex-1">
-                {isEn
-                  ? `Select at least ${MIN_DECK_WORDS} words (currently ${selectedCount}/${MIN_DECK_WORDS}).`
-                  : `Cần chọn ít nhất ${MIN_DECK_WORDS} từ để tạo bộ thẻ (hiện tại: ${selectedCount}/${MIN_DECK_WORDS}).`}
-              </Text>
+          {mode === 'create' && !isMinCreateSatisfied ? (
+            <View className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 flex-row items-center justify-between gap-2">
+              <View className="flex-row items-center gap-2 flex-1">
+                <AlertCircle size={15} color="#d97706" />
+                <Text className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 flex-1">
+                  {isEn
+                    ? `New deck needs at least ${MIN_DECK_WORDS} words (${selectedCount}/${MIN_DECK_WORDS}). Switch to Existing Deck to add immediately.`
+                    : `Tạo bộ mới cần ít nhất ${MIN_DECK_WORDS} từ (${selectedCount}/${MIN_DECK_WORDS}). Hãy chuyển sang tab "Bộ thẻ có sẵn" để thêm ngay.`}
+                </Text>
+              </View>
+              {displayDecks.length > 0 ? (
+                <TouchableOpacity
+                  onPress={() => setMode('existing')}
+                  className="bg-amber-500 px-2.5 py-1 rounded-lg shrink-0"
+                  activeOpacity={0.8}
+                >
+                  <Text className="text-[10px] font-black text-white">{isEn ? 'Existing' : 'Bộ có sẵn'}</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
-          )}
+          ) : null}
 
-          {/* Cảnh báo giới hạn tạo bộ thẻ gói Free */}
-          {isCreateLimitReached && (mode === 'create' || isForkCreateBlocked) ? (
+          {(isCreateLimitReached &&
+            (mode === 'create' || displayDecks.some((d) => d.lock_reason === 'FREE_FORK_LIMIT'))) ||
+          (mode === 'existing' && isForkSlotExhaustedBySelection) ? (
             <View className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 flex-row items-center justify-between gap-2">
               <View className="flex-row items-start gap-2 flex-1">
                 <AlertCircle size={15} color="#d97706" style={{ marginTop: 1 }} />
                 <Text className="text-[11px] font-semibold text-amber-800 dark:text-amber-300 flex-1 leading-4">
-                  {isEn
-                    ? `Free plan allows max ${ownedDecksLimit} personal decks (${ownedDecksCount}/${ownedDecksLimit}). Upgrade to VIP for unlimited decks.`
-                    : `Gói Miễn phí tạo tối đa ${ownedDecksLimit} bộ thẻ cá nhân (${ownedDecksCount}/${ownedDecksLimit}). Nâng cấp VIP để tạo không giới hạn.`}
+                  {isCreateLimitReached
+                    ? isEn
+                      ? `Free plan allows max ${ownedDecksLimit} personal decks (${ownedDecksCount}/${ownedDecksLimit}). Upgrade to VIP for unlimited decks.`
+                      : `Gói Miễn phí tạo tối đa ${ownedDecksLimit} bộ thẻ cá nhân (${ownedDecksCount}/${ownedDecksLimit}). Nâng cấp VIP để tạo & tách bản sao không giới hạn.`
+                    : isEn
+                      ? `Used all ${selectedForkCount}/${remainingOwnedSlots} remaining Free fork slots. Deselect a community/system deck or upgrade to VIP.`
+                      : `Đã dùng hết ${selectedForkCount}/${remainingOwnedSlots} slot tách bản sao cá nhân còn lại của gói Miễn phí. Bỏ chọn 1 bộ hoặc nâng cấp VIP.`}
                 </Text>
               </View>
               <TouchableOpacity
@@ -481,25 +711,7 @@ export function AddSavedWordsToDeckModal({
             </View>
           ) : null}
 
-          {/* Mode Switcher */}
           <View className="flex-row bg-surfaceSubtle p-1 rounded-2xl border border-border/80">
-            <TouchableOpacity
-              className={`flex-1 flex-row items-center justify-center py-2 rounded-xl gap-1.5 ${
-                mode === 'create' ? 'bg-surface shadow-xs border border-border/60' : ''
-              }`}
-              onPress={() => setMode('create')}
-              activeOpacity={0.7}
-            >
-              <Plus size={14} color={mode === 'create' ? theme.colors.primary : theme.colors.textTertiary} />
-              <Text
-                className={`text-xs font-bold ${
-                  mode === 'create' ? 'text-primary' : 'text-textTertiary'
-                }`}
-              >
-                {isEn ? 'Create New Deck' : 'Tạo bộ thẻ mới'}
-              </Text>
-            </TouchableOpacity>
-
             <TouchableOpacity
               className={`flex-1 flex-row items-center justify-center py-2 rounded-xl gap-1.5 ${
                 mode === 'existing' ? 'bg-surface shadow-xs border border-border/60' : ''
@@ -513,12 +725,28 @@ export function AddSavedWordsToDeckModal({
                   mode === 'existing' ? 'text-primary' : 'text-textTertiary'
                 }`}
               >
-                {isEn ? 'Existing Deck' : 'Bộ thẻ có sẵn'}
+                {isEn ? `Existing (${displayDecks.length})` : `Bộ có sẵn (${displayDecks.length})`}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              className={`flex-1 flex-row items-center justify-center py-2 rounded-xl gap-1.5 ${
+                mode === 'create' ? 'bg-surface shadow-xs border border-border/60' : ''
+              }`}
+              onPress={() => setMode('create')}
+              activeOpacity={0.7}
+            >
+              <Plus size={14} color={mode === 'create' ? theme.colors.primary : theme.colors.textTertiary} />
+              <Text
+                className={`text-xs font-bold ${
+                  mode === 'create' ? 'text-primary' : 'text-textTertiary'
+                }`}
+              >
+                {isEn ? 'Create New' : 'Tạo bộ mới'}
               </Text>
             </TouchableOpacity>
           </View>
 
-          {/* Mode 1: Create New Deck Form */}
           {mode === 'create' ? (
             <View className="gap-3 bg-surface p-3.5 rounded-2xl border border-border/80">
               <View>
@@ -553,7 +781,6 @@ export function AddSavedWordsToDeckModal({
                 />
               </View>
 
-              {/* Target Band */}
               <View>
                 <Text className="text-xs font-bold text-textPrimary mb-1">
                   {isEn ? 'Target Band' : 'Mục tiêu điểm số (Target Band)'}
@@ -582,7 +809,6 @@ export function AddSavedWordsToDeckModal({
                 </View>
               </View>
 
-              {/* Privacy */}
               <View>
                 <Text className="text-xs font-bold text-textPrimary mb-1.5">
                   {isEn ? 'Privacy' : 'Quyền riêng tư (Mặc định: Riêng tư)'}
@@ -637,67 +863,178 @@ export function AddSavedWordsToDeckModal({
               </View>
             </View>
           ) : (
-            /* Mode 2: Existing Decks List (loại trừ bộ thẻ hệ thống vượt ngưỡng 30 thẻ) */
             <View className="gap-2">
-              {editableDecks.length > 0 ? (
-                editableDecks.map((deck, idx) => {
-                  const deckId = deck._id || deck.id || ''
-                  const isSelected = selectedDeckId === deckId
-                  const count = deck.card_count || 0
-                  const isFull = count >= MAX_DECK_WORDS
-                  const wouldOverflow = count + selectedCount > MAX_DECK_WORDS
+              {isCheckingDecks ? (
+                <View className="bg-surfaceSubtle p-5 rounded-2xl border border-border/80 flex-row items-center justify-center gap-2">
+                  <ActivityIndicator size="small" color={theme.colors.primary} />
+                  <Text className="text-xs text-textSecondary">
+                    {isEn ? 'Checking duplicates in your decks...' : 'Đang kiểm tra từ trùng lặp trong các bộ thẻ...'}
+                  </Text>
+                </View>
+              ) : displayDecks.length > 0 ? (
+                <>
+                  <View className="flex-row items-center justify-between px-0.5">
+                    <Text className="text-[11px] text-textSecondary">
+                      {isEn ? 'Select one or multiple decks at once' : 'Có thể chọn 1 hoặc nhiều bộ thẻ cùng lúc'}
+                    </Text>
+                    {selectedExistingDecks.length > 0 ? (
+                      <TouchableOpacity onPress={() => setSelectedDeckIds([])} activeOpacity={0.7}>
+                        <Text className="text-[11px] font-bold text-rose-500">
+                          {isEn
+                            ? `Clear (${selectedExistingDecks.length})`
+                            : `Bỏ chọn (${selectedExistingDecks.length})`}
+                        </Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
 
-                  return (
-                    <TouchableOpacity
-                      key={deckId || idx}
-                      disabled={isFull || wouldOverflow || !deckId}
-                      onPress={() => setSelectedDeckId(deckId)}
-                      className={`flex-row items-center justify-between p-3 rounded-2xl border ${
-                        isSelected
-                          ? 'bg-primarySoft/50 border-primary'
-                          : isFull || wouldOverflow
-                          ? 'bg-surfaceSubtle opacity-50 border-border/60'
-                          : 'bg-surface border-border/80'
-                      }`}
-                      activeOpacity={0.7}
-                    >
-                      <View className="flex-row items-center gap-2.5 flex-1 pr-2">
-                        <Layers
-                          size={18}
-                          color={isSelected ? theme.colors.primary : theme.colors.textTertiary}
-                        />
-                        <View className="flex-1">
-                          <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>
-                            {(!isEn && deck.name_vi) ? deck.name_vi : deck.name}
-                          </Text>
-                          <Text className="text-[10px] text-textTertiary mt-0.5">
-                            {count}/{MAX_DECK_WORDS} {isEn ? 'cards' : 'thẻ'}
-                            {wouldOverflow && !isFull ? (
-                              <Text className="text-rose-500 font-semibold">
-                                {' '}
-                                ({isEn ? `${MAX_DECK_WORDS - count} left` : `Còn trống ${MAX_DECK_WORDS - count} chỗ`})
-                              </Text>
+                  {displayDecks.map((deck, idx) => {
+                    const isSelected = selectedDeckIds.includes(deck.deck_id)
+                    const isDynamicForkQuotaLocked =
+                      !deck.locked &&
+                      !isSelected &&
+                      deck.requires_fork &&
+                      !isVipUser &&
+                      selectedForkCount >= remainingOwnedSlots
+                    const isLocked = deck.locked || isDynamicForkQuotaLocked
+                    const lockText = renderLockText(deck, isDynamicForkQuotaLocked)
+
+                    return (
+                      <TouchableOpacity
+                        key={deck.deck_id || idx}
+                        disabled={isLocked || !deck.deck_id}
+                        onPress={() => handleToggleDeck(deck)}
+                        className={`flex-row items-center justify-between p-3 rounded-2xl border ${
+                          isSelected
+                            ? 'bg-primarySoft/50 border-primary'
+                            : isLocked
+                              ? 'bg-surfaceSubtle opacity-55 border-border/60'
+                              : 'bg-surface border-border/80'
+                        }`}
+                        activeOpacity={0.7}
+                      >
+                        <View className="flex-row items-start gap-2.5 flex-1 pr-2">
+                          <View
+                            className={`w-5 h-5 rounded-md items-center justify-center border mt-0.5 ${
+                              isSelected
+                                ? 'bg-primary border-primary'
+                                : isLocked
+                                  ? 'bg-surfaceSubtle border-border/60'
+                                  : 'bg-surface border-border/80'
+                            }`}
+                          >
+                            {isLocked ? (
+                              <Lock size={11} color={theme.colors.textTertiary} />
+                            ) : isSelected ? (
+                              <Check size={12} color="#ffffff" />
                             ) : null}
-                          </Text>
+                          </View>
+                          <View className="flex-1">
+                            <View className="flex-row flex-wrap items-center gap-1.5">
+                              <Text className="text-xs font-bold text-textPrimary" numberOfLines={1}>
+                                {!isEn && deck.name_vi ? deck.name_vi : deck.name}
+                              </Text>
+                              {deck.is_owner ? (
+                                <View className="bg-primarySoft px-1.5 py-0.5 rounded-md">
+                                  <Text className="text-[9px] font-extrabold text-primary">
+                                    {isEn ? 'Personal' : 'Cá nhân'}
+                                  </Text>
+                                </View>
+                              ) : deck.creator_type === 'SYSTEM' ? (
+                                <View className="bg-sky-500/15 px-1.5 py-0.5 rounded-md flex-row items-center gap-0.5">
+                                  <ShieldCheck size={9} color="#0284c7" />
+                                  <Text className="text-[9px] font-extrabold text-sky-600">
+                                    {isEn ? 'System' : 'Hệ thống'}
+                                  </Text>
+                                </View>
+                              ) : (
+                                <View className="bg-indigo-500/15 px-1.5 py-0.5 rounded-md flex-row items-center gap-0.5">
+                                  <Users size={9} color="#4f46e5" />
+                                  <Text className="text-[9px] font-extrabold text-indigo-600">
+                                    {isEn ? 'Community' : 'Cộng đồng'}
+                                  </Text>
+                                </View>
+                              )}
+                            </View>
+                            <View className="flex-row flex-wrap items-center gap-2 mt-1">
+                              <Text className="text-[10px] text-textTertiary">
+                                {deck.card_count}/{deck.max_cards} {isEn ? 'cards' : 'thẻ'}
+                              </Text>
+                              {lockText ? (
+                                <Text
+                                  className={`text-[10px] font-bold ${
+                                    isDynamicForkQuotaLocked ||
+                                    deck.lock_reason === 'ALL_DUPLICATE' ||
+                                    deck.lock_reason === 'FREE_FORK_LIMIT'
+                                      ? 'text-amber-600'
+                                      : 'text-rose-500'
+                                  }`}
+                                >
+                                  · {lockText}
+                                </Text>
+                              ) : deck.existing_count > 0 ? (
+                                <Text className="text-[10px] font-bold text-amber-600">
+                                  ·{' '}
+                                  {isEn
+                                    ? `${deck.existing_count}/${selectedCount} exist · +${deck.new_count} new`
+                                    : `Có ${deck.existing_count}/${selectedCount} từ · +${deck.new_count} từ mới`}
+                                </Text>
+                              ) : isSelected ? (
+                                <Text className="text-[10px] font-bold text-primary">
+                                  · {isEn ? `+${deck.new_count} new` : `Sẽ thêm +${deck.new_count} từ mới`}
+                                </Text>
+                              ) : null}
+                            </View>
+                          </View>
                         </View>
-                      </View>
-                      {isSelected ? <Check size={16} color={theme.colors.primary} /> : null}
-                    </TouchableOpacity>
-                  )
-                })
+                      </TouchableOpacity>
+                    )
+                  })}
+
+                  {selectedExistingDecks.length > 0 ? (
+                    <View className="bg-primarySoft/60 border border-primary/25 rounded-xl px-3 py-2 flex-row flex-wrap items-center justify-between gap-1">
+                      <Text className="text-[11px] font-bold text-primary">
+                        {isEn
+                          ? `Selected ${selectedExistingDecks.length} deck(s) · +${totalNewAddsAcrossDecks} cards`
+                          : `Đã chọn ${selectedExistingDecks.length} bộ thẻ · Tổng +${totalNewAddsAcrossDecks} lượt thẻ`}
+                      </Text>
+                      {selectedForkCount > 0 ? (
+                        <Text className="text-[10px] font-bold text-indigo-600">
+                          {isEn
+                            ? `Forking ${selectedForkCount}`
+                            : `Tách ${selectedForkCount} bản sao`}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+
+                  {selectedForkCount > 0 ? (
+                    <View className="bg-indigo-500/10 border border-indigo-500/25 rounded-2xl p-3 flex-row items-start gap-2">
+                      <GitFork size={14} color="#4f46e5" style={{ marginTop: 1 }} />
+                      <Text className="text-[10px] text-textSecondary flex-1 leading-4">
+                        {isEn
+                          ? selectedForkCount > 1
+                            ? `You selected ${selectedForkCount} System/Community decks: adding words creates ${selectedForkCount} private copies (keeping SRS progress) without modifying the originals.`
+                            : 'Saved System/Community deck: adding words creates your own private copy (keeping SRS progress) without modifying the original deck.'
+                          : selectedForkCount > 1
+                            ? `Bạn đã chọn ${selectedForkCount} bộ thẻ lưu từ Hệ thống / Cộng đồng: khi thêm từ sẽ tự tách thành ${selectedForkCount} bản sao cá nhân riêng (giữ nguyên tiến độ SRS) để bảo vệ bộ gốc.`
+                            : 'Bộ thẻ lưu từ Hệ thống / Cộng đồng: khi thêm từ sẽ tự tách bản sao cá nhân riêng (giữ nguyên tiến độ SRS) để bảo vệ bộ gốc.'}
+                      </Text>
+                    </View>
+                  ) : null}
+                </>
               ) : (
                 <View className="bg-surfaceSubtle p-4 rounded-2xl border border-dashed border-border items-center">
                   <Text className="text-xs text-textSecondary text-center">
                     {isEn
-                      ? 'No personal decks found. Please switch to "Create New Deck" tab.'
-                      : 'Bạn chưa có bộ thẻ cá nhân nào. Hãy chuyển sang tab "Tạo bộ thẻ mới" bên trên!'}
+                      ? 'No personal or enrolled decks found. Save an existing deck or select 5+ words to create a new one.'
+                      : 'Bạn chưa có bộ thẻ cá nhân hoặc bộ thẻ đang học nào. Hãy lưu 1 bộ thẻ sẵn hoặc chọn đủ 5 từ để tạo bộ mới!'}
                   </Text>
                 </View>
               )}
             </View>
           )}
 
-          {/* Remove after add checkbox */}
           <TouchableOpacity
             className="flex-row items-start gap-2.5 bg-surfaceSubtle p-3 rounded-2xl border border-border/80"
             onPress={() => setRemoveAfterAdd((prev) => !prev)}

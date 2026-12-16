@@ -1,5 +1,5 @@
 // Màn hình Từ vựng tinh gọn kiểu Tactile Soft Craft: 1 khối Hero SRS hợp nhất, dải tiện ích phẳng và ưu tiên Bộ thẻ của tôi
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   View,
   Text,
@@ -19,7 +19,7 @@ import {
   Globe,
   Crown,
 } from 'lucide-react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, useFocusEffect } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -73,14 +73,22 @@ export default function VocabularyScreen() {
     queryFn: () => vocabularyService.getWrongWords({ status: 'ACTIVE', page: 1, limit: 1 }),
     staleTime: 30 * 1000,
   })
-  const { data: savedWordsRes } = useQuery({
+  const { data: savedWordsRes, refetch: refetchSavedWords } = useQuery({
     queryKey: ['vocabulary', 'saved', 'summary', userId],
     enabled: Boolean(userId),
     queryFn: () => vocabularyService.getSavedVocabulary({ page: 1, limit: 1 }),
-    staleTime: 30 * 1000,
+    staleTime: 15 * 1000,
   })
   const wrongWordsCount = wrongWordsRes?.pagination?.total ?? 0
   const savedWordsCount = savedWordsRes?.pagination?.total ?? 0
+
+  useFocusEffect(
+    useCallback(() => {
+      if (userId) {
+        void refetchSavedWords()
+      }
+    }, [userId, refetchSavedWords]),
+  )
 
   const {
     busyDeckId,

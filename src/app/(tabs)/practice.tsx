@@ -21,6 +21,10 @@ import {
   PracticeRowCard,
   PracticeSkillTile,
 } from '@/features/practice/components/practice.hub.cards'
+import {
+  useAllPracticeDailyLimits,
+  type PracticeLimitCounter,
+} from '@/features/practice/hooks/use.practice.daily.limit'
 
 type PracticeModuleId =
   | 'listening'
@@ -36,10 +40,12 @@ export default function PracticeScreen() {
   const isVi = !i18n.language?.toLowerCase().startsWith('en')
   const { colors, isDark } = useTheme()
   const [refreshing, setRefreshing] = useState(false)
+  const { limits, refetchAll } = useAllPracticeDailyLimits()
 
   const onRefresh = () => {
     setRefreshing(true)
     useFloatingActionsStore.getState().restoreAll()
+    refetchAll()
     setRefreshing(false)
   }
 
@@ -54,6 +60,14 @@ export default function PracticeScreen() {
   }
 
   const startLabel = isVi ? 'Bắt đầu luyện' : 'Start practicing'
+  const formatLimitStat = (counter?: PracticeLimitCounter) => {
+    if (!counter) return startLabel
+    if (counter.is_unlimited) return isVi ? 'VIP · Không giới hạn' : 'VIP · Unlimited'
+    const remaining = Math.max(0, counter.remaining ?? 0)
+    const limit = counter.limit ?? 5
+    if (remaining === 0) return isVi ? `Hết lượt hôm nay (0/${limit})` : `0/${limit} left today`
+    return isVi ? `Còn ${remaining}/${limit} lượt hôm nay` : `${remaining}/${limit} left today`
+  }
 
   const fourSkills = useMemo(
     () => [
@@ -61,7 +75,7 @@ export default function PracticeScreen() {
         id: 'listening' as const,
         title: isVi ? 'Luyện nghe' : 'Listening',
         subtitle: isVi ? 'Nghe chép & phản xạ Part 1–4' : 'Dictation & audio Part 1–4',
-        statLabel: startLabel,
+        statLabel: formatLimitStat(limits.LISTENING),
         icon: Headphones,
         accent: isDark ? '#818CF8' : '#2B35CE',
         accentBg: isDark ? 'rgba(79, 70, 229, 0.22)' : '#EEF2FF',
@@ -70,7 +84,7 @@ export default function PracticeScreen() {
         id: 'speaking' as const,
         title: isVi ? 'Luyện nói' : 'Speaking',
         subtitle: isVi ? 'Hội thoại & chấm phát âm' : 'Dialogue & pronunciation',
-        statLabel: startLabel,
+        statLabel: formatLimitStat(limits.SPEAKING),
         icon: Mic,
         accent: isDark ? '#C084FC' : '#7C3AED',
         accentBg: isDark ? 'rgba(147, 51, 234, 0.22)' : '#F5F3FF',
@@ -79,7 +93,7 @@ export default function PracticeScreen() {
         id: 'reading' as const,
         title: isVi ? 'Luyện đọc' : 'Reading',
         subtitle: isVi ? 'Đọc hiểu đoạn văn Part 6 & 7' : 'Passages Part 6 & 7',
-        statLabel: startLabel,
+        statLabel: formatLimitStat(limits.READING),
         icon: BookOpen,
         accent: isDark ? '#38BDF8' : '#0284C7',
         accentBg: isDark ? 'rgba(2, 132, 199, 0.22)' : '#F0F9FF',
@@ -88,13 +102,13 @@ export default function PracticeScreen() {
         id: 'writing' as const,
         title: isVi ? 'Luyện viết' : 'Writing',
         subtitle: isVi ? 'Viết câu, email & chữa lỗi' : 'Sentences, email & review',
-        statLabel: startLabel,
+        statLabel: formatLimitStat(limits.WRITING),
         icon: PenTool,
         accent: isDark ? '#FB923C' : '#EA580C',
         accentBg: isDark ? 'rgba(234, 88, 12, 0.22)' : '#FFF7ED',
       },
     ],
-    [isVi, isDark, startLabel],
+    [isVi, isDark, startLabel, limits.LISTENING, limits.SPEAKING, limits.READING, limits.WRITING],
   )
 
   return (
@@ -189,6 +203,7 @@ export default function PracticeScreen() {
           <PracticeRowCard
             title={t('practice.grammarKeyTitle')}
             subtitle={isVi ? 'Chủ điểm trọng tâm Part 5 & 6' : 'Key grammar topics for Part 5 & 6'}
+            statLabel={formatLimitStat(limits.GRAMMAR)}
             icon={BookOpenCheck}
             accent={isDark ? '#2DD4BF' : '#0D9488'}
             accentBg={isDark ? 'rgba(13, 148, 136, 0.22)' : '#F0FDFA'}

@@ -4,6 +4,7 @@
  */
 
 import { api } from '@/services/api.client'
+import { invalidateAiQuota } from '../hooks/use.practice.daily.limit'
 import i18n from '@/i18n/i18n.config'
 import { API_CONFIG } from '@/config/api.config'
 import { waitForPracticeGrade } from '@/features/practice/lib/wait.for.practice.grade'
@@ -93,20 +94,24 @@ export const writingPracticeService = {
   async submitWritingSubmission(
     payload: SubmitWritingSubmissionPayload,
   ): Promise<WritingSubmission> {
-    const response: any = await api.post(
-      API_CONFIG.ENDPOINTS.PRACTICE.WRITING_SUBMIT,
-      { ...payload, async_grading: true } as unknown as Record<string, unknown>,
-    )
-    const subData = response?.data || response
-    if (!subData?.request_id) return completedWritingSubmission(subData)
-    const finalResult = await waitForPracticeGrade(subData, () =>
-      api.get<Record<string, unknown>>(
-        `/practice/writing/grading/${encodeURIComponent(String(subData.request_id))}`,
-      ),
-    )
-    if (['PENDING', 'PROCESSING', 'FAILED'].includes(String(finalResult?.status)))
-      throw new WritingQueuedError(String(subData.request_id))
-    return completedWritingSubmission(finalResult)
+    try {
+      const response: any = await api.post(
+        API_CONFIG.ENDPOINTS.PRACTICE.WRITING_SUBMIT,
+        { ...payload, async_grading: true } as unknown as Record<string, unknown>,
+      )
+      const subData = response?.data || response
+      if (!subData?.request_id) return completedWritingSubmission(subData)
+      const finalResult = await waitForPracticeGrade(subData, () =>
+        api.get<Record<string, unknown>>(
+          `/practice/writing/grading/${encodeURIComponent(String(subData.request_id))}`,
+        ),
+      )
+      if (['PENDING', 'PROCESSING', 'FAILED'].includes(String(finalResult?.status)))
+        throw new WritingQueuedError(String(subData.request_id))
+      return completedWritingSubmission(finalResult)
+    } finally {
+      invalidateAiQuota()
+    }
   },
 
   /**

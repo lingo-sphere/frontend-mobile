@@ -1,4 +1,5 @@
 import { api } from '@/services/api.client'
+import { invalidatePracticeDailyLimits } from '../hooks/use.practice.daily.limit'
 import type {
   ListeningDraft,
   ListeningGroup,
@@ -272,10 +273,14 @@ export const listeningLifecycleService = {
             random: !exerciseId,
             time_preset: preset,
           }
-    return listeningSessionView(
-      await api.post<RawSession>(base(kind), payload),
-      kind,
-    )
+    try {
+      return listeningSessionView(
+        await api.post<RawSession>(base(kind), payload),
+        kind,
+      )
+    } finally {
+      invalidatePracticeDailyLimits()
+    }
   },
   async get(kind: ListeningKind, id: string) {
     return listeningSessionView(

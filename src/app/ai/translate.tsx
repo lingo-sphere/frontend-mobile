@@ -192,8 +192,10 @@ export default function AiTranslationScreen() {
         ) : (
           <View className="flex-row items-center bg-primarySoft px-2.5 py-1 rounded-xl border border-primary/20 gap-1">
             <Zap size={12} color={theme.colors.primary} />
-            <Text className="text-[11px] font-bold text-primary">
-              {t('aiScreen.quotaRemaining', { count: remainingQuota })}
+            <Text className="text-[11px] font-bold text-primary" style={{ fontVariant: ['tabular-nums'] }}>
+              {isEn
+                ? `${Math.max(0, remainingQuota)}/${quotaData?.translation?.limit ?? 5} left today`
+                : `Còn ${Math.max(0, remainingQuota)}/${quotaData?.translation?.limit ?? 5} lượt dịch hôm nay`}
             </Text>
           </View>
         )}

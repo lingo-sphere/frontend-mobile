@@ -1,3 +1,4 @@
+import { PracticeDailyLimitNotice } from '@/features/practice/components/practice.daily.limit.notice'
 import { readingText as rt } from '@/features/practice/lib/reading.text'
 import { useTranslation } from 'react-i18next'
 // Màn hình Luyện đọc Reading (Part 6, Part 7, Real-World Task & Info Matching) với bộ chọn định dạng ngang gọn nhẹ và bộ lọc thu gọn
@@ -529,7 +530,8 @@ export default function ReadingPracticeScreen() {
           gap: 14,
         }}
       >
-        {error ? <InlineBanner message={error} /> : null}
+        <PracticeDailyLimitNotice skill="READING" />
+          {error ? <InlineBanner message={error} /> : null}
 
         {tab === 'progress' ? (
           <ReadingProgress owner={owner} onPractice={() => setTab('list')} />

@@ -11,11 +11,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   AppState,
+  BackHandler,
 } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { randomUUID } from 'expo-crypto'
-import { useFocusEffect, useRouter } from 'expo-router'
+import { useFocusEffect, usePreventRemove, useRouter } from 'expo-router'
 import { useSettings } from '@/features/user/store/settings.store'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
@@ -883,20 +884,50 @@ export function VocabularyLearningSession({
     setShowModeModal(false)
   }, [])
 
-  const handleInitiateExit = () => {
-    showConfirm({
-      title: isEn ? 'Exit Vocabulary Session?' : 'Rời khỏi phiên học từ vựng?',
-      message: isEn
-        ? 'Words you already practiced have been saved to your Spaced Repetition schedule. Are you sure you want to exit?'
-        : 'Các từ bạn đã trả lời đã được lưu vào lịch ôn tập SRS. Bạn có chắc chắn muốn thoát không?',
-      confirmText: isEn ? 'Exit' : 'Thoát ra',
-      cancelText: isEn ? 'Stay' : 'Ở lại học tiếp',
-      variant: 'destructive',
-      onConfirm: () => {
-        onExit()
-      },
+  const [leaving, setLeaving] = useState(false)
+  const exitDialogOpenRef = useRef(false)
+
+  const handleInitiateExit = useCallback(
+    (onConfirmAction?: unknown) => {
+      if (exitDialogOpenRef.current) return
+      exitDialogOpenRef.current = true
+      showConfirm({
+        title: isEn ? 'Exit Vocabulary Session?' : 'Rời khỏi phiên học từ vựng?',
+        message: isEn
+          ? 'Words you already practiced have been saved to your Spaced Repetition schedule. Are you sure you want to exit?'
+          : 'Các từ bạn đã trả lời đã được lưu vào lịch ôn tập SRS. Bạn có chắc chắn muốn thoát không?',
+        confirmText: isEn ? 'Exit' : 'Thoát ra',
+        cancelText: isEn ? 'Stay' : 'Ở lại học tiếp',
+        variant: 'destructive',
+        onCancel: () => {
+          exitDialogOpenRef.current = false
+        },
+        onConfirm: () => {
+          exitDialogOpenRef.current = false
+          setLeaving(true)
+          if (typeof onConfirmAction === 'function') {
+            ;(onConfirmAction as () => void)()
+          } else {
+            onExit()
+          }
+        },
+      })
+    },
+    [isEn, onExit],
+  )
+
+  const hasActiveStudySession = Boolean(sessionId && currentQuestion && !isLoading && !leaving)
+  usePreventRemove(hasActiveStudySession, ({ repeat }) => {
+    handleInitiateExit(repeat)
+  })
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!hasActiveStudySession) return false
+      handleInitiateExit()
+      return true
     })
-  }
+    return () => sub.remove()
+  }, [hasActiveStudySession, handleInitiateExit])
 
   const progressPercent = Math.min(100, Math.round((resolvedCount / Math.max(1, totalCount)) * 100))
 

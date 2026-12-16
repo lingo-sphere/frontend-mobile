@@ -15,8 +15,9 @@ export function ReadingExitModal({
   onClose,
   onConfirmExit,
 }: ReadingExitModalProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { colors } = useTheme()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
 
   return (
     <Modal
@@ -32,7 +33,7 @@ export function ReadingExitModal({
           </View>
 
           <Text className="text-base font-black text-textPrimary text-center mb-1.5">
-            {t('practice.pauseExamTitle')}
+            {isVi ? 'Rời khỏi bài luyện đọc?' : 'Leave reading practice?'}
           </Text>
 
           <Text className="text-xs text-textSecondary text-center leading-5 mb-5">
@@ -58,7 +59,7 @@ export function ReadingExitModal({
             >
               <ArrowLeft size={16} color={colors.textSecondary} />
               <Text className="text-xs font-bold text-textSecondary">
-                {t('practice.exitToList')}
+                {isVi ? 'Thoát bài đọc' : 'Exit reading'}
               </Text>
             </TouchableOpacity>
           </View>

@@ -1,6 +1,7 @@
 // Dịch vụ API xử lý dữ liệu từ vựng, tra cứu, sổ tay từ vựng, chủ đề và thẻ ôn tập SRS cho ứng dụng di động
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
+import { getQueryClient } from '@/config/query.config'
 import {
   unwrapEnrollmentDecks,
   wrongWordsStatusParam,
@@ -133,6 +134,7 @@ export interface LearningSessionDetailResponse {
 export interface PackageSavedWordsPayload {
   operation_id: string
   deck_id?: string
+  deck_ids?: string[]
   name?: string
   description?: string
   visibility?: 'PRIVATE' | 'PUBLIC'
@@ -155,9 +157,53 @@ export interface PackageSavedWordsPayload {
 export interface PackageSavedWordsResponse {
   deck_id: string
   deck_name?: string
+  name?: string
   added_count?: number
+  skipped_count?: number
+  forked?: boolean
+  forked_count?: number
+  target_decks_count?: number
+  saved_count?: number
+  results?: Array<{
+    deck_id: string
+    source_deck_id: string | null
+    name: string
+    visibility: string
+    card_count: number
+    added_count: number
+    skipped_count: number
+    forked: boolean
+  }>
   removed_ids?: string[]
   removed_count?: number
+}
+
+export interface PackageDeckCheckItem {
+  deck_id: string
+  name: string
+  name_vi?: string
+  creator_type: 'USER' | 'SYSTEM'
+  is_owner: boolean
+  requires_fork: boolean
+  card_count: number
+  max_cards: number
+  remaining_slots: number
+  existing_count: number
+  new_count: number
+  existing_keys: string[]
+  locked: boolean
+  lock_reason: 'ALL_DUPLICATE' | 'DECK_FULL' | 'DECK_OVERFLOW' | 'FREE_FORK_LIMIT' | null
+}
+
+export interface PackageDeckCheckResponse {
+  quota: {
+    is_premium: boolean
+    owned_count: number
+    owned_limit: number | null
+    saved_count: number
+    saved_limit: number | null
+  }
+  decks: PackageDeckCheckItem[]
 }
 
 export type { NormalizedWrongWord }
@@ -173,6 +219,63 @@ export interface SavedVocabularyResponse {
 }
 
 export type { Deck, BackendTopic, BackendIpaSymbol, BackendGrammarPoint, BackendGrammarFormulaDetail, ToeicTip, LookupResponse, SearchHistoryResponse }
+
+export interface SavedVocabularyRealtimeEvent {
+  saved_count?: number
+  action?: 'SAVED' | 'UNSAVED' | 'PACKAGED_REMOVED'
+  saved_id?: string
+  lexical_item_id?: string
+  meaning_index?: number
+  removed_ids?: string[]
+  source?: 'local' | 'sse'
+  timestamp?: number
+}
+
+const savedVocabListeners = new Set<(event: SavedVocabularyRealtimeEvent) => void>()
+
+export function subscribeSavedVocabularyUpdated(
+  listener: (event: SavedVocabularyRealtimeEvent) => void,
+): () => void {
+  savedVocabListeners.add(listener)
+  return () => {
+    savedVocabListeners.delete(listener)
+  }
+}
+
+export function syncSavedVocabularyCache(
+  userId?: string,
+  savedCount?: number,
+  detail?: SavedVocabularyRealtimeEvent,
+): void {
+  const qc = getQueryClient()
+  if (typeof savedCount === 'number' && Number.isFinite(savedCount)) {
+    const safeCount = Math.max(0, savedCount)
+    const updater = (prev: SavedVocabularyResponse | undefined): SavedVocabularyResponse => ({
+      items: prev?.items || [],
+      pagination: {
+        page: prev?.pagination?.page ?? 1,
+        limit: prev?.pagination?.limit ?? 1,
+        total: safeCount,
+        total_pages: Math.max(1, prev?.pagination?.total_pages ?? 1),
+      },
+    })
+    if (userId) {
+      qc.setQueryData<SavedVocabularyResponse>(['vocabulary', 'saved', 'summary', userId], updater)
+    }
+    qc.setQueriesData<SavedVocabularyResponse>({ queryKey: ['vocabulary', 'saved', 'summary'] }, updater)
+  }
+  void qc.invalidateQueries({ queryKey: ['vocabulary', 'saved'] })
+  const payload: SavedVocabularyRealtimeEvent = {
+    ...detail,
+    ...(typeof savedCount === 'number' ? { saved_count: Math.max(0, savedCount) } : {}),
+    timestamp: detail?.timestamp ?? Date.now(),
+  }
+  for (const listener of savedVocabListeners) {
+    try {
+      listener(payload)
+    } catch {}
+  }
+}
 
 export const vocabularyService = {
   async getFreeDeckLimits(): Promise<{ free_owned_decks_limit: number; free_saved_decks_limit: number }> {
@@ -435,15 +538,39 @@ export const vocabularyService = {
     userId: string,
     lexicalItemId: string,
     meaningIndex: number,
-  ): Promise<{ success: boolean; saved_id?: string }> {
-    return api.post(`${API_CONFIG.ENDPOINTS.VOCABULARY.SAVED}?user_id=${userId}`, {
+  ): Promise<{ success: boolean; saved_id?: string; saved_count?: number }> {
+    const res = await api.post<{ success: boolean; saved_id?: string; saved_count?: number }>(
+      `${API_CONFIG.ENDPOINTS.VOCABULARY.SAVED}?user_id=${userId}`,
+      {
+        lexical_item_id: lexicalItemId,
+        meaning_index: meaningIndex,
+      },
+    )
+    syncSavedVocabularyCache(userId, res?.saved_count, {
+      action: 'SAVED',
+      saved_id: res?.saved_id,
       lexical_item_id: lexicalItemId,
       meaning_index: meaningIndex,
+      source: 'local',
     })
+    return res
   },
 
-  async unsaveVocabulary(userId: string, lexicalItemId: string, meaningIndex: number): Promise<{ success: boolean }> {
-    return api.delete(`${API_CONFIG.ENDPOINTS.VOCABULARY.SAVED}/${lexicalItemId}/${meaningIndex}?user_id=${userId}`)
+  async unsaveVocabulary(
+    userId: string,
+    lexicalItemId: string,
+    meaningIndex: number,
+  ): Promise<{ success: boolean; saved_count?: number }> {
+    const res = await api.delete<{ success: boolean; saved_count?: number }>(
+      `${API_CONFIG.ENDPOINTS.VOCABULARY.SAVED}/${lexicalItemId}/${meaningIndex}?user_id=${userId}`,
+    )
+    syncSavedVocabularyCache(userId, res?.saved_count, {
+      action: 'UNSAVED',
+      lexical_item_id: lexicalItemId,
+      meaning_index: meaningIndex,
+      source: 'local',
+    })
+    return res
   },
 
   async getSavedVocabulary(params?: { page?: number; limit?: number; search?: string }): Promise<SavedVocabularyResponse> {
@@ -613,8 +740,22 @@ export const vocabularyService = {
     )
   },
 
+  async checkPackageDecks(
+    words: Array<{ lexical_item_id: string; meaning_index: number }>,
+  ): Promise<PackageDeckCheckResponse> {
+    return api.post<PackageDeckCheckResponse>('/vocabulary/flashcards/package/check-decks', { words })
+  },
+
   async packageSavedWords(payload: PackageSavedWordsPayload): Promise<PackageSavedWordsResponse> {
-    return api.post<PackageSavedWordsResponse>('/vocabulary/flashcards/package', payload)
+    const res = await api.post<PackageSavedWordsResponse>('/vocabulary/flashcards/package', payload)
+    if ((res?.removed_ids && res.removed_ids.length > 0) || typeof res?.saved_count === 'number') {
+      syncSavedVocabularyCache(undefined, res?.saved_count, {
+        action: 'PACKAGED_REMOVED',
+        removed_ids: res?.removed_ids,
+        source: 'local',
+      })
+    }
+    return res
   },
 
   async getWrongWords(params?: {

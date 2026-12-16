@@ -1,3 +1,4 @@
+import { PracticeDailyLimitNotice } from '@/features/practice/components/practice.daily.limit.notice'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native'
@@ -266,7 +267,8 @@ export default function GrammarPracticeScreen() {
       title={tUi('Ngữ pháp tiếng Anh')}
       description={tUi('Luyện theo cấp độ CEFR, xem lịch sử và tra cứu lý thuyết.')}
     >
-      <Tabs
+<PracticeDailyLimitNotice skill="GRAMMAR" />
+                <Tabs
         value={tab}
         onChange={(value) => {
           setTab(value)

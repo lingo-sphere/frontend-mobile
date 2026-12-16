@@ -1,5 +1,5 @@
 // Màn hình Sổ tay từ vựng cá nhân: quản lý từ đã lưu, phát âm và đóng gói vào Bộ thẻ Flashcard (Min 5, Max 100)
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -31,6 +31,7 @@ import { useTheme } from '@/contexts/theme.context'
 import { useAuthStore } from '@/features/auth/store/auth.store'
 import {
   vocabularyService,
+  subscribeSavedVocabularyUpdated,
   type SavedMeaningItem,
 } from '@/features/vocabulary/services/vocabulary.service'
 import { useMyEnrollmentsQuery } from '@/features/vocabulary/hooks/use.vocabulary.query'
@@ -210,6 +211,7 @@ export default function VocabularyNotebookScreen() {
 
   const [selectedWordIds, setSelectedWordIds] = useState<Set<string>>(new Set())
   const [isAddToDeckModalOpen, setIsAddToDeckModalOpen] = useState(false)
+  const lastLocalMutationAtRef = useRef(0)
 
   const { data: myDecks = [], refetch: refetchDecks } = useMyEnrollmentsQuery(Boolean(userId))
 
@@ -254,6 +256,20 @@ export default function VocabularyNotebookScreen() {
   useEffect(() => {
     void fetchSavedWords(page, debouncedSearch)
   }, [fetchSavedWords, page, debouncedSearch])
+
+  useEffect(() => {
+    if (!userId) return
+    return subscribeSavedVocabularyUpdated((event) => {
+      if (!debouncedSearch && typeof event.saved_count === 'number') {
+        setTotalItems(Math.max(0, event.saved_count))
+      }
+      const isRecentLocal = Date.now() - lastLocalMutationAtRef.current < 800
+      if (event.source === 'sse' && isRecentLocal) return
+      if (event.source === 'sse' || event.action === 'SAVED') {
+        void fetchSavedWords(1, debouncedSearch)
+      }
+    })
+  }, [userId, debouncedSearch, fetchSavedWords])
 
   const handleRefresh = useCallback(async () => {
     try {
@@ -330,6 +346,7 @@ export default function VocabularyNotebookScreen() {
       onConfirm: async () => {
         try {
           setUnsavingId(item.saved_id)
+          lastLocalMutationAtRef.current = Date.now()
           await vocabularyService.unsaveVocabulary(
             userId,
             item.lexical_item_id,
@@ -356,6 +373,7 @@ export default function VocabularyNotebookScreen() {
   }
 
   const handleAddToDeckSuccess = (removedWordIds: string[]) => {
+    lastLocalMutationAtRef.current = Date.now()
     if (removedWordIds.length > 0) {
       setSavedItems((prev) => prev.filter((i) => !removedWordIds.includes(i.saved_id)))
       setTotalItems((prev) => Math.max(0, prev - removedWordIds.length))
@@ -494,7 +512,7 @@ export default function VocabularyNotebookScreen() {
             if (hasMore && !isLoading) setPage((current) => current + 1)
           }}
           ListHeaderComponent={
-            totalItems > 0 && totalItems < MIN_DECK_WORDS ? (
+            totalItems > 0 && totalItems < MIN_DECK_WORDS && myDecks.length === 0 ? (
               <View className="bg-amber-500/10 border border-amber-500/25 rounded-2xl px-3.5 py-2.5 flex-row items-center gap-2">
                 <Sparkles size={15} color="#d97706" />
                 <Text className="flex-1 text-xs font-semibold text-amber-800 dark:text-amber-300 leading-4">
@@ -551,7 +569,11 @@ export default function VocabularyNotebookScreen() {
               </Text>
               {selectedCount < MIN_DECK_WORDS ? (
                 <Text className="text-[10px] font-semibold text-amber-600 dark:text-amber-400 mt-0.5">
-                  {t('vocabulary.needMoreWords', { count: MIN_DECK_WORDS - selectedCount })}
+                  {myDecks.length > 0
+                    ? isVi
+                      ? `Có thể thêm vào bộ có sẵn · Tạo mới cần ${MIN_DECK_WORDS} từ`
+                      : `Can add to existing deck · New deck needs ${MIN_DECK_WORDS}`
+                    : t('vocabulary.needMoreWords', { count: MIN_DECK_WORDS - selectedCount })}
                 </Text>
               ) : null}
             </View>
@@ -560,9 +582,9 @@ export default function VocabularyNotebookScreen() {
           <View className="flex-row items-center gap-2">
             <TouchableOpacity
               className={`px-3.5 py-2.5 rounded-2xl flex-row items-center gap-1.5 shadow-xs ${
-                selectedCount >= MIN_DECK_WORDS ? 'bg-primary' : 'bg-primary/40'
+                selectedCount >= MIN_DECK_WORDS || myDecks.length > 0 ? 'bg-primary' : 'bg-primary/40'
               }`}
-              disabled={selectedCount < MIN_DECK_WORDS}
+              disabled={selectedCount < MIN_DECK_WORDS && myDecks.length === 0}
               onPress={() => setIsAddToDeckModalOpen(true)}
               activeOpacity={0.85}
             >
@@ -588,7 +610,7 @@ export default function VocabularyNotebookScreen() {
         visible={isAddToDeckModalOpen}
         onClose={() => setIsAddToDeckModalOpen(false)}
         selectedWords={selectedWords}
-        existingDecks={myDecks.filter((d) => (d.creator_type || 'USER').toUpperCase() !== 'SYSTEM')}
+        existingDecks={myDecks}
         userId={userId}
         onSuccess={handleAddToDeckSuccess}
       />

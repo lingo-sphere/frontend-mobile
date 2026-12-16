@@ -1,3 +1,4 @@
+import { PracticeDailyLimitNotice } from '@/features/practice/components/practice.daily.limit.notice'
 import { ListeningProgress } from '@/features/practice/components/listening.progress'
 import { listeningText as lt } from '@/features/practice/lib/listening.text'
 import { useTranslation } from 'react-i18next'
@@ -507,6 +508,7 @@ export default function ListeningPracticeScreen() {
             />
           }
         >
+          <PracticeDailyLimitNotice skill="LISTENING" />
           {tab === 'progress' ? (
             <ListeningProgress
               owner={owner}

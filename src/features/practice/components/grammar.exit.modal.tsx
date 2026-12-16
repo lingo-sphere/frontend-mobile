@@ -18,8 +18,9 @@ export function GrammarExitModal({
   onConfirmExit,
   exitLabel,
 }: GrammarExitModalProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { colors } = useTheme()
+  const isVi = !i18n.language?.toLowerCase().startsWith('en')
 
   return (
     <Modal
@@ -61,7 +62,7 @@ export function GrammarExitModal({
             >
               <ArrowLeft size={16} color={colors.textSecondary} />
               <Text className="text-xs font-bold text-textSecondary">
-                {exitLabel || t('practice.exitToList')}
+                {exitLabel || (isVi ? 'Lưu & Thoát' : 'Save & Exit')}
               </Text>
             </TouchableOpacity>
           </View>

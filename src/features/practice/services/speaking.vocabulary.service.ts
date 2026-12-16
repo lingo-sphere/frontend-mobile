@@ -1,6 +1,7 @@
 // Lưu từ vựng gặp khi luyện Speaking (nguồn gốc câu nói được giữ riêng với flashcard công khai).
 import { api } from '@/services/api.client'
 import { API_CONFIG } from '@/config/api.config'
+import { syncSavedVocabularyCache } from '@/features/vocabulary/services/vocabulary.service'
 
 export interface SpeakingWordTarget {
   source_kind?: 'SPEAKING' | 'WRITING'
@@ -50,14 +51,25 @@ export const speakingVocabularyService = {
       turn_number: String(target.turn_number),
     })
   },
-  save(target: SpeakingWordTarget, lexicalItemId: string, meaningIndex: number, confirmWord: boolean) {
-    return api.post<{ success: boolean; saved_id: string; word: string }>(`${basePath(target)}/vocabulary`, {
-      word: target.word,
-      turn_number: target.turn_number,
+  async save(target: SpeakingWordTarget, lexicalItemId: string, meaningIndex: number, confirmWord: boolean) {
+    const res = await api.post<{ success: boolean; saved_id: string; word: string; saved_count?: number }>(
+      `${basePath(target)}/vocabulary`,
+      {
+        word: target.word,
+        turn_number: target.turn_number,
+        lexical_item_id: lexicalItemId,
+        meaning_index: meaningIndex,
+        confirm_word: confirmWord,
+      },
+    )
+    syncSavedVocabularyCache(undefined, res?.saved_count, {
+      action: 'SAVED',
+      saved_id: res?.saved_id,
       lexical_item_id: lexicalItemId,
       meaning_index: meaningIndex,
-      confirm_word: confirmWord,
+      source: 'local',
     })
+    return res
   },
   detail(id: string) {
     return api.get<SpeakingWordDetail>(API_CONFIG.ENDPOINTS.VOCABULARY.ITEM_BY_ID(id))

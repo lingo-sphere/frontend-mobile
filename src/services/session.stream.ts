@@ -3,6 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native'
 import { API_CONFIG } from '@/config/api.config'
 import { storage, STORAGE_KEYS } from '@/lib/storage'
 import { apiClient, emitSessionTerminated, type SessionKickoutReason } from '@/services/api.client'
+import { syncSavedVocabularyCache } from '@/features/vocabulary/services/vocabulary.service'
 
 let activeXhr: XMLHttpRequest | null = null
 let activeEventSource: EventSource | null = null
@@ -91,6 +92,41 @@ const cleanupSessionStream = (): void => {
   }
 }
 
+const handleStreamPayload = (raw: string): void => {
+  try {
+    const data = JSON.parse(raw) as {
+      type?: string
+      message?: string
+      reason?: SessionKickoutReason
+      saved_count?: number
+      action?: 'SAVED' | 'UNSAVED' | 'PACKAGED_REMOVED'
+      saved_id?: string
+      lexical_item_id?: string
+      meaning_index?: number
+      removed_ids?: string[]
+      timestamp?: number
+    }
+    if (data.type === 'SESSION_TERMINATED') {
+      stopSessionStream()
+      emitSessionTerminated(data.message, data.reason)
+    } else if (data.type === 'VOCABULARY_SAVED_UPDATED') {
+      syncSavedVocabularyCache(
+        undefined,
+        typeof data.saved_count === 'number' ? data.saved_count : undefined,
+        {
+          action: data.action,
+          saved_id: data.saved_id,
+          lexical_item_id: data.lexical_item_id,
+          meaning_index: data.meaning_index,
+          removed_ids: data.removed_ids,
+          timestamp: data.timestamp,
+          source: 'sse',
+        },
+      )
+    }
+  } catch {}
+}
+
 export const startSessionStream = async (shouldCheckSession?: () => boolean): Promise<void> => {
   cleanupSessionStream()
   isExplicitlyClosed = false
@@ -112,17 +148,9 @@ export const startSessionStream = async (shouldCheckSession?: () => boolean): Pr
       activeEventSource = es
 
       es.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data) as {
-            type?: string
-            message?: string
-            reason?: SessionKickoutReason
-          }
-          if (data.type === 'SESSION_TERMINATED') {
-            stopSessionStream()
-            emitSessionTerminated(data.message, data.reason)
-          }
-        } catch {}
+        if (typeof event.data === 'string') {
+          handleStreamPayload(event.data)
+        }
       }
 
       es.onerror = () => {
@@ -156,17 +184,7 @@ export const startSessionStream = async (shouldCheckSession?: () => boolean): Pr
         const trimmed = line.trim()
         if (trimmed.startsWith('data:')) {
           const payloadStr = trimmed.slice(5).trim()
-          try {
-            const data = JSON.parse(payloadStr) as {
-              type?: string
-              message?: string
-              reason?: SessionKickoutReason
-            }
-            if (data.type === 'SESSION_TERMINATED') {
-              stopSessionStream()
-              emitSessionTerminated(data.message, data.reason)
-            }
-          } catch {}
+          handleStreamPayload(payloadStr)
         }
       }
     }

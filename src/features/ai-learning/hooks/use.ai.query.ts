@@ -12,8 +12,10 @@ export function useAiQuotaQuery(enabled = true) {
   return useQuery<UserAiQuotaSummary>({
     queryKey: aiKeys.quota(),
     queryFn: () => aiService.getAiQuota(),
+    refetchOnWindowFocus: true,
+    refetchInterval: query => Math.min(60000, Math.max(1000, Date.parse(query.state.data?.resets_at || "") - Date.now() + 250)) || 60000,
     enabled,
-    staleTime: 60 * 1000,
+    staleTime: 30 * 1000,
   })
 }
 

@@ -4,6 +4,7 @@
  */
 
 import { api } from '@/services/api.client'
+import { invalidatePracticeDailyLimits } from '../hooks/use.practice.daily.limit'
 import { API_CONFIG } from '@/config/api.config'
 import type {
   ReadingPassage,
@@ -29,12 +30,16 @@ function historyQuery(params?: ReadingHistoryQueryParams): Record<string, unknow
 }
 
 export const readingPracticeService = {
-  startSession(payload: {
+  async startSession(payload: {
     passage_id: string
     session_key: string
     time_mode: TimerPresetMode | 'UNTIMED'
   }): Promise<ReadingSession> {
-    return api.post('/practice/reading/sessions', payload)
+    try {
+      return await api.post('/practice/reading/sessions', payload)
+    } finally {
+      invalidatePracticeDailyLimits()
+    }
   },
   getSession(id: string): Promise<ReadingSession> {
     return api.get(`/practice/reading/sessions/${id}`)

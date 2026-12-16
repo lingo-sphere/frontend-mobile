@@ -296,6 +296,9 @@ export function useGrammarSession(session: GrammarSession, userId?: string) {
     await save()
     if (!complete.current && localFailed.current)
       throw new Error(tUi('Chưa lưu được bản nộp trên thiết bị.'))
+    for (const query of ['grammar-levels', 'grammar-topics', 'grammar-sessions']) {
+      void queryClient.invalidateQueries({ queryKey: [query] })
+    }
   }
   return {
     index,

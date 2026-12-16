@@ -1,3 +1,4 @@
+import { PracticeDailyLimitNotice } from '@/features/practice/components/practice.daily.limit.notice'
 // Màn hình Luyện viết Writing với giao diện Studio, thẻ dạng bài có icon riêng, tìm kiếm và bộ lọc độ khó thu gọn mượt mà
 import { useEffect, useMemo, useState } from 'react'
 import {
@@ -646,7 +647,8 @@ export default function WritingPracticeScreen() {
           gap: 14,
         }}
       >
-        <PracticeGradingJobs skill="WRITING" />
+        <PracticeDailyLimitNotice skill="WRITING" />
+          <PracticeGradingJobs skill="WRITING" />
         {queuedNotice ? (
           <View
             style={{

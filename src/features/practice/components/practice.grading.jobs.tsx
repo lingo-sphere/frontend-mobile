@@ -10,6 +10,7 @@ import { practiceService } from '@/features/practice/services/practice.service'
 import { gradingJobsRefreshInterval, type PracticeGradingJob } from '@/features/practice/lib/grading.jobs'
 import { refreshAfterActivity } from '@/features/progress/utils/refresh.after.activity'
 import { showToast } from '@/components/ui/feedback/feedback.service'
+import { aiKeys } from '@/features/ai-learning/keys/ai.keys'
 
 export function PracticeGradingJobs({ skill }: { skill: 'SPEAKING' | 'WRITING' }) {
   const { i18n } = useTranslation()
@@ -42,6 +43,7 @@ export function PracticeGradingJobs({ skill }: { skill: 'SPEAKING' | 'WRITING' }
       const previous = observed.current.get(row.id)
       const wasRetried = retryingIdsRef.current.has(row.id)
       if (previous && previous !== 'COMPLETED' && row.status === 'COMPLETED') {
+        void client.invalidateQueries({ queryKey: aiKeys.quota() })
         void client.invalidateQueries({ queryKey: ['practice'] })
         void client.invalidateQueries({ queryKey: ['writing', 'history'] })
         void client.invalidateQueries({ queryKey: ['writing-srs'] })
@@ -66,6 +68,7 @@ export function PracticeGradingJobs({ skill }: { skill: 'SPEAKING' | 'WRITING' }
           }
         }
       } else if (wasRetried && previous && previous !== 'FAILED' && row.status === 'FAILED') {
+        void client.invalidateQueries({ queryKey: aiKeys.quota() })
         retryingIdsRef.current.delete(row.id)
         showToast({
           type: 'error',
@@ -94,6 +97,7 @@ export function PracticeGradingJobs({ skill }: { skill: 'SPEAKING' | 'WRITING' }
     setError('')
     try {
       await practiceService.gradingJobAction(skill, id, action)
+      void client.invalidateQueries({ queryKey: aiKeys.quota() })
       retryingIdsRef.current.add(id)
       observed.current.set(id, 'PENDING')
       await query.refetch()

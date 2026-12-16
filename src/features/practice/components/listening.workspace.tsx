@@ -333,11 +333,11 @@ export function ListeningWorkspace({
     }
     exitDialog.current = true
     showConfirm({
-      title: vi ? lt('Lưu và rời bài nghe?') : 'Save and leave listening?',
+      title: vi ? lt('Rời khỏi bài luyện nghe?') : 'Leave listening practice?',
       message: vi
-        ? lt('Tiến độ sẽ được lưu trước khi rời bài. Bạn có thể tiếp tục sau.')
-        : 'Your progress will be saved before leaving. You can resume later.',
-      confirmText: vi ? lt('Lưu và rời bài') : 'Save and leave',
+        ? lt('Bài nghe chưa được nộp. Nếu thoát ngay bây giờ, bạn sẽ cần bắt đầu lượt mới khi quay lại.')
+        : 'This listening exercise has not been submitted yet. If you leave now, you will need to start a new attempt when you return.',
+      confirmText: vi ? lt('Thoát bài nghe') : 'Exit listening',
       cancelText: vi ? lt('Tiếp tục làm') : 'Keep practicing',
       onCancel: () => {
         exitDialog.current = false

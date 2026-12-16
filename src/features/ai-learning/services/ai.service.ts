@@ -11,11 +11,18 @@ export interface AiQuotaInfo {
   is_premium: boolean
   remaining: number
   limit: number | null
+  period?: string
+  resets_at?: string
   used?: number
 }
 
 export interface UserAiQuotaSummary {
   is_premium: boolean
+  period?: string
+  resets_at?: string
+  timezone?: string
+  practice_speaking?: { used: number; limit: number | null; remaining: number; is_unlimited: boolean }
+  practice_writing?: { used: number; limit: number | null; remaining: number; is_unlimited: boolean }
   plan_type: string
   chat: { used: number; limit: number | null; remaining: number; is_unlimited: boolean }
   translation: { used: number; limit: number | null; remaining: number; is_unlimited: boolean }

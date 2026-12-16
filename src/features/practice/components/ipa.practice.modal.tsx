@@ -233,6 +233,7 @@ export function IpaPracticeModal({
     try {
       const timeSpent = Math.max(1, Math.round((Date.now() - questionStartTimeRef.current) / 1000))
       const response = await pronunciationService.submitAttempt(userId, {
+        session_id: currentEx.practice_session_id,
         exercise_id: currentEx._id || currentEx.id || '',
         user_selected_option: option,
         user_guess: option,

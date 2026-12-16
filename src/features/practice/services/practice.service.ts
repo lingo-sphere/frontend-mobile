@@ -1,5 +1,6 @@
 // Service xử lý API các bài tập luyện nghe nói viết và nhật ký tiếng Anh
 import { api } from '@/services/api.client'
+import { invalidateAiQuota } from '../hooks/use.practice.daily.limit'
 import type { PracticeGradingJob } from '@/features/practice/lib/grading.jobs'
 import { API_CONFIG } from '@/config/api.config'
 import { waitForPracticeGrade, SPEAKING_FOREGROUND_GRADING_MS } from '@/features/practice/lib/wait.for.practice.grade'
@@ -154,20 +155,24 @@ export const practiceService = {
     payload: Record<string, unknown>,
     onProgress?: (value: Record<string, unknown>) => void,
   ): Promise<Record<string, unknown>> {
-    const saved = await api.post<Record<string, unknown>>(API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING_SUBMIT, {
-      ...payload,
-      async_grading: true,
-    })
-    if (!saved.request_id) return saved
-    return waitForPracticeGrade(
-      saved,
-      () =>
-        api.get<Record<string, unknown>>(
-          `/practice/speaking/grading/${encodeURIComponent(String(saved.request_id))}`
-        ),
-      SPEAKING_FOREGROUND_GRADING_MS,
-      { intervalMs: 1000, onProgress },
-    )
+    try {
+      const saved = await api.post<Record<string, unknown>>(API_CONFIG.ENDPOINTS.PRACTICE.SPEAKING_SUBMIT, {
+        ...payload,
+        async_grading: true,
+      })
+      if (!saved.request_id) return saved
+      return await waitForPracticeGrade(
+        saved,
+        () =>
+          api.get<Record<string, unknown>>(
+            `/practice/speaking/grading/${encodeURIComponent(String(saved.request_id))}`
+          ),
+        SPEAKING_FOREGROUND_GRADING_MS,
+        { intervalMs: 1000, onProgress },
+      )
+    } finally {
+      invalidateAiQuota()
+    }
   },
 
   async getWritingExercises(): Promise<BackendWritingExercise[]> {
@@ -198,16 +203,20 @@ export const practiceService = {
   },
 
   async submitWritingSubmission(payload: Record<string, unknown>): Promise<Record<string, unknown>> {
-    const saved = await api.post<Record<string, unknown>>(API_CONFIG.ENDPOINTS.PRACTICE.WRITING_SUBMIT, {
-      ...payload,
-      async_grading: true,
-    })
-    if (!saved.request_id) return saved
-    return waitForPracticeGrade(saved, () =>
-      api.get<Record<string, unknown>>(
-        `/practice/writing/grading/${encodeURIComponent(String(saved.request_id))}`
+    try {
+      const saved = await api.post<Record<string, unknown>>(API_CONFIG.ENDPOINTS.PRACTICE.WRITING_SUBMIT, {
+        ...payload,
+        async_grading: true,
+      })
+      if (!saved.request_id) return saved
+      return await waitForPracticeGrade(saved, () =>
+        api.get<Record<string, unknown>>(
+          `/practice/writing/grading/${encodeURIComponent(String(saved.request_id))}`
+        )
       )
-    )
+    } finally {
+      invalidateAiQuota()
+    }
   },
 
   async getUserPracticeProfile(): Promise<Record<string, unknown>> {

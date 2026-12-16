@@ -17,7 +17,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Image as ExpoImage } from 'expo-image'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { randomUUID } from 'expo-crypto'
-import { router, type Href } from 'expo-router'
+import { router, usePreventRemove, type Href } from 'expo-router'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -494,13 +494,24 @@ export function WritingWorkspace({
     }
   }, [ready, paused, persist])
 
+  const [leaving, setLeaving] = useState(false)
+  const repeatExit = useRef<(() => void) | null>(null)
+
+  usePreventRemove(!leaving && !submitting && !lock.current, ({ repeat }) => {
+    repeatExit.current = repeat
+    setShowExit(true)
+  })
+
   useEffect(() => {
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!lock.current) setShowExit(true)
+      if (!lock.current && !leaving) {
+        repeatExit.current = null
+        setShowExit(true)
+      }
       return true
     })
     return () => back.remove()
-  }, [])
+  }, [leaving])
 
   useEffect(() => {
     if (!submitting) {
@@ -2012,11 +2023,18 @@ export function WritingWorkspace({
       <WritingExitModal
         visible={showExit}
         storageWarning={!!storageError}
-        onClose={() => setShowExit(false)}
+        onClose={() => {
+          repeatExit.current = null
+          setShowExit(false)
+        }}
         onConfirmExit={() => {
           void persist().finally(() => {
             setShowExit(false)
-            onBack()
+            setLeaving(true)
+            const repeat = repeatExit.current
+            repeatExit.current = null
+            if (repeat) repeat()
+            else onBack()
           })
         }}
       />

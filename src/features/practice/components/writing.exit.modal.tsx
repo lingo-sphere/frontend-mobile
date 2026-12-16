@@ -67,7 +67,7 @@ export function WritingExitModal({
             >
               <ArrowLeft size={16} color={colors.textSecondary} />
               <Text className="text-xs font-bold text-textSecondary">
-                {vi ? 'Thoát ra danh sách' : 'Return to list'}
+                {vi ? 'Lưu nháp & Thoát' : 'Save Draft & Exit'}
               </Text>
             </TouchableOpacity>
           </View>

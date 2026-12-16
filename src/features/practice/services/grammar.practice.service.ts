@@ -4,6 +4,7 @@
  */
 
 import { api } from '@/services/api.client'
+import { invalidatePracticeDailyLimits } from '../hooks/use.practice.daily.limit'
 import type {
   GrammarFeedback,
   GrammarDraft,
@@ -102,7 +103,11 @@ export const grammarPracticeService = {
       question_count,
       session_key,
     }
-    return api.post<GrammarSession>('/practice/grammar/sessions', payload)
+    try {
+      return await api.post<GrammarSession>('/practice/grammar/sessions', payload)
+    } finally {
+      invalidatePracticeDailyLimits()
+    }
   },
 
   /**

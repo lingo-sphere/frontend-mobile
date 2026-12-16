@@ -1,3 +1,4 @@
+import { PracticeDailyLimitNotice } from '@/features/practice/components/practice.daily.limit.notice'
 // Màn hình bảng phiên âm quốc tế IPA 44 âm tương tác phát âm chuẩn trên di động
 import { useState, useEffect, useCallback } from 'react'
 import {
@@ -400,6 +401,7 @@ export default function IpaScreen() {
             />
           }
         >
+          <PracticeDailyLimitNotice skill="IPA" />
           
           {masteryData?.top_chronic_phonemes && masteryData.top_chronic_phonemes.length > 0 && (
             <View className="bg-orange-500/10 border border-orange-500/30 rounded-2xl p-3.5 mb-4 shadow-2xs">

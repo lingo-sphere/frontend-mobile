@@ -1,3 +1,4 @@
+import { PracticeDailyLimitNotice } from '@/features/practice/components/practice.daily.limit.notice'
 import { showConfirm } from '@/components/ui/feedback/feedback.service'
 // Màn hình luyện nói Speaking tích hợp Speaking Hub, Danh mục 5 Part TOEIC, Workspace độc thoại/đối thoại và Lịch sử phân tích AI
 import React, { useState, useMemo } from 'react'
@@ -386,6 +387,7 @@ export default function SpeakingPracticeScreen() {
       edges={Platform.OS === 'ios' && !isWorkspaceActive ? ['top', 'left', 'right'] : undefined}
     >
       
+      {!isWorkspaceActive && <PracticeDailyLimitNotice skill="SPEAKING" />}
       <View className="bg-surface border-b border-border/70">
         {isWorkspaceActive && activeExercise ? (
           <View className="flex-row items-center justify-between px-4 py-2">

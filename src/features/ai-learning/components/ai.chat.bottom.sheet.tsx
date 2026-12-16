@@ -47,7 +47,7 @@ interface AiChatBottomSheetProps {
 }
 
 export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const insets = useSafeAreaInsets()
   const { height: screenHeight } = useWindowDimensions()
 
@@ -377,7 +377,7 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
                 ) : (
                   <View className="flex-row items-center gap-2">
                     <View className="flex-row items-center gap-1">
-                      {[1, 2, 3, 4, 5].map((index) => {
+                      {Array.from({ length: Math.min(10, quotaData?.chat?.limit ?? 5) }, (_, idx) => idx + 1).map((index) => {
                         const isActive = index <= remainingQuota
                         return (
                           <View
@@ -388,8 +388,10 @@ export function AiChatBottomSheet({ visible, onClose }: AiChatBottomSheetProps) 
                       })}
                     </View>
                     <View className="bg-emerald-100 px-2.5 py-0.5 rounded-full border border-emerald-300">
-                      <Text className="text-[10px] font-black text-emerald-800">
-                        {t('aiScreen.quotaRemaining', { count: remainingQuota })}
+                      <Text className="text-[10px] font-black text-emerald-800" style={{ fontVariant: ['tabular-nums'] }}>
+                        {i18n.language === 'en'
+                          ? `${Math.max(0, remainingQuota)}/${quotaData?.chat?.limit ?? 5} left today`
+                          : `Còn ${Math.max(0, remainingQuota)}/${quotaData?.chat?.limit ?? 5} lượt hôm nay`}
                       </Text>
                     </View>
                   </View>
