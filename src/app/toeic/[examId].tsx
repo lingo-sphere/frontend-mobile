@@ -15,11 +15,11 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Modal,
   ActivityIndicator,
   AppState,
   KeyboardAvoidingView,
   Platform,
+  StyleSheet,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocalSearchParams, useRouter, usePreventRemove } from 'expo-router'
@@ -660,8 +660,11 @@ export default function ToeicExamRoomScreen() {
       confirmText: t('toeic.submitExamNow'),
       cancelText: t('toeic.continueTest'),
       variant: 'primary',
-      onConfirm: async () => {
-        await submitExam()
+      onConfirm: () => {
+        // Đóng dialog xác nhận trước để tránh xung đột Modal trên iOS khi hiện overlay chấm bài / màn hình kết quả
+        setTimeout(() => {
+          void submitExamRef.current()
+        }, 0)
       },
     })
   }
@@ -686,7 +689,12 @@ export default function ToeicExamRoomScreen() {
       : isHigherPlacement(next, current)
     if (shouldOffer) {
       setUpgradeData(next)
-      setShowUpgradeModal(true)
+      // Chờ dialog xác nhận nộp bài đóng hoàn toàn trên iOS trước khi mở Modal đề xuất cập nhật điểm
+      setTimeout(() => {
+        if (mountedRef.current) {
+          setShowUpgradeModal(true)
+        }
+      }, 350)
     }
   }
 
@@ -908,6 +916,175 @@ export default function ToeicExamRoomScreen() {
     )
   }
 
+  if (examResult) {
+    const resultRecord = examResult as unknown as Record<string, unknown>
+    const scoreSummary = examScoreSummary(resultRecord)
+    const resultStats = resolveExamResultStats(resultRecord)
+    const partRows = partBreakdownRows(resultRecord)
+    const is4SkillsResult = scoreSummary.is4Skills || hasSpeakingWriting
+
+    return (
+      <SafeAreaView className="flex-1 bg-background">
+        <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 36 }} showsVerticalScrollIndicator={false}>
+          <View className="items-center mb-5">
+            <View className="w-20 h-20 rounded-full bg-streakSoft items-center justify-center mb-2 border border-streak/20">
+              <Award size={44} color={colors.streak} />
+            </View>
+            <Text className="text-xl font-black text-textPrimary mt-1">{t('toeicExam.resultTitle')}</Text>
+            <Text className="text-xs text-textSecondary mt-0.5 text-center">{exam.title}</Text>
+          </View>
+
+          {is4SkillsResult ? (
+            <View className="flex-row gap-3 mb-4">
+              <View className="flex-1 bg-surface py-4 px-4 rounded-3xl items-center border-2 border-primary shadow-sm">
+                <Text className="text-4xl font-black text-primary">{scoreSummary.lrTotal ?? '—'}</Text>
+                <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">
+                  L&R / 990
+                </Text>
+              </View>
+              <View className="flex-1 bg-surface py-4 px-4 rounded-3xl items-center border-2 border-ai shadow-sm">
+                <Text className="text-4xl font-black text-ai">{scoreSummary.swTotal ?? '—'}</Text>
+                <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">
+                  S&W / 400
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View className="items-center mb-4">
+              <View className="bg-surface py-4 px-8 rounded-3xl items-center border-2 border-primary shadow-sm">
+                <Text className="text-5xl font-black text-primary">{scoreSummary.lrTotal ?? '—'}</Text>
+                <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">
+                  {t('toeicExam.totalScoreOver990')}
+                </Text>
+              </View>
+            </View>
+          )}
+
+          <View className="flex-row gap-3 mb-4">
+            <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
+              <Text className="text-2xl font-black text-textPrimary">{examResult.listening_scaled_score ?? '—'}</Text>
+              <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Listening / 495</Text>
+            </View>
+            <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
+              <Text className="text-2xl font-black text-textPrimary">{examResult.reading_scaled_score ?? '—'}</Text>
+              <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Reading / 495</Text>
+            </View>
+          </View>
+          {is4SkillsResult ? (
+            <View className="flex-row gap-3 mb-4">
+              <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
+                <Text className="text-2xl font-black text-textPrimary">{examResult.speaking_scaled_score ?? '—'}</Text>
+                <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Speaking / 200</Text>
+              </View>
+              <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
+                <Text className="text-2xl font-black text-textPrimary">{examResult.writing_scaled_score ?? '—'}</Text>
+                <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Writing / 200</Text>
+              </View>
+            </View>
+          ) : null}
+
+          <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm gap-2.5 mb-5">
+            <View className="flex-row items-center gap-2.5">
+              <CheckCircle2 size={16} color={colors.success} />
+              <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.correctCount')}</Text>
+              <Text className="text-xs font-black text-textPrimary">{resultStats.correct} {t('toeicExam.correctCount')}</Text>
+            </View>
+            <View className="flex-row items-center gap-2.5">
+              <XCircle size={16} color={colors.error} />
+              <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.incorrectCount')}</Text>
+              <Text className="text-xs font-black text-textPrimary">{resultStats.incorrect} {t('toeicExam.incorrectCount')}</Text>
+            </View>
+            <View className="flex-row items-center gap-2.5">
+              <Award size={16} color={colors.primary} />
+              <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.accuracy')}</Text>
+              <Text className="text-xs font-black text-primary">{resultStats.accuracyPercent}%</Text>
+            </View>
+          </View>
+
+          {Array.isArray(examResult.answers) ? (
+            <View className="mb-4 gap-3">
+              <ExamPartBreakdown rows={partRows} />
+              <ExamCourseRecommendations
+                enabled={Boolean(scoreSummary.lrTotal)}
+                scores={{
+                  total: scoreSummary.lrTotal || 0,
+                  listening: examResult.listening_scaled_score ?? 0,
+                  reading: examResult.reading_scaled_score ?? 0,
+                  speaking: examResult.speaking_scaled_score ?? null,
+                }}
+                weakSkills={examWeakSkills(
+                  partRows,
+                  examResult.speaking_scaled_score ?? null,
+                  examResult.writing_scaled_score ?? null,
+                )}
+              />
+              <ExamSkillReview answers={examResult.answers} />
+            </View>
+          ) : null}
+          <View className="flex-row gap-2 mb-3">
+            {!isPlacementView && resultStats.incorrect > 0 ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={t('toeicExam.mistakesToReview', { count: resultStats.incorrect })}
+                className="flex-1 bg-primary/10 border border-primary/25 py-3 px-2 rounded-2xl items-center"
+                onPress={() => {
+                  setIsLeavingAfterSubmit(true)
+                  router.replace('/practice/mistakes')
+                }}
+                activeOpacity={0.85}
+              >
+                <Text className="text-[11px] font-extrabold text-primary text-center">{t('toeicExam.reviewMistakesSrs')} ({resultStats.incorrect})</Text>
+              </TouchableOpacity>
+            ) : null}
+            {resultAttemptId ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                className="flex-1 bg-surface border border-border py-3 px-2 rounded-2xl items-center"
+                onPress={() => {
+                  setIsLeavingAfterSubmit(true)
+                  router.replace(`/toeic/attempt/${resultAttemptId}` as never)
+                }}
+                activeOpacity={0.85}
+              >
+                <Text className="text-[11px] font-extrabold text-textPrimary text-center">{t('toeicExam.viewResultDetails')}</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+          <TouchableOpacity
+            className="bg-primary py-3.5 rounded-2xl items-center shadow-sm"
+            onPress={() => {
+              setIsLeavingAfterSubmit(true)
+              router.back()
+            }}
+            activeOpacity={0.85}
+          >
+            <Text className="text-xs font-extrabold text-primaryForeground">{t('toeicExam.finishExam')}</Text>
+          </TouchableOpacity>
+        </ScrollView>
+
+        {showUpgradeModal && upgradeData && (
+          <UserScoreUpgradeModal
+            visible={showUpgradeModal}
+            onClose={() => setShowUpgradeModal(false)}
+            variant={isPlacementView ? 'placement' : 'record'}
+            examTitle={exam?.title || t('toeic.toeicTestTitle')}
+            currentScores={currentPlacementScores(user, upgradeData.is4Skills ? '4SKILLS' : '2SKILLS')}
+            newScores={{
+              total: upgradeData.newLrTotal,
+              listening: upgradeData.newListening,
+              reading: upgradeData.newReading,
+              speaking: upgradeData.is4Skills ? upgradeData.newSpeaking : undefined,
+              writing: upgradeData.is4Skills ? upgradeData.newWriting : undefined,
+              skillsType: upgradeData.is4Skills ? '4SKILLS' : '2SKILLS',
+            }}
+            currentTargetScore={Math.min(990, Number(user?.target_toeic_score) || 0) || undefined}
+            onConfirm={handleConfirmUpgrade}
+          />
+        )}
+      </SafeAreaView>
+    )
+  }
+
   const partBadgeLabel = (() => {
     if (!currentQuestion) return 'TOEIC'
     if (currentQuestion.questionType === 'SPEAKING') return 'SPEAKING'
@@ -1114,164 +1291,18 @@ export default function ToeicExamRoomScreen() {
         onSelectIndex={handleJumpToStageLocalIndex}
       />
 
-      {examResult && (() => {
-        const resultRecord = examResult as unknown as Record<string, unknown>
-        const scoreSummary = examScoreSummary(resultRecord)
-        const resultStats = resolveExamResultStats(resultRecord)
-        const partRows = partBreakdownRows(resultRecord)
-        const is4SkillsResult = scoreSummary.is4Skills || hasSpeakingWriting
-
-        return (
-          <Modal visible={Boolean(examResult)} animationType="fade">
-            <SafeAreaView className="flex-1 bg-background"><ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 36 }} showsVerticalScrollIndicator={false}>
-              <View className="items-center mb-5">
-                <View className="w-20 h-20 rounded-full bg-streakSoft items-center justify-center mb-2 border border-streak/20">
-                  <Award size={44} color={colors.streak} />
-                </View>
-                <Text className="text-xl font-black text-textPrimary mt-1">{t('toeicExam.resultTitle')}</Text>
-                <Text className="text-xs text-textSecondary mt-0.5 text-center">{exam.title}</Text>
-              </View>
-
-              {is4SkillsResult ? (
-                <View className="flex-row gap-3 mb-4">
-                  <View className="flex-1 bg-surface py-4 px-4 rounded-3xl items-center border-2 border-primary shadow-sm">
-                    <Text className="text-4xl font-black text-primary">{scoreSummary.lrTotal ?? '—'}</Text>
-                    <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">
-                      L&R / 990
-                    </Text>
-                  </View>
-                  <View className="flex-1 bg-surface py-4 px-4 rounded-3xl items-center border-2 border-ai shadow-sm">
-                    <Text className="text-4xl font-black text-ai">{scoreSummary.swTotal ?? '—'}</Text>
-                    <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">
-                      S&W / 400
-                    </Text>
-                  </View>
-                </View>
-              ) : (
-                <View className="items-center mb-4">
-                  <View className="bg-surface py-4 px-8 rounded-3xl items-center border-2 border-primary shadow-sm">
-                    <Text className="text-5xl font-black text-primary">{scoreSummary.lrTotal ?? '—'}</Text>
-                    <Text className="text-[10px] font-extrabold text-textTertiary mt-1 uppercase tracking-wider">
-                      {t('toeicExam.totalScoreOver990')}
-                    </Text>
-                  </View>
-                </View>
-              )}
-
-              <View className="flex-row gap-3 mb-4">
-                <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
-                  <Text className="text-2xl font-black text-textPrimary">{examResult.listening_scaled_score ?? '—'}</Text>
-                  <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Listening / 495</Text>
-                </View>
-                <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
-                  <Text className="text-2xl font-black text-textPrimary">{examResult.reading_scaled_score ?? '—'}</Text>
-                  <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Reading / 495</Text>
-                </View>
-              </View>
-              {is4SkillsResult ? (
-                <View className="flex-row gap-3 mb-4">
-                  <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
-                    <Text className="text-2xl font-black text-textPrimary">{examResult.speaking_scaled_score ?? '—'}</Text>
-                    <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Speaking / 200</Text>
-                  </View>
-                  <View className="flex-1 bg-surface p-4 rounded-2xl items-center border border-border/80 shadow-sm">
-                    <Text className="text-2xl font-black text-textPrimary">{examResult.writing_scaled_score ?? '—'}</Text>
-                    <Text className="text-[10px] font-bold text-textTertiary mt-1 uppercase">Writing / 200</Text>
-                  </View>
-                </View>
-              ) : null}
-
-              <View className="bg-surface rounded-3xl p-4 border border-border/80 shadow-sm gap-2.5 mb-5">
-                <View className="flex-row items-center gap-2.5">
-                  <CheckCircle2 size={16} color={colors.success} />
-                  <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.correctCount')}</Text>
-                  <Text className="text-xs font-black text-textPrimary">{resultStats.correct} {t('toeicExam.correctCount')}</Text>
-                </View>
-                <View className="flex-row items-center gap-2.5">
-                  <XCircle size={16} color={colors.error} />
-                  <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.incorrectCount')}</Text>
-                  <Text className="text-xs font-black text-textPrimary">{resultStats.incorrect} {t('toeicExam.incorrectCount')}</Text>
-                </View>
-                <View className="flex-row items-center gap-2.5">
-                  <Award size={16} color={colors.primary} />
-                  <Text className="flex-1 text-xs text-textSecondary font-medium">{t('toeicExam.accuracy')}</Text>
-                  <Text className="text-xs font-black text-primary">{resultStats.accuracyPercent}%</Text>
-                </View>
-              </View>
-
-              {Array.isArray(examResult.answers) ? (
-                <View className="mb-4 gap-3">
-                  <ExamPartBreakdown rows={partRows} />
-                  <ExamCourseRecommendations
-                    enabled={Boolean(scoreSummary.lrTotal)}
-                    scores={{
-                      total: scoreSummary.lrTotal || 0,
-                      listening: examResult.listening_scaled_score ?? 0,
-                      reading: examResult.reading_scaled_score ?? 0,
-                      speaking: examResult.speaking_scaled_score ?? null,
-                    }}
-                    weakSkills={examWeakSkills(
-                      partRows,
-                      examResult.speaking_scaled_score ?? null,
-                      examResult.writing_scaled_score ?? null,
-                    )}
-                  />
-                  <ExamSkillReview answers={examResult.answers} />
-                </View>
-              ) : null}
-              <View className="flex-row gap-2 mb-3">
-                {!isPlacementView && resultStats.incorrect > 0 ? (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    accessibilityLabel={t('toeicExam.mistakesToReview', { count: resultStats.incorrect })}
-                    className="flex-1 bg-primary/10 border border-primary/25 py-3 px-2 rounded-2xl items-center"
-                    onPress={() => {
-                      setIsLeavingAfterSubmit(true)
-                      router.replace('/practice/mistakes')
-                    }}
-                    activeOpacity={0.85}
-                  >
-                    <Text className="text-[11px] font-extrabold text-primary text-center">{t('toeicExam.reviewMistakesSrs')} ({resultStats.incorrect})</Text>
-                  </TouchableOpacity>
-                ) : null}
-                {resultAttemptId ? (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    className="flex-1 bg-surface border border-border py-3 px-2 rounded-2xl items-center"
-                    onPress={() => {
-                      setIsLeavingAfterSubmit(true)
-                      router.replace(`/toeic/attempt/${resultAttemptId}` as never)
-                    }}
-                    activeOpacity={0.85}
-                  >
-                    <Text className="text-[11px] font-extrabold text-textPrimary text-center">{t('toeicExam.viewResultDetails')}</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
-              <TouchableOpacity
-                className="bg-primary py-3.5 rounded-2xl items-center shadow-sm"
-                onPress={() => {
-                  setIsLeavingAfterSubmit(true)
-                  router.back()
-                }}
-                activeOpacity={0.85}
-              >
-                <Text className="text-xs font-extrabold text-primaryForeground">{t('toeicExam.finishExam')}</Text>
-              </TouchableOpacity>
-            </ScrollView></SafeAreaView>
-          </Modal>
-        )
-      })()}
-
-      <Modal visible={isSubmitting && !examResult} transparent animationType="fade" statusBarTranslucent>
+      {isSubmitting ? (
         <View
-          style={{
-            flex: 1,
-            backgroundColor: 'rgba(15, 23, 42, 0.58)',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 20,
-          }}
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              zIndex: 50,
+              backgroundColor: 'rgba(15, 23, 42, 0.58)',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 20,
+            },
+          ]}
         >
           <View className="w-full max-w-[340px] rounded-3xl border border-border bg-surface p-6 items-center gap-4 shadow-lg">
             <View className="w-14 h-14 rounded-2xl bg-primarySoft border border-primary/25 items-center justify-center">
@@ -1303,27 +1334,7 @@ export default function ToeicExamRoomScreen() {
             ) : null}
           </View>
         </View>
-      </Modal>
-
-      {showUpgradeModal && upgradeData && (
-        <UserScoreUpgradeModal
-          visible={showUpgradeModal}
-          onClose={() => setShowUpgradeModal(false)}
-          variant={isPlacementView ? 'placement' : 'record'}
-          examTitle={exam?.title || t('toeic.toeicTestTitle')}
-          currentScores={currentPlacementScores(user, upgradeData.is4Skills ? '4SKILLS' : '2SKILLS')}
-          newScores={{
-            total: upgradeData.newLrTotal,
-            listening: upgradeData.newListening,
-            reading: upgradeData.newReading,
-            speaking: upgradeData.is4Skills ? upgradeData.newSpeaking : undefined,
-            writing: upgradeData.is4Skills ? upgradeData.newWriting : undefined,
-            skillsType: upgradeData.is4Skills ? '4SKILLS' : '2SKILLS',
-          }}
-          currentTargetScore={Math.min(990, Number(user?.target_toeic_score) || 0) || undefined}
-          onConfirm={handleConfirmUpgrade}
-        />
-      )}
+      ) : null}
     </View>
   )
 }
