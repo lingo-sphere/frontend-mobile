@@ -5,12 +5,20 @@ import { toeicKeys } from '@/features/toeic/keys/toeic.keys'
 
 export type ToeicExamQueryParams = { type?: string; year?: number; search?: string }
 
-export function useToeicExamsQuery(params?: ToeicExamQueryParams, enabled = true) {
+export function useToeicExamsQuery(
+  params?: ToeicExamQueryParams,
+  enabled = true,
+  options?: { refetchInterval?: number | false },
+) {
   return useQuery<BackendToeicExam[]>({
     queryKey: toeicKeys.exams(params),
     queryFn: () => examService.getExams(params),
     enabled,
-    staleTime: 30 * 1000,
+    staleTime: 5 * 1000,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: options?.refetchInterval ?? 5000,
+    refetchIntervalInBackground: false,
   })
 }
 
@@ -51,12 +59,19 @@ export function useToeicExamHistoryQuery(enabled = true) {
   })
 }
 
-export function useActivePlacementExamsQuery(enabled = true) {
+export function useActivePlacementExamsQuery(
+  enabled = true,
+  options?: { refetchInterval?: number | false },
+) {
   return useQuery<BackendToeicExam[]>({
     queryKey: ['toeic-placement-exams'],
     queryFn: () => examService.getActivePlacementExams(),
     enabled,
-    staleTime: 60 * 1000,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: options?.refetchInterval ?? 5000,
+    refetchIntervalInBackground: false,
   })
 }
 

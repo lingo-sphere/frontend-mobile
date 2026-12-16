@@ -1,5 +1,5 @@
 // Màn hình học bài giảng khóa học với trình phát video toàn màn hình ổn định và bố cục thẻ hiện đại.
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   View,
@@ -11,7 +11,7 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from 'react-native'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useVideoPlayer, type VideoPlayer } from 'expo-video'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -86,7 +86,20 @@ export default function CourseLearnScreen() {
   const courseId = params.courseId || ''
 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
-  const { data: course, isLoading, isError } = useCourseDetailQuery(courseId)
+  const [isScreenFocused, setIsScreenFocused] = useState(true)
+  const { data: course, isLoading, isError, refetch: refetchCourse } = useCourseDetailQuery(
+    courseId,
+    true,
+    isScreenFocused ? 5000 : false,
+  )
+
+  useFocusEffect(
+    useCallback(() => {
+      setIsScreenFocused(true)
+      void refetchCourse()
+      return () => setIsScreenFocused(false)
+    }, [refetchCourse]),
+  )
   const { isEnrolled: checkIsEnrolledByList } = useUserEnrollments(isAuthenticated)
   const isEnrolledInList =
     checkIsEnrolledByList(courseId) || (course?.slug ? checkIsEnrolledByList(course.slug) : false)

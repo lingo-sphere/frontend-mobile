@@ -14,12 +14,15 @@ export const courseQueries = {
       enabled,
       staleTime: 30 * 1000,
     }),
-  detail: (courseId: string, enabled = true) =>
+  detail: (courseId: string, enabled = true, refetchInterval: number | false = false) =>
     queryOptions({
       queryKey: courseKeys.detail(courseId),
       queryFn: () => courseService.getCourseById(courseId),
       enabled: Boolean(courseId) && enabled,
-      staleTime: 30 * 1000,
+      staleTime: refetchInterval ? 5 * 1000 : 30 * 1000,
+      refetchOnWindowFocus: true,
+      refetchInterval,
+      refetchIntervalInBackground: false,
     }),
   bestsellers: (category?: string, enabled = true) =>
     queryOptions({
@@ -55,8 +58,12 @@ export function useAllCoursesQuery(params?: CourseQueryParams, enabled = true) {
   return useQuery(courseQueries.list(params, enabled))
 }
 
-export function useCourseDetailQuery(courseId: string, enabled = true) {
-  return useQuery(courseQueries.detail(courseId, enabled))
+export function useCourseDetailQuery(
+  courseId: string,
+  enabled = true,
+  refetchInterval: number | false = false,
+) {
+  return useQuery(courseQueries.detail(courseId, enabled, refetchInterval))
 }
 
 export function useEnrolledCoursesQuery(enabled = true) {

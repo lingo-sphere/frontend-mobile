@@ -99,11 +99,16 @@ export default function PlacementTestScreen() {
     user?.placement_skills_type === '4SKILLS' ? '4SKILLS' : '2SKILLS',
   )
 
-  const { data: rawExams = [], isLoading, refetch } = useActivePlacementExamsQuery()
+  const [isScreenFocused, setIsScreenFocused] = useState(true)
+  const { data: rawExams = [], isLoading, refetch } = useActivePlacementExamsQuery(true, {
+    refetchInterval: isScreenFocused ? 5000 : false,
+  })
 
   useFocusEffect(
     useCallback(() => {
+      setIsScreenFocused(true)
       void refetch()
+      return () => setIsScreenFocused(false)
     }, [refetch]),
   )
 
@@ -146,7 +151,7 @@ export default function PlacementTestScreen() {
     setRefreshing(false)
   }
 
-  const handleStartExam = (exam: BackendToeicExam) => {
+  const handleStartExam = async (exam: BackendToeicExam) => {
     if (exam.is_being_edited) {
       showToast({
         type: 'warning',
@@ -154,12 +159,24 @@ export default function PlacementTestScreen() {
       })
       return
     }
-    const totalQ = getQuestionCount(exam)
-    const durationMins = exam.duration_minutes
+    const refreshed = await refetch()
+    const latestExam =
+      (Array.isArray(refreshed.data)
+        ? refreshed.data.find((item) => item._id === exam._id)
+        : undefined) || exam
+    if (latestExam.is_being_edited) {
+      showToast({
+        type: 'warning',
+        message: t('toeic.beingEditedNotice'),
+      })
+      return
+    }
+    const totalQ = getQuestionCount(latestExam)
+    const durationMins = latestExam.duration_minutes
     showConfirm({
       title: t('courseExam.startConfirmTitle'),
       message: t('courseExam.startConfirmWithMetaMsg', {
-        title: exam.title,
+        title: latestExam.title,
         questions: totalQ,
         minutes: durationMins,
       }),
@@ -169,7 +186,7 @@ export default function PlacementTestScreen() {
       onConfirm: () => {
         router.push({
           pathname: '/toeic/[examId]',
-          params: { examId: exam._id },
+          params: { examId: latestExam._id },
         })
       },
     })

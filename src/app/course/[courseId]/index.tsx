@@ -97,8 +97,13 @@ export default function CourseDetailScreen() {
   const user = useAuthStore((s) => s.user)
   const [showPlacementPromptModal, setShowPlacementPromptModal] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const [isScreenFocused, setIsScreenFocused] = useState(true)
 
-  const { data: course, isLoading, isError, refetch } = useCourseDetailQuery(courseId)
+  const { data: course, isLoading, isError, refetch } = useCourseDetailQuery(
+    courseId,
+    true,
+    isScreenFocused ? 5000 : false,
+  )
   const { data: cartData, refetch: refetchCart } = useCartQuery(Boolean(isAuthenticated))
   const { addToCartWithFly } = useAddToCartWithFly()
   const isInCart = Boolean(courseId && cartData?.items?.some((item) => item.course_id === courseId))
@@ -130,8 +135,11 @@ export default function CourseDetailScreen() {
   })
   const refetchProgress = progressQuery.refetch
   useFocusEffect(useCallback(() => {
+    setIsScreenFocused(true)
+    void refetch()
     if (courseId && isAuthenticated && isEnrolled) void refetchProgress()
-  }, [courseId, isAuthenticated, isEnrolled, refetchProgress]))
+    return () => setIsScreenFocused(false)
+  }, [courseId, isAuthenticated, isEnrolled, refetch, refetchProgress]))
   const reviewsQuery = useQuery({
     queryKey: ['course-reviews', courseId],
     queryFn: () => courseService.getCourseReviews(courseId),
