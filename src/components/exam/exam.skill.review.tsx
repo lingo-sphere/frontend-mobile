@@ -32,10 +32,19 @@ interface AzureAssessmentEntry {
 }
 
 export interface ExamSkillReviewItem {
-  question_id?: string
+  question_id?: string | {
+    _id?: string
+    part_number?: number | string
+    skill_type?: string
+    question_type?: string
+    question_text_en?: string
+  }
+  part_number?: number | string
   question_number?: number
   question_text?: string
   skill_type?: string
+  question_type?: string
+  is_skipped?: boolean
   selected_option?: string
   whisper_transcript?: string
   ai_score?: number
@@ -74,6 +83,38 @@ export interface ExamSkillReviewItem {
   }
 }
 
+function resolveMobileReviewSkill(item: ExamSkillReviewItem): 'SPEAKING' | 'WRITING' | null {
+  const populated = item.question_id && typeof item.question_id === 'object' ? item.question_id : null
+  const skillType = String(item.skill_type || populated?.skill_type || '').toUpperCase()
+  const qType = String(item.question_type || populated?.question_type || '').toUpperCase()
+  const partNum = Number(item.part_number ?? populated?.part_number)
+  const rawPart = String(item.part_number ?? populated?.part_number ?? '').toLowerCase()
+
+  if (
+    skillType === 'SPEAKING' ||
+    qType === 'SPEAKING' ||
+    partNum === 8 ||
+    rawPart.includes('speak') ||
+    Boolean(item.whisper_transcript) ||
+    item.ai_feedback?.pronunciation_score !== undefined ||
+    item.ai_feedback?.fluency_score !== undefined
+  ) {
+    return 'SPEAKING'
+  }
+  if (
+    skillType === 'WRITING' ||
+    qType === 'WRITING' ||
+    qType === 'ESSAY' ||
+    partNum === 9 ||
+    rawPart.includes('writ') ||
+    item.ai_feedback?.task_achievement_score !== undefined ||
+    item.ai_feedback?.coherence_score !== undefined
+  ) {
+    return 'WRITING'
+  }
+  return null
+}
+
 export function ExamSkillReview({
   answers,
   items,
@@ -83,8 +124,7 @@ export function ExamSkillReview({
 }) {
   const list = (items ?? answers ?? []).filter(
     (item) =>
-      String(item.skill_type || '').toUpperCase() === 'SPEAKING' ||
-      String(item.skill_type || '').toUpperCase() === 'WRITING' ||
+      resolveMobileReviewSkill(item) !== null ||
       Boolean(item.ai_feedback) ||
       Boolean(item.whisper_transcript),
   )
@@ -165,8 +205,10 @@ export function ExamSkillReview({
           answer.startsWith('content://') ||
           answer.startsWith('blob:') ||
           isAudioUrl(answer)
-        const itemKey = String(item.question_id || item.question_number || idx)
-        const isSpeaking = String(item.skill_type || '').toUpperCase() === 'SPEAKING' || isAudio
+        const populatedQ = item.question_id && typeof item.question_id === 'object' ? item.question_id : null
+        const itemKey = String(populatedQ?._id || (typeof item.question_id === 'string' ? item.question_id : '') || item.question_number || idx)
+        const resolvedSkill = resolveMobileReviewSkill(item)
+        const isSpeaking = resolvedSkill === 'SPEAKING' || isAudio
         const isItemPlaying = playingKey === itemKey
         const isItemLoading = loadingKey === itemKey
 
