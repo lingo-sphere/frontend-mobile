@@ -24,7 +24,7 @@ export function usePracticeGrammarQuery() {
   return useQuery<PracticeGrammarItem[]>({
     queryKey: ['practice-grammar-knowledge-list'],
     queryFn: async () => {
-      const res = await api.get<PracticeGrammarItem[]>('/practice/grammar')
+      const res = await api.get<PracticeGrammarItem[]>('/practice/grammar/topics')
       return Array.isArray(res) ? res : []
     },
     staleTime: 5 * 60 * 1000,
@@ -80,6 +80,7 @@ export function GrammarFilter({ value, onChange }: GrammarFilterProps) {
       (isVi ? row.name_vi || row.name_en : row.name_en || row.name_vi) ||
       (isVi ? 'Chủ điểm ngữ pháp' : 'Grammar point')
 
+    const cefrRank: Record<string, number> = { A1: 1, A2: 2, B1: 3, B2: 4, C1: 5, C2: 6 }
     const filteredRows = list
       .filter((row) => !row.status || row.status === 'ACTIVE')
       .map((row) => ({
@@ -91,6 +92,11 @@ export function GrammarFilter({ value, onChange }: GrammarFilterProps) {
         ),
       }))
       .filter((row) => !search.trim() || row.searchText.includes(normalizePracticeText(search)))
+      .sort((a, b) => {
+        const rankDiff = (cefrRank[a.cefr.toUpperCase()] ?? 99) - (cefrRank[b.cefr.toUpperCase()] ?? 99)
+        if (rankDiff !== 0) return rankDiff
+        return a.label.localeCompare(b.label, isVi ? 'vi' : 'en')
+      })
 
     const selectedRow = value ? byId.get(value) : undefined
     const selected = selectedRow
