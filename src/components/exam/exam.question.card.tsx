@@ -10,6 +10,8 @@ import { Image as ExpoImage } from 'expo-image'
 import { Bookmark, Check, Headphones, Maximize2, PenTool, X } from 'lucide-react-native'
 import { useTheme } from '@/contexts/theme.context'
 import { AnimatedPressable } from '@/components/ui/motion/animated.pressable'
+import { RichTextContent } from '@/components/ui/rich.text.content'
+import { hasHtmlMarkup } from '@/lib/html.utils'
 import type { ListeningMaskMode } from '@/lib/listening.mask'
 import { resolveMediaUrl } from '@/lib/media.utils'
 import {
@@ -314,16 +316,20 @@ export function ExamQuestionCard({
             </Text>
           </View>
         ) : questionText ? (
-          <Text
-            style={{
-              fontSize: 14.5,
-              fontWeight: '700',
-              lineHeight: 22,
-              color: colors.textPrimary,
-            }}
-          >
-            {questionText}
-          </Text>
+          hasHtmlMarkup(questionText) ? (
+            <RichTextContent html={questionText} baseFontSize={14.5} />
+          ) : (
+            <Text
+              style={{
+                fontSize: 14.5,
+                fontWeight: '700',
+                lineHeight: 22,
+                color: colors.textPrimary,
+              }}
+            >
+              {questionText}
+            </Text>
+          )
         ) : null}
 
         {questionType === 'SPEAKING' ? (
