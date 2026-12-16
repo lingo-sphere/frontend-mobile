@@ -172,7 +172,7 @@ export default function ReadingPracticeScreen() {
   const CEFR_OPTIONS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const
 
   const [tab, setTab] = useState<'list' | 'history' | 'progress'>('list')
-  const [kind, setKind] = useState<ReadingType>(() => {
+  const resolveKind = () => {
     const raw = String(params.tab || params.reading_type || params.exercise_type || '')
       .trim()
       .toUpperCase()
@@ -180,13 +180,23 @@ export default function ReadingPracticeScreen() {
     const stripped = raw.replace(/^(?:TOEIC|READING)_/, '')
     const normalized = stripped === 'PARAGRAPH_MATCHING' ? 'INFO_MATCHING' : stripped
     return (READING_FORMATS.find((format) => format.key === normalized)?.key ?? 'PART_7') as ReadingType
-  })
+  }
+  const [kind, setKind] = useState<ReadingType>(resolveKind)
   const [page, setPage] = useState(1)
   const [historyPage, setHistoryPage] = useState(1)
   const [historyType, setHistoryType] = useState<ReadingType | 'all'>('all')
   const [historySort, setHistorySort] = useState<ReadingHistorySort>('recent')
   const [selectedContext, setSelectedContext] = useState<string | null>(null)
   const [selectedGrammar, setSelectedGrammar] = useState<string | null>(null)
+  const readingLinkSource = `${params.tab || ''}|${params.reading_type || ''}|${params.exercise_type || ''}|${params.context_id || ''}|${params.grammar_knowledge_id || ''}`
+  const [previousReadingLink, setPreviousReadingLink] = useState(readingLinkSource)
+  if (readingLinkSource !== previousReadingLink) {
+    setPreviousReadingLink(readingLinkSource)
+    setKind(resolveKind())
+    setSelectedContext(null)
+    setSelectedGrammar(null)
+    setPage(1)
+  }
   const [difficulty, setDifficulty] = useState<PracticeDifficulty | 'all'>(() =>
     PRACTICE_DIFFICULTIES.includes(paramDifficulty as PracticeDifficulty)
       ? (paramDifficulty as PracticeDifficulty)

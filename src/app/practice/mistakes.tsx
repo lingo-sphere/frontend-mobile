@@ -147,7 +147,10 @@ export default function MistakesScreen() {
             : grammarKnowledgeId
               ? 'GRAMMAR'
               : 'LISTENING'
-      if (resolvedDomain !== 'GRAMMAR' || grammarTopics.length === 0) return undefined
+      const data = item.question_data as { part_number?: number; course_review?: { part_number?: number } } | undefined
+      const part = Number(data?.course_review?.part_number ?? data?.part_number ?? snapshot?.exercise_type?.match(/PART_([1-7])/)?.[1])
+      const practiceDomain = resolvedDomain === 'READING' && part === 5 && grammarKnowledgeId ? 'GRAMMAR' : resolvedDomain
+      if (practiceDomain !== 'GRAMMAR' || grammarTopics.length === 0) return undefined
       const rawTopic = item.topic_name_vi || item.topic_tags?.[0] || ''
       const topicName =
         rawTopic && !rawTopic.startsWith('Chương') && !rawTopic.startsWith('Chapter')
@@ -283,9 +286,9 @@ export default function MistakesScreen() {
       Number.isInteger(rawPartNumber) && rawPartNumber >= 1 && rawPartNumber <= 7
         ? `PART_${rawPartNumber}`
         : ''
-    const exerciseType = snapshot?.exercise_type || partExerciseType
+    let exerciseType = partExerciseType || snapshot?.exercise_type || ''
     const rawDomain = (snapshot?.domain || '').toUpperCase()
-    const domain =
+    const classifiedDomain =
       rawDomain && rawDomain !== 'GENERAL'
         ? rawDomain
         : item.question_data?.listening_review || (rawPartNumber >= 1 && rawPartNumber <= 4)
@@ -295,6 +298,8 @@ export default function MistakesScreen() {
             : grammarKnowledgeId
               ? 'GRAMMAR'
               : ''
+    const domain = classifiedDomain === 'READING' && (rawPartNumber === 5 || exerciseType === 'PART_5') && grammarKnowledgeId ? 'GRAMMAR' : classifiedDomain
+    if (domain === 'LISTENING' && !/^(?:(?:TOEIC_|LISTENING_)?PART_[1-4]|PICTURE_DESCRIPTION|QUESTION_RESPONSE|SHORT_CONVERSATION|CONVERSATION|SHORT_TALK|DICTATION)$/.test(exerciseType)) exerciseType = 'PART_2'
     const rawTopic = item.topic_name_vi || item.topic_tags?.[0] || ''
     const topicName =
       rawTopic &&

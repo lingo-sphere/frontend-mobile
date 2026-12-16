@@ -42,6 +42,8 @@ export function listeningKindFromParams(params: {
   part?: string | string[]
   tab?: string | string[]
   exercise_type?: string | string[]
+  context_id?: string | string[]
+  grammar_knowledge_id?: string | string[]
 }): import('../types/listening.lifecycle').ListeningKind {
   const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] || '' : value || '')
   const explicit = (first(params.kind) || first(params.part) || first(params.tab))
@@ -70,5 +72,5 @@ export function listeningKindFromParams(params: {
     TOEIC_PART_3: 'part3',
     TOEIC_PART_4: 'part4',
   }
-  return kinds[first(params.exercise_type).toUpperCase()] || 'part1'
+  return kinds[first(params.exercise_type).toUpperCase()] || (first(params.context_id) || first(params.grammar_knowledge_id) ? 'part2' : 'part1')
 }

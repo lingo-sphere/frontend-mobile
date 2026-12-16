@@ -235,6 +235,7 @@ export const listeningLifecycleService = {
     exerciseId: string | undefined,
     filters: {
       context_id?: string
+      grammar_knowledge_id?: string
       cefr_level?: string
       difficulty?: string
       subtype?: string

@@ -174,11 +174,13 @@ export default function ListeningPracticeScreen() {
   const [page, setPage] = useState(1)
   const [historyPage, setHistoryPage] = useState(1)
   const [historyKind, setHistoryKind] = useState<ListeningKind | 'all'>('all')
-  const linkSource = `${params.kind || ''}|${params.part || ''}|${params.tab || ''}|${params.exercise_type || ''}`
+  const linkSource = `${params.kind || ''}|${params.part || ''}|${params.tab || ''}|${params.exercise_type || ''}|${params.context_id || ''}|${params.grammar_knowledge_id || ''}`
   const [previousLink, setPreviousLink] = useState(linkSource)
   if (linkSource !== previousLink) {
     setPreviousLink(linkSource)
     setKind(listeningKindFromParams(params))
+    setSelectedContext(null)
+    setSelectedGrammar(null)
     setPage(1)
     setSubtype('all')
   }
