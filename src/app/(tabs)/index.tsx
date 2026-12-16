@@ -1,7 +1,7 @@
 // Màn hình Trang chủ tối giản kiểu Tactile Soft Craft: tập trung vào Streak, Bảng vàng, Khóa đang học và Hoạt động hôm nay
 import { notificationService } from '@/features/notifications/services/notification.service'
 import { useQuery } from '@tanstack/react-query'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   RefreshControl,
 } from 'react-native'
-import { useRouter } from 'expo-router'
+import { useRouter, useFocusEffect } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Image as ExpoImage } from 'expo-image'
 import {
@@ -28,9 +28,11 @@ import { pickContinueCourse } from '@/features/courses/lib/continue.course'
 import { stripHtmlTags } from '@/lib/html.utils'
 import {
   useCoursesProgressQuery,
+  useExamHistoryQuery,
   useGamificationProfileQuery,
   usePracticeDashboardQuery,
   useSkillsWeaknessesQuery,
+  useTestAttemptsQuery,
 } from '@/features/progress/hooks/use.progress.query'
 import { HomePracticeMistakesCard } from '@/features/progress/components/home.practice.mistakes.card'
 import {
@@ -64,6 +66,16 @@ export default function DashboardScreen() {
   const { data: courses = [], refetch: refetchCourses } = useAllCoursesQuery({ limit: 4 })
   const { data: enrolledCourses = [], refetch: refetchEnrolled } = useEnrolledCoursesQuery(isAuthenticated)
   const { data: coursesProgress = [], refetch: refetchCoursesProgress } = useCoursesProgressQuery(isAuthenticated)
+  const {
+    data: examHistory = [],
+    isFetched: isExamHistoryFetched,
+    refetch: refetchExamHistory,
+  } = useExamHistoryQuery(isAuthenticated)
+  const {
+    data: courseTestAttempts = [],
+    isFetched: isCourseTestAttemptsFetched,
+    refetch: refetchCourseTestAttempts,
+  } = useTestAttemptsQuery(isAuthenticated)
   // Điểm cần ôn tập lấy trong 30 ngày gần nhất (7 ngày quá ngắn, học viên nghỉ vài hôm là trống)
   const { data: practiceDashboard, refetch: refetchPracticeDashboard } = usePracticeDashboardQuery(
     '30d',
@@ -86,6 +98,15 @@ export default function DashboardScreen() {
     refetch: refetchStudyTimeLeaderboard,
   } = useMonthlyStudyTimeLeaderboardQuery(50)
 
+  useFocusEffect(
+    useCallback(() => {
+      if (!isAuthenticated) return
+      void refetchPracticeDashboard()
+      void refetchExamHistory()
+      void refetchCourseTestAttempts()
+    }, [isAuthenticated, refetchPracticeDashboard, refetchExamHistory, refetchCourseTestAttempts]),
+  )
+
   const onRefresh = async () => {
     setRefreshing(true)
     useFloatingActionsStore.getState().restoreAll()
@@ -95,6 +116,8 @@ export default function DashboardScreen() {
       refetchEnrolled(),
       refetchCoursesProgress(),
       refetchPracticeDashboard(),
+      refetchExamHistory(),
+      refetchCourseTestAttempts(),
       refetchWeaknesses(),
       refetchGamification(),
       refetchStreakLeaderboard(),
@@ -585,12 +608,14 @@ export default function DashboardScreen() {
         ) : null}
 
         <HomePracticeMistakesCard
-          isDailyLoaded={Boolean(practiceDashboard)}
+          isDailyLoaded={Boolean(practiceDashboard || isExamHistoryFetched || isCourseTestAttemptsFetched)}
           dailyBreakdown={
             practiceDashboard?.growth_analytics?.time_growth?.daily_breakdown_30d ||
             practiceDashboard?.growth_analytics?.time_growth?.daily_breakdown_7d ||
             []
           }
+          examHistory={examHistory}
+          courseTestAttempts={courseTestAttempts}
           weaknesses={[
             ...(practiceDashboard?.top_weaknesses || []),
             ...(practiceDashboard?.analytics?.weaknesses || []),

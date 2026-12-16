@@ -22,12 +22,34 @@ import type {
   DayActivity,
   WeaknessAnalysis,
   ContextPerformanceItem,
+  TestAttemptItem,
 } from '@/features/progress/types/progress.types'
+import type { ExamHistoryItem } from '@/features/toeic/schemas/exam.schema'
+
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000
+
+function toVietnamDateIso(dateInput?: string | Date | null): string | null {
+  if (!dateInput) return null
+  const ms = dateInput instanceof Date ? dateInput.getTime() : Date.parse(dateInput)
+  if (!Number.isFinite(ms)) return null
+  return new Date(ms + VN_OFFSET_MS).toISOString().slice(0, 10)
+}
+
+function formatDurationCompact(totalSeconds: number): string {
+  const safe = Math.max(0, Math.round(totalSeconds))
+  const hours = Math.floor(safe / 3600)
+  const mins = Math.floor((safe % 3600) / 60)
+  const secs = safe % 60
+  if (hours > 0) return `${hours}h ${mins}m`
+  return `${mins}m ${secs}s`
+}
 
 interface HomePracticeMistakesCardProps {
   /** false khi API thống kê chưa trả về / lỗi: hiển thị "—" thay vì số 0 giả */
   isDailyLoaded: boolean
   dailyBreakdown: DayActivity[]
+  examHistory?: ExamHistoryItem[]
+  courseTestAttempts?: TestAttemptItem[]
   weaknesses: WeaknessAnalysis[]
   contextPerformance: ContextPerformanceItem[]
 }
@@ -35,6 +57,8 @@ interface HomePracticeMistakesCardProps {
 export function HomePracticeMistakesCard({
   isDailyLoaded,
   dailyBreakdown,
+  examHistory = [],
+  courseTestAttempts = [],
   weaknesses,
   contextPerformance,
 }: HomePracticeMistakesCardProps) {
@@ -53,18 +77,71 @@ export function HomePracticeMistakesCard({
   const { data: settings } = useSettings()
   const dailyGoalMinutes = settings?.dailyGoal && settings.dailyGoal > 0 ? settings.dailyGoal : null
 
+  const todayExams = useMemo(() => {
+    const seen = new Set<string>()
+    return examHistory.filter((item) => {
+      if (!item || String(item.status || '').toUpperCase() === 'IN_PROGRESS') return false
+      const dateStr = toVietnamDateIso(item.submitted_at || item.created_at)
+      if (dateStr !== todayStr) return false
+      const id = String(item._id || '')
+      if (id && seen.has(id)) return false
+      if (id) seen.add(id)
+      return true
+    })
+  }, [examHistory, todayStr])
+
+  const todayCourseTests = useMemo(() => {
+    const seen = new Set<string>()
+    return courseTestAttempts.filter((item) => {
+      if (!item) return false
+      const dateStr = toVietnamDateIso(item.submitted_at)
+      if (dateStr !== todayStr) return false
+      const id = String(item.attempt_id || '')
+      if (id && seen.has(id)) return false
+      if (id) seen.add(id)
+      return true
+    })
+  }, [courseTestAttempts, todayStr])
+
+  const practiceSeconds =
+    todayData?.time_spent_seconds ?? (todayData?.time_spent_minutes ? todayData.time_spent_minutes * 60 : 0)
+  const extraExamSeconds =
+    todayExams.reduce((sum, item) => sum + Math.max(0, Number(item.total_time_seconds) || 0), 0) +
+    todayCourseTests.reduce((sum, item) => sum + Math.max(0, Number(item.total_time_seconds) || 0), 0)
+  const totalSeconds = practiceSeconds + extraExamSeconds
+
   const timeSpent = !isDailyLoaded
     ? '—'
-    : todayData?.time_spent_formatted ||
-      (todayData?.time_spent_minutes ? `${todayData.time_spent_minutes}p` : '0m 0s')
-  const timeMinutes = todayData?.time_spent_seconds
-    ? Math.round(todayData.time_spent_seconds / 60)
-    : (todayData?.time_spent_minutes ?? 0)
-  const exercises = todayData?.exercises_count ?? 0
-  const attempts =
+    : extraExamSeconds > 0
+      ? formatDurationCompact(totalSeconds)
+      : todayData?.time_spent_formatted ||
+        (todayData?.time_spent_minutes ? `${todayData.time_spent_minutes}p` : formatDurationCompact(totalSeconds))
+  const timeMinutes = Math.round(totalSeconds / 60)
+
+  const exercises = (todayData?.exercises_count ?? 0) + todayExams.length + todayCourseTests.length
+
+  const practiceAttempts =
     todayData?.questions_attempted ?? todayData?.attempts ?? todayData?.questions_count ?? 0
+  const practiceCorrect =
+    todayData?.questions_correct ??
+    todayData?.correct ??
+    todayData?.correct_count ??
+    (todayData?.accuracy !== undefined && practiceAttempts > 0
+      ? Math.round((todayData.accuracy / 100) * practiceAttempts)
+      : 0)
+  const examQuestions =
+    todayExams.reduce((sum, item) => sum + Math.max(0, Number(item.total_questions) || 0), 0) +
+    todayCourseTests.reduce((sum, item) => sum + Math.max(0, Number(item.total_questions) || 0), 0)
+  const examCorrect =
+    todayExams.reduce((sum, item) => sum + Math.max(0, Number(item.correct_questions) || 0), 0) +
+    todayCourseTests.reduce((sum, item) => sum + Math.max(0, Number(item.correct_count) || 0), 0)
+  const attempts = practiceAttempts + examQuestions
   const accuracy =
-    todayData?.accuracy !== undefined && attempts > 0 ? Math.round(todayData.accuracy) : null
+    attempts > 0
+      ? Math.round(((practiceCorrect + examCorrect) / attempts) * 100)
+      : todayData?.accuracy !== undefined && (todayData.exercises_count ?? 0) > 0 && todayData.accuracy > 0
+        ? Math.round(todayData.accuracy)
+        : null
 
   // Tiến độ ngày = thời gian luyện / mục tiêu phút học viên tự đặt
   const overallDailyGoal =

@@ -112,6 +112,8 @@ export interface DayActivity {
   attempts?: number
   exercises_count?: number
   correct_count: number
+  questions_correct?: number
+  correct?: number
   accuracy: number
   time_spent_minutes?: number
   time_spent_seconds?: number
