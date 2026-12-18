@@ -67,7 +67,9 @@ export function syncPushRegistration(requestPermission = false): Promise<void> {
       if (
         !Device.isDevice ||
         (Platform.OS !== 'ios' && Platform.OS !== 'android') ||
-        Constants.executionEnvironment === 'storeClient'
+        // Expo Go blocks remote push on Android; physical iPhones can register.
+        (Platform.OS === 'android' &&
+          Constants.executionEnvironment === 'storeClient')
       ) {
         publish({ permission: 'unsupported', status: 'disabled' })
         continue
